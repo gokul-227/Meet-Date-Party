@@ -20,14 +20,14 @@ export async function sendAccountMail(
     },
   });
   const url = `${process.env.APP_URL}/${purpose === "reset" ? "reset-password" : "verify-email"}?token=${value}`;
-  const text = `FollowersOnly: ${purpose === "reset" ? "Reset your password" : "Verify your email"}\n\n${url}\n\nIf you did not request this, ignore this message.`;
+  const text = `Meet-Date-Party: ${purpose === "reset" ? "Reset your password" : "Verify your email"}\n\n${url}\n\nIf you did not request this, ignore this message.`;
   if (process.env.MAIL_MODE === "smtp") {
     if (!process.env.SMTP_URL)
       throw new HttpError(503, "Email delivery is not configured.");
     await nodemailer.createTransport(process.env.SMTP_URL).sendMail({
       from: process.env.MAIL_FROM,
       to: email,
-      subject: `FollowersOnly ${purpose === "reset" ? "password recovery" : "email verification"}`,
+      subject: `Meet-Date-Party ${purpose === "reset" ? "password recovery" : "email verification"}`,
       text,
     });
   } else {
