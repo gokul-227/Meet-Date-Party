@@ -11,7 +11,7 @@ export function Avatar({
   return (
     <span
       className={"avatar" + (large ? " large" : "")}
-      aria-label={user?.name ?? "FollowersOnly"}
+      aria-label={user?.name ?? "Meet-Date-Party"}
     >
       {user?.avatarId ? (
         <img alt="" src={"/api/media/" + user.avatarId} />
