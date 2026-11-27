@@ -7,3 +7,8 @@ node_modules/
 playwright-report/
 test-results/
 *.tsbuildinfo
+
+**/.data/
+**/dist/
+**/.server/
+modules/dating/node_modules/

@@ -1,0 +1,1400 @@
+import {unifiedEnabled,unifiedUser,unifiedBootstrap,enrollUnified,linkUnified,sharedPasswordValid,sharedEligibleIds} from "./unified.ts";
+import Fastify, { type FastifyRequest } from "fastify";
+import cookie from "@fastify/cookie";
+import helmet from "@fastify/helmet";
+import rateLimit from "@fastify/rate-limit";
+import multipart from "@fastify/multipart";
+import websocket from "@fastify/websocket";
+import staticPlugin from "@fastify/static";
+import { z } from "zod";
+import { randomUUID } from "node:crypto";
+import { mkdir, writeFile, readFile, unlink } from "node:fs/promises";
+import path from "node:path";
+import sharp from "sharp";
+import Stripe from "stripe";
+import nodemailer from "nodemailer";
+import type { WebSocket } from "ws";
+import {
+  billingProvider,
+  BillingUnavailableError,
+  type BillingProvider,
+} from "./billing.ts";
+import { photoModerator } from "./moderation.ts";
+import { query, transaction } from "./db.ts";
+import {
+  hash,
+  token,
+  passwordHash,
+  passwordValid,
+  age,
+  distance,
+} from "./security.ts";
+const origin = process.env.APP_ORIGIN || "http://127.0.0.1:5179";
+const production = process.env.NODE_ENV === "production";
+const uuid = z.string().uuid();
+const password = z.string().min(12).max(128);
+const email = z
+  .email()
+  .max(254)
+  .transform((s) => s.toLowerCase());
+const fail = (status: number, message: string) => {
+  throw Object.assign(new Error(message), { statusCode: status });
+};
+const id = (r: FastifyRequest, key = "id") =>
+  uuid.parse((r.params as any)[key]);
+const body = (r: FastifyRequest) => r.body as any;
+const page = (r: FastifyRequest) => {
+  const p = z
+    .object({
+      offset: z.coerce.number().int().min(0).max(100000).default(0),
+      limit: z.coerce.number().int().min(1).max(50).default(20),
+    })
+    .parse(r.query);
+  return [p.limit, p.offset];
+};
+const sockets = new Map<string, Set<WebSocket>>();
+const socketRequests=new WeakMap<WebSocket,FastifyRequest>();
+function disconnect(user: string) {
+  for (const socket of sockets.get(user) || [])
+    socket.close(1008, "Session ended");
+  sockets.delete(user);
+}
+function emit(user: string,event:unknown){for(const socket of sockets.get(user)||[]){void (async()=>{try{if(unifiedEnabled()){const request=socketRequests.get(socket);if(!request)throw new Error('Session missing');await getUser(request);}if(socket.readyState===1)socket.send(JSON.stringify(event));}catch{socket.close(1008,'Session ended');}})();}}
+export async function notify(
+  q: typeof query,
+  user: string,
+  kind: string,
+  text: string,
+) {
+  await q(
+    `INSERT INTO notifications(user_id,kind,body) SELECT $1,$2,$3 FROM profiles WHERE user_id=$1 AND COALESCE((notification_preferences->>$2)::boolean,true)`,
+    [user, kind, text],
+  );
+}
+async function audit(
+  q: typeof query,
+  actor: string,
+  action: string,
+  target: string | null = null,
+) {
+  await q(
+    "INSERT INTO audit_events(actor_id,action,target_id) VALUES($1,$2,$3)",
+    [actor, action, target],
+  );
+}
+export async function getUser(r: FastifyRequest) {
+  if(unifiedEnabled())return unifiedUser(r);
+  const sid = r.cookies.sid;
+  if (!sid) fail(401, "Please sign in");
+  const u = (
+    await query(
+      `SELECT u.* FROM user_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.status='active'`,
+      [hash(sid!)],
+    )
+  ).rows[0];
+  if (!u) fail(401, "Session expired");
+  return u;
+}
+async function member(q: typeof query, cid: string, user: string) {
+  const m = (
+    await q(
+      `SELECT m.* FROM conversations c JOIN matches m ON m.id=c.match_id WHERE c.id=$1 AND $2 IN (m.user_a,m.user_b) AND m.status='active' AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.actor_id=m.user_a AND b.target_id=m.user_b) OR (b.actor_id=m.user_b AND b.target_id=m.user_a)) AND NOT EXISTS(SELECT 1 FROM users u WHERE u.id IN (m.user_a,m.user_b) AND u.status<>'active')`,
+      [cid, user],
+    )
+  ).rows[0];
+  if (!m) fail(404, "Conversation unavailable");
+  if((await sharedEligibleIds([m.user_a,m.user_b])).length!==2)fail(404,"Conversation unavailable");
+  return m;
+}
+async function pairlock(q: typeof query, a: string, b: string) {
+  await q("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
+    [a, b].sort().join(":"),
+  ]);
+}
+async function plan(user: string) {
+  return (
+    (
+      await query(
+        `SELECT plan FROM subscriptions WHERE user_id=$1 AND status IN ('active','trialing') AND expires_at>now() ORDER BY CASE plan WHEN 'premium' THEN 0 ELSE 1 END LIMIT 1`,
+        [user],
+      )
+    ).rows[0]?.plan || "free"
+  );
+}
+async function sendMail(
+  user: string,
+  address: string,
+  kind: "verify" | "reset",
+) {
+  const t = token();
+  await query(
+    "INSERT INTO auth_tokens(token_hash,user_id,kind,expires_at) VALUES($1,$2,$3,now()+interval '30 minutes')",
+    [hash(t), user, kind],
+  );
+  const link = `${origin}/${kind}?token=${t}`;
+  if (process.env.SMTP_URL) {
+    await nodemailer
+      .createTransport(process.env.SMTP_URL)
+      .sendMail({
+        from: process.env.MAIL_FROM || "Pairly <hello@pairly.local>",
+        to: address,
+        subject:
+          kind === "verify"
+            ? "Verify your Pairly email"
+            : "Reset your Pairly password",
+        text: link,
+      });
+  } else if (!production) {
+    await mkdir(".data/outbox", { recursive: true });
+    await writeFile(
+      `.data/outbox/${Date.now()}-${randomUUID()}.json`,
+      JSON.stringify({ to: address, kind, link }),
+      { mode: 0o600 },
+    );
+  } else fail(503, "Email delivery is not configured");
+}
+export async function profiles(
+  q: typeof query,
+  ids: string[],
+  viewer?: string,
+) {
+  ids=await sharedEligibleIds(ids);
+  if (!ids.length) return [];
+  const rows = (
+    await q(
+      `SELECT p.user_id AS id,p.name,p.bio,p.gender,p.city,p.interests,p.attributes,p.verified,p.hide_distance,p.latitude,p.longitude,p.location_consent,extract(year FROM age(u.dob))::int AS age,COALESCE((SELECT json_agg(json_build_object('id',f.id,'url','/api/v1/media/'||f.id) ORDER BY f.position,f.created_at) FROM profile_photos f WHERE f.user_id=u.id AND f.moderation_status='approved'),'[]') AS photos FROM profiles p JOIN users u ON u.id=p.user_id WHERE u.id=ANY($1::uuid[]) AND u.status='active'`,
+      [ids],
+    )
+  ).rows;
+  const mine = viewer
+    ? (await q("SELECT * FROM profiles WHERE user_id=$1", [viewer])).rows[0]
+    : null;
+  return rows.map((p) => {
+    const km =
+      mine?.location_consent &&
+      p.location_consent &&
+      mine.latitude !== null &&
+      p.latitude !== null
+        ? Math.round(
+            distance(mine.latitude, mine.longitude, p.latitude, p.longitude),
+          )
+        : null;
+    delete p.latitude;
+    delete p.longitude;
+    delete p.location_consent;
+    return { ...p, distance: p.hide_distance ? null : km };
+  });
+}
+export async function eligible(q: typeof query, user: string, target?: string) {
+  const mine = (
+    await q(
+      `SELECT p.*,u.dob,u.email_verified,u.status,d.min_age,d.max_age,d.distance_km,d.genders FROM profiles p JOIN users u ON u.id=p.user_id JOIN discovery_preferences d ON d.user_id=p.user_id WHERE p.user_id=$1`,
+      [user],
+    )
+  ).rows[0];
+  if (
+    !mine?.complete ||
+    !mine.email_verified ||
+    !mine.visible ||
+    mine.status !== "active"
+  )
+    return [];
+  const candidates = (
+    await q(
+      `SELECT p.*,u.dob,d.min_age,d.max_age,d.distance_km,d.genders FROM profiles p JOIN users u ON u.id=p.user_id JOIN discovery_preferences d ON d.user_id=p.user_id WHERE u.id<>$1 AND ($2::uuid IS NULL OR u.id=$2) AND u.status='active' AND u.email_verified AND p.complete AND p.visible AND NOT EXISTS(SELECT 1 FROM blocks WHERE (actor_id=$1 AND target_id=u.id) OR (actor_id=u.id AND target_id=$1)) AND NOT EXISTS(SELECT 1 FROM matches WHERE (user_a=least($1::uuid,u.id) AND user_b=greatest($1::uuid,u.id)))`,
+      [user, target || null],
+    )
+  ).rows;
+  return sharedEligibleIds(candidates
+    .filter(
+      (p) =>
+        age(p.dob) >= mine.min_age &&
+        age(p.dob) <= mine.max_age &&
+        age(mine.dob) >= p.min_age &&
+        age(mine.dob) <= p.max_age &&
+        mine.genders.includes(p.gender) &&
+        p.genders.includes(mine.gender) &&
+        mine.location_consent &&
+        p.location_consent &&
+        mine.latitude !== null &&
+        p.latitude !== null &&
+        distance(mine.latitude, mine.longitude, p.latitude, p.longitude) <=
+          Math.min(mine.distance_km, p.distance_km),
+    )
+    .map((p) => p.user_id as string));
+}
+export async function buildApp(
+  options: { billingProvider?: () => BillingProvider } = {},
+) {
+  const app = Fastify({
+    logger: production
+      ? {
+          redact: [
+            "req.headers.cookie",
+            "req.headers.authorization",
+            "body.password",
+            "body.token",
+          ],
+        }
+      : false,
+    bodyLimit: 1048576,
+  });
+  await app.register(cookie);
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:", "blob:"],
+        connectSrc: ["'self'", origin, origin.replace("http", "ws")],
+      },
+    },
+  });
+  const devLimit = Number(process.env.PAIRLY_TEST_RATE_LIMIT_MAX || 200);
+  await app.register(rateLimit, { max: production ? 200 : Math.max(20, Math.min(2000, Number.isFinite(devLimit) ? devLimit : 200)), timeWindow: "1 minute" });
+  await app.register(multipart, {
+    limits: { fileSize: 8 * 1024 * 1024, files: 1 },
+  });
+  await app.register(websocket, { options: { maxPayload: 8192 } });
+  app.addHook("onRequest", async (r) => {
+    if (
+      !["GET", "HEAD", "OPTIONS"].includes(r.method) &&
+      !r.url.startsWith("/api/v1/webhooks/")
+    ) {
+      const o = r.headers.origin;
+      if ((o && o !== origin) || (production && !o))
+        fail(403, "Request origin rejected");
+    }
+  });
+  app.setErrorHandler((e: any, _r, reply) => {
+    if (e instanceof z.ZodError)
+      return reply
+        .code(400)
+        .send({
+          error: "Please check your input",
+          details: e.issues.map((i) => ({
+            field: i.path.join("."),
+            message: i.message,
+          })),
+        });
+    const code = e.code === "23505" ? 409 : e.statusCode || 500;
+    if (code >= 500) app.log.error({ code: e.code }, "Request failed");
+    return reply
+      .code(code)
+      .send({
+        error:
+          code >= 500
+            ? "Service unavailable. Please retry."
+            : e.code === "23505"
+              ? "This record already exists"
+              : e.message,
+      });
+  });
+  const route = (method: any, url: string, handler: any, auth = true) =>
+    app.route({
+      method,
+      url: "/api/v1" + url,
+      config: url.startsWith("/auth/")
+        ? { rateLimit: { max: 20, timeWindow: "1 minute" } }
+        : undefined,
+      handler: async (r, reply) => {
+        if(unifiedEnabled()&&url.startsWith('/auth/'))fail(409,'Use the shared Meet-Date-Party account settings');
+        const u = auth ? await getUser(r) : null;
+        return handler(r, reply, u);
+      },
+    });
+  route('GET','/unified/me',async(r:FastifyRequest)=>{if(!unifiedEnabled())fail(404,'Unified identity is not enabled');return unifiedBootstrap(r);},false);
+  route('POST','/unified/enroll',async(r:FastifyRequest)=>{if(!unifiedEnabled())fail(404,'Unified identity is not enabled');const d=z.object({dob:z.iso.date()}).parse(body(r));return enrollUnified(r,d.dob);},false);
+  route('POST','/unified/link',async(r:FastifyRequest)=>{if(!unifiedEnabled())fail(404,'Unified identity is not enabled');const d=z.object({email,password:z.string().max(128)}).parse(body(r));return linkUnified(r,d.email,d.password);},false);
+  route(
+    "GET",
+    "/health",
+    async () => {
+      await query("SELECT 1");
+      return { status: "ok" };
+    },
+    false,
+  );
+  route(
+    "POST",
+    "/auth/register",
+    async (r: FastifyRequest, reply: any) => {
+      const d = z.object({ email, password, dob: z.iso.date() }).parse(body(r));
+      if (age(d.dob) < 18 || age(d.dob) > 100)
+        fail(400, "Pairly is for adults aged 18 and over");
+      const u = await transaction(async (q) => {
+        const u = (
+          await q(
+            "INSERT INTO users(email,password_hash,dob) VALUES($1,$2,$3) RETURNING id,email",
+            [d.email, passwordHash(d.password), d.dob],
+          )
+        ).rows[0];
+        await q("INSERT INTO profiles(user_id) VALUES($1)", [u.id]);
+        await q("INSERT INTO discovery_preferences(user_id) VALUES($1)", [
+          u.id,
+        ]);
+        return u;
+      });
+      await sendMail(u.id, u.email, "verify");
+      reply.code(201);
+      return { message: "Account created. Check your email to verify." };
+    },
+    false,
+  );
+  route(
+    "POST",
+    "/auth/login",
+    async (r: FastifyRequest, reply: any) => {
+      const d = z
+        .object({ email, password: z.string().max(128) })
+        .parse(body(r));
+      const u = (await query("SELECT * FROM users WHERE email=$1", [d.email]))
+        .rows[0];
+      const valid = passwordValid(d.password, u?.password_hash || "");
+      if (!u || !valid || u.status !== "active")
+        fail(401, "Email or password is incorrect");
+      const t = token();
+      await query(
+        "INSERT INTO user_sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '7 days')",
+        [hash(t), u.id],
+      );
+      reply.setCookie("sid", t, {
+        path: "/",
+        httpOnly: true,
+        secure: production,
+        sameSite: "strict",
+        maxAge: 604800,
+      });
+      return { id: u.id };
+    },
+    false,
+  );
+  route(
+    "POST",
+    "/auth/logout",
+    async (r: FastifyRequest, reply: any, u: any) => {
+      await query("DELETE FROM user_sessions WHERE token_hash=$1", [
+        hash(r.cookies.sid || ""),
+      ]);
+      disconnect(u.id);
+      reply.clearCookie("sid", { path: "/" });
+      return { ok: true };
+    },
+  );
+  route(
+    "POST",
+    "/auth/refresh",
+    async (r: FastifyRequest, reply: any, u: any) => {
+      const t = token();
+      await transaction(async (q) => {
+        await q("DELETE FROM user_sessions WHERE token_hash=$1", [
+          hash(r.cookies.sid || ""),
+        ]);
+        await q(
+          "INSERT INTO user_sessions VALUES($1,$2,now()+interval '7 days',now())",
+          [hash(t), u.id],
+        );
+      });
+      reply.setCookie("sid", t, {
+        path: "/",
+        httpOnly: true,
+        secure: production,
+        sameSite: "strict",
+        maxAge: 604800,
+      });
+      return { ok: true };
+    },
+  );
+  route(
+    "POST",
+    "/auth/resend-verification",
+    async (_r: any, _p: any, u: any) => {
+      if (!u.email_verified) await sendMail(u.id, u.email, "verify");
+      return {
+        message: "If verification is needed, a fresh link has been sent.",
+      };
+    },
+  );
+  route(
+    "POST",
+    "/auth/forgot-password",
+    async (r: FastifyRequest) => {
+      const d = z.object({ email }).parse(body(r));
+      const u = (
+        await query("SELECT * FROM users WHERE email=$1 AND status='active'", [
+          d.email,
+        ])
+      ).rows[0];
+      if (u) await sendMail(u.id, u.email, "reset");
+      return { message: "If this account exists, a reset link has been sent." };
+    },
+    false,
+  );
+  for (const kind of ["verify", "reset"] as const)
+    route(
+      "POST",
+      kind === "verify" ? "/auth/verify-email" : "/auth/reset-password",
+      async (r: FastifyRequest) => {
+        const d = z
+          .object({
+            token: z.string().length(64),
+            password: kind === "reset" ? password : z.string().optional(),
+          })
+          .parse(body(r));
+        await transaction(async (q) => {
+          const t = (
+            await q(
+              "DELETE FROM auth_tokens WHERE token_hash=$1 AND kind=$2 AND expires_at>now() RETURNING user_id",
+              [hash(d.token), kind],
+            )
+          ).rows[0];
+          if (!t) fail(400, "Link expired or already used");
+          if (kind === "verify")
+            await q("UPDATE users SET email_verified=true WHERE id=$1", [
+              t.user_id,
+            ]);
+          else {
+            await q("UPDATE users SET password_hash=$1 WHERE id=$2", [
+              passwordHash(d.password!),
+              t.user_id,
+            ]);
+            await q("DELETE FROM user_sessions WHERE user_id=$1", [t.user_id]);
+            disconnect(t.user_id);
+          }
+          await q("DELETE FROM auth_tokens WHERE user_id=$1 AND kind=$2", [
+            t.user_id,
+            kind,
+          ]);
+        });
+        return {
+          message:
+            kind === "verify"
+              ? "Email verified. You can sign in."
+              : "Password reset. Please sign in.",
+        };
+      },
+      false,
+    );
+  route("GET", "/profile/me", async (_r: any, _p: any, u: any) => {
+    const p = (await query("SELECT * FROM profiles WHERE user_id=$1", [u.id]))
+      .rows[0];
+    const pref = (
+      await query("SELECT * FROM discovery_preferences WHERE user_id=$1", [
+        u.id,
+      ])
+    ).rows[0];
+    return {
+      ...p,
+      id: u.id,
+      email: u.email,
+      email_verified: u.email_verified,
+      age: age(u.dob),
+      role: u.role,
+      photos: (
+        await query(
+          "SELECT id,'/api/v1/media/'||id AS url,moderation_status FROM profile_photos WHERE user_id=$1 ORDER BY position,created_at",
+          [u.id],
+        )
+      ).rows,
+      preferences: pref,
+      plan: await plan(u.id),
+    };
+  });
+  const profileSchema = z
+    .object({
+      name: z.string().trim().min(1).max(60).optional(),
+      bio: z.string().trim().max(500).optional(),
+      gender: z.enum(["woman", "man", "nonbinary"]).optional(),
+      city: z.string().trim().max(80).optional(),
+      latitude: z.number().min(-90).max(90).nullable().optional(),
+      longitude: z.number().min(-180).max(180).nullable().optional(),
+      location_consent: z.boolean().optional(),
+      interests: z.array(z.string().trim().min(1).max(35)).max(12).optional(),
+      attributes: z.record(z.string().max(40), z.string().max(150)).optional(),
+      visible: z.boolean().optional(),
+      hide_distance: z.boolean().optional(),
+      onboarding_step: z.number().int().min(0).max(13).optional(),
+      complete: z.boolean().optional(),
+      notification_preferences: z
+        .object({
+          like: z.boolean(),
+          match: z.boolean(),
+          message: z.boolean(),
+          account: z.boolean(),
+        })
+        .optional(),
+    })
+    .strict();
+  route("PATCH", "/profile/me", async (r: FastifyRequest, _p: any, u: any) => {
+    const d = profileSchema.parse(body(r));
+    await transaction(async (q) => {
+      await q("SELECT 1 FROM profiles WHERE user_id=$1 FOR UPDATE", [u.id]);
+      for (const [k, v] of Object.entries(d))
+        await q(
+          `UPDATE profiles SET ${k}=$1,updated_at=now() WHERE user_id=$2`,
+          [
+            k === "attributes" || k === "notification_preferences"
+              ? JSON.stringify(v)
+              : v,
+            u.id,
+          ],
+        );
+      await q(
+        "UPDATE profiles SET latitude=NULL,longitude=NULL WHERE user_id=$1 AND NOT location_consent",
+        [u.id],
+      );
+      const p = (await q("SELECT * FROM profiles WHERE user_id=$1", [u.id]))
+        .rows[0];
+      const ready =
+        u.email_verified &&
+        p.name &&
+        p.bio &&
+        p.location_consent &&
+        p.latitude !== null &&
+        p.longitude !== null &&
+        p.interests.length &&
+        (
+          await q(
+            "SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='approved'",
+            [u.id],
+          )
+        ).rowCount;
+      if (d.complete && !ready)
+        fail(
+          400,
+          "Verify your email and add your name, bio, location, interests and photo first",
+        );
+      if (!ready)
+        await q("UPDATE profiles SET complete=false WHERE user_id=$1", [u.id]);
+    });
+    return { ok: true };
+  });
+  route(
+    "PATCH",
+    "/profile/preferences",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      const d = z
+        .object({
+          min_age: z.number().int().min(18).max(100),
+          max_age: z.number().int().min(18).max(100),
+          distance_km: z.number().int().min(1).max(500),
+          genders: z
+            .array(z.enum(["woman", "man", "nonbinary"]))
+            .min(1)
+            .max(3),
+        })
+        .refine((d) => d.min_age <= d.max_age)
+        .parse(body(r));
+      await query(
+        "UPDATE discovery_preferences SET min_age=$1,max_age=$2,distance_km=$3,genders=$4 WHERE user_id=$5",
+        [d.min_age, d.max_age, d.distance_km, d.genders, u.id],
+      );
+      return { ok: true };
+    },
+  );
+  route(
+    "POST",
+    "/profile/photos",
+    async (r: FastifyRequest, reply: any, u: any) => {
+      if (
+        (
+          await query(
+            "SELECT count(*)::int AS n FROM profile_photos WHERE user_id=$1",
+            [u.id],
+          )
+        ).rows[0].n >= 9
+      )
+        fail(400, "You can upload up to nine photos");
+      const f = await r.file();
+      if (!f || !["image/jpeg", "image/png", "image/webp"].includes(f.mimetype))
+        fail(400, "Choose a JPEG, PNG or WebP photo");
+      let buf: Buffer;
+      try {
+        buf = await sharp(await f!.toBuffer(), { limitInputPixels: 25000000 })
+          .rotate()
+          .resize(1200, 1600, { fit: "inside", withoutEnlargement: true })
+          .webp({ quality: 85 })
+          .toBuffer();
+      } catch {
+        fail(400, "The image could not be processed");
+      }
+      const decision = await photoModerator.review(buf!);
+      if (decision === "rejected")
+        fail(
+          400,
+          "This photo could not be approved. Please choose another image",
+        );
+      await mkdir(".data/media", { recursive: true });
+      const key = randomUUID() + ".webp";
+      await writeFile(".data/media/" + key, buf!);
+      let p: any;
+      try {
+        p = await transaction(async (q) => {
+          await q("SELECT 1 FROM profiles WHERE user_id=$1 FOR UPDATE", [u.id]);
+          const n = (
+            await q(
+              "SELECT count(*)::int n FROM profile_photos WHERE user_id=$1",
+              [u.id],
+            )
+          ).rows[0].n;
+          if (n >= 9) fail(400, "You can upload up to nine photos");
+          return (
+            await q(
+              "INSERT INTO profile_photos(user_id,storage_key,position,moderation_status) VALUES($1,$2,$3,$4) RETURNING id",
+              [u.id, key, n, decision],
+            )
+          ).rows[0];
+        });
+      } catch (e) {
+        await unlink(".data/media/" + key).catch(() => {});
+        throw e;
+      }
+      reply.code(201);
+      return {
+        id: p.id,
+        url: "/api/v1/media/" + p.id,
+        moderation_status: decision,
+      };
+    },
+  );
+  route(
+    "DELETE",
+    "/profile/photos/:id",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      const p = (
+        await query(
+          "DELETE FROM profile_photos WHERE id=$1 AND user_id=$2 RETURNING storage_key",
+          [id(r), u.id],
+        )
+      ).rows[0];
+      if (!p) fail(404, "Photo not found");
+      await unlink(".data/media/" + p.storage_key).catch(() => {});
+      await query(
+        "UPDATE profiles SET complete=false WHERE user_id=$1 AND NOT EXISTS(SELECT 1 FROM profile_photos WHERE user_id=$1)",
+        [u.id],
+      );
+      return { ok: true };
+    },
+  );
+  route(
+    "PATCH",
+    "/profile/photos/order",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      const d = z.object({ ids: z.array(uuid).max(9) }).parse(body(r));
+      await transaction(async (q) => {
+        const all = (
+          await q("SELECT id FROM profile_photos WHERE user_id=$1 FOR UPDATE", [
+            u.id,
+          ])
+        ).rows.map((p) => p.id);
+        if (
+          d.ids.length !== all.length ||
+          new Set(d.ids).size !== all.length ||
+          d.ids.some((x) => !all.includes(x))
+        )
+          fail(400, "Provide each of your photo IDs once");
+        for (const [i, p] of d.ids.entries())
+          await q("UPDATE profile_photos SET position=$1 WHERE id=$2", [i, p]);
+      });
+      return { ok: true };
+    },
+  );
+  route("GET", "/media/:id", async (r: FastifyRequest, reply: any, u: any) => {
+    const p = (
+      await query(
+        "SELECT f.* FROM profile_photos f JOIN users u ON u.id=f.user_id WHERE f.id=$1 AND u.status='active' AND (f.moderation_status='approved' OR $2::boolean OR f.user_id=$3)",
+        [id(r), u.role === "admin", u.id],
+      )
+    ).rows[0];
+    if (!p) fail(404, "Photo unavailable");
+    const allowed =
+      u.role === "admin" ||
+      p.user_id === u.id ||
+      (await eligible(query, u.id, p.user_id)).length ||
+      (
+        await query(
+          `SELECT 1 FROM matches WHERE user_a=least($1::uuid,$2::uuid) AND user_b=greatest($1::uuid,$2::uuid) AND status='active'`,
+          [u.id, p.user_id],
+        )
+      ).rowCount;
+    if (!allowed) fail(404, "Photo unavailable");
+    reply.header("Cache-Control", "private, no-store");
+    return reply
+      .type("image/webp")
+      .send(await readFile(".data/media/" + p.storage_key));
+  });
+  route("GET", "/discovery", async (r: FastifyRequest, _p: any, u: any) => {
+    const [limit, offset] = page(r);
+    const ids = await eligible(query, u.id);
+    const seen = (
+      await query(
+        "SELECT target_id FROM likes WHERE actor_id=$1 UNION SELECT target_id FROM passes WHERE actor_id=$1",
+        [u.id],
+      )
+    ).rows.map((x) => x.target_id);
+    return {
+      items: await profiles(
+        query,
+        ids.filter((x) => !seen.includes(x)).slice(offset, offset + limit),
+        u.id,
+      ),
+    };
+  });
+  route("GET", "/discovery/:id", async (r: FastifyRequest, _p: any, u: any) => {
+    const ids = await eligible(query, u.id, id(r));
+    if (!ids.length) fail(404, "Profile unavailable");
+    return (await profiles(query, ids, u.id))[0];
+  });
+  for (const action of ["like", "pass", "interest"])
+    route(
+      "POST",
+      "/discovery/:id/" + action,
+      async (r: FastifyRequest, _p: any, u: any) => {
+        const target = id(r);
+        if (action === "interest" && (await plan(u.id)) === "free")
+          fail(403, "Enhanced interest requires Pairly Plus");
+        const result = await transaction(async (q) => {
+          await pairlock(q, u.id, target);
+          if (!(await eligible(q, u.id, target)).length)
+            fail(400, "Profile is no longer eligible");
+          if (
+            (
+              await q(
+                "SELECT 1 FROM likes WHERE actor_id=$1 AND target_id=$2 UNION SELECT 1 FROM passes WHERE actor_id=$1 AND target_id=$2",
+                [u.id, target],
+              )
+            ).rowCount
+          )
+            fail(409, "You have already responded to this profile");
+          if (action === "pass") {
+            await q("INSERT INTO passes(actor_id,target_id) VALUES($1,$2)", [
+              u.id,
+              target,
+            ]);
+            return { matched: false };
+          }
+          await q(
+            "INSERT INTO likes(actor_id,target_id,kind) VALUES($1,$2,$3)",
+            [u.id, target, action],
+          );
+          await notify(q, target, "like", "Someone liked your profile");
+          if (
+            (
+              await q(
+                "SELECT 1 FROM likes WHERE actor_id=$1 AND target_id=$2",
+                [target, u.id],
+              )
+            ).rowCount
+          ) {
+            const m = (
+              await q(
+                "INSERT INTO matches(user_a,user_b) VALUES(least($1::uuid,$2::uuid),greatest($1::uuid,$2::uuid)) RETURNING id",
+                [u.id, target],
+              )
+            ).rows[0];
+            const c = (
+              await q(
+                "INSERT INTO conversations(match_id) VALUES($1) RETURNING id",
+                [m.id],
+              )
+            ).rows[0];
+            for (const who of [u.id, target])
+              await notify(
+                q,
+                who,
+                "match",
+                "A new connection! You have a mutual match.",
+              );
+            return { matched: true, matchId: m.id, conversationId: c.id };
+          }
+          return { matched: false };
+        });
+        emit(target, { type: "refresh" });
+        emit(u.id, { type: "refresh" });
+        return result;
+      },
+    );
+  for (const direction of ["received", "sent"])
+    route(
+      "GET",
+      "/likes/" + direction,
+      async (r: FastifyRequest, _p: any, u: any) => {
+        const [limit, offset] = page(r);
+        if (direction === "received" && (await plan(u.id)) !== "premium") {
+          return {
+            gated: true,
+            count: (
+              await query(
+                `SELECT count(*)::int n FROM likes l JOIN users u ON u.id=l.actor_id WHERE l.target_id=$1 AND u.status='active' AND NOT EXISTS(SELECT 1 FROM blocks b WHERE (b.actor_id=$1 AND b.target_id=l.actor_id) OR (b.target_id=$1 AND b.actor_id=l.actor_id))`,
+                [u.id],
+              )
+            ).rows[0].n,
+            items: [],
+          };
+        }
+        const rows = (
+          await query(
+            `SELECT ${direction === "received" ? "actor_id" : "target_id"} AS id,kind,created_at FROM likes WHERE ${direction === "received" ? "target_id" : "actor_id"}=$1 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (actor_id=$1 AND target_id=${direction === "received" ? "likes.actor_id" : "likes.target_id"}) OR (target_id=$1 AND actor_id=${direction === "received" ? "likes.actor_id" : "likes.target_id"})) ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+            [u.id, limit, offset],
+          )
+        ).rows;
+        const ps = await profiles(
+          query,
+          rows.map((x) => x.id),
+          u.id,
+        );
+        return {
+          items: ps.map((p) => ({ ...p, ...rows.find((x) => x.id === p.id) })),
+        };
+      },
+    );
+  route("GET", "/matches", async (r: FastifyRequest, _p: any, u: any) => {
+    const [limit, offset] = page(r);
+    const rows = (
+      await query(
+        `SELECT m.*,c.id conversation_id,CASE WHEN m.user_a=$1 THEN m.user_b ELSE m.user_a END peer_id,(SELECT count(*)::int FROM messages msg WHERE msg.conversation_id=c.id AND msg.sender_id<>$1 AND NOT EXISTS(SELECT 1 FROM message_receipts mr WHERE mr.message_id=msg.id AND mr.user_id=$1 AND mr.read_at IS NOT NULL)) unread FROM matches m JOIN conversations c ON c.match_id=m.id WHERE $1 IN(m.user_a,m.user_b) AND m.status='active' ORDER BY m.created_at DESC LIMIT $2 OFFSET $3`,
+        [u.id, limit, offset],
+      )
+    ).rows;
+    const ps = await profiles(
+      query,
+      rows.map((x) => x.peer_id),
+      u.id,
+    );
+    return {
+      items: rows
+        .filter((x) => ps.some((p) => p.id === x.peer_id))
+        .map((x) => ({ ...x, profile: ps.find((p) => p.id === x.peer_id) })),
+    };
+  });
+  route("GET", "/matches/:id", async (r: FastifyRequest, _p: any, u: any) => {
+    const m = (
+      await query(
+        "SELECT m.*,c.id conversation_id FROM matches m JOIN conversations c ON c.match_id=m.id WHERE m.id=$1 AND $2 IN(m.user_a,m.user_b) AND m.status='active'",
+        [id(r), u.id],
+      )
+    ).rows[0];
+    if (!m) fail(404, "Match unavailable");
+    return {
+      ...m,
+      profile: (
+        await profiles(query, [m.user_a === u.id ? m.user_b : m.user_a], u.id)
+      )[0],
+    };
+  });
+  route(
+    "DELETE",
+    "/matches/:id",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      await transaction(async (q) => {
+        const m = (
+          await q(
+            "SELECT * FROM matches WHERE id=$1 AND $2 IN(user_a,user_b)",
+            [id(r), u.id],
+          )
+        ).rows[0];
+        if (!m) fail(404, "Match unavailable");
+        await pairlock(q, m.user_a, m.user_b);
+        await q(
+          "UPDATE matches SET status='unmatched',ended_at=now() WHERE id=$1",
+          [m.id],
+        );
+        await audit(q, u.id, "unmatch", m.id);
+        emit(m.user_a, { type: "refresh" });
+        emit(m.user_b, { type: "refresh" });
+      });
+      return { ok: true };
+    },
+  );
+  route("GET", "/conversations", async (r: FastifyRequest, p: any, u: any) => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/v1/matches?" + new URLSearchParams(r.query as any),
+      headers: { cookie: r.headers.cookie || "" },
+    });
+    return res.json();
+  });
+  route(
+    "POST",
+    "/conversations",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      const d = z.object({ matchId: uuid }).parse(body(r));
+      const c = (
+        await query(
+          `SELECT c.id FROM conversations c JOIN matches m ON m.id=c.match_id WHERE m.id=$1 AND $2 IN(m.user_a,m.user_b) AND m.status='active'`,
+          [d.matchId, u.id],
+        )
+      ).rows[0];
+      if (!c) fail(404, "Match unavailable");
+      return c;
+    },
+  );
+  route(
+    "GET",
+    "/conversations/:id/messages",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      const cid = id(r);
+      await member(query, cid, u.id);
+      const [limit, offset] = page(r);
+      const rows = (
+        await query(
+          `SELECT msg.*,mr.delivered_at,mr.read_at FROM messages msg LEFT JOIN message_receipts mr ON mr.message_id=msg.id AND mr.user_id<>msg.sender_id WHERE conversation_id=$1 ORDER BY msg.created_at DESC,msg.id DESC LIMIT $2 OFFSET $3`,
+          [cid, limit, offset],
+        )
+      ).rows;
+      return { items: rows.reverse() };
+    },
+  );
+  route(
+    "POST",
+    "/conversations/:id/messages",
+    async (r: FastifyRequest, reply: any, u: any) => {
+      const cid = id(r);
+      const d = z
+        .object({ body: z.string().trim().min(1).max(2000), clientId: uuid })
+        .parse(body(r));
+      const result = await transaction(async (q) => {
+        const first = await member(q, cid, u.id);
+        await pairlock(q, first.user_a, first.user_b);
+        const m = await member(q, cid, u.id);
+        const msg = (
+          await q(
+            "INSERT INTO messages(conversation_id,sender_id,body,client_id) VALUES($1,$2,$3,$4) ON CONFLICT(sender_id,client_id) DO NOTHING RETURNING *",
+            [cid, u.id, d.body, d.clientId],
+          )
+        ).rows[0];
+        if (!msg) {
+          const old = (
+            await q(
+              "SELECT * FROM messages WHERE sender_id=$1 AND client_id=$2 AND conversation_id=$3",
+              [u.id, d.clientId, cid],
+            )
+          ).rows[0];
+          if (!old) fail(409, "Message identifier already used");
+          return { msg: old, peer: m.user_a === u.id ? m.user_b : m.user_a };
+        }
+        const peer = m.user_a === u.id ? m.user_b : m.user_a;
+        await notify(q, peer, "message", "You have a new message");
+        return { msg, peer };
+      });
+      emit(result.peer, { type: "message", conversationId: cid });
+      emit(u.id, { type: "message", conversationId: cid });
+      reply.code(201);
+      return result.msg;
+    },
+  );
+  for (const action of ["read", "delivered"])
+    route(
+      "POST",
+      "/conversations/:id/" + action,
+      async (r: FastifyRequest, _p: any, u: any) => {
+        const cid = id(r);
+        const m = await member(query, cid, u.id);
+        await query(
+          `INSERT INTO message_receipts(message_id,user_id${action === "read" ? ",read_at" : ""}) SELECT id,$1${action === "read" ? ",now()" : ""} FROM messages WHERE conversation_id=$2 AND sender_id<>$1 ON CONFLICT(message_id,user_id) DO UPDATE SET ${action === "read" ? "read_at=now()" : "delivered_at=COALESCE(message_receipts.delivered_at,now())"}`,
+          [u.id, cid],
+        );
+        emit(m.user_a === u.id ? m.user_b : m.user_a, {
+          type: "receipt",
+          conversationId: cid,
+        });
+        return { ok: true };
+      },
+    );
+  route(
+    "POST",
+    "/users/:id/block",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      const target = id(r);
+      if (target === u.id) fail(400, "Cannot block yourself");
+      await transaction(async (q) => {
+        await pairlock(q, u.id, target);
+        await q(
+          "INSERT INTO blocks(actor_id,target_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
+          [u.id, target],
+        );
+        await q(
+          "UPDATE matches SET status='blocked',ended_at=now() WHERE user_a=least($1::uuid,$2::uuid) AND user_b=greatest($1::uuid,$2::uuid)",
+          [u.id, target],
+        );
+        await audit(q, u.id, "block", target);
+      });
+      emit(target, { type: "refresh" });
+      return { ok: true };
+    },
+  );
+  route("GET", "/blocks", async (_r: any, _p: any, u: any) => ({
+    items: (
+      await query(
+        "SELECT b.target_id AS id,p.name FROM blocks b JOIN profiles p ON p.user_id=b.target_id WHERE b.actor_id=$1",
+        [u.id],
+      )
+    ).rows,
+  }));
+  route(
+    "DELETE",
+    "/users/:id/block",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      await query("DELETE FROM blocks WHERE actor_id=$1 AND target_id=$2", [
+        u.id,
+        id(r),
+      ]);
+      return { ok: true };
+    },
+  );
+  route(
+    "POST",
+    "/users/:id/report",
+    async (r: FastifyRequest, reply: any, u: any) => {
+      const target = id(r);
+      if (target === u.id) fail(400, "Cannot report yourself");
+      const d = z
+        .object({ reason: z.string().trim().min(5).max(1500) })
+        .parse(body(r));
+      await query(
+        "INSERT INTO reports(reporter_id,target_id,reason) VALUES($1,$2,$3)",
+        [u.id, target, d.reason],
+      );
+      reply.code(201);
+      return { message: "Report submitted to our moderation team" };
+    },
+  );
+  route("GET", "/notifications", async (r: FastifyRequest, _p: any, u: any) => {
+    const [limit, offset] = page(r);
+    return {
+      items: (
+        await query(
+          "SELECT * FROM notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT $2 OFFSET $3",
+          [u.id, limit, offset],
+        )
+      ).rows,
+    };
+  });
+  route(
+    "PATCH",
+    "/notifications/:id/read",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      await query(
+        "UPDATE notifications SET read_at=now() WHERE id=$1 AND user_id=$2",
+        [id(r), u.id],
+      );
+      return { ok: true };
+    },
+  );
+  route("DELETE", "/account", async (r: FastifyRequest, reply: any, u: any) => {
+    const d = z
+      .object({
+        password: z.string().max(128),
+        confirmation: z.literal("DELETE"),
+      })
+      .parse(body(r));
+    if (!(unifiedEnabled()?await sharedPasswordValid(r,d.password):passwordValid(d.password, u.password_hash)))
+      fail(403, "Password is incorrect");
+    await transaction(async (q) => {
+      await q(
+        "UPDATE users SET status='deleted',email=id::text||'@deleted.invalid',password_hash='' WHERE id=$1",
+        [u.id],
+      );
+      await q(
+        "UPDATE profiles SET name='Deleted member',bio='',interests='{}',attributes='{}',latitude=NULL,longitude=NULL,complete=false,visible=false WHERE user_id=$1",
+        [u.id],
+      );
+      await q("DELETE FROM user_sessions WHERE user_id=$1", [u.id]);
+      await q("DELETE FROM auth_tokens WHERE user_id=$1", [u.id]);
+      await q(
+        "UPDATE matches SET status='deleted',ended_at=now() WHERE $1 IN(user_a,user_b)",
+        [u.id],
+      );
+      if(unifiedEnabled())await q("DELETE FROM identity_links WHERE dating_user_id=$1",[u.id]);
+      await audit(q, u.id, "account.delete", u.id);
+    });
+    for (const s of sockets.get(u.id) || []) s.close();
+    reply.clearCookie("sid", { path: "/" });
+    return { ok: true };
+  });
+  route("GET", "/subscriptions", async (_r: any, _p: any, u: any) => ({
+    plan: await plan(u.id),
+    entitlements: (await query("SELECT * FROM entitlements")).rows,
+    history: (
+      await query(
+        "SELECT id,plan,status,expires_at,created_at FROM subscriptions WHERE user_id=$1 ORDER BY created_at DESC",
+        [u.id],
+      )
+    ).rows,
+    billingConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
+  }));
+  route(
+    "POST",
+    "/subscriptions/checkout",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      const d = z.object({ plan: z.enum(["plus", "premium"]) }).parse(body(r));
+      return (options.billingProvider?.() || billingProvider()).checkout(
+        u,
+        d.plan,
+        origin,
+      );
+    },
+  );
+  // Raw webhook body must be retained for provider signature verification.
+  app.addContentTypeParser(
+    "application/json+stripe",
+    { parseAs: "buffer" },
+    (_r, b, done) => done(null, b),
+  );
+  app.post(
+    "/api/v1/webhooks/billing",
+    {
+      config: { rawBody: true },
+      preParsing: async (req, _reply, payload) => {
+        const chunks: Buffer[] = [];
+        let size = 0;
+        for await (const c of payload) {
+          size += c.length;
+          if (size > 1048576) fail(413, "Billing payload too large");
+          chunks.push(Buffer.from(c));
+        }
+        const raw = Buffer.concat(chunks);
+        (req as any).stripeRaw = raw;
+        const { Readable } = await import("node:stream");
+        return Readable.from(raw);
+      },
+    },
+    async (r) => {
+      const provider = options.billingProvider?.() || billingProvider();
+      let event: Stripe.Event;
+      try {
+        event = provider.verifyEvent(
+          (r as any).stripeRaw,
+          r.headers["stripe-signature"] as string,
+        );
+      } catch (e) {
+        if (e instanceof BillingUnavailableError) throw e;
+        fail(400, "Invalid billing signature");
+      }
+      if (event!.livemode) fail(400, "Only sandbox events are accepted");
+      await transaction(async (q) => {
+        if (
+          !(
+            await q(
+              "INSERT INTO billing_events(id) VALUES($1) ON CONFLICT DO NOTHING RETURNING id",
+              [event!.id],
+            )
+          ).rowCount
+        )
+          return;
+        if (
+          [
+            "customer.subscription.created",
+            "customer.subscription.updated",
+            "customer.subscription.deleted",
+          ].includes(event!.type)
+        ) {
+          const sub = await provider.subscription(
+            (event!.data.object as any).id,
+          );
+          const user = uuid.parse(sub.metadata.userId),
+            tier = z.enum(["plus", "premium"]).parse(sub.metadata.plan);
+          const expectedPrice =
+            process.env[
+              tier === "plus" ? "STRIPE_PLUS_PRICE" : "STRIPE_PREMIUM_PRICE"
+            ];
+          if (
+            !expectedPrice ||
+            sub.items.data[0]?.price.id !== expectedPrice ||
+            sub.items.data.length !== 1
+          )
+            fail(400, "Subscription price does not match the plan");
+          const expires = new Date(
+            (sub.items.data[0]?.current_period_end || 0) * 1000,
+          );
+          await q(
+            "INSERT INTO subscriptions(user_id,provider_id,plan,status,expires_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT(provider_id) DO UPDATE SET plan=$3,status=$4,expires_at=$5",
+            [user, sub.id, tier, sub.status, expires],
+          );
+          await notify(
+            q,
+            user,
+            "account",
+            "Your subscription status was updated",
+          );
+        }
+      });
+      return { received: true };
+    },
+  );
+  route(
+    "GET",
+    "/admin/overview",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      if (u.role !== "admin") fail(403, "Administrator access required");
+      const search = z
+        .string()
+        .max(100)
+        .parse((r.query as any).search || "");
+      return {
+        users: (
+          await query(
+            "SELECT u.id,u.email,u.status,u.role,u.created_at,p.name FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.email ILIKE $1 OR p.name ILIKE $1 ORDER BY u.created_at DESC LIMIT 50",
+            ["%" + search + "%"],
+          )
+        ).rows,
+        pendingPhotos: (
+          await query(
+            "SELECT f.id,f.user_id,f.moderation_status,p.name FROM profile_photos f JOIN profiles p ON p.user_id=f.user_id WHERE f.moderation_status='pending' ORDER BY f.created_at LIMIT 50",
+          )
+        ).rows,
+        reports: (
+          await query("SELECT * FROM reports ORDER BY created_at DESC LIMIT 50")
+        ).rows,
+        audit: (
+          await query("SELECT * FROM audit_events ORDER BY id DESC LIMIT 50")
+        ).rows,
+        subscriptions: (
+          await query(
+            "SELECT id,user_id,plan,status,expires_at FROM subscriptions ORDER BY created_at DESC LIMIT 50",
+          )
+        ).rows,
+        stats: (
+          await query(
+            `SELECT (SELECT count(*) FROM users)::int users,(SELECT count(*) FROM matches WHERE status='active')::int matches,(SELECT count(*) FROM messages)::int messages,(SELECT count(*) FROM reports WHERE status='open')::int reports`,
+          )
+        ).rows[0],
+      };
+    },
+  );
+  route(
+    "POST",
+    "/admin/users/:id/status",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      if (u.role !== "admin") fail(403, "Administrator access required");
+      const target = id(r);
+      if (target === u.id) fail(400, "Cannot moderate your own account");
+      const d = z
+        .object({
+          status: z.enum(["active", "suspended"]),
+          reason: z.string().trim().min(5).max(500),
+        })
+        .parse(body(r));
+      await transaction(async (q) => {
+        const changed = await q(
+          "UPDATE users SET status=$1 WHERE id=$2 AND status<>'deleted' RETURNING id",
+          [d.status, target],
+        );
+        if (!changed.rowCount) fail(404, "User unavailable");
+        await q(
+          "INSERT INTO moderation_actions(admin_id,target_id,action,reason) VALUES($1,$2,$3,$4)",
+          [u.id, target, d.status, d.reason],
+        );
+        await audit(q, u.id, "moderation." + d.status, target);
+        if (d.status === "suspended")
+          await q("DELETE FROM user_sessions WHERE user_id=$1", [target]);
+      });
+      for (const s of sockets.get(target) || []) s.close();
+      return { ok: true };
+    },
+  );
+  route(
+    "PATCH",
+    "/admin/photos/:id",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      if (u.role !== "admin") fail(403, "Administrator access required");
+      const d = z
+        .object({
+          status: z.enum(["approved", "rejected"]),
+          reason: z.string().trim().min(5).max(500),
+        })
+        .parse(body(r));
+      await transaction(async (q) => {
+        const photo = (
+          await q(
+            "UPDATE profile_photos SET moderation_status=$1 WHERE id=$2 RETURNING user_id",
+            [d.status, id(r)],
+          )
+        ).rows[0];
+        if (!photo) fail(404, "Photo unavailable");
+        if (d.status === "rejected")
+          await q(
+            "UPDATE profiles SET complete=false WHERE user_id=$1 AND NOT EXISTS(SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='approved')",
+            [photo.user_id],
+          );
+        await q(
+          "INSERT INTO moderation_actions(admin_id,target_id,action,reason) VALUES($1,$2,$3,$4)",
+          [u.id, photo.user_id, "photo." + d.status, d.reason],
+        );
+        await audit(q, u.id, "photo." + d.status, id(r));
+        await notify(
+          q,
+          photo.user_id,
+          "account",
+          "Your photo review has been updated",
+        );
+      });
+      return { ok: true };
+    },
+  );
+  route(
+    "PATCH",
+    "/admin/reports/:id",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      if (u.role !== "admin") fail(403, "Administrator access required");
+      const d = z
+        .object({ status: z.enum(["reviewed", "dismissed"]) })
+        .parse(body(r));
+      await transaction(async (q) => {
+        await q("UPDATE reports SET status=$1 WHERE id=$2", [d.status, id(r)]);
+        await audit(q, u.id, "report." + d.status, id(r));
+      });
+      return { ok: true };
+    },
+  );
+  app.get("/api/v1/ws", { websocket: true }, async (socket, r) => {
+    try {
+      if (r.headers.origin !== origin) {
+        socket.close(1008, "Origin rejected");
+        return;
+      }
+      const u = await getUser(r);
+      if (!sockets.has(u.id)) sockets.set(u.id, new Set());
+      sockets.get(u.id)!.add(socket);
+      socketRequests.set(socket,r);
+      socket.on("close", () => {
+        sockets.get(u.id)?.delete(socket);
+        if (!sockets.get(u.id)?.size) sockets.delete(u.id);
+      });
+      let last = 0;
+      socket.on("message", async (raw) => {
+        try {
+          await getUser(r);
+          const now = Date.now();
+          if (now - last < 600) return;
+          last = now;
+          const d = z
+            .object({ type: z.literal("typing"), conversationId: uuid })
+            .parse(JSON.parse(raw.toString()));
+          const m = await member(query, d.conversationId, u.id);
+          emit(m.user_a === u.id ? m.user_b : m.user_a, {
+            type: "typing",
+            conversationId: d.conversationId,
+          });
+        } catch {
+          socket.send(
+            JSON.stringify({ type: "error", message: "Action unavailable" }),
+          );
+        }
+      });
+      socket.send(JSON.stringify({ type: "connected" }));
+    } catch {
+      socket.close(1008, "Sign in required");
+    }
+  });
+  if (production && !unifiedEnabled()) {
+    await app.register(staticPlugin, { root: path.resolve("dist") });
+    app.setNotFoundHandler((r, reply) =>
+      r.url.startsWith("/api/")
+        ? reply.code(404).send({ error: "Not found" })
+        : reply.sendFile("index.html"),
+    );
+  }
+  return app;
+}

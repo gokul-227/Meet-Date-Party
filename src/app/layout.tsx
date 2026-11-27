@@ -1,8 +1,10 @@
 import "./globals.css";
 import "./states.css";
+import "./social.css";
+import "./dating.css";
 export const metadata = {
-  title: "FollowersOnly — Your people. Your space.",
-  description: "A closer connection to the creators you love.",
+  title: "Meet-Date-Party — Meet. Connect. Belong.",
+  description: "One community for creators, real connections and dating.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
