@@ -67,6 +67,7 @@ const username = z
         "forgot-password",
         "reset-password",
         "verify-email",
+        "dating",
       ].includes(v),
     "That username is reserved.",
   );

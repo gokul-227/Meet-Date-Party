@@ -1,28 +1,31 @@
-# FollowersOnly
+# Meet-Date-Party
 
-An independently implemented creator subscription application. Reference UI research was performed with REA in an authorized browser session; no reference source, branding, creator assets or account data are included.
+Private repository: [gokul-227/Meet-Date-Party](https://github.com/gokul-227/Meet-Date-Party). Local integration verified:49 backend/unit checks,10 combined browser journeys, desktop/mobile accessibility scans, clean build/lint/typechecks and dependency audit.
 
-## Run locally
+One application for the preserved FollowersOnly creator community and Pairly matchmaking features, with a shared account and an original Facebook-inspired frontend. The Next.js public origin serves the social feed, creator subscriptions/studio/administration and dating screens; the dating domain remains a private Fastify/PostgreSQL service behind same-origin APIs.
 
-Requires Node.js 22.23.4+ and PostgreSQL tools (`initdb`, `pg_ctl`, `psql`, `createdb`) on PATH. The machine's existing isolated Node 22 binary is `/Users/gokulr/.local/share/rea-runtime/node_modules/node/bin/node`; optionally prepend its directory to PATH for this project. No Docker daemon is required.
+## Run the merged application locally
 
 ```sh
-cd /Users/gokulr/Developer/GitHub/Followers_Only
 npm ci
 npm run env:init
-npm run db:local
 npm run db:generate
+npm run db:local
+docker compose -f modules/dating/compose.yaml up -d
 npm run db:migrate
+npm run dating:migrate
+# Optional fictional local accounts and content:
 npm run db:seed
+npm run dating:seed
 npm run dev
 ```
 
-Open http://127.0.0.1:3100. The existing `Followers_Only` directory is intentionally reused; there is no duplicate `FollowersOnly` directory. A separate local Git repository is initialized here; no remote is configured and no unrelated checkout is modified.
+Open **http://127.0.0.1:3100**. `scripts/run-app.mjs` starts the public app and its private dating service on loopback3089. Both sections use the same social account/session; dating enrollment additionally collects an adult birth date. The original creator database remains on55440 and the existing Pairly database remains on55439. Configure `DATABASE_URL`, `DATING_DATABASE_URL` and `APP_URL` in private `.env`; see [.env.example](.env.example) and [startup/deployment](docs/MERGER_DEPLOYMENT.md). Do not overwrite existing signing secrets, media or database records.
 
-Development seed accounts all use password `FollowersOnly!2026`:
+Fictional local social accounts use **`FollowersOnly!2026`**:
 
 | Email | Role |
-| --- | --- |
+|---|---|
 | alex@followersonly.test | Subscriber |
 | maya@followersonly.test | Creator |
 | theo@followersonly.test | Creator |
@@ -30,7 +33,28 @@ Development seed accounts all use password `FollowersOnly!2026`:
 | kai@followersonly.test | Creator |
 | admin@followersonly.test | Administrator |
 
-These identities and all seed artwork are fictional. Seed is idempotent, preserves existing accounts and refuses production execution. It does not create financial success records.
+Development seeds remain idempotent and production-disabled. Existing standalone Pairly accounts can be explicitly linked from dating setup by verifying their credentials; equal emails are never automatically merged. Creator subscriptions and dating Plus/Premium entitlements retain their separate underlying records and provider lifecycles.
+
+## Integration evidence and feature coverage
+
+- [Preservation matrix](docs/MERGER_PRESERVATION_MATRIX.md): retained creator and dating feature/route inventory.
+- [Merger verification](docs/MERGER_VERIFICATION.md): executed results and current limitations.
+- [Architecture/integration plan](docs/MERGER_PLAN.md).
+- [Facebook frontend research](docs/FACEBOOK_UI_RESEARCH.md): read-only UI/UX evidence and independent design decisions.
+- [Release and rollback](docs/MERGER_DEPLOYMENT.md): one public app container, two isolated databases and explicit external-service gates.
+
+```sh
+npm test
+npm run test:dating
+npm run typecheck
+npm run typecheck:dating
+npm run lint
+npm run test:e2e
+npm run build
+npm audit --audit-level=moderate
+```
+
+The historical creator and standalone dating reports remain as baselines; only the merger verification report establishes current integrated behavior. No real payment, payout, external mail delivery or public deployment is implied by local test success.
 
 ## Verification and recovery mail
 

@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+NODE="$ROOT/.data/tools/node-v24.22.3-darwin-arm64/bin/node"
+REA=/Users/gokulr/.local/share/rea-tool/node_modules/rea-agents/scripts/rea.mjs
+exec "$NODE" "$REA" "$@"

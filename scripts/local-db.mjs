@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 const dir = path.join(root, ".local", "postgres");
-const port = process.env.LOCAL_DB_PORT ?? "55439";
+const port = process.env.LOCAL_DB_PORT ?? "55440";
 function run(cmd, args, options = {}) {
   const r = spawnSync(cmd, args, { stdio: "inherit", cwd: root, ...options });
   if (r.error) throw r.error;

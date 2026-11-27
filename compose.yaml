@@ -1,0 +1,67 @@
+# Fresh staging deployment only. Existing local databases are never imported/reset by this file.
+services:
+  social-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: social
+      POSTGRES_PASSWORD: ${SOCIAL_DB_PASSWORD:?Set SOCIAL_DB_PASSWORD}
+      POSTGRES_DB: social
+    volumes: [social-db:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U social -d social]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  dating-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: dating
+      POSTGRES_PASSWORD: ${DATING_DB_PASSWORD:?Set DATING_DB_PASSWORD}
+      POSTGRES_DB: dating
+    volumes: [dating-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U dating -d dating]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  app:
+    build: .
+    image: meet-date-party:local
+    ports: [127.0.0.1:3100:3100]
+    environment:
+      DATABASE_URL: postgres://social:${SOCIAL_DB_PASSWORD}@social-db:5432/social
+      DATING_DATABASE_URL: postgres://dating:${DATING_DB_PASSWORD}@dating-db:5432/dating
+      APP_URL: ${APP_URL:?Set exact public HTTPS APP_URL}
+      HOST: 0.0.0.0
+      PORT: 3100
+      DATING_PORT: 3089
+      PAYMENT_MODE: sandbox
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?Set PAYMENT_WEBHOOK_SECRET}
+      MAIL_MODE: smtp
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-Meet-Date-Party <hello@example.com>}
+      MEDIA_DRIVER: s3
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PLUS_PRICE: ${STRIPE_PLUS_PRICE:-}
+      STRIPE_PREMIUM_PRICE: ${STRIPE_PREMIUM_PRICE:-}
+      PHOTO_MODERATION_URL: ${PHOTO_MODERATION_URL:-}
+      PHOTO_MODERATION_TOKEN: ${PHOTO_MODERATION_TOKEN:-}
+      PRODUCTION_SAFETY_APPROVED: "false"
+    volumes:
+      - social-media:/app/.local/media
+      - dating-media:/app/modules/dating/.data/media
+    depends_on:
+      social-db: {condition: service_healthy}
+      dating-db: {condition: service_healthy}
+    command: [sh, -c, npm run db:migrate && npm start]
+volumes:
+  social-db:
+  dating-db:
+  social-media:
+  dating-media:

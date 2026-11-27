@@ -1,9 +1,10 @@
 @import "tailwindcss";
+
 :root {
-  --ink: #252238;
-  --muted: #777487;
-  --violet: #7652e8;
-  --border: #ece9f2;
+  --ink: #1c1e21;
+  --muted: #65676b;
+  --violet: #0866dd;
+  --border: #dedfe2;
 }
 * {
   box-sizing: border-box;

@@ -1,0 +1,1 @@
+{"extends":"./tsconfig.json","include":["src/server","scripts/migrate.ts","scripts/seed.ts","tests/backend.test.ts"],"exclude":["node_modules","vite.config.ts","playwright.config.ts","tests/e2e"]}
