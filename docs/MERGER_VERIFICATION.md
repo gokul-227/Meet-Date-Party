@@ -49,4 +49,8 @@ Canonical local directory is now `/Users/gokulr/Developer/GitHub/Meet-Date-Party
 
 GitHub repository renamed to `gokul-227/Meet-Date-Party`; privacy remains **private** and original Git history is preserved. Local directory renamed to `Meet-Date-Party`; service startup verified after the move. Post-rename unified/browser/accessibility checks: **4/4 passed in15.7s**, in addition to the complete10/10 pre-move suite.
 
-Final production image: `sha256:2c4225c267032abae09e91ecbd629d2b7345e0bf2206dfbea08ef168ec4a266d`. Rebuilt after functional source changes. Non-root `node` runtime, login/publicfont/health200; one social login accesses social and dating endpoints200; logout200 makes old-cookie dating request401. The temporary smoke container was removed. Actual external payments, SMTP, public deployment and remote CI acceptance remain outside these local checks.
+Final production image: `sha256:241896265bd6c0279f50726ff0fc09ce52fcc2acace59194bf92fadd6c8f7d25`. Rebuilt after functional source changes. Non-root `node` runtime, login/publicfont/health200; one social login accesses social and dating endpoints200; logout200 makes old-cookie dating request401. The temporary smoke container was removed. Actual external payments, SMTP, public deployment and remote CI acceptance remain outside these local checks.
+
+## GitHub publication and CI
+
+Merged source pushed to private `gokul-227/Meet-Date-Party`, `main`; local/remote commit equality verified. GitHub Actions was attempted but its job had no executed steps. GitHub check annotation: "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in your settings". This is an account billing gate, not a passing remote build. Evidence: Actions run46075645805, check140762626283. No billing limits or payment methods were changed. Local verification remains passed.
