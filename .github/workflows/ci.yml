@@ -1,0 +1,56 @@
+name: Meet-Date-Party checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      social:
+        image: postgres:18-alpine
+        env: {POSTGRES_USER: social, POSTGRES_PASSWORD: social_test, POSTGRES_DB: social}
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U social -d social" --health-interval 3s --health-timeout 5s --health-retries 20
+      dating:
+        image: postgres:17-alpine
+        env: {POSTGRES_USER: dating, POSTGRES_PASSWORD: dating_test, POSTGRES_DB: dating}
+        ports: ['5433:5432']
+        options: --health-cmd "pg_isready -U dating -d dating" --health-interval 3s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://social:social_test@127.0.0.1:5432/social
+      DATING_DATABASE_URL: postgres://dating:dating_test@127.0.0.1:5433/dating
+      APP_URL: http://127.0.0.1:3100
+      PAYMENT_MODE: sandbox
+      PAYMENT_WEBHOOK_SECRET: ci-test-key-not-for-production
+      MAIL_MODE: local
+      MEDIA_DRIVER: local
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24', cache: npm}
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run db:migrate && npm run dating:migrate
+      - run: npm run db:seed && npm run dating:seed
+      - run: npm run format:check && npm run typecheck && npm run typecheck:dating && npm run lint
+      - run: npm test && npm run test:dating
+      - run: npm run build
+      - run: npm audit --audit-level=moderate
+      - run: npx playwright install --with-deps chromium
+      - name: Start unified app
+        run: |
+          npm run dev > /tmp/mdp-dev.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3100/api/dating/v1/health; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-browser-evidence
+          path: |
+            playwright-report/
+            .local/merged-ui/
+            .local/merger-screenshots/

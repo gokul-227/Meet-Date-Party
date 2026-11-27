@@ -1,0 +1,2077 @@
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/font-0.ttf) format("truetype");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/font-1.ttf) format("truetype");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/font-2.ttf) format("truetype");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/font-3.ttf) format("truetype");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/font-4.ttf) format("truetype");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/font-5.ttf) format("truetype");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/font-6.ttf) format("truetype");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(/fonts/font-7.ttf) format("truetype");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(/fonts/font-8.ttf) format("truetype");
+}
+
+.dating-app {
+  font-family: "DM Sans", sans-serif;
+  color: #303236;
+  background: #faf9f6;
+  font-synthesis: none;
+  --rose: #c8425e;
+  --rose-dark: #cb405a;
+  --ink: #303236;
+  --muted: #716b67;
+  --line: #eeece8;
+  --cream: #faf9f6;
+  --radius: 18px;
+}
+.dating-app * {
+  box-sizing: border-box;
+}
+.dating-app {
+  margin: 0;
+}
+.dating-app a {
+  color: inherit;
+  text-decoration: none;
+}
+.dating-app button,
+.dating-app input,
+.dating-app textarea,
+.dating-app select {
+  font: inherit;
+}
+.dating-app button,
+.dating-app .button {
+  border: 0;
+  background: var(--rose);
+  color: white;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 21px;
+  border-radius: 10px;
+  font-weight: 650;
+  font-size: 14px;
+  transition:
+    background 0.18s,
+    transform 0.18s;
+}
+.dating-app button:hover,
+.dating-app .button:hover {
+  background: var(--rose-dark);
+  transform: translateY(-1px);
+}
+.dating-app button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.dating-app button:focus-visible,
+.dating-app a:focus-visible,
+.dating-app input:focus-visible,
+.dating-app textarea:focus-visible,
+.dating-app select:focus-visible {
+  outline: 3px solid #a047a9;
+  outline-offset: 4px;
+}
+.dating-app input,
+.dating-app textarea,
+.dating-app select {
+  width: 100%;
+  border: 1px solid #deddd8;
+  border-radius: 10px;
+  padding: 13px 14px;
+  color: var(--ink);
+  background: white;
+}
+.dating-app input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--rose);
+}
+.dating-app input[type="range"] {
+  accent-color: var(--rose);
+  padding: 5px 0;
+}
+.dating-app textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+.dating-app label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-weight: 550;
+  font-size: 14px;
+  margin: 18px 0;
+}
+.dating-app p {
+  line-height: 1.7;
+}
+.dating-app h1,
+.dating-app h2,
+.dating-app h3,
+.dating-app .logo {
+  font-family: Manrope, "DM Sans", sans-serif;
+}
+.dating-app h1 {
+  font-size: 32px;
+  letter-spacing: -1.3px;
+  line-height: 1.3;
+  font-weight: 750;
+  margin: 10px 0;
+}
+.dating-app h2 {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+}
+.dating-app small,
+.dating-app .muted {
+  font-size: 13px;
+  color: #68615d;
+}
+.dating-app .eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #68615d;
+}
+.dating-app .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 31px;
+  font-weight: 800;
+  letter-spacing: -1.4px;
+}
+.dating-app .logo-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 35px;
+  height: 39px;
+  color: var(--rose);
+  transform: rotate(-12deg);
+}
+.dating-app .logo .dot {
+  color: var(--rose);
+  margin-left: -7px;
+}
+.dating-app .outline {
+  background: white !important;
+  border: 1px solid #e5e1dd !important;
+  color: #585b62 !important;
+}
+.dating-app .outline:hover {
+  background: #fff1f3 !important;
+}
+.dating-app .text-button {
+  background: none;
+  color: var(--rose-dark);
+  padding: 8px 5px;
+}
+.dating-app .text-button:hover {
+  background: #fff0f2;
+}
+.dating-app .icon-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 9px;
+  background: transparent;
+  color: #68615d;
+  border-radius: 50%;
+}
+.dating-app .icon-button:hover {
+  background: #f3eeeb;
+}
+.dating-app .avatar {
+  height: 45px;
+  width: 45px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #edd9cd;
+  color: #855c50;
+  font-weight: 700;
+  font-family: Manrope;
+}
+.dating-app .avatar.small {
+  height: 33px;
+  width: 33px;
+  font-size: 13px;
+}
+.dating-app .error,
+.dating-app .success,
+.dating-app .banner {
+  padding: 14px 18px;
+  border-radius: 10px;
+  font-size: 13px;
+  margin: 14px 0;
+}
+.dating-app .error {
+  background: #ffedf0;
+  color: #a52441;
+  border: 1px solid #ffcbd5;
+}
+.dating-app .success {
+  background: #eef7ef;
+  color: #346349;
+}
+.dating-app .banner {
+  margin: 0;
+  background: #fff0e4;
+  border-radius: 0;
+  text-align: center;
+}
+.dating-app .banner a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.dating-app .loading {
+  padding: 100px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+.dating-app .app-shell {
+  min-height: 100vh;
+}
+.dating-app .sidebar {
+  width: 236px;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  background: white;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  padding: 32px 20px 0;
+}
+.dating-app .sidebar > .logo {
+  margin-left: 13px;
+  margin-bottom: 48px;
+}
+.dating-app .sidebar-caption {
+  font-size: 8px;
+  letter-spacing: 1.7px;
+  color: #68615d;
+  font-weight: 700;
+  margin: 0 15px 17px;
+}
+.dating-app .sidebar nav {
+  display: grid;
+  gap: 8px;
+}
+.dating-app .sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 16px;
+  font-size: 13px;
+  color: #68615d;
+  border-radius: 10px;
+}
+.dating-app .sidebar nav a.active {
+  color: var(--rose);
+  background: #fff0f2;
+  font-weight: 650;
+}
+.dating-app .sidebar nav a:hover {
+  background: #faf6f3;
+}
+.dating-app .sidebar .upgrade {
+  margin: 40px 4px 25px;
+  padding: 20px 14px;
+  border: 1px solid #efe3d8;
+  border-radius: 13px;
+  background: linear-gradient(140deg, #fffaf1, #fff2ef);
+  display: grid;
+  gap: 10px;
+  color: #68615d;
+}
+.dating-app .upgrade strong {
+  font-size: 12px;
+  color: #66594f;
+}
+.dating-app .upgrade > span {
+  font-size: 10px;
+  color: #68615d;
+}
+.dating-app .upgrade .upgrade-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  color: #68615d;
+  font-weight: 650;
+  margin-top: 5px;
+}
+.dating-app .sidebar .bottom-nav {
+  margin-top: auto;
+  padding-top: 15px;
+}
+.dating-app .sidebar .bottom-nav a {
+  font-size: 12px;
+  padding: 12px 16px;
+}
+.dating-app .me-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-top: 1px solid var(--line);
+  padding: 21px 4px;
+  margin-top: 20px;
+}
+.dating-app .me-link strong {
+  display: block;
+  font-size: 12px;
+}
+.dating-app .me-link small {
+  display: block;
+  font-size: 10px;
+  margin-top: 5px;
+}
+.dating-app .me-link > svg {
+  margin-left: auto;
+  color: #68615d;
+}
+.dating-app .workspace {
+  margin-left: 236px;
+}
+.dating-app .topbar {
+  height: 78px;
+  padding: 0 46px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.dating-app .topbar > span {
+  font-size: 11px;
+  color: #68615d;
+  letter-spacing: 0.2px;
+}
+.dating-app .topbar strong {
+  font-weight: 500;
+  color: #676a6e;
+}
+.dating-app .topbar > div {
+  display: flex;
+  align-items: center;
+  gap: 23px;
+}
+.dating-app .mobile-menu {
+  display: none;
+}
+.dating-app #main {
+  max-width: 1420px;
+  margin: auto;
+  padding: 36px 46px 50px;
+}
+.dating-app .page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 32px;
+}
+.dating-app .page-heading p {
+  color: #68615d;
+  font-size: 12px;
+  margin-top: 10px;
+}
+.dating-app .page-heading > .button {
+  font-size: 11px;
+  padding: 11px 15px;
+}
+.dating-app .discovery-layout {
+  display: grid;
+  grid-template-columns: minmax(350px, 1fr) 265px;
+  gap: 42px;
+  max-width: 950px;
+  margin: auto;
+}
+.dating-app .discovery-stage {
+  max-width: 435px;
+  width: 100%;
+  margin: auto;
+}
+.dating-app .stage-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  color: #68615d;
+  margin: 3px 8px 13px;
+}
+.dating-app .stage-caption span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.dating-app .stage-caption i {
+  width: 6px;
+  height: 6px;
+  background: #86a58a;
+  border-radius: 50%;
+}
+.dating-app .profile-card {
+  border: 1px solid #ece9e5;
+  border-radius: var(--radius);
+  background: white;
+  overflow: hidden;
+  box-shadow: 0 12px 35px #3c262009;
+}
+.dating-app .photo-frame {
+  aspect-ratio: 1/0.99;
+  position: relative;
+  background: #e5dfd4;
+  overflow: hidden;
+}
+.dating-app .photo-frame > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.dating-app .photo-frame:after {
+  content: "";
+  position: absolute;
+  inset: 55% 0 0;
+  background: linear-gradient(transparent, #1c2025b0);
+  pointer-events: none;
+}
+.dating-app .photo-bars {
+  position: absolute;
+  top: 12px;
+  left: 13px;
+  right: 13px;
+  display: flex;
+  gap: 5px;
+  z-index: 3;
+}
+.dating-app .photo-bars span {
+  height: 3px;
+  background: #ffffff55;
+  flex: 1;
+  border-radius: 5px;
+}
+.dating-app .photo-bars .current {
+  background: white;
+}
+.dating-app .photo-label {
+  position: absolute;
+  bottom: 21px;
+  left: 25px;
+  right: 20px;
+  color: white;
+  z-index: 3;
+}
+.dating-app .pill {
+  display: inline-block;
+  padding: 6px 10px;
+  background: #ffffffeb;
+  border-radius: 20px;
+  font-size: 9px;
+  color: #72605c;
+}
+.dating-app .photo-label .pill {
+  color: white;
+  background: #ffffff29;
+  backdrop-filter: blur(9px);
+  font-size: 8px;
+  padding: 6px 10px;
+}
+.dating-app .photo-label h2 {
+  font-size: 31px;
+  font-weight: 700;
+  margin: 10px 0 3px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.dating-app .photo-label h2 span {
+  font-weight: 400;
+}
+.dating-app .verified {
+  color: #68615d;
+  background: white;
+  border-radius: 50%;
+  padding: 3px;
+}
+.dating-app .photo-label p {
+  font-size: 10px;
+  margin: 3px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #e9e7e4;
+}
+.dating-app .photo-controls {
+  position: absolute;
+  z-index: 4;
+  inset: 40% 10px auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.dating-app .photo-controls button {
+  padding: 6px;
+  color: white;
+  background: #0002;
+  border-radius: 50%;
+  pointer-events: auto;
+}
+.dating-app .card-bio {
+  padding: 19px 23px 22px;
+}
+.dating-app .card-bio > p {
+  font-size: 12px;
+  color: #68615d;
+  margin: 0 0 15px;
+  line-height: 1.8;
+}
+.dating-app .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.dating-app .chips span,
+.dating-app .chips button {
+  font-size: 9px;
+  background: #faf8f5;
+  padding: 7px 12px;
+  border: 1px solid #efebe5;
+  border-radius: 20px;
+  color: #68615d;
+  font-weight: 500;
+}
+.dating-app .card-link {
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: 0 4px 10px;
+  color: #68615d;
+}
+.dating-app .actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 23px;
+  padding: 25px 0 0;
+}
+.dating-app .action {
+  height: 57px;
+  width: 57px;
+  border-radius: 50%;
+  padding: 0;
+  background: white;
+  border: 1px solid #ece9e5;
+  box-shadow: 0 5px 12px #30201b05;
+}
+.dating-app .action.pass {
+  color: #68615d;
+}
+.dating-app .action.super {
+  height: 48px;
+  width: 48px;
+  color: #68615d;
+}
+.dating-app .action.like {
+  background: var(--rose);
+  color: white;
+  border: none;
+  box-shadow: 0 5px 18px #e4607640;
+}
+.dating-app .action:hover {
+  background: #f8e7e9;
+}
+.dating-app .action.like:hover {
+  background: var(--rose-dark);
+}
+.dating-app .action-hint {
+  text-align: center;
+  font-size: 9px;
+  color: #68615d;
+  margin: 18px 0;
+}
+.dating-app .discovery-aside {
+  padding-top: 32px;
+}
+.dating-app .editorial {
+  background: #f1ece3;
+  border-radius: 15px;
+  min-height: 340px;
+  padding: 26px 25px;
+  color: #776858;
+  position: relative;
+  overflow: hidden;
+}
+.dating-app .editorial .eyebrow {
+  font-size: 8px;
+  letter-spacing: 1.6px;
+  color: #68615d;
+}
+.dating-app .editorial h2 {
+  font-size: 28px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: #635a50;
+  margin-top: 50px;
+  position: relative;
+}
+.dating-app .editorial em {
+  font-family: Georgia, serif;
+  font-size: 33px;
+}
+.dating-app .editorial p {
+  font-size: 11px;
+  line-height: 1.9;
+  color: #68615d;
+  max-width: 190px;
+}
+.dating-app .editorial a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  margin-top: 25px;
+}
+.dating-app .editorial-star {
+  font-size: 130px;
+  position: absolute;
+  right: -20px;
+  top: 1px;
+  color: #e4d9c8;
+  font-family: Georgia, serif;
+}
+.dating-app .safety-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 27px;
+  padding: 0 4px;
+  color: #68615d;
+}
+.dating-app .safety-tip > svg {
+  flex-shrink: 0;
+}
+.dating-app .safety-tip strong {
+  display: block;
+  font-size: 11px;
+  color: #68615d;
+}
+.dating-app .safety-tip p {
+  font-size: 10px;
+  color: #68615d;
+  margin: 8px 0;
+  line-height: 1.8;
+}
+.dating-app .safety-tip a {
+  font-size: 9px;
+  text-decoration: underline;
+  color: #68615d;
+}
+.dating-app .aside-footer {
+  font-size: 8px;
+  color: #68615d;
+  border-top: 1px solid #ebe6dd;
+  padding-top: 20px;
+  margin-top: 25px;
+  text-align: center;
+}
+.dating-app .empty {
+  padding: 65px 25px;
+  text-align: center;
+  max-width: 620px;
+  margin: auto;
+}
+.dating-app .empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 65px;
+  height: 65px;
+  background: #fcebee;
+  color: var(--rose);
+  border-radius: 50%;
+}
+.dating-app .empty p {
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 350px;
+  margin: 15px auto 25px;
+}
+.dating-app .empty h2 {
+  margin-top: 24px;
+}
+.dating-app .form-panel {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 30px;
+  border-radius: 17px;
+  max-width: 680px;
+}
+.dating-app .form-panel > h2 {
+  margin-top: 26px;
+}
+.dating-app .form-panel > h2:first-child {
+  margin-top: 0;
+}
+.dating-app .form-panel p {
+  font-size: 13px;
+  color: #68615d;
+}
+.dating-app .form-panel .check-row {
+  flex-direction: row;
+  align-items: center;
+  font-weight: 400;
+  gap: 10px;
+}
+.dating-app .form-panel fieldset {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 20px 0;
+  padding: 12px 18px;
+}
+.dating-app .form-panel legend {
+  font-size: 13px;
+  color: #68615d;
+  padding: 0 8px;
+}
+.dating-app .two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.dating-app .form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 28px;
+  flex-wrap: wrap;
+}
+.dating-app .editor > progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--rose);
+}
+.dating-app .selectable button {
+  font-size: 12px;
+  cursor: pointer;
+}
+.dating-app .selectable button.chosen {
+  background: #fce8ed;
+  border-color: #ed8295;
+  color: #68615d;
+}
+.dating-app .photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.dating-app .photo-grid > div {
+  position: relative;
+}
+.dating-app .photo-grid img {
+  width: 100%;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.dating-app .photo-grid .icon-button {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  background: #fff;
+}
+.dating-app .upload {
+  border: 1px dashed #d5c8c4;
+  border-radius: 12px;
+  align-items: center;
+  padding: 25px;
+  color: #68615d;
+  cursor: pointer;
+}
+.dating-app .upload input {
+  border: 0;
+  font-size: 12px;
+  max-width: 270px;
+}
+.dating-app .narrow {
+  max-width: 440px;
+  margin: auto;
+}
+.dating-app .narrow > .button {
+  margin-top: 18px;
+}
+.dating-app .attributes {
+  border-top: 1px solid var(--line);
+  margin: 20px 0;
+  padding-top: 5px;
+}
+.dating-app .attributes p {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  font-size: 12px;
+  color: #68615d;
+}
+.dating-app .attributes strong {
+  font-weight: 500;
+}
+.dating-app .attributes + p,
+.dating-app .card-bio > a {
+  font-size: 12px;
+  color: var(--rose-dark);
+}
+.dating-app .profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+.dating-app .profile-grid .photo-label h2 {
+  font-size: 23px;
+}
+.dating-app .profile-grid .photo-label {
+  left: 15px;
+  bottom: 15px;
+}
+.dating-app .profile-grid .card-bio {
+  padding: 15px;
+}
+.dating-app .profile-grid .card-bio p {
+  font-size: 11px;
+}
+.dating-app .tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 25px;
+}
+.dating-app .tabs button {
+  background: transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: #68615d;
+}
+.dating-app .tabs button.selected {
+  color: var(--rose);
+  border-color: var(--rose);
+}
+.dating-app .paywall {
+  text-align: center;
+  background: linear-gradient(120deg, #fce8ec, #f8f0e6);
+  padding: 60px 25px;
+  border-radius: 20px;
+  color: #a94c64;
+}
+.dating-app .paywall p {
+  font-size: 14px;
+}
+.dating-app .pager {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 30px;
+}
+.dating-app .connection-list {
+  display: grid;
+  gap: 12px;
+  max-width: 800px;
+}
+.dating-app .connection {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border: 1px solid var(--line);
+  padding: 20px;
+  background: white;
+  border-radius: 13px;
+}
+.dating-app .connection strong {
+  font-size: 15px;
+}
+.dating-app .connection p {
+  font-size: 11px;
+  color: #68615d;
+  margin: 5px 0;
+}
+.dating-app .connection > svg {
+  margin-left: auto;
+  color: var(--rose);
+}
+.dating-app .badge {
+  background: var(--rose);
+  color: white;
+  font-size: 11px;
+  border-radius: 20px;
+  padding: 5px 8px;
+}
+.dating-app .chat {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  max-width: 850px;
+  margin: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 170px);
+  min-height: 440px;
+}
+.dating-app .chat-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.dating-app .chat-header strong {
+  margin-right: auto;
+}
+.dating-app .chat-header > a:not(:first-child) {
+  font-size: 12px;
+  color: #68615d;
+}
+.dating-app .chat-header .text-button {
+  font-size: 11px;
+}
+.dating-app .message-history {
+  padding: 25px;
+  overflow: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 15px;
+}
+.dating-app .message {
+  max-width: 78%;
+  background: #f6f3ee;
+  padding: 10px 17px;
+  border-radius: 14px 14px 14px 3px;
+}
+.dating-app .message.mine {
+  align-self: flex-end;
+  background: #fff0f3;
+  border-radius: 14px 14px 3px 14px;
+}
+.dating-app .message p {
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.dating-app .message small {
+  font-size: 9px;
+  color: #68615d;
+}
+.dating-app .composer {
+  display: flex;
+  gap: 12px;
+  padding: 18px;
+  border-top: 1px solid var(--line);
+}
+.dating-app .composer input {
+  background: #faf9f6;
+  border: none;
+}
+.dating-app .composer button {
+  padding: 12px 16px;
+}
+.dating-app .notification-list {
+  display: grid;
+  gap: 12px;
+}
+.dating-app .notification {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+  margin: 10px 0;
+}
+.dating-app .notification > svg {
+  color: #68615d;
+  flex-shrink: 0;
+}
+.dating-app .notification > div {
+  flex: 1;
+}
+.dating-app .notification strong {
+  font-size: 13px;
+}
+.dating-app .notification p {
+  font-size: 11px;
+  color: #68615d;
+  margin: 5px 0;
+}
+.dating-app .notification.unread {
+  border-left: 3px solid var(--rose);
+}
+.dating-app .notification button {
+  font-size: 11px;
+  margin-left: auto;
+}
+.dating-app .settings-links {
+  display: grid;
+  margin: 25px 0;
+  border-top: 1px solid var(--line);
+}
+.dating-app .settings-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: #68615d;
+}
+.dating-app .plans {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.dating-app .plan {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 17px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.dating-app .plan.featured {
+  border-color: #e8a1b0;
+  background: #fff8fa;
+}
+.dating-app .plan > svg {
+  color: #68615d;
+}
+.dating-app .plan h2 {
+  font-size: 20px;
+}
+.dating-app .plan > p {
+  font-size: 11px;
+  color: #68615d;
+  margin-top: 0;
+}
+.dating-app .plan-price {
+  font-size: 22px;
+  font-family: Manrope;
+  font-weight: 700;
+  margin: 20px 0;
+}
+.dating-app .plan-price small {
+  display: block;
+  font-size: 10px;
+  font-family: "DM Sans";
+  font-weight: 400;
+  margin-top: 8px;
+}
+.dating-app .plan ul {
+  padding: 0;
+  list-style: none;
+  margin-bottom: 30px;
+}
+.dating-app .plan li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 11px;
+  margin: 15px 0;
+  color: #68615d;
+}
+.dating-app .plan li svg {
+  color: #68615d;
+}
+.dating-app .plan > button,
+.dating-app .plan > .pill {
+  margin-top: auto;
+}
+.dating-app .plan button {
+  font-size: 11px;
+  width: 100%;
+  padding: 12px;
+}
+.dating-app .safety-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+}
+.dating-app .safety-grid .form-panel {
+  max-width: none;
+}
+.dating-app .danger {
+  background: #b63f50;
+}
+.dating-app .modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #28212865;
+  backdrop-filter: blur(4px);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+}
+.dating-app .modal,
+.dating-app .match-modal {
+  background: white;
+  border-radius: 23px;
+  padding: 35px;
+  max-width: 440px;
+  width: 100%;
+  box-shadow: 0 20px 90px #0003;
+}
+.dating-app .modal button {
+  margin: 10px 10px 0 0;
+}
+.dating-app .modal p {
+  font-size: 14px;
+  color: #68615d;
+}
+.dating-app .match-modal {
+  text-align: center;
+  padding: 55px 35px;
+  background: linear-gradient(140deg, #fff7ee, #fff0f4);
+}
+.dating-app .match-modal > svg {
+  color: var(--rose);
+  margin-bottom: 25px;
+}
+.dating-app .match-modal .eyebrow {
+  display: block;
+}
+.dating-app .match-modal h2 {
+  font-family: Georgia, serif;
+  font-size: 39px;
+  font-weight: 400;
+}
+.dating-app .match-modal p {
+  font-size: 14px;
+  color: #68615d;
+}
+.dating-app .match-modal .text-button {
+  display: block;
+  margin: 20px auto 0;
+}
+.dating-app .stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+}
+.dating-app .stats > div {
+  padding: 25px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.dating-app .stats strong {
+  display: block;
+  font-size: 30px;
+  color: var(--rose);
+}
+.dating-app .stats span {
+  font-size: 12px;
+  color: #68615d;
+}
+.dating-app .table-wrap {
+  overflow: auto;
+}
+.dating-app table {
+  border-collapse: collapse;
+  width: 100%;
+  background: white;
+  font-size: 12px;
+}
+.dating-app th,
+.dating-app td {
+  text-align: left;
+  padding: 17px;
+  border-bottom: 1px solid var(--line);
+}
+.dating-app th {
+  color: #68615d;
+  font-weight: 500;
+}
+.dating-app .audit {
+  font: 11px monospace;
+  color: #68615d;
+  overflow-wrap: anywhere;
+}
+.dating-app .landing header {
+  height: 105px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7vw;
+}
+.dating-app .landing header > div {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  font-size: 13px;
+}
+.dating-app .hero {
+  min-height: calc(100vh - 195px);
+  padding: 55px 10vw 70px;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 40px;
+}
+.dating-app .hero h1 {
+  font-size: clamp(48px, 5vw, 76px);
+  letter-spacing: -3px;
+  font-weight: 650;
+  line-height: 1.15;
+  margin: 30px 0;
+}
+.dating-app .hero em {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  color: var(--rose);
+}
+.dating-app .hero > div > p {
+  color: #68615d;
+  max-width: 380px;
+  font-size: 15px;
+  line-height: 1.9;
+}
+.dating-app .button.large {
+  padding: 18px 27px;
+  margin-top: 20px;
+}
+.dating-app .hero-note {
+  font-size: 10px;
+  color: #68615d;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 25px;
+}
+.dating-app .hero-art {
+  position: relative;
+  height: 500px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dating-app .art-ring {
+  position: absolute;
+  border: 1px solid #eadfd4;
+  border-radius: 50%;
+  width: 440px;
+  height: 440px;
+}
+.dating-app .art-ring:after {
+  content: "";
+  position: absolute;
+  inset: 24px;
+  border: 1px solid #eadfd4;
+  border-radius: 50%;
+}
+.dating-app .illustrated-person {
+  height: 390px;
+  width: 290px;
+  background: #d8dfd2;
+  transform: rotate(8deg);
+  border: 10px solid white;
+  border-radius: 130px 130px 20px 20px;
+  box-shadow: 0 15px 60px #4f392a18;
+  position: relative;
+  overflow: hidden;
+}
+.dating-app .illustrated-person > span {
+  position: absolute;
+  top: 30px;
+  right: 40px;
+  color: #fff4cf;
+  font-size: 70px;
+}
+.dating-app .illustrated-person > div:before {
+  content: "";
+  position: absolute;
+  width: 125px;
+  height: 160px;
+  top: 65px;
+  left: 70px;
+  border-radius: 70px 70px 60px 60px;
+  background: #b78064;
+  border-top: 45px solid #55443e;
+  transform: rotate(-8deg);
+}
+.dating-app .illustrated-person > div:after {
+  content: "";
+  position: absolute;
+  width: 260px;
+  height: 230px;
+  background: #ede4d3;
+  border-radius: 120px 120px 0 0;
+  top: 220px;
+  left: 5px;
+}
+.dating-app .illustrated-person > p {
+  position: absolute;
+  bottom: 0;
+  z-index: 1;
+  background: white;
+  left: 0;
+  right: 0;
+  padding: 17px;
+  font-size: 12px;
+  color: #68615d;
+  margin: 0;
+}
+.dating-app .float-note {
+  position: absolute;
+  bottom: 50px;
+  left: -20px;
+  background: white;
+  border: 1px solid #f0e3df;
+  border-radius: 12px;
+  padding: 20px;
+  font-size: 12px;
+  box-shadow: 0 15px 40px #6341320a;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  transform: rotate(-6deg);
+  color: #68615d;
+}
+.dating-app .float-note svg {
+  color: var(--rose);
+}
+.dating-app .landing footer {
+  border-top: 1px solid var(--line);
+  padding: 25px 7vw;
+  font-size: 11px;
+  color: #68615d;
+  display: flex;
+  justify-content: space-between;
+}
+.dating-app .auth-page {
+  min-height: 100vh;
+  padding: 35px 7vw;
+  background:
+    radial-gradient(ellipse at 90% 20%, #fbe9e6, transparent 60%), var(--cream);
+}
+.dating-app .auth-card {
+  max-width: 460px;
+  margin: 50px auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  padding: 40px;
+}
+.dating-app .auth-card h1 {
+  font-size: 28px;
+}
+.dating-app .auth-card > p {
+  font-size: 13px;
+  color: #68615d;
+}
+.dating-app .auth-card form {
+  display: grid;
+  gap: 5px;
+}
+.dating-app .auth-card a:not(.logo) {
+  color: var(--rose-dark);
+  font-size: 13px;
+}
+.dating-app .auth-card form > button {
+  margin: 15px 0;
+}
+.dating-app .synthetic-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #b5c5b8;
+  overflow: hidden;
+}
+.dating-app .synthetic-art .head {
+  position: absolute;
+  height: 47%;
+  width: 30%;
+  top: 13%;
+  left: 35%;
+  background: #c38b68;
+  border-radius: 48% 48% 45% 45%;
+  border-top: 40px solid #4e3d34;
+  transform: rotate(-8deg);
+}
+.dating-app .synthetic-art .body {
+  position: absolute;
+  height: 60%;
+  width: 80%;
+  background: #e8dfc8;
+  left: 10%;
+  top: 55%;
+  border-radius: 48% 48% 0 0;
+  transform: rotate(-8deg);
+}
+.dating-app .synthetic-art .sun {
+  height: 140px;
+  width: 140px;
+  background: #f0d5a9;
+  border-radius: 50%;
+  position: absolute;
+  right: -35px;
+  top: 15px;
+}
+.dating-app .synthetic-art > span {
+  position: absolute;
+  left: 20px;
+  top: 30px;
+  font-size: 8px;
+  letter-spacing: 3px;
+  color: #fff8;
+}
+.dating-app .art-1 {
+  background: #c7ada6;
+}
+.dating-app .art-1 .body {
+  background: #718e91;
+}
+.dating-app .art-2 {
+  background: #c2c4d7;
+}
+.dating-app .art-2 .body {
+  background: #c5826b;
+}
+.dating-app .art-3 {
+  background: #a6b6bf;
+}
+.dating-app .art-3 .body {
+  background: #b1a081;
+}
+@media (min-width: 1450px) {
+  .dating-app .photo-frame {
+    aspect-ratio: 1/1.15;
+  }
+  .dating-app .discovery-layout {
+    gap: 70px;
+    grid-template-columns: 470px 285px;
+  }
+  .dating-app .discovery-stage {
+    max-width: 460px;
+  }
+  .dating-app .editorial {
+    min-height: 375px;
+  }
+  .dating-app .discovery-aside {
+    padding-top: 50px;
+  }
+}
+@media (max-width: 1150px) {
+  .dating-app .sidebar {
+    width: 210px;
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+  .dating-app .workspace {
+    margin-left: 210px;
+  }
+  .dating-app #main {
+    padding: 30px;
+  }
+  .dating-app .topbar {
+    padding: 0 30px;
+  }
+  .dating-app .discovery-layout {
+    gap: 25px;
+    grid-template-columns: minmax(300px, 1fr) 220px;
+  }
+  .dating-app .editorial {
+    padding: 22px 19px;
+  }
+  .dating-app .editorial h2 {
+    font-size: 25px;
+  }
+  .dating-app .page-heading h1 {
+    font-size: 27px;
+  }
+  .dating-app .plans {
+    gap: 12px;
+  }
+  .dating-app .plan {
+    padding: 20px;
+  }
+  .dating-app .profile-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .dating-app .discovery-layout {
+    grid-template-columns: 1fr;
+  }
+  .dating-app .discovery-aside {
+    display: none;
+  }
+  .dating-app .discovery-stage {
+    max-width: 440px;
+  }
+  .dating-app .page-heading {
+    align-items: flex-start;
+  }
+  .dating-app .page-heading > .button {
+    padding: 10px;
+    font-size: 0;
+    gap: 0;
+  }
+  .dating-app .page-heading > .button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .dating-app .sidebar .upgrade {
+    margin-top: 30px;
+    padding: 15px;
+  }
+  .dating-app .sidebar {
+    width: 190px;
+  }
+  .dating-app .workspace {
+    margin-left: 190px;
+  }
+  .dating-app .topbar > span {
+    font-size: 9px;
+  }
+  .dating-app .plans {
+    grid-template-columns: 1fr;
+  }
+  .dating-app .plan {
+    max-width: 550px;
+    width: 100%;
+  }
+  .dating-app .safety-grid {
+    grid-template-columns: 1fr;
+  }
+  .dating-app .hero {
+    padding: 45px 6vw;
+    gap: 10px;
+  }
+  .dating-app .hero-art {
+    transform: scale(0.85);
+  }
+  .dating-app .hero h1 {
+    font-size: 55px;
+  }
+  .dating-app .hero > div > p {
+    font-size: 13px;
+  }
+}
+@media (max-width: 650px) {
+  .dating-app .sidebar {
+    transform: translateX(-100%);
+    width: 245px;
+    box-shadow: 8px 0 60px #0001;
+    transition: transform 0.2s;
+  }
+  .dating-app .sidebar.open {
+    transform: translateX(0);
+  }
+  .dating-app .sidebar > .logo {
+    margin-bottom: 30px;
+  }
+  .dating-app .sidebar .upgrade {
+    margin-top: 22px;
+  }
+  .dating-app .workspace {
+    margin-left: 0;
+  }
+  .dating-app .topbar {
+    height: 64px;
+    padding: 0 19px;
+    gap: 15px;
+  }
+  .dating-app .topbar > span {
+    margin-right: auto;
+    font-size: 9px;
+  }
+  .dating-app .topbar > div {
+    gap: 12px;
+  }
+  .dating-app .mobile-menu {
+    display: flex;
+    padding: 5px;
+  }
+  .dating-app .topbar .avatar {
+    width: 29px;
+    height: 29px;
+  }
+  .dating-app .topbar .icon-button {
+    padding: 3px;
+  }
+  .dating-app .topbar .icon-button svg {
+    width: 17px;
+  }
+  .dating-app #main {
+    padding: 28px 20px 40px;
+  }
+  .dating-app .page-heading {
+    margin-bottom: 25px;
+  }
+  .dating-app .page-heading h1 {
+    font-size: 25px;
+    letter-spacing: -1px;
+  }
+  .dating-app .eyebrow {
+    font-size: 8px;
+    letter-spacing: 1.5px;
+  }
+  .dating-app .page-heading p {
+    font-size: 10px;
+    max-width: 260px;
+  }
+  .dating-app .discovery-stage {
+    max-width: 400px;
+  }
+  .dating-app .stage-caption {
+    font-size: 9px;
+  }
+  .dating-app .photo-frame {
+    aspect-ratio: 1/1.08;
+  }
+  .dating-app .photo-label h2 {
+    font-size: 30px;
+  }
+  .dating-app .card-bio {
+    padding: 17px 20px;
+  }
+  .dating-app .card-bio > p {
+    font-size: 11px;
+  }
+  .dating-app .actions {
+    padding-top: 22px;
+  }
+  .dating-app .action-hint {
+    font-size: 8px;
+  }
+  .dating-app .profile-grid {
+    grid-template-columns: 1fr;
+  }
+  .dating-app .form-panel {
+    padding: 22px;
+  }
+  .dating-app .two-col {
+    gap: 12px;
+  }
+  .dating-app .form-panel h2 {
+    font-size: 20px;
+  }
+  .dating-app .chat {
+    height: calc(100dvh - 125px);
+    border-radius: 13px;
+  }
+  .dating-app .chat-header {
+    padding: 14px;
+    gap: 10px;
+  }
+  .dating-app .chat-header .avatar {
+    height: 34px;
+    width: 34px;
+  }
+  .dating-app .chat-header strong {
+    font-size: 13px;
+  }
+  .dating-app .chat-header .text-button {
+    font-size: 9px;
+  }
+  .dating-app .chat-header > a:not(:first-child) {
+    font-size: 10px;
+  }
+  .dating-app .message-history {
+    padding: 17px;
+  }
+  .dating-app .message {
+    max-width: 87%;
+  }
+  .dating-app .message p {
+    font-size: 13px;
+  }
+  .dating-app .composer {
+    padding: 12px;
+    gap: 8px;
+  }
+  .dating-app .notification {
+    padding: 15px;
+    gap: 10px;
+  }
+  .dating-app .notification button {
+    font-size: 10px;
+  }
+  .dating-app .notification strong {
+    font-size: 11px;
+  }
+  .dating-app .plans {
+    gap: 20px;
+  }
+  .dating-app .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .dating-app .stats > div {
+    padding: 20px;
+  }
+  .dating-app .landing header {
+    height: 85px;
+    padding: 0 6vw;
+  }
+  .dating-app .landing header .button {
+    font-size: 11px;
+    padding: 12px;
+  }
+  .dating-app .landing header > div {
+    gap: 16px;
+    font-size: 11px;
+  }
+  .dating-app .logo {
+    font-size: 28px;
+  }
+  .dating-app .hero {
+    grid-template-columns: 1fr;
+    padding: 30px 8vw 40px;
+  }
+  .dating-app .hero h1 {
+    font-size: 52px;
+    margin: 20px 0;
+  }
+  .dating-app .hero > div > p {
+    max-width: 330px;
+  }
+  .dating-app .hero-art {
+    height: 400px;
+    transform: scale(0.85);
+    margin-top: 10px;
+  }
+  .dating-app .art-ring {
+    width: 390px;
+    height: 390px;
+  }
+  .dating-app .float-note {
+    left: -15px;
+    bottom: 5px;
+    font-size: 11px;
+  }
+  .dating-app .landing footer {
+    font-size: 9px;
+    gap: 15px;
+  }
+  .dating-app .landing footer span {
+    text-align: right;
+  }
+  .dating-app .auth-page {
+    padding: 25px 6vw;
+  }
+  .dating-app .auth-card {
+    margin-top: 35px;
+    padding: 28px;
+  }
+  .dating-app .auth-card h1 {
+    font-size: 25px;
+  }
+  .dating-app .modal-backdrop {
+    padding: 20px;
+  }
+  .dating-app .match-modal {
+    padding: 40px 25px;
+  }
+  .dating-app .match-modal h2 {
+    font-size: 33px;
+  }
+  .dating-app .safety-grid .form-panel {
+    padding: 23px;
+  }
+  .dating-app .chips span {
+    font-size: 9px;
+  }
+  .dating-app .chat-header .text-button:hover {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dating-app * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+.dating-app .skip-link {
+  position: fixed;
+  top: -70px;
+  left: 20px;
+  z-index: 100;
+  background: #fff;
+  padding: 15px 20px;
+  border: 2px solid var(--rose);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.dating-app .skip-link:focus {
+  top: 10px;
+}
+.dating-app #main:focus {
+  outline: none;
+}
+.dating-app .photo-review-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 200px));
+  gap: 18px;
+}
+.dating-app .photo-review {
+  display: grid;
+  gap: 10px;
+  background: white;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.dating-app .photo-review img {
+  width: 100%;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.dating-app .photo-review strong {
+  font-size: 13px;
+}
+.dating-app .photo-review button {
+  font-size: 11px;
+}
+.dating-app .review-preview {
+  max-height: 220px;
+  max-width: 100%;
+  border-radius: 9px;
+  display: block;
+  margin: auto;
+}
+.dating-app .sidebar nav a.active {
+  color: #ad2e48;
+}
+.dating-app .auth-card p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dating-app {
+  --rose: #0866dd;
+  --rose-dark: #0755ba;
+  background: transparent;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #1c1e21;
+}
+.dating-app h1,
+.dating-app h2,
+.dating-app h3 {
+  font-family: Arial, Helvetica, sans-serif;
+}
+.dating-app .discovery-layout {
+  display: block;
+}
+.dating-app .discovery-aside {
+  display: none;
+}
+.dating-app .page-heading {
+  margin-bottom: 20px;
+}
+.dating-app .page-heading h1 {
+  font-size: 27px;
+}
+.dating-app .discovery-stage {
+  max-width: 470px;
+}
+.dating-app .profile-card {
+  box-shadow: 0 1px 3px #0002;
+}
+.dating-app .photo-frame {
+  aspect-ratio: 1/1.05;
+}
+.dating-app .chat {
+  height: calc(100dvh - 150px);
+}
+.dating-app .sidebar nav a.active {
+  color: #0755ba;
+}
+.dating-app .form-panel {
+  max-width: none;
+}
+.dating-section-nav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+  background: white;
+  padding: 9px;
+  border-radius: 9px;
+  box-shadow: 0 1px 3px #0002;
+}
+.dating-section-nav a {
+  font-size: 13px;
+  font-weight: 600;
+  color: #65676b;
+  padding: 9px 12px;
+  border-radius: 6px;
+}
+.dating-section-nav a.active {
+  background: #e7f3ff;
+  color: #0755ba;
+}
+.dating-app .plans {
+  grid-template-columns: 1fr;
+}
+.dating-app .plan {
+  max-width: none;
+}
+.dating-app .safety-grid {
+  grid-template-columns: 1fr;
+}
+.dating-app .narrow {
+  max-width: 470px;
+}
+.dating-loading {
+  padding: 70px;
+  text-align: center;
+}
+.dating-enroll {
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px #0002;
+}
+.dating-enroll h1 {
+  font-size: 25px;
+}
+.dating-enroll p {
+  color: #65676b;
+}
+.dating-enroll form {
+  display: grid;
+  gap: 13px;
+}
+.dating-enroll label {
+  display: grid;
+  gap: 7px;
+}
+.dating-enroll input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccd0d5;
+  border-radius: 6px;
+}
+.dating-enroll button {
+  background: #0866dd;
+  color: white;
+  border: 0;
+  padding: 12px;
+  font-weight: 600;
+}
+.dating-enroll details {
+  margin-top: 25px;
+  border-top: 1px solid #ddd;
+  padding-top: 20px;
+}
+.dating-error {
+  padding: 14px;
+  background: #fff0f0;
+  color: #a02030;
+  border-radius: 8px;
+  margin: 15px 0;
+}
+@media (max-width: 700px) {
+  .dating-app .page-heading h1 {
+    font-size: 24px;
+  }
+  .dating-section-nav {
+    gap: 0;
+    padding: 5px;
+  }
+  .dating-section-nav a {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .dating-app .profile-grid {
+    grid-template-columns: 1fr;
+  }
+  .dating-app .form-panel {
+    padding: 20px;
+  }
+  .dating-app .chat {
+    height: calc(100dvh - 225px);
+  }
+}
+
+.dating-skip-link {
+  position: fixed;
+  top: -80px;
+  left: 20px;
+  z-index: 100;
+  background: white;
+  border: 2px solid #0866dd;
+  padding: 13px 20px;
+  border-radius: 8px;
+}
+.dating-skip-link:focus {
+  top: 10px;
+}
