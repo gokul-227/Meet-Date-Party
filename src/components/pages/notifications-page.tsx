@@ -26,7 +26,7 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
       <div className="pg-notifs__head">
         <h1 id="pg-notifs-title">Notifications</h1>
         {unread > 0 && (
-          <Button variant="ghost" size="sm" icon={<CheckCheck size={18} />} onClick={() => act("notifications/read", {})}>
+          <Button variant="ghost" icon={<CheckCheck size={18} />} onClick={() => act("notifications/read", {})}>
             Mark all as read
           </Button>
         )}
