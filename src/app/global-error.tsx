@@ -1,15 +1,36 @@
 "use client";
 import Link from "next/link";
+import { RefreshCw, TriangleAlert } from "lucide-react";
+import { CONTACT_EMAIL } from "@/lib/legal";
+import "./globals.css";
+import "./states.css";
+import "@/components/ui/ui.css";
+
 // Last-resort boundary for errors in the root layout itself (must render its own <html>).
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="en">
-      <body style={{ fontFamily: "system-ui, sans-serif", display: "grid", placeItems: "center", minHeight: "100vh", margin: 0 }}>
-        <main style={{ textAlign: "center", padding: 24 }}>
-          <h1>Something went wrong.</h1>
-          <p>Please try again in a moment. If it keeps happening, write to contact@meet-date-party.com.</p>
-          <button onClick={reset} style={{ padding: "10px 18px", borderRadius: 999 }}>Try again</button>{" "}
-          <Link href="/">Go to the homepage</Link>
+      <body>
+        <main className="standalone-state" id="main-content">
+          <section className="state-card" role="alert" aria-labelledby="state-title">
+            <span className="state-icon" aria-hidden="true">
+              <TriangleAlert size={40} />
+            </span>
+            <p className="state-code">Something went wrong</p>
+            <h1 id="state-title">We hit a snag</h1>
+            <p>
+              Please try again in a moment. If it keeps happening, write to{" "}
+              <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>.
+            </p>
+            <div className="state-actions">
+              <button type="button" className="ui-btn ui-btn--primary ui-btn--lg" onClick={reset}>
+                <RefreshCw size={18} /> Try again
+              </button>
+              <Link className="ui-btn ui-btn--secondary ui-btn--lg" href="/">
+                Go to the homepage
+              </Link>
+            </div>
+          </section>
         </main>
       </body>
     </html>

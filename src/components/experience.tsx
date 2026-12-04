@@ -9,16 +9,23 @@ import { Avatar } from "./avatar";
 import { SocialShell } from "./social-shell";
 import { MediaAttachment } from "./media-attachment";
 import { api as request } from "@/lib/client";
-import { oauthNext, oauthErrorMessage } from "@/lib/auth-messages";
+import { oauthErrorMessage } from "@/lib/auth-messages";
 import {
   Messages,
   Composer,
-  SettingsForm,
-  CreatorSettings,
   AdminPanel,
 } from "./workspace-forms";
 import { useRouter } from "next/navigation";
 import { CreatorExtras } from "./discovery/creator-extras";
+import { AuthPanel, AUTH_ROUTES } from "./account/auth";
+import {
+  AccountSkeleton,
+  SettingsPage,
+  StudioDashboard,
+  StudioHead,
+  StudioSettings,
+  SubscriptionsPage,
+} from "./account/pages";
 import { HomeExtras, HomeStories } from "./discovery/home-extras";
 import {
   Avatar as UIAvatar,
@@ -127,14 +134,15 @@ export default function Experience({
   useEffect(() => {
     if (dialog && !modalRef.current?.open) modalRef.current?.showModal();
   }, [dialog]);
-  const auth = [
-    "/login",
-    "/register",
-    "/forgot-password",
-    "/reset-password",
-    "/verify-email",
-    "/complete-profile",
-  ].includes(route);
+  const auth = AUTH_ROUTES.includes(route);
+  // Account pages render their own header card and loading state (components/account).
+  const accountPage =
+    auth ||
+    route === "/settings" ||
+    route === "/subscriptions" ||
+    route === "/creator" ||
+    route.startsWith("/creator/") ||
+    route.startsWith("/admin");
   async function load() {
     setBusy(true);
     setError("");
@@ -240,72 +248,6 @@ export default function Experience({
       setBusy(false);
     }
   }
-  function form(
-    fields: string[],
-    submit: (
-      v: Record<string, FormDataEntryValue | boolean>,
-    ) => Promise<unknown>,
-    defaults: Record<string, string> = {},
-  ) {
-    return (
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const v = Object.fromEntries(new FormData(e.currentTarget));
-          try {
-            await submit({
-              ...v,
-              ageConfirmed: v.ageConfirmed === "on",
-              termsAccepted: v.termsAccepted === "on",
-            });
-          } catch (err) {
-            setError((err as Error).message);
-          }
-        }}
-      >
-        {fields.map((f) => (
-          <label key={f}>
-            {f.replaceAll("_", " ")}
-            <input
-              required
-              name={f}
-              defaultValue={defaults[f] ?? ""}
-              type={
-                f.toLowerCase().includes("password")
-                  ? "password"
-                  : f === "email"
-                    ? "email"
-                    : "text"
-              }
-              minLength={f.toLowerCase().includes("password") ? 12 : undefined}
-            />
-          </label>
-        ))}
-        {(route === "/register" || route === "/complete-profile") && (
-          <>
-            <label>
-              <input type="checkbox" name="ageConfirmed" required /> I am 18 or
-              older
-            </label>
-            <label>
-              <input type="checkbox" name="termsAccepted" required /> I accept
-              the <Link href="/terms">Terms</Link> and{" "}
-              <Link href="/privacy">Privacy Policy</Link>
-            </label>
-          </>
-        )}
-        <button className="primary">
-          {route === "/login"
-            ? "Sign in"
-            : route === "/register"
-              ? "Create account"
-              : route === "/complete-profile"
-                ? "Finish sign-up"
-              : "Save & continue"}
-        </button>
-      </form>
-    );
-  }
   const creator = data.profile?.creator;
   const dashboard = data.dashboard;
   const postsPage = data.feed ?? data.profile?.posts;
@@ -362,7 +304,7 @@ export default function Experience({
           </dialog>
         </div>
       )}
-      {!["/home", "/feed"].includes(route) && (
+      {!["/home", "/feed"].includes(route) && !accountPage && (
       <header>
         <div>
           <small>MAKE ROOM FOR INSPIRATION</small>
@@ -390,86 +332,17 @@ export default function Experience({
           {!me && <Link href="/login"> Sign in</Link>}
         </div>
       )}
-      {auth ? (
-        <section className="panel auth">
-          <span className="eyebrow">WELCOME TO YOUR CIRCLE</span>
-          <h2>{title}</h2>
-          {oauthError && (
-            <p role="alert" className="error">
-              {oauthError}
-            </p>
-          )}
-          {route === "/login" ? (
-            form(["email", "password"], async (v) => {
-              await api("auth/login", v);
-              router.push("/home");
-              router.refresh();
-            })
-          ) : route === "/register" ? (
-            form(["name", "username", "email", "password"], async (v) => {
-              await api("auth/register", v);
-              router.push("/home");
-              router.refresh();
-            })
-          ) : route === "/complete-profile" ? (
-            <>
-              <p>
-                One last step: confirm you are 18 or older, accept the terms and
-                pick your username.
-              </p>
-              {form(
-                ["username"],
-                async (v) => {
-                  await api("auth/oauth/complete", v);
-                  router.push(oauthNext());
-                  router.refresh();
-                },
-                { username: pendingUsername ?? "" },
-              )}
-            </>
-          ) : route === "/forgot-password" ? (
-            form(["email"], (v) => act("auth/forgot", v))
-          ) : route === "/reset-password" ? (
-            form(["password"], (v) =>
-              act("auth/reset", {
-                ...v,
-                token: new URLSearchParams(location.search).get("token"),
-              }),
-            )
-          ) : (
-            <button
-              className="primary"
-              onClick={() =>
-                act("auth/verify", {
-                  token: new URLSearchParams(location.search).get("token"),
-                })
-              }
-            >
-              Verify email
-            </button>
-          )}
-          {(route === "/login" || route === "/register") &&
-            oauthProviders.length > 0 && (
-              <div className="oauth-buttons">
-                <p className="oauth-divider">or</p>
-                {oauthProviders.map((p) => (
-                  <a
-                    key={p.id}
-                    className="oauth-button"
-                    href={`/api/auth/oauth/${p.id}/start?next=${encodeURIComponent(oauthNext())}`}
-                  >
-                    Continue with {p.label}
-                  </a>
-                ))}
-              </div>
-            )}
-          <p>
-            <Link href="/register">Create account</Link> ·{" "}
-            <Link href="/login">Sign in</Link> ·{" "}
-            <Link href="/forgot-password">Forgot password?</Link>
-          </p>
-        </section>
-      ) : null}
+      {(route === "/creator" || route.startsWith("/creator/")) && <StudioHead route={route} />}
+      {auth && (
+        <AuthPanel
+          route={route}
+          act={act}
+          setError={setError}
+          oauthError={oauthError}
+          oauthProviders={oauthProviders}
+          pendingUsername={pendingUsername}
+        />
+      )}
       {route === "/" && (
         <section className="hero">
           <span className="eyebrow">MORE THAN A FOLLOW</span>
@@ -574,7 +447,10 @@ export default function Experience({
           </div>
         </>
       )}
-      {busy && !["/home", "/feed", "/bookmarks"].includes(route) && <div className="skeleton">Loading…</div>}
+      {busy && !["/home", "/feed", "/bookmarks"].includes(route) && !accountPage && <div className="skeleton">Loading…</div>}
+      {busy && accountPage && !auth && !data.dashboard && !data.admin && !data.subscriptions && !(route === "/settings" && me) && !route.startsWith("/creator/posts") && (
+        <AccountSkeleton />
+      )}
       {creator && (
         <section className="panel">
           <div className="profile-cover">
@@ -881,123 +757,12 @@ export default function Experience({
           <Composer key={editing.id} act={act} initial={editing} />
         </section>
       )}
-      {route === "/settings" && me && (
-        <section className="panel">
-          <h2>Your profile</h2>
-          <SettingsForm me={me} act={act} />
-          <h3>Change password</h3>
-          {form(["currentPassword", "newPassword"], (v) =>
-            act("auth/password", v),
-          )}
-          <button onClick={() => act("auth/resend", {})}>
-            Resend verification email
-          </button>
-          <Link href="/creator/settings">Become a creator</Link>
-        </section>
-      )}
-      {route === "/creator/settings" && (
-        <section className="panel">
-          <h2>Your creator space</h2>
-          <CreatorSettings profile={dashboard?.profile ?? {}} act={act} />
-          <button onClick={() => act("creator/verification", {})}>
-            Request verification
-          </button>
-        </section>
-      )}
+      {route === "/settings" && me && <SettingsPage me={me} act={act} setError={setError} />}
+      {route === "/creator/settings" && <StudioSettings dashboard={dashboard} act={act} />}
       {(route === "/creator" || route.startsWith("/creator/")) && dashboard && (
-        <>
-          <div className="chips">
-            {[
-              "dashboard",
-              "posts",
-              "posts/new",
-              "subscribers",
-              "earnings",
-              "analytics",
-              "messages",
-              "settings",
-            ].map((n) => (
-              <Link key={n} href={"/creator/" + n}>
-                {n}
-              </Link>
-            ))}
-          </div>
-          <div className="stats">
-            {[
-              ["Sandbox earnings", "$" + dashboard.revenueCents / 100],
-              ["Subscribers", dashboard.subscriberCount],
-              ["Posts", dashboard.postCount],
-            ].map(([a, b]) => (
-              <section className="panel" key={a}>
-                <small>{a}</small>
-                <h2>{b}</h2>
-              </section>
-            ))}
-          </div>
-          {route === "/creator/analytics" && (
-            <section className="panel">
-              <h2>Audience overview</h2>
-              <p>
-                {dashboard.subscriberCount} active subscribers across{" "}
-                {dashboard.postCount} published and draft posts.
-              </p>
-              <p>
-                Current subscription value: $
-                {(dashboard.monthly / 100).toFixed(2)} per period. All figures
-                reflect sandbox database records.
-              </p>
-            </section>
-          )}
-          {dashboard.subscriptions.map((s) => (
-            <div className="panel" key={s.id}>
-              {s.subscriber.name} · {s.status}
-            </div>
-          ))}
-          {dashboard.payments.map((p) => (
-            <div className="panel" key={p.id}>
-              ${p.amountCents / 100} · {p.status} · Sandbox
-            </div>
-          ))}
-        </>
+        <StudioDashboard route={route} dashboard={dashboard} />
       )}
-      {route === "/subscriptions" &&
-        data.subscriptions &&
-        data.subscriptions.map((s) => (
-          <section className="panel" key={s.id}>
-            <h3>{s.creator.name}</h3>
-            <p>
-              {s.status} · ${(s.priceCents / 100).toFixed(2)} ·{" "}
-              {s.currentPeriodEnd &&
-                new Date(s.currentPeriodEnd).toLocaleDateString()}
-            </p>
-            <button
-              onClick={() =>
-                act("subscriptions/cancel", { subscriptionId: s.id })
-              }
-            >
-              Cancel renewal
-            </button>
-            <button
-              onClick={() =>
-                act("subscriptions/renew", { subscriptionId: s.id })
-              }
-            >
-              Enable renewal
-            </button>
-            {s.transactions.map((p) => (
-              <p key={p.id}>
-                Sandbox ${p.amountCents / 100} · {p.status}{" "}
-                <button
-                  onClick={() =>
-                    act("subscriptions/refund", { transactionId: p.id })
-                  }
-                >
-                  Refund
-                </button>
-              </p>
-            ))}
-          </section>
-        ))}
+      {route === "/subscriptions" && !busy && <SubscriptionsPage rows={data.subscriptions} act={act} />}
       {route === "/notifications" && data.notifications && (
         <>
           <button onClick={() => act("notifications/read", {})}>
@@ -1027,7 +792,6 @@ export default function Experience({
         !auth &&
         (
           data.notifications ??
-          data.subscriptions ??
           data.conversations ??
           postsPage?.items
         )?.length === 0 && (

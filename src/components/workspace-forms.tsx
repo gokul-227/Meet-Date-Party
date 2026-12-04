@@ -17,6 +17,7 @@ import type {
   Act,
 } from "@/lib/types";
 import { api as request } from "@/lib/client";
+import "./account/account.css";
 const api = <T = ActionResult,>(path: string, data?: unknown) =>
   request<T>(path, data);
 export function Messages({ rows, act }: { rows: Conversation[]; act: Act }) {
@@ -174,9 +175,11 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
     ),
     [error, setError] = useState("");
   return (
-    <section className="panel">
-      <h2>Share something special</h2>
+    <section className="ui-card acc-section" aria-labelledby="acc-composer">
+      <h2 id="acc-composer">{initial ? "Edit post" : "Create post"}</h2>
+      <p className="acc-hint">Share something special with your followers and subscribers.</p>
       <form
+        className="acc-form"
         onSubmit={async (e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
@@ -192,44 +195,45 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
           });
         }}
       >
-        <label>
+        <label className="acc-field">
           Post
           <textarea
             name="body"
             required
             maxLength={10000}
+            placeholder="What do you want to share?"
             defaultValue={initial?.body ?? ""}
           />
         </label>
-        <label>
-          Public preview
-          <input
-            name="preview"
-            required
-            maxLength={280}
-            defaultValue={initial?.preview ?? ""}
-          />
-        </label>
-        <label>
-          Visibility
-          <select
-            name="visibility"
-            defaultValue={initial?.visibility ?? "PUBLIC"}
-          >
-            <option value="PUBLIC">Public</option>
-            <option value="SUBSCRIBERS">Subscribers only</option>
-          </select>
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            name="published"
-            defaultChecked={initial?.published ?? true}
-          />{" "}
-          Publish immediately (uncheck to save draft)
-        </label>
-        <label>
-          Attachments
+        <div className="acc-grid-2">
+          <label className="acc-field">
+            <span>
+              Public preview <small>Shown to everyone, up to 280 characters.</small>
+            </span>
+            <input
+              name="preview"
+              required
+              maxLength={280}
+              defaultValue={initial?.preview ?? ""}
+            />
+          </label>
+          <label className="acc-field">
+            <span>
+              Visibility <small>Who can read the full post.</small>
+            </span>
+            <select
+              name="visibility"
+              defaultValue={initial?.visibility ?? "PUBLIC"}
+            >
+              <option value="PUBLIC">Public</option>
+              <option value="SUBSCRIBERS">Subscribers only</option>
+            </select>
+          </label>
+        </div>
+        <label className="acc-field acc-dropzone">
+          <span>
+            Photos and videos <small>JPEG, PNG, WebP, MP4 or WebM.</small>
+          </span>
           <input
             type="file"
             multiple
@@ -254,32 +258,55 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
             }}
           />
         </label>
-        <p>{media.length} attachments uploaded</p>
-        {media.map((m) => (
-          <button
-            type="button"
-            key={m}
-            onClick={() => setMedia((v) => v.filter((id) => id !== m))}
-          >
-            Remove attachment {media.indexOf(m) + 1}
-          </button>
-        ))}
-        <label>
-          <input
-            type="checkbox"
-            name="explicit"
-            defaultChecked={initial?.explicit ?? false}
-          />{" "}
-          Mark as 18+ (explicit). 18+ posts are free: they cannot be
-          subscribers-only, pay-per-view, tier-gated or tipped, and viewers
-          must sign in and confirm they are 18+.
-        </label>
-        {error && <p role="alert">{error}</p>}
-        <label>
-          <input type="checkbox" name="consent" required /> I own this content
-          and have consent from everyone depicted.
-        </label>
-        <button className="primary">Save post</button>
+        {media.length > 0 && (
+          <div className="acc-attachments" aria-live="polite">
+            <small>{media.length} attachments uploaded</small>
+            {media.map((m) => (
+              <button
+                type="button"
+                className="ui-btn ui-btn--secondary ui-btn--sm"
+                key={m}
+                onClick={() => setMedia((v) => v.filter((id) => id !== m))}
+              >
+                Remove attachment {media.indexOf(m) + 1}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="acc-toggles">
+          <label className="acc-check">
+            <input
+              type="checkbox"
+              name="published"
+              defaultChecked={initial?.published ?? true}
+            />
+            <span>
+              Publish immediately <small>Uncheck to save a draft.</small>
+            </span>
+          </label>
+          <label className="acc-check">
+            <input
+              type="checkbox"
+              name="explicit"
+              defaultChecked={initial?.explicit ?? false}
+            />
+            <span>
+              Mark as 18+ (explicit)
+              <small>
+                18+ posts are free: they cannot be subscribers-only, pay-per-view, tier-gated or tipped, and
+                viewers must sign in and confirm they are 18+.
+              </small>
+            </span>
+          </label>
+          <label className="acc-check">
+            <input type="checkbox" name="consent" required />
+            <span>I own this content and have consent from everyone depicted.</span>
+          </label>
+        </div>
+        {error && <p role="alert" className="acc-error">{error}</p>}
+        <div className="acc-row">
+          <button type="submit" className="ui-btn ui-btn--primary ui-btn--lg">Save post</button>
+        </div>
       </form>
     </section>
   );
@@ -299,6 +326,7 @@ export function SettingsForm({ me, act }: { me: Account; act: Act }) {
     [error, setError] = useState("");
   return (
     <form
+      className="acc-form"
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
@@ -312,58 +340,81 @@ export function SettingsForm({ me, act }: { me: Account; act: Act }) {
         });
       }}
     >
-      <label>
-        Display name
-        <input name="name" defaultValue={me.name} required />
-      </label>
-      <label>
-        Username
-        <input name="username" defaultValue={me.username} required />
-      </label>
-      <label>
-        Avatar
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={async (e) => {
-            try {
-              if (e.target.files?.[0])
-                setAvatar(await upload(e.target.files[0], "avatar"));
-            } catch (err) {
-              setError((err as Error).message);
-            }
-          }}
-        />
-      </label>
-      {avatar && (
-        <img
-          className="avatar"
-          alt="Avatar preview"
-          src={"/api/media/" + avatar}
-        />
-      )}
-      <button type="button" onClick={() => setAvatar(null)}>
-        Remove avatar
-      </button>
-      {["emailNotifications", "allowMessages", "privateProfile"].map((n) => (
-        <label key={n}>
-          <input
-            type="checkbox"
-            name={n}
-            defaultChecked={
-              me.settings?.[n as keyof NonNullable<Account["settings"]>] ??
-              n !== "privateProfile"
-            }
+      <div className="acc-avatar-row">
+        {avatar ? (
+          <img
+            className="acc-avatar-preview"
+            alt="Avatar preview"
+            src={"/api/media/" + avatar}
           />
-          {n === "emailNotifications"
-            ? "Email notifications"
-            : n === "allowMessages"
-              ? "Allow direct messages"
-              : "Private profile"}
+        ) : (
+          <span className="acc-avatar-preview acc-avatar-empty" aria-hidden="true">
+            {me.name.slice(0, 1).toUpperCase()}
+          </span>
+        )}
+        <label className="acc-field">
+          Profile picture
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={async (e) => {
+              try {
+                if (e.target.files?.[0])
+                  setAvatar(await upload(e.target.files[0], "avatar"));
+              } catch (err) {
+                setError((err as Error).message);
+              }
+            }}
+          />
         </label>
-      ))}
-      {error && <p role="alert">{error}</p>}
-      <button className="primary">Save settings</button>
+        {avatar && (
+          <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm" onClick={() => setAvatar(null)}>
+            Remove avatar
+          </button>
+        )}
+      </div>
+      <div className="acc-grid-2">
+        <label className="acc-field">
+          Display name
+          <input name="name" defaultValue={me.name} required autoComplete="name" />
+        </label>
+        <label className="acc-field">
+          Username
+          <input name="username" defaultValue={me.username} required autoComplete="username" />
+        </label>
+      </div>
+      <div className="acc-toggles">
+        {["emailNotifications", "allowMessages", "privateProfile"].map((n) => (
+          <label className="acc-check" key={n}>
+            <input
+              type="checkbox"
+              name={n}
+              defaultChecked={
+                me.settings?.[n as keyof NonNullable<Account["settings"]>] ??
+                n !== "privateProfile"
+              }
+            />
+            <span>
+              {n === "emailNotifications"
+                ? "Email notifications"
+                : n === "allowMessages"
+                  ? "Allow direct messages"
+                  : "Private profile"}
+              <small>
+                {n === "emailNotifications"
+                  ? "Get emails about messages and activity."
+                  : n === "allowMessages"
+                    ? "Let people start a conversation with you."
+                    : "Only approved people see your profile."}
+              </small>
+            </span>
+          </label>
+        ))}
+      </div>
+      {error && <p role="alert" className="acc-error">{error}</p>}
+      <div className="acc-row">
+        <button type="submit" className="ui-btn ui-btn--primary">Save settings</button>
+      </div>
     </form>
   );
 }
@@ -379,6 +430,7 @@ export function CreatorSettings({
     [error, setError] = useState("");
   return (
     <form
+      className="acc-form"
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
@@ -393,49 +445,8 @@ export function CreatorSettings({
         });
       }}
     >
-      <label>
-        Biography
-        <textarea
-          name="bio"
-          defaultValue={profile.bio ?? ""}
-          maxLength={1500}
-        />
-      </label>
-      <label>
-        Category
-        <select name="category" defaultValue={profile.category}>
-          {[
-            "Art & design",
-            "Photography",
-            "Music",
-            "Wellness",
-            "Food",
-            "Lifestyle",
-          ].map((n) => (
-            <option key={n}>{n}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Location
-        <input name="location" defaultValue={profile.location ?? ""} />
-      </label>
-      <label>
-        Website
-        <input name="website" type="url" defaultValue={profile.website ?? ""} />
-      </label>
-      <label>
-        Monthly price in USD cents
-        <input
-          name="price"
-          type="number"
-          min="0"
-          max="100000"
-          defaultValue={profile.monthlyPriceCents ?? 1000}
-          required
-        />
-      </label>
-      <label>
+      {cover && <img className="acc-cover-preview" alt="Cover preview" src={"/api/media/" + cover} />}
+      <label className="acc-field">
         Cover image
         <input
           type="file"
@@ -450,20 +461,69 @@ export function CreatorSettings({
           }}
         />
       </label>
-      {cover && <img alt="Cover preview" src={"/api/media/" + cover} />}
-      <label>
-        <input name="consent" type="checkbox" required /> I confirm I am an
-        adult and have rights and consent to publish my content.
+      <label className="acc-field">
+        Biography
+        <textarea
+          name="bio"
+          defaultValue={profile.bio ?? ""}
+          maxLength={1500}
+        />
       </label>
-      <p>
-        Verification status: {profile.verification ?? "NOT_SUBMITTED"}.
+      <div className="acc-grid-2">
+        <label className="acc-field">
+          Category
+          <select name="category" defaultValue={profile.category}>
+            {[
+              "Art & design",
+              "Photography",
+              "Music",
+              "Wellness",
+              "Food",
+              "Lifestyle",
+            ].map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </label>
+        <label className="acc-field">
+          Location
+          <input name="location" defaultValue={profile.location ?? ""} />
+        </label>
+        <label className="acc-field">
+          Website
+          <input name="website" type="url" defaultValue={profile.website ?? ""} />
+        </label>
+        <label className="acc-field">
+          <span>
+            Monthly price <small>In USD cents, for example 1000 = $10.00.</small>
+          </span>
+          <input
+            name="price"
+            type="number"
+            min="0"
+            max="100000"
+            defaultValue={profile.monthlyPriceCents ?? 1000}
+            required
+          />
+        </label>
+      </div>
+      <label className="acc-check">
+        <input name="consent" type="checkbox" required />
+        <span>I confirm I am an adult and have rights and consent to publish my content.</span>
+      </label>
+      <p className="acc-status">
+        Verification status: {(profile.verification ?? "NOT_SUBMITTED").replaceAll("_", " ").toLowerCase()}.
         Production publishing requires operator verification.
       </p>
-      {error && <p role="alert">{error}</p>}
-      <button className="primary">Save creator profile</button>
+      {error && <p role="alert" className="acc-error">{error}</p>}
+      <div className="acc-row">
+        <button type="submit" className="ui-btn ui-btn--primary">Save creator profile</button>
+      </div>
     </form>
   );
 }
+
+const ADMIN_TABS = ["users", "creators", "reports", "content", "transactions"];
 
 export function AdminPanel({
   route,
@@ -499,101 +559,147 @@ export function AdminPanel({
             ? data.users.filter((u) => u.creator)
             : data.users;
   return (
-    <section className="panel">
-      <h2>Platform {kind}</h2>
-      <div className="chips">
-        {["users", "creators", "reports", "content", "transactions"].map(
-          (n) => (
-            <Link href={"/admin/" + n} key={n}>
+    <>
+      <section className="ui-card" aria-labelledby="acc-admin-title">
+        <div className="acc-head">
+          <div className="acc-head__text">
+            <h1 id="acc-admin-title">Admin · {kind}</h1>
+            <p>
+              {rows.length} {rows.length === 1 ? "record" : "records"}. Every action is written to the audit
+              trail.
+            </p>
+          </div>
+          <div className="acc-head__actions">
+            <Link className="ui-btn ui-btn--secondary" href="/admin/moderation">
+              Open admin console
+            </Link>
+          </div>
+        </div>
+        <nav className="ui-tabs" aria-label="Admin sections" style={{ borderTop: "1px solid var(--divider-soft)", padding: "0 8px" }}>
+          {ADMIN_TABS.map((n) => (
+            <Link
+              href={"/admin/" + n}
+              key={n}
+              className="ui-tab"
+              aria-selected={n === kind}
+              aria-current={n === kind ? "page" : undefined}
+              style={{ textTransform: "capitalize" }}
+            >
               {n}
             </Link>
-          ),
-        )}
-      </div>
-      {rows.map((r) => (
-        <article className="panel" key={r.id}>
-          <h3>{r.name ?? r.preview ?? r.reason ?? r.id}</h3>
-          <p>
-            {r.username && "@" + r.username} {r.status ?? r.role ?? ""}{" "}
-            {r.suspended ? "Suspended" : ""}
-          </p>
-          {kind === "content" && (
-            <>
-              <p>{r.body}</p>
-              {r.media?.map((m: { media: Attachment }) =>
-                m.media.mime.startsWith("video") ? (
-                  <video
-                    key={m.media.id}
-                    controls
-                    src={"/api/media/" + m.media.id}
-                  />
-                ) : (
-                  <img
-                    key={m.media.id}
-                    alt="Moderation attachment"
-                    src={"/api/media/" + m.media.id}
-                  />
-                ),
-              )}
-            </>
-          )}
-          {kind === "transactions" ? (
-            <p>
-              Sandbox ${((r.amountCents ?? 0) / 100).toFixed(2)} · {r.status}
-            </p>
-          ) : (
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const f = new FormData(e.currentTarget);
-                await act("admin/action", {
-                  action: f.get("action"),
-                  targetId: r.id,
-                  role: f.get("role"),
-                  note: f.get("note"),
-                });
-              }}
-            >
-              <label>
-                Action
-                <select name="action">
-                  {(kind === "content"
-                    ? ["remove", "restore"]
-                    : kind === "reports"
-                      ? ["resolve", "dismiss"]
-                      : kind === "creators"
-                        ? ["approve", "reject", "suspend", "unsuspend", "role"]
-                        : ["suspend", "unsuspend", "role"]
-                  ).map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
-              {["users", "creators"].includes(kind) && (
-                <label>
-                  Role (for role change)
-                  <select name="role" defaultValue={r.role}>
-                    {["SUBSCRIBER", "CREATOR", "ADMIN"].map((n) => (
-                      <option key={n}>{n}</option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <label>
-                Reason for audit log
-                <textarea name="note" minLength={5} maxLength={1000} required />
-              </label>
-              <button className="primary">Apply moderation action</button>
-            </form>
-          )}
-        </article>
-      ))}
-      <h3>Recent audit trail</h3>
-      {data.audits.map((a) => (
-        <p key={a.id}>
-          {a.action} · {a.detail} · {new Date(a.createdAt).toLocaleString()}
-        </p>
-      ))}
-    </section>
+          ))}
+        </nav>
+      </section>
+      <section className="ui-card" aria-label={"Platform " + kind}>
+        {rows.length === 0 && <div className="ui-empty"><h2>Nothing here</h2><p>No {kind} to review right now.</p></div>}
+        {rows.map((r) => (
+          <article className="acc-admin-row" key={r.id}>
+            <div className="acc-admin-row__head">
+              <div className="acc-list__main">
+                <h3>{r.name ?? r.preview ?? r.reason ?? r.id}</h3>
+                <small>
+                  {r.username && "@" + r.username} {r.role ?? ""}
+                </small>
+              </div>
+              {r.status && <span className="acc-status-pill">{r.status.toLowerCase()}</span>}
+              {r.suspended && <span className="acc-status-pill is-bad">suspended</span>}
+            </div>
+            {kind === "content" && (
+              <>
+                {r.body && <p>{r.body}</p>}
+                <div className="acc-admin-media">
+                  {r.media?.map((m: { media: Attachment }) =>
+                    m.media.mime.startsWith("video") ? (
+                      <video
+                        key={m.media.id}
+                        controls
+                        src={"/api/media/" + m.media.id}
+                      />
+                    ) : (
+                      <img
+                        key={m.media.id}
+                        alt="Moderation attachment"
+                        src={"/api/media/" + m.media.id}
+                      />
+                    ),
+                  )}
+                </div>
+              </>
+            )}
+            {kind === "transactions" ? (
+              <p className="acc-amount">
+                Sandbox ${((r.amountCents ?? 0) / 100).toFixed(2)}
+              </p>
+            ) : (
+              <details>
+                <summary>Moderate</summary>
+                <form
+                  className="acc-form"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    await act("admin/action", {
+                      action: f.get("action"),
+                      targetId: r.id,
+                      role: f.get("role"),
+                      note: f.get("note"),
+                    });
+                  }}
+                >
+                  <label className="acc-field">
+                    Action
+                    <select name="action">
+                      {(kind === "content"
+                        ? ["remove", "restore"]
+                        : kind === "reports"
+                          ? ["resolve", "dismiss"]
+                          : kind === "creators"
+                            ? ["approve", "reject", "suspend", "unsuspend", "role"]
+                            : ["suspend", "unsuspend", "role"]
+                      ).map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {["users", "creators"].includes(kind) && (
+                    <label className="acc-field">
+                      Role (for role change)
+                      <select name="role" defaultValue={r.role}>
+                        {["SUBSCRIBER", "CREATOR", "ADMIN"].map((n) => (
+                          <option key={n}>{n}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <label className="acc-field acc-wide">
+                    Reason for audit log
+                    <textarea name="note" minLength={5} maxLength={1000} required />
+                  </label>
+                  <div className="acc-wide">
+                    <button type="submit" className="ui-btn ui-btn--primary">Apply moderation action</button>
+                  </div>
+                </form>
+              </details>
+            )}
+          </article>
+        ))}
+      </section>
+      <section className="ui-card" aria-labelledby="acc-audit">
+        <div className="acc-card-pad" style={{ paddingBottom: 4 }}>
+          <div className="ui-card__title"><h2 id="acc-audit">Recent audit trail</h2></div>
+        </div>
+        <ul className="acc-list">
+          {data.audits.map((a) => (
+            <li key={a.id}>
+              <div className="acc-list__main">
+                <b>{a.action}</b>
+                <small>{a.detail}</small>
+              </div>
+              <small>{new Date(a.createdAt).toLocaleString()}</small>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }
