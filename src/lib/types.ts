@@ -31,6 +31,10 @@ export interface Post {
   visibility: "PUBLIC" | "SUBSCRIBERS";
   published: boolean;
   locked: boolean;
+  explicit?: boolean;
+  ageGated?: boolean;
+  ppvPriceCents?: number | null;
+  tier?: { id: string; name: string; priceCents: number } | null;
   createdAt: string;
   updatedAt: string;
   media: Attachment[];

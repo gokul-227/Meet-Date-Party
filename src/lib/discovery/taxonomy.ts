@@ -24,12 +24,20 @@ export const EVENT_CATEGORIES = [
   ["private-party", "Private parties"],
   ["community", "Community & public meetings"],
   ["travel", "Travel meetups"],
+  ["conference", "Conferences"],
+  ["college", "College & school events"],
+  ["lgbtq", "LGBTQ+"],
+  ["theatre", "Theatre & performing arts"],
+  ["film", "Film & cinema"],
+  ["adult", "Adult (18+)"],
   ["other", "Other"],
 ] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number][0];
 export const EVENT_CATEGORY_SLUGS = EVENT_CATEGORIES.map(([s]) => s) as [EventCategory, ...EventCategory[]];
 export const NIGHTLIFE_CATEGORIES: EventCategory[] = ["techno", "dj-night", "nightlife", "concert", "festival"];
 export const PROFESSIONAL_CATEGORIES: EventCategory[] = ["startup", "ai", "developer", "hackathon", "networking", "business", "corporate"];
+/** Event categories that are always age-gated (isAdult = true). */
+export const ADULT_EVENT_CATEGORIES: EventCategory[] = ["adult"];
 
 export const VENUE_CATEGORIES = [
   ["RESTAURANT", "Restaurants"],

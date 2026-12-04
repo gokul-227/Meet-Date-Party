@@ -1,0 +1,4 @@
+{"@graph":[
+{"@id":"https://data.datatourisme.fr/fixture/1","@type":["schema:Event","EntertainmentAndEvent","Festival","PointOfInterest"],"rdfs:label":{"fr":["Festival électro de la plage"]},"hasDescription":[{"shortDescription":{"fr":["Trois jours de musique"]}}],"takesPlaceAt":[{"startDate":"2027-07-10","endDate":"2027-07-12","startTime":"18:00:00"}],"isLocatedAt":[{"schema:geo":{"schema:latitude":"43.55","schema:longitude":"7.01"},"schema:address":[{"schema:streetAddress":["Plage du Test"],"schema:postalCode":"06400","schema:addressLocality":"Cannes"}]}],"hasContact":[{"foaf:homepage":["https://example.test/festival"]}]},
+{"@id":"https://data.datatourisme.fr/fixture/2","@type":["PlaceOfInterest","Museum"],"rdfs:label":{"fr":["Un musée"]}}
+]}

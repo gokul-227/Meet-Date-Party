@@ -1,0 +1,4 @@
+{"results":[
+{"id_agenda_in":"66133167_0","nom":"Hackathon Open Data Nantes","description":"<p>48h de code</p>","date":"2027-12-31","heure_debut":"17:00","heure_fin":"18:30","location_latlong":{"lon":-1.574857,"lat":47.211704},"lieu":"Salle Fixture","adresse":"19 rue Fixture, Nantes","url_site":"example.test/hack","lien_agenda":"https://openagenda.example.test/e/1","media_url":"https://img.example.test/a.jpg","types_libelles":["Atelier"],"themes_libelles":["Numérique"],"gratuit":"oui","annule":"non"},
+{"id_agenda_in":"2_0","nom":"Annulé","date":"2027-12-31","annule":"oui"}
+]}

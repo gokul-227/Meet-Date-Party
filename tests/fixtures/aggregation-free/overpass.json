@@ -1,0 +1,9 @@
+{"elements":[
+{"type":"node","id":1,"lat":52.5,"lon":13.4,"tags":{"amenity":"theatre","name":"Fixture Theater"}},
+{"type":"way","id":2,"center":{"lat":52.51,"lon":13.41},"tags":{"amenity":"university","name":"Fixture University"}},
+{"type":"node","id":3,"lat":52.52,"lon":13.42,"tags":{"leisure":"hackerspace","name":"Fixture Hackerspace"}},
+{"type":"node","id":4,"lat":52.53,"lon":13.43,"tags":{"amenity":"swingerclub","name":"Fixture Club 18","min_age":"18"}},
+{"type":"node","id":5,"lat":52.54,"lon":13.44,"tags":{"amenity":"cinema","name":"Fixture Kino"}},
+{"type":"node","id":6,"lat":52.55,"lon":13.45,"tags":{"shop":"erotic","name":"Not a venue"}},
+{"type":"node","id":7,"lat":52.56,"lon":13.46,"tags":{"amenity":"bar","name":"Fixture Queer Bar","lgbtq":"primary"}}
+]}

@@ -313,7 +313,7 @@ async function eventDetail(ctx: Ctx, key: string) {
     source: sourceBadge(e),
     counts: { ...counts.get(e.id)!, waitlist },
     lookingForCompanyCount: company,
-    goTogetherHref: `/go-together?event=${e.id}`,
+    goTogetherHref: `/go-together/event/${e.id}`,
     attendees: attendees.map((a) => ({ ...a.user, status: a.status })),
     myRsvp: mine && mine.status !== "CANCELED" ? { status: mine.status, showAttendance: mine.showAttendance, lookingForCompany: mine.lookingForCompany, ticketCode: mine.status === "GOING" ? mine.ticketCode : null, checkedInAt: mine.checkedInAt } : null,
     canManage: manager,

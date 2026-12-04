@@ -1,0 +1,5 @@
+[
+{"register_id":1001,"name":"Concert de jazz al Born","body":"<p>Un concert</p>","status":"published","event_status":"ok","event_status_name":"Correcte","start_date":"2027-03-01T21:00:00+01:00","end_date":"2027-03-01T23:00:00+01:00","geo_epgs_4326_latlon":{"lat":41.385,"lon":2.183},"addresses":[{"place":"Sala Fixture","roadtype_name":"Carrer","address_name":"de la Prova","street_number_1":"5","zip_code":"08003","town":"Barcelona","main_address":true}],"classifications_data":[{"name":"Concerts"},{"name":"Gratuït"}],"values":[{"url_value":"https://example.test/bcn"}],"image_data":{"image":"https://example.test/img.jpg"}},
+{"register_id":1002,"name":"Old exhibition","status":"published","event_status":"ok","start_date":"2020-01-01T10:00:00+01:00","end_date":"2020-02-01T10:00:00+01:00"},
+{"register_id":1003,"name":"Cancelled","status":"published","event_status":"cancel·lat","event_status_name":"Cancel·lat","start_date":"2027-03-01T21:00:00+01:00"}
+]
