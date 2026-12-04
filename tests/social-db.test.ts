@@ -36,7 +36,7 @@ async function call(user: User | null, method: "GET" | "POST", route: string, da
   }
 }
 const mkUser = (n: string, extra = {}) =>
-  db.user.create({ data: { email: `${TAG}_${n}@example.test`, username: `${TAG}_${n}`, name: `${TAG} ${n}`, passwordHash: "x", ageConfirmedAt: new Date(), emailVerifiedAt: new Date(), ...extra } });
+  db.user.create({ data: { email: `${TAG}_${n}@example.test`, username: `${TAG}_${n}`, name: `${TAG} ${n}`, ageConfirmedAt: new Date(), emailVerifiedAt: new Date(), ...extra } });
 
 beforeAll(async () => {
   let city = await db.city.findFirst({ select: { id: true, slug: true } });

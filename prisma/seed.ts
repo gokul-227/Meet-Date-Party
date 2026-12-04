@@ -1,5 +1,4 @@
 import {PrismaClient} from '@prisma/client';
-import bcrypt from 'bcryptjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -12,11 +11,10 @@ const creators=[
 ];
 async function main(){
  if(process.env.NODE_ENV==='production')throw new Error('Fictional seed accounts are for local development only.');
- const passwordHash=await bcrypt.hash('FollowersOnly!2026',12);
- for(const u of [{username:'admin',name:'Studio Admin',email:'admin@followersonly.test',role:'ADMIN' as const},{username:'alex',name:'Alex Harper',email:'alex@followersonly.test',role:'SUBSCRIBER' as const}]) await db.user.upsert({where:{username:u.username},update:{},create:{id:`user-${u.username}`,...u,passwordHash,emailVerifiedAt:new Date(),ageConfirmedAt:new Date(),settings:{create:{}},subscriber:{create:{}}}});
+ for(const u of [{username:'admin',name:'Studio Admin',email:'admin@followersonly.test',role:'ADMIN' as const},{username:'alex',name:'Alex Harper',email:'alex@followersonly.test',role:'SUBSCRIBER' as const}]) await db.user.upsert({where:{username:u.username},update:{},create:{id:`user-${u.username}`,...u,emailVerifiedAt:new Date(),ageConfirmedAt:new Date(),settings:{create:{}},subscriber:{create:{}}}});
  await mkdir(path.join(process.cwd(),'.local','media'),{recursive:true,mode:0o700});
  for(let index=0;index<creators.length;index++){
-  const c=creators[index];const user=await db.user.upsert({where:{username:c.username},update:{},create:{id:`user-${c.username}`,email:`${c.username}@followersonly.test`,username:c.username,name:c.name,passwordHash,role:'CREATOR',emailVerifiedAt:new Date(),ageConfirmedAt:new Date(),settings:{create:{}},creator:{create:{bio:c.bio,category:c.category,monthlyPriceCents:c.price,location:c.location,consentAcceptedAt:new Date(),verification:'APPROVED',verificationNote:'Fictional development seed. Not an identity verification.'}}}});
+  const c=creators[index];const user=await db.user.upsert({where:{username:c.username},update:{},create:{id:`user-${c.username}`,email:`${c.username}@followersonly.test`,username:c.username,name:c.name,role:'CREATOR',emailVerifiedAt:new Date(),ageConfirmedAt:new Date(),settings:{create:{}},creator:{create:{bio:c.bio,category:c.category,monthlyPriceCents:c.price,location:c.location,consentAcceptedAt:new Date(),verification:'APPROVED',verificationNote:'Fictional development seed. Not an identity verification.'}}}});
   for(let p=0;p<3;p++){
    const postId=`post-${c.username}-${p}`;if(await db.post.findUnique({where:{id:postId}}))continue;
    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="850" viewBox="0 0 1200 850"><defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="${c.colors[0]}"/><stop offset="1" stop-color="${c.colors[2]}"/></linearGradient><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".08"/></feComponentTransfer></filter></defs><rect width="1200" height="850" fill="url(#b)"/><path d="M${100+index*80} 850V430a350 350 0 0 1 700 0v420" fill="${c.colors[1]}" opacity=".7"/><circle cx="${850-index*80}" cy="210" r="130" fill="${c.colors[2]}"/><path d="M0 740Q300 400 620 690T1200 570V850H0Z" fill="${c.colors[0]}"/><path d="M0 800Q450 570 900 790T1200 700" fill="none" stroke="${c.colors[2]}" stroke-width="35"/><rect width="1200" height="850" filter="url(#noise)" opacity=".6"/><text x="60" y="70" font-family="sans-serif" font-size="18" letter-spacing="5" fill="${c.colors[1]}">FOLLOWERSONLY • STUDIO ${index+1}</text></svg>`;

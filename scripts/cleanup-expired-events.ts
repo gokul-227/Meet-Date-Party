@@ -1,51 +1,16 @@
-// Expired-event cleanup. Listings, city pages and sitemaps already hide events that are over (they filter on
-// startsAt/endsAt at query time), so this only keeps the Event table small as imports accumulate.
+// Past-event cleanup (also step 1 of the 2-hourly refresh job, src/lib/jobs/refresh.ts).
+// Deletes EVERY event whose end (or start, if no end) is before the start of today in its city's timezone
+// (Europe/Berlin fallback), imported or user-created. RSVPs/tickets/check-ins and invites cascade; posts and
+// outings stay with the event link nulled; saved items, source records and event chat contexts are cleared.
 //
-// Deletes IMPORTED events (sourceKey set) that ended more than --days days ago (default 60) and that nobody
-// interacted with: no RSVPs, invites, outings or posts. User-created events and anything with history are kept,
-// so people's "past events", tickets and check-ins stay intact. Their SourceRecord rows are removed too.
-//
-//   npx tsx scripts/cleanup-expired-events.ts                    # dry run: prints how many would be deleted
-//   npx tsx scripts/cleanup-expired-events.ts --apply            # delete, in batches of 1000
-//   npx tsx scripts/cleanup-expired-events.ts --days 30 --apply
-import type { Prisma } from "@prisma/client";
+//   npx tsx scripts/cleanup-expired-events.ts           # dry run: counts only
+//   npx tsx scripts/cleanup-expired-events.ts --apply   # delete in batches of 500
 import { db } from "@/lib/db";
+import { cleanupPastEvents } from "@/lib/jobs/refresh";
 
-const args = process.argv.slice(2);
-const apply = args.includes("--apply");
-const daysArg = args.indexOf("--days");
-const days = Math.max(1, Number(daysArg >= 0 ? args[daysArg + 1] : 60) || 60);
-const cutoff = new Date(Date.now() - days * 86400_000);
-
-const where: Prisma.EventWhereInput = {
-  sourceKey: { not: null },
-  OR: [{ endsAt: { lt: cutoff } }, { endsAt: null, startsAt: { lt: cutoff } }],
-  rsvps: { none: {} },
-  invites: { none: {} },
-  outings: { none: {} },
-  posts: { none: {} },
-};
-
-async function main() {
-  const total = await db.event.count({ where });
-  console.log(JSON.stringify({ msg: "expired imported events", endedBefore: cutoff.toISOString(), total, apply }));
-  if (!apply || !total) return;
-  let deleted = 0;
-  for (;;) {
-    const batch = await db.event.findMany({ where, select: { id: true }, take: 1000 });
-    if (!batch.length) break;
-    const ids = batch.map((e) => e.id);
-    const [, res] = await db.$transaction([
-      db.sourceRecord.deleteMany({ where: { entityType: "EVENT", entityId: { in: ids } } }),
-      db.event.deleteMany({ where: { id: { in: ids } } }),
-    ]);
-    deleted += res.count;
-    console.log(JSON.stringify({ msg: "deleted batch", count: res.count, deleted }));
-  }
-  console.log(JSON.stringify({ msg: "done", deleted }));
-}
-
-main()
+const apply = process.argv.includes("--apply");
+cleanupPastEvents({ dryRun: !apply })
+  .then((r) => console.log(JSON.stringify({ msg: apply ? "deleted past events" : "dry run: past events", ...r })))
   .catch((e) => {
     console.error(JSON.stringify({ msg: "cleanup failed", error: (e as Error).message }));
     process.exitCode = 1;

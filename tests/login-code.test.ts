@@ -90,7 +90,6 @@ describe("login code lifecycle (db)", () => {
     expect(created.created).toBe(true);
     expect(created.user.emailVerifiedAt).not.toBeNull();
     expect(created.user.ageConfirmedAt).toBeNull();
-    expect(created.user.passwordHash).toBeNull();
     await db.user.update({ where: { id: created.user.id }, data: { emailVerifiedAt: null } });
     const again = await userForVerifiedEmail(mail("e"));
     expect(again.created).toBe(false);

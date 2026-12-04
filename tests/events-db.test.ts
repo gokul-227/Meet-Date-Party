@@ -53,7 +53,7 @@ beforeAll(async () => {
   cityId = city.id;
   for (const name of ["owner", "alice", "bob", "carol", "admin"])
     users[name] = await db.user.create({
-      data: { email: `${P}-${name}@example.test`, username: `${P}_${name}`.slice(0, 30), name: `${P} ${name}`, passwordHash: "x", ageConfirmedAt: new Date(), role: name === "admin" ? "ADMIN" : "SUBSCRIBER" },
+      data: { email: `${P}-${name}@example.test`, username: `${P}_${name}`.slice(0, 30), name: `${P} ${name}`, ageConfirmedAt: new Date(), role: name === "admin" ? "ADMIN" : "SUBSCRIBER" },
     });
 });
 

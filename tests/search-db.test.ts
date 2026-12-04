@@ -41,7 +41,7 @@ beforeAll(async () => {
   for (const [n, role] of [["viewer", "SUBSCRIBER"], ["optin", "SUBSCRIBER"], ["hidden", "SUBSCRIBER"], ["blocked", "SUBSCRIBER"], ["creator", "CREATOR"]] as const) {
     users.push(
       await db.user.create({
-        data: { email: `${P}${n}@example.test`, username: `${P}${n}`, name: `${P} Person ${n}`, passwordHash: "x", ageConfirmedAt: new Date(), role, emailVerifiedAt: new Date() },
+        data: { email: `${P}${n}@example.test`, username: `${P}${n}`, name: `${P} Person ${n}`, ageConfirmedAt: new Date(), role, emailVerifiedAt: new Date() },
       }),
     );
   }

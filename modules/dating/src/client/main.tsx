@@ -116,10 +116,7 @@ function App() {
           }
         />
         <Route path="/login" element={<Auth />} />
-        <Route path="/signup" element={<Auth signup />} />
-        <Route path="/forgot" element={<TokenPage kind="forgot" />} />
-        <Route path="/verify" element={<TokenPage kind="verify" />} />
-        <Route path="/reset" element={<TokenPage kind="reset" />} />
+        <Route path="/signup" element={<Auth />} />
         <Route path="/*" element={me ? <Shell /> : <Navigate to="/login" />} />
       </Routes>
     </C.Provider>
@@ -192,172 +189,17 @@ function ErrorNote({ error }: { error: string }) {
     </div>
   ) : null;
 }
-function Auth({ signup = false }: { signup?: boolean }) {
-  const { reload } = useApp(),
-    nav = useNavigate();
-  const [error, setError] = useState(""),
-    [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false);
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError("");
-    setBusy(true);
-    const f = new FormData(e.currentTarget);
-    try {
-      const d = await post(
-        "/auth/" + (signup ? "register" : "login"),
-        Object.fromEntries(f),
-      );
-      if (signup) setMessage(d.message);
-      else {
-        await reload();
-        nav("/");
-      }
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
+// Sign-in lives on Meet-Date-Party (passwordless email codes or Google/Microsoft); Pairly has no own login.
+function Auth() {
   return (
-    <div className="auth-page">
+    <main className="auth">
       <Logo />
-      <div className="auth-card">
-        <span className="eyebrow">YOUR NEXT CHAPTER</span>
-        <h1>{signup ? "A good place to begin." : "Welcome back."}</h1>
-        <p>
-          {signup
-            ? "Meet people. Find your connection."
-            : "Your people are a hello away."}
-        </p>
-        {message ? (
-          <div className="success">
-            {message}
-            <p>
-              <Link to="/login">Continue to sign in</Link>
-            </p>
-            <small>
-              Local development: verification links are delivered to the private
-              .data/outbox directory.
-            </small>
-          </div>
-        ) : (
-          <form onSubmit={submit}>
-            <label>
-              Email
-              <input name="email" type="email" autoComplete="email" required />
-            </label>
-            <label>
-              Password
-              <input
-                name="password"
-                type="password"
-                minLength={signup ? 12 : 1}
-                maxLength={128}
-                autoComplete={signup ? "new-password" : "current-password"}
-                required
-              />
-            </label>
-            {signup && (
-              <>
-                <label>
-                  Date of birth
-                  <input
-                    name="dob"
-                    type="date"
-                    required
-                    max={new Date(
-                      new Date().setFullYear(new Date().getFullYear() - 18),
-                    )
-                      .toISOString()
-                      .slice(0, 10)}
-                  />
-                </label>
-                <p className="muted">
-                  Pairly is for adults 18 and over. Use at least 12 characters
-                  for your password.
-                </p>
-              </>
-            )}
-            <ErrorNote error={error} />
-            <button disabled={busy}>
-              {busy ? "Please wait…" : signup ? "Create account" : "Sign in"}
-              <ArrowRight size={17} />
-            </button>
-          </form>
-        )}
-        <p>
-          {signup ? "Already here?" : "New to Pairly?"}{" "}
-          <Link to={signup ? "/login" : "/signup"}>
-            {signup ? "Sign in" : "Create an account"}
-          </Link>
-        </p>
-        {!signup && <Link to="/forgot">Forgot password?</Link>}
-      </div>
-    </div>
-  );
-}
-function TokenPage({ kind }: { kind: "verify" | "reset" | "forgot" }) {
-  const [error, setError] = useState(""),
-    [message, setMessage] = useState("");
-  return (
-    <div className="auth-page">
-      <Logo />
-      <div className="auth-card">
-        <h1>
-          {kind === "verify"
-            ? "Verify your email"
-            : kind === "reset"
-              ? "A fresh start"
-              : "Forgot your password?"}
-        </h1>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setError("");
-            try {
-              const f = Object.fromEntries(new FormData(e.currentTarget));
-              const d = await post(
-                "/auth/" +
-                  {
-                    verify: "verify-email",
-                    reset: "reset-password",
-                    forgot: "forgot-password",
-                  }[kind],
-                {
-                  ...f,
-                  token: new URLSearchParams(location.search).get("token"),
-                },
-              );
-              setMessage(d.message);
-            } catch (e: any) {
-              setError(e.message);
-            }
-          }}
-        >
-          {kind === "forgot" ? (
-            <label>
-              Email
-              <input name="email" type="email" required />
-            </label>
-          ) : kind === "reset" ? (
-            <label>
-              New password
-              <input name="password" type="password" minLength={12} required />
-            </label>
-          ) : (
-            <p>Confirm your email to start meeting people.</p>
-          )}
-          <ErrorNote error={error} />
-          {message ? (
-            <div className="success">{message}</div>
-          ) : (
-            <button>Continue</button>
-          )}
-          <Link to="/login">Back to sign in</Link>
-        </form>
-      </div>
-    </div>
+      <h1>Sign in with Meet-Date-Party</h1>
+      <p>Pairly uses your Meet-Date-Party account. Sign in there, then open Dating.</p>
+      <a className="button" href="/login?next=/dating">
+        Continue to sign in
+      </a>
+    </main>
   );
 }
 const navItems = [
@@ -367,7 +209,6 @@ const navItems = [
   ["/messages", "Messages", MessageCircle],
   ["/notifications", "Notifications", Bell],
 ] as const;
-function VerificationBanner(){const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);return <div className="banner">Verify your email using the link we sent before completing your profile. <button className="text-button" disabled={busy} onClick={async()=>{setBusy(true);try{const d=await post('/auth/resend-verification');setMessage(d.message);}catch(e:any){setMessage(e.message);}finally{setBusy(false);}}}>Resend verification</button>{message&&<span role="status">{message}</span>}</div>}
 function Shell() {
   const { me, reload } = useApp(),
     nav = useNavigate(),
@@ -445,7 +286,6 @@ function Shell() {
             </Link>
           </div>
         </header>
-        {!me?.email_verified && <VerificationBanner/>}
         {!me?.complete && !loc.pathname.startsWith("/onboarding") && (
           <div className="banner">
             <Link to="/onboarding">
@@ -2040,8 +1880,7 @@ function Account() {
   const { me, reload } = useApp();
   const nav = useNavigate();
   const [error, setError] = useState(""),
-    [confirm, setConfirm] = useState(false),
-    [pw, setPw] = useState("");
+    [confirm, setConfirm] = useState(false);
   return (
     <>
       <Heading title="Your account." />
@@ -2053,18 +1892,9 @@ function Account() {
           This hides your profile, ends your matches and signs you out. Some
           records are retained for safety and billing obligations.
         </p>
-        <label>
-          Confirm your password
-          <input
-            type="password"
-            value={pw}
-            onChange={(e) => setPw(e.target.value)}
-          />
-        </label>
         <ErrorNote error={error} />
         <button
           className="danger"
-          disabled={!pw}
           onClick={() => setConfirm(true)}
         >
           Delete my account
@@ -2078,7 +1908,6 @@ function Account() {
           onConfirm={async () => {
             try {
               await remove("/account", {
-                password: pw,
                 confirmation: "DELETE",
               });
               await reload();

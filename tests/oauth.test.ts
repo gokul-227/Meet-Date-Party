@@ -291,7 +291,6 @@ describe("account linking", () => {
     const r = await linkOrCreate(db as never, id());
     expect(r.kind).toBe("created");
     const data = db.user.create.mock.calls[0][0].data;
-    expect(data.passwordHash).toBeNull();
     expect(data.ageConfirmedAt).toBeNull();
     expect(data.emailVerifiedAt).toBeInstanceOf(Date);
     expect(data.username).toMatch(/^sam_[0-9a-f]{6}$/);

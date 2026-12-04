@@ -25,7 +25,7 @@ const social = new pg.Pool({
   connectionString: process.env.UNIFIED_DATABASE_URL,
 });
 await social.query(
-  `CREATE TABLE "User"(id text PRIMARY KEY,email text NOT NULL,name text NOT NULL,role text DEFAULT 'SUBSCRIBER',"emailVerifiedAt" timestamptz,"passwordHash" text NOT NULL,suspended boolean NOT NULL DEFAULT false);CREATE TABLE "Session"(id text PRIMARY KEY,"userId" text REFERENCES "User", "tokenHash" text UNIQUE,"expiresAt" timestamptz)`,
+  `CREATE TABLE "User"(id text PRIMARY KEY,email text NOT NULL,name text NOT NULL,role text DEFAULT 'SUBSCRIBER',"emailVerifiedAt" timestamptz,"ageConfirmedAt" timestamptz DEFAULT now(),suspended boolean NOT NULL DEFAULT false);CREATE TABLE "Session"(id text PRIMARY KEY,"userId" text REFERENCES "User", "tokenHash" text UNIQUE,"expiresAt" timestamptz)`,
 );
 const { query, pool } = await import("../src/server/db.ts");
 const { hash, passwordHash } = await import("../src/server/security.ts");
@@ -33,10 +33,8 @@ const {
   unifiedUser,
   unifiedBootstrap,
   enrollUnified,
-  linkUnified,
   sharedIdentity,
   sharedEligibleIds,
-  sharedPasswordValid,
   closeUnifiedPool,
 } = await import("../src/server/unified.ts");
 await query(await readFile("migrations/001_initial.sql", "utf8"));
@@ -50,8 +48,8 @@ async function person(
   const id = randomUUID(),
     sid = randomUUID();
   await social.query(
-    `INSERT INTO "User"(id,email,name,"emailVerifiedAt","passwordHash") VALUES($1,$2,'Social person',$3,$4)`,
-    [id, email, verified ? new Date() : null, await bcrypt.hash(password, 4)],
+    `INSERT INTO "User"(id,email,name,"emailVerifiedAt") VALUES($1,$2,'Social person',$3)`,
+    [id, email, verified ? new Date() : null],
   );
   await social.query(
     `INSERT INTO "Session" VALUES($1,$2,$3,now()+interval '1 day')`,
@@ -102,39 +100,15 @@ test("shared session is required; sid and client identity cannot bypass the soci
   assert.equal((await unifiedBootstrap(p.req)).enrollmentRequired, true);
   await rejected(() => unifiedUser(p.req), 409);
 });
-test("equal email never auto-links and legacy account requires its own verified credentials", async () => {
-  const email = "collision-" + stamp + "@example.test",
-    old = await legacy(email),
-    p = await person(email);
+test("equal email never auto-links to a standalone dating account; there is no credential linking", async () => {
+  const email = "collision-" + stamp + "@example.test";
+  await legacy(email);
+  const p = await person(email);
   assert.equal((await unifiedBootstrap(p.req)).enrollmentRequired, true);
-  await rejected(() => linkUnified(p.req, email, "WrongPassword"), 401);
   assert.equal(
     (await query("SELECT count(*) n FROM identity_links")).rows[0].n,
     "0",
   );
-  await query(
-    "INSERT INTO user_sessions VALUES($1,$2,now()+interval '1 day',now())",
-    [hash("old-session"), old],
-  );
-  const result = await linkUnified(p.req, email, password);
-  assert.equal(result.id, old);
-  assert.equal((await unifiedUser(p.req)).email, email);
-  assert.equal(
-    (await query("SELECT 1 FROM user_sessions WHERE user_id=$1", [old]))
-      .rowCount,
-    0,
-  );
-  assert.equal(
-    (
-      await query(
-        "SELECT legacy_linked FROM identity_links WHERE fo_user_id=$1",
-        [p.id],
-      )
-    ).rows[0].legacy_linked,
-    true,
-  );
-  const other = await person();
-  await rejected(() => linkUnified(other.req, email, password), 409);
 });
 test("adult enrollment persists an explicit identity mapping; birthday and concurrent duplicate guards hold", async () => {
   const p = await person();
@@ -198,8 +172,6 @@ test("shared email verification and admin role stay authoritative without granti
   u = await unifiedUser(p.req);
   assert.equal(u.email_verified, false);
   assert.equal(u.role, "user");
-  assert.equal(await sharedPasswordValid(p.req, password), true);
-  assert.equal(await sharedPasswordValid(p.req, "wrong"), false);
 });
 test("shared logout, expiry and suspension revoke dating access immediately and hide linked candidates", async () => {
   const p = await person();
@@ -253,7 +225,14 @@ test("unified HTTP endpoints reject standalone login and invalidate social logou
       headers,
       payload: { email: "not-used@example.test", password },
     });
-    assert.equal(r.statusCode, 409);
+    assert.equal(r.statusCode, 404);
+    r = await app.inject({
+      method: "POST",
+      url: "/api/v1/unified/link",
+      headers,
+      payload: { email: "not-used@example.test", password },
+    });
+    assert.equal(r.statusCode, 404);
     r = await app.inject({
       method: "POST",
       url: "/api/v1/unified/enroll",

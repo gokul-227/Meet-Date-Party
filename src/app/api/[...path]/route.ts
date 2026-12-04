@@ -263,7 +263,7 @@ async function handler(
           .object({ email: z.email().max(254).transform((v) => v.trim().toLowerCase()) })
           .parse(await json(req));
         await rateLimit("login-code-ip:" + hash(clientIp(req)), 30, 3600);
-        await rateLimit("login-code-email:" + hash(email), 8, 3600);
+        await rateLimit("login-code-email:" + hash(email), 5, 3600);
         const { code, resendIn } = await issueCode(email);
         // Every address gets a code (new addresses sign up), so the answer never reveals whether an account exists.
         if (code) await sendLoginCode(email, code, CODE_TTL_MINUTES);

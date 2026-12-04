@@ -1,4 +1,4 @@
-import {unifiedEnabled,unifiedUser,unifiedBootstrap,enrollUnified,linkUnified,sharedEligibleIds} from "./unified.ts";
+import {unifiedEnabled,unifiedUser,unifiedBootstrap,enrollUnified,sharedEligibleIds} from "./unified.ts";
 import Fastify, { type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
@@ -12,7 +12,6 @@ import { mkdir, writeFile, readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import Stripe from "stripe";
-import nodemailer from "nodemailer";
 import type { WebSocket } from "ws";
 import {
   billingProvider,
@@ -42,15 +41,12 @@ import { query, transaction } from "./db.ts";
 import {
   hash,
   token,
-  passwordHash,
-  passwordValid,
   age,
   distance,
 } from "./security.ts";
 const origin = process.env.APP_ORIGIN || "http://127.0.0.1:5179";
 const production = process.env.NODE_ENV === "production";
 const uuid = z.string().uuid();
-const password = z.string().min(12).max(128);
 const email = z
   .email()
   .max(254)
@@ -138,38 +134,6 @@ async function plan(user: string) {
       )
     ).rows[0]?.plan || "free"
   );
-}
-async function sendMail(
-  user: string,
-  address: string,
-  kind: "verify" | "reset",
-) {
-  const t = token();
-  await query(
-    "INSERT INTO auth_tokens(token_hash,user_id,kind,expires_at) VALUES($1,$2,$3,now()+interval '30 minutes')",
-    [hash(t), user, kind],
-  );
-  const link = `${origin}/${kind}?token=${t}`;
-  if (process.env.SMTP_URL) {
-    await nodemailer
-      .createTransport(process.env.SMTP_URL)
-      .sendMail({
-        from: process.env.MAIL_FROM || "Pairly <hello@pairly.local>",
-        to: address,
-        subject:
-          kind === "verify"
-            ? "Verify your Pairly email"
-            : "Reset your Pairly password",
-        text: link,
-      });
-  } else if (!production) {
-    await mkdir(".data/outbox", { recursive: true });
-    await writeFile(
-      `.data/outbox/${Date.now()}-${randomUUID()}.json`,
-      JSON.stringify({ to: address, kind, link }),
-      { mode: 0o600 },
-    );
-  } else fail(503, "Email delivery is not configured");
 }
 export async function profiles(
   q: typeof query,
@@ -401,67 +365,12 @@ export async function buildApp(
     });
   route('GET','/unified/me',async(r:FastifyRequest)=>{if(!unifiedEnabled())fail(404,'Unified identity is not enabled');return unifiedBootstrap(r);},false);
   route('POST','/unified/enroll',async(r:FastifyRequest)=>{if(!unifiedEnabled())fail(404,'Unified identity is not enabled');const d=z.object({dob:z.iso.date()}).parse(body(r));return enrollUnified(r,d.dob);},false);
-  route('POST','/unified/link',async(r:FastifyRequest)=>{if(!unifiedEnabled())fail(404,'Unified identity is not enabled');const d=z.object({email,password:z.string().max(128)}).parse(body(r));return linkUnified(r,d.email,d.password);},false);
   route(
     "GET",
     "/health",
     async () => {
       await query("SELECT 1");
       return { status: "ok" };
-    },
-    false,
-  );
-  route(
-    "POST",
-    "/auth/register",
-    async (r: FastifyRequest, reply: any) => {
-      const d = z.object({ email, password, dob: z.iso.date() }).parse(body(r));
-      if (age(d.dob) < 18 || age(d.dob) > 100)
-        fail(400, "Pairly is for adults aged 18 and over");
-      const u = await transaction(async (q) => {
-        const u = (
-          await q(
-            "INSERT INTO users(email,password_hash,dob) VALUES($1,$2,$3) RETURNING id,email",
-            [d.email, passwordHash(d.password), d.dob],
-          )
-        ).rows[0];
-        await q("INSERT INTO profiles(user_id) VALUES($1)", [u.id]);
-        await q("INSERT INTO discovery_preferences(user_id) VALUES($1)", [
-          u.id,
-        ]);
-        return u;
-      });
-      await sendMail(u.id, u.email, "verify");
-      reply.code(201);
-      return { message: "Account created. Check your email to verify." };
-    },
-    false,
-  );
-  route(
-    "POST",
-    "/auth/login",
-    async (r: FastifyRequest, reply: any) => {
-      const d = z
-        .object({ email, password: z.string().max(128) })
-        .parse(body(r));
-      const u = (await query("SELECT * FROM users WHERE email=$1", [d.email]))
-        .rows[0];
-      const valid = passwordValid(d.password, u?.password_hash || "");
-      if (!u || !valid || u.status !== "active")
-        fail(401, "Email or password is incorrect");
-      const t = token();
-      await query(
-        "INSERT INTO user_sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '7 days')",
-        [hash(t), u.id],
-      );
-      reply.setCookie("sid", t, {
-        path: "/",
-        httpOnly: true,
-        secure: production,
-        sameSite: "strict",
-        maxAge: 604800,
-      });
-      return { id: u.id };
     },
     false,
   );
@@ -501,76 +410,6 @@ export async function buildApp(
       return { ok: true };
     },
   );
-  route(
-    "POST",
-    "/auth/resend-verification",
-    async (_r: any, _p: any, u: any) => {
-      if (!u.email_verified) await sendMail(u.id, u.email, "verify");
-      return {
-        message: "If verification is needed, a fresh link has been sent.",
-      };
-    },
-  );
-  route(
-    "POST",
-    "/auth/forgot-password",
-    async (r: FastifyRequest) => {
-      const d = z.object({ email }).parse(body(r));
-      const u = (
-        await query("SELECT * FROM users WHERE email=$1 AND status='active'", [
-          d.email,
-        ])
-      ).rows[0];
-      if (u) await sendMail(u.id, u.email, "reset");
-      return { message: "If this account exists, a reset link has been sent." };
-    },
-    false,
-  );
-  for (const kind of ["verify", "reset"] as const)
-    route(
-      "POST",
-      kind === "verify" ? "/auth/verify-email" : "/auth/reset-password",
-      async (r: FastifyRequest) => {
-        const d = z
-          .object({
-            token: z.string().length(64),
-            password: kind === "reset" ? password : z.string().optional(),
-          })
-          .parse(body(r));
-        await transaction(async (q) => {
-          const t = (
-            await q(
-              "DELETE FROM auth_tokens WHERE token_hash=$1 AND kind=$2 AND expires_at>now() RETURNING user_id",
-              [hash(d.token), kind],
-            )
-          ).rows[0];
-          if (!t) fail(400, "Link expired or already used");
-          if (kind === "verify")
-            await q("UPDATE users SET email_verified=true WHERE id=$1", [
-              t.user_id,
-            ]);
-          else {
-            await q("UPDATE users SET password_hash=$1 WHERE id=$2", [
-              passwordHash(d.password!),
-              t.user_id,
-            ]);
-            await q("DELETE FROM user_sessions WHERE user_id=$1", [t.user_id]);
-            disconnect(t.user_id);
-          }
-          await q("DELETE FROM auth_tokens WHERE user_id=$1 AND kind=$2", [
-            t.user_id,
-            kind,
-          ]);
-        });
-        return {
-          message:
-            kind === "verify"
-              ? "Email verified. You can sign in."
-              : "Password reset. Please sign in.",
-        };
-      },
-      false,
-    );
   route("GET", "/profile/me", async (_r: any, _p: any, u: any) => {
     const p = (await query("SELECT * FROM profiles WHERE user_id=$1", [u.id]))
       .rows[0];
@@ -1454,14 +1293,10 @@ export async function buildApp(
   route("DELETE", "/account", async (r: FastifyRequest, reply: any, u: any) => {
     const d = z
       .object({
-        password: z.string().max(128).optional(),
         confirmation: z.literal("DELETE"),
       })
       .parse(body(r));
-    // Unified (shared Meet-Date-Party) accounts are passwordless: the shared session plus the typed
-    // "DELETE" confirmation is the re-confirmation. Legacy standalone dating accounts still confirm a password.
-    if (!unifiedEnabled() && !passwordValid(d.password ?? "", u.password_hash))
-      fail(403, "Password is incorrect");
+    // Accounts are passwordless: the session plus the typed "DELETE" confirmation is the re-confirmation.
     await transaction(async (q) => {
       await q(
         "UPDATE users SET status='deleted',email=id::text||'@deleted.invalid',password_hash='' WHERE id=$1",
