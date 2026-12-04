@@ -59,6 +59,11 @@ export async function issueCode(email: string) {
   return { code, resendIn: RESEND_COOLDOWN_SECONDS };
 }
 
+/** Withdraws a code whose email could not be delivered, so the person can ask again at once. */
+export async function revokeCode(email: string, code: string) {
+  await db.loginCode.deleteMany({ where: { emailHash: emailKey(email), codeHash: codeHash(email, code), usedAt: null } });
+}
+
 const INVALID = "That code is invalid or has expired. Request a new code.";
 
 /** Consumes a code: counts the attempt first, compares in constant time, marks it used on success. */

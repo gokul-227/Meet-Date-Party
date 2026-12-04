@@ -1692,11 +1692,11 @@ function Plans() {
             <h2>Meet-Date-Party {name}</h2>
             <p>{tag}</p>
             <div className="plan-price">
-              {key === "free" ? "€0" : "Sandbox plan"}
+              {key === "free" ? "€0" : "Paid plan"}
               <small>
                 {key === "free"
                   ? "Free to connect"
-                  : "Price confirmed at provider checkout"}
+                  : "Price shown at secure checkout"}
               </small>
             </div>
             <ul>
@@ -1736,8 +1736,8 @@ function Plans() {
         ))}
       </div>
       <p className="muted">
-        Development uses Stripe sandbox only. Membership activates after
-        verified provider events.
+        Payments are processed securely by Stripe. Your membership activates as
+        soon as Stripe confirms the payment.
       </p>
       <h2>Your membership history</h2>
       {data?.history.length ? (
@@ -1922,7 +1922,7 @@ function Account() {
         <p>Email {me!.email_verified ? "verified" : "awaiting verification"}</p>
         <h2>Delete dating profile</h2>
         <p>
-          This hides your dating profile and ends your matches. Your creator
+          This hides your dating profile and ends your matches. Your Meet-Date-Party
           account remains available. Some records are retained for safety and
           billing obligations.
         </p>
@@ -1947,7 +1947,7 @@ function Account() {
       {confirm && (
         <Confirm
           title="Delete your dating profile?"
-          text="Your dating profile and matches will be removed. Your creator account remains available."
+          text="Your dating profile and matches will be removed. Your Meet-Date-Party account remains available."
           onCancel={() => setConfirm(false)}
           onConfirm={async () => {
             try {
@@ -2297,7 +2297,7 @@ function Enrollment({ onDone }: { onDone: () => void }) {
       <span className="eyebrow">ONE ACCOUNT. MORE POSSIBILITIES.</span>
       <h1>Make room for a real connection.</h1>
       <p>
-        Your creator account is already connected. Confirm your date of birth to
+        Your Meet-Date-Party account is already connected. Confirm your date of birth to
         set up a private dating profile. Your birthday stays private; only your
         age is shown.
       </p>
