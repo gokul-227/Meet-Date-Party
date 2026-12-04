@@ -26,53 +26,82 @@ const httpsImage = (u: string | null | undefined) =>
 export const NOINDEX: Metadata = { robots: { index: false, follow: false } };
 
 // ── loaders (React cache: generateMetadata and the page share one query per request) ──
+// Licence and credit line of the data source a listing was imported from (DataSource.key = sourceKey).
+const loadSource = cache(async (key: string | null) =>
+  key
+    ? db.dataSource.findUnique({
+        where: { key },
+        select: {
+          name: true,
+          license: true,
+          licenseUrl: true,
+          attribution: true,
+        },
+      })
+    : null,
+);
+const withSource = async <T extends { sourceKey: string | null }>(
+  row: T | null,
+) =>
+  row
+    ? { ...row, source: await loadSource(row.sourceKey).catch(() => null) }
+    : null;
+
 export const loadEvent = cache(async (slug: string) =>
-  db.event.findUnique({
-    where: { slug },
-    select: {
-      slug: true,
-      title: true,
-      description: true,
-      category: true,
-      startsAt: true,
-      endsAt: true,
-      timezone: true,
-      venueName: true,
-      address: true,
-      lat: true,
-      lng: true,
-      priceMinCents: true,
-      priceMaxCents: true,
-      currency: true,
-      isFree: true,
-      ticketUrl: true,
-      externalUrl: true,
-      imageUrl: true,
-      isAdult: true,
-      visibility: true,
-      status: true,
-      updatedAt: true,
-      city: {
-        select: {
-          slug: true,
-          name: true,
-          countryCode: true,
-          country: { select: { name: true } },
+  withSource(
+    await db.event.findUnique({
+      where: { slug },
+      select: {
+        slug: true,
+        sourceKey: true,
+        attribution: true,
+        title: true,
+        description: true,
+        category: true,
+        startsAt: true,
+        endsAt: true,
+        timezone: true,
+        venueName: true,
+        address: true,
+        lat: true,
+        lng: true,
+        priceMinCents: true,
+        priceMaxCents: true,
+        currency: true,
+        isFree: true,
+        ticketUrl: true,
+        externalUrl: true,
+        imageUrl: true,
+        isAdult: true,
+        visibility: true,
+        status: true,
+        updatedAt: true,
+        city: {
+          select: {
+            slug: true,
+            name: true,
+            countryCode: true,
+            country: { select: { name: true } },
+          },
+        },
+        venue: {
+          select: {
+            slug: true,
+            name: true,
+            address: true,
+            lat: true,
+            lng: true,
+            adultOnly: true,
+          },
+        },
+        organizer: { select: { slug: true, name: true, website: true } },
+        artists: {
+          select: { artist: { select: { name: true, slug: true } } },
+          take: 10,
         },
       },
-      venue: {
-        select: {
-          slug: true,
-          name: true,
-          address: true,
-          lat: true,
-          lng: true,
-          adultOnly: true,
-        },
-      },
-      organizer: { select: { slug: true, name: true, website: true } },
-    },
-  }),
+    }),
+  ),
 );
 type SeoEvent = NonNullable<Awaited<ReturnType<typeof loadEvent>>>;
 export const isIndexableEvent = (e: SeoEvent) =>
@@ -81,47 +110,51 @@ export const isIndexableEvent = (e: SeoEvent) =>
   (e.status === "PUBLISHED" || e.status === "CANCELED");
 
 export const loadVenue = cache(async (slug: string) =>
-  db.venue.findUnique({
-    where: { slug },
-    select: {
-      slug: true,
-      name: true,
-      category: true,
-      description: true,
-      address: true,
-      lat: true,
-      lng: true,
-      website: true,
-      phone: true,
-      openingHours: true,
-      priceLevel: true,
-      adultOnly: true,
-      imageUrl: true,
-      status: true,
-      ratingAvg: true,
-      ratingCount: true,
-      updatedAt: true,
-      city: {
-        select: {
-          slug: true,
-          name: true,
-          countryCode: true,
-          country: { select: { name: true } },
+  withSource(
+    await db.venue.findUnique({
+      where: { slug },
+      select: {
+        slug: true,
+        sourceKey: true,
+        attribution: true,
+        name: true,
+        category: true,
+        description: true,
+        address: true,
+        lat: true,
+        lng: true,
+        website: true,
+        phone: true,
+        openingHours: true,
+        priceLevel: true,
+        adultOnly: true,
+        imageUrl: true,
+        status: true,
+        ratingAvg: true,
+        ratingCount: true,
+        updatedAt: true,
+        city: {
+          select: {
+            slug: true,
+            name: true,
+            countryCode: true,
+            country: { select: { name: true } },
+          },
+        },
+        events: {
+          where: {
+            visibility: "PUBLIC",
+            status: "PUBLISHED",
+            isAdult: false,
+            startsAt: { gte: new Date() },
+          },
+          orderBy: { startsAt: "asc" },
+          take: 10,
+          select: { slug: true, title: true, startsAt: true, timezone: true },
         },
       },
-      events: {
-        where: {
-          visibility: "PUBLIC",
-          status: "PUBLISHED",
-          isAdult: false,
-          startsAt: { gte: new Date() },
-        },
-        orderBy: { startsAt: "asc" },
-        take: 10,
-        select: { slug: true, title: true, startsAt: true, timezone: true },
-      },
-    },
-  }),
+    }),
+  ),
 );
 
 export const loadCity = cache(async (input: string) => {
@@ -429,19 +462,90 @@ const geo = (lat: number | null | undefined, lng: number | null | undefined) =>
     ? { geo: { "@type": "GeoCoordinates", latitude: lat, longitude: lng } }
     : {};
 
+type Crumb = [name: string, path: string];
+/** schema.org BreadcrumbList: Home › … › current page. */
+export function breadcrumbJsonLd(crumbs: Crumb[]) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: [["Home", "/"] as Crumb, ...crumbs].map(
+      ([name, path], i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name,
+        item: absUrl(path),
+      }),
+    ),
+  };
+}
+
+type SourceInfo = {
+  name: string;
+  license: string;
+  licenseUrl: string;
+  attribution: string;
+} | null;
+/**
+ * The WebPage node that carries data-source attribution. Imported listings (OpenStreetMap is ODbL, which requires
+ * attribution; feeds and APIs often require a credit line) say where the data comes from and under which licence.
+ */
+function webPageNode(
+  path: string,
+  name: string,
+  aboutId: string,
+  credit: { attribution: string; externalUrl?: string; source: SourceInfo },
+) {
+  const url = absUrl(path);
+  const creditText = credit.attribution || credit.source?.attribution || "";
+  const license = httpsImage(credit.source?.licenseUrl);
+  const basedOn = httpsImage(credit.externalUrl);
+  return {
+    "@type": "WebPage",
+    "@id": url + "#webpage",
+    url,
+    name,
+    inLanguage: "en",
+    isPartOf: { "@id": siteUrl() + "/#website" },
+    about: { "@id": aboutId },
+    mainEntity: { "@id": aboutId },
+    breadcrumb: { "@id": url + "#breadcrumb" },
+    ...(creditText ? { creditText } : {}),
+    ...(license ? { license } : {}),
+    ...(basedOn ? { isBasedOn: basedOn } : {}),
+    ...(credit.source && (creditText || license)
+      ? {
+          sourceOrganization: {
+            "@type": "Organization",
+            name: credit.source.name,
+          },
+        }
+      : {}),
+  };
+}
+
+const graph = (...nodes: object[]) => ({
+  "@context": "https://schema.org",
+  "@graph": nodes,
+});
+
+/** Event page JSON-LD: Event (with Place location and offers) + WebPage (attribution) + BreadcrumbList. */
 export function eventJsonLd(e: SeoEvent) {
-  const url = absUrl(`/events/${e.slug}`);
+  const path = `/events/${e.slug}`;
+  const url = absUrl(path);
+  const id = url + "#event";
   const place = e.venue?.name || e.venueName || e.city.name;
   const image = httpsImage(e.imageUrl);
   const offerUrl = httpsImage(e.ticketUrl) || httpsImage(e.externalUrl) || url;
+  const availability =
+    e.status === "CANCELED"
+      ? "https://schema.org/Discontinued"
+      : "https://schema.org/InStock";
+  const base = {
+    url: offerUrl,
+    availability,
+    validFrom: e.updatedAt.toISOString(),
+  };
   const offers = e.isFree
-    ? {
-        "@type": "Offer",
-        price: "0",
-        priceCurrency: e.currency,
-        availability: "https://schema.org/InStock",
-        url: offerUrl,
-      }
+    ? { "@type": "Offer", price: "0", priceCurrency: e.currency, ...base }
     : e.priceMinCents != null
       ? e.priceMaxCents != null && e.priceMaxCents > e.priceMinCents
         ? {
@@ -449,20 +553,18 @@ export function eventJsonLd(e: SeoEvent) {
             lowPrice: money(e.priceMinCents),
             highPrice: money(e.priceMaxCents),
             priceCurrency: e.currency,
-            availability: "https://schema.org/InStock",
-            url: offerUrl,
+            ...base,
           }
         : {
             "@type": "Offer",
             price: money(e.priceMinCents),
             priceCurrency: e.currency,
-            availability: "https://schema.org/InStock",
-            url: offerUrl,
+            ...base,
           }
-      : undefined;
-  return {
-    "@context": "https://schema.org",
+      : { "@type": "Offer", ...base }; // price unknown: still point to where tickets/details are
+  const event = {
     "@type": "Event",
+    "@id": id,
     name: e.title,
     url,
     startDate: e.startsAt.toISOString(),
@@ -476,7 +578,10 @@ export function eventJsonLd(e: SeoEvent) {
       "@type": "Place",
       name: place,
       ...(e.venue && !e.venue.adultOnly
-        ? { url: absUrl(`/venues/${e.venue.slug}`) }
+        ? {
+            "@id": absUrl(`/venues/${e.venue.slug}`) + "#place",
+            url: absUrl(`/venues/${e.venue.slug}`),
+          }
         : {}),
       address: postal(e.address || e.venue?.address || "", e.city),
       ...geo(e.lat ?? e.venue?.lat, e.lng ?? e.venue?.lng),
@@ -486,6 +591,7 @@ export function eventJsonLd(e: SeoEvent) {
       e.description || `${humanize(e.category)} in ${e.city.name}`,
       500,
     ),
+    ...(e.isFree ? { isAccessibleForFree: true } : {}),
     ...(e.organizer
       ? {
           organizer: {
@@ -497,8 +603,31 @@ export function eventJsonLd(e: SeoEvent) {
           },
         }
       : {}),
-    ...(offers ? { offers } : {}),
+    ...(e.artists.length
+      ? {
+          performer: e.artists.map(({ artist }) => ({
+            "@type": "PerformingGroup",
+            name: artist.name,
+            url: absUrl(`/artists/${artist.slug}`),
+          })),
+        }
+      : {}),
+    offers,
   };
+  const crumbs: Crumb[] = [
+    ["Cities", "/cities"],
+    [e.city.name, `/cities/${e.city.slug}`],
+    [e.title, path],
+  ];
+  return graph(
+    event,
+    webPageNode(path, e.title, id, {
+      attribution: e.attribution,
+      externalUrl: e.externalUrl,
+      source: e.source,
+    }),
+    { ...breadcrumbJsonLd(crumbs), "@id": url + "#breadcrumb" },
+  );
 }
 
 type SeoVenue = NonNullable<Awaited<ReturnType<typeof loadVenue>>>;
@@ -518,13 +647,17 @@ const VENUE_TYPES: Record<string, string> = {
   STARTUP_HUB: "LocalBusiness",
   EVENT_SPACE: "EventVenue",
 };
+/** Venue page JSON-LD: Place/LocalBusiness subtype + WebPage (attribution) + BreadcrumbList. */
 export function venueJsonLd(v: SeoVenue) {
+  const path = `/venues/${v.slug}`;
+  const url = absUrl(path);
+  const id = url + "#place";
   const image = httpsImage(v.imageUrl);
-  return {
-    "@context": "https://schema.org",
+  const business = {
     "@type": VENUE_TYPES[v.category] ?? "LocalBusiness",
+    "@id": id,
     name: v.name,
-    url: absUrl(`/venues/${v.slug}`),
+    url,
     ...(v.description ? { description: clip(v.description, 500) } : {}),
     address: postal(v.address, v.city),
     ...geo(v.lat, v.lng),
@@ -545,18 +678,85 @@ export function venueJsonLd(v: SeoVenue) {
           },
         }
       : {}),
+    ...(v.events.length
+      ? {
+          event: v.events.map((e) => ({
+            "@type": "Event",
+            name: e.title,
+            url: absUrl(`/events/${e.slug}`),
+            startDate: e.startsAt.toISOString(),
+          })),
+        }
+      : {}),
   };
+  const crumbs: Crumb[] = [
+    ["Cities", "/cities"],
+    [v.city.name, `/cities/${v.city.slug}`],
+    [v.name, path],
+  ];
+  return graph(
+    business,
+    webPageNode(path, v.name, id, {
+      attribution: v.attribution,
+      source: v.source,
+    }),
+    { ...breadcrumbJsonLd(crumbs), "@id": url + "#breadcrumb" },
+  );
+}
+
+type SeoCity = NonNullable<Awaited<ReturnType<typeof loadCity>>>;
+/** City page JSON-LD: City place + ItemList of upcoming events + BreadcrumbList. */
+export function cityJsonLd(c: SeoCity) {
+  const path = `/cities/${c.slug}`;
+  const url = absUrl(path);
+  const id = url + "#city";
+  return graph(
+    {
+      "@type": "City",
+      "@id": id,
+      name: c.name,
+      url,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: c.name,
+        addressCountry: c.countryCode,
+      },
+      containedInPlace: { "@type": "Country", name: c.country.name },
+      ...geo(c.lat, c.lng),
+    },
+    {
+      "@type": "CollectionPage",
+      "@id": url + "#webpage",
+      url,
+      name: `Things to do in ${c.name}`,
+      about: { "@id": id },
+      isPartOf: { "@id": siteUrl() + "/#website" },
+      breadcrumb: { "@id": url + "#breadcrumb" },
+      ...(c.events.length
+        ? {
+            mainEntity: {
+              "@type": "ItemList",
+              numberOfItems: c.events.length,
+              itemListElement: c.events.map((e, i) => ({
+                "@type": "ListItem",
+                position: i + 1,
+                url: absUrl(`/events/${e.slug}`),
+                name: e.title,
+              })),
+            },
+          }
+        : {}),
+    },
+    {
+      ...breadcrumbJsonLd([
+        ["Cities", "/cities"],
+        [c.name, path],
+      ]),
+      "@id": url + "#breadcrumb",
+    },
+  );
 }
 
 /** Serialize JSON-LD for a <script> tag; `<` is escaped so data can never close the tag. */
 export const jsonLd = (data: unknown) =>
   JSON.stringify(data).replace(/</g, "\\u003c");
-
-/** Split sitemap ids (src/app/sitemaps/sitemap.ts), listed by the index at /sitemap.xml. */
-export const SITEMAP_IDS = [
-  "pages",
-  "cities",
-  "events",
-  "venues",
-  "communities",
-] as const;

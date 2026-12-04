@@ -3,6 +3,7 @@
 // JSON-LD in the initial HTML. It is visually hidden: the client UI renders the same facts visibly.
 import Link from "next/link";
 import {
+  cityJsonLd,
   eventJsonLd,
   isIndexableEvent,
   jsonLd,
@@ -109,41 +110,44 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       const c = await safe(loadCity(slug));
       if (!c) return null;
       return (
-        <section className="sr-only">
-          <h1>
-            Things to do in {c.name}, {c.country.name}
-          </h1>
-          <p>
-            {c._count.events} upcoming events and {c._count.venues} venues in{" "}
-            {c.name}.
-          </p>
-          {c.events.length ? (
-            <>
-              <h2>Upcoming events in {c.name}</h2>
-              <ul>
-                {c.events.map((e) => (
-                  <li key={e.slug}>
-                    <Link href={`/events/${e.slug}`}>{e.title}</Link> —{" "}
-                    {longDateTime(e.startsAt, e.timezone)}
-                    {e.venueName ? ` at ${e.venueName}` : ""}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-          {c.venues.length ? (
-            <>
-              <h2>Venues in {c.name}</h2>
-              <ul>
-                {c.venues.map((v) => (
-                  <li key={v.slug}>
-                    <Link href={`/venues/${v.slug}`}>{v.name}</Link>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
-        </section>
+        <>
+          <Ld data={cityJsonLd(c)} />
+          <section className="sr-only">
+            <h1>
+              Things to do in {c.name}, {c.country.name}
+            </h1>
+            <p>
+              {c._count.events} upcoming events and {c._count.venues} venues in{" "}
+              {c.name}.
+            </p>
+            {c.events.length ? (
+              <>
+                <h2>Upcoming events in {c.name}</h2>
+                <ul>
+                  {c.events.map((e) => (
+                    <li key={e.slug}>
+                      <Link href={`/events/${e.slug}`}>{e.title}</Link> —{" "}
+                      {longDateTime(e.startsAt, e.timezone)}
+                      {e.venueName ? ` at ${e.venueName}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+            {c.venues.length ? (
+              <>
+                <h2>Venues in {c.name}</h2>
+                <ul>
+                  {c.venues.map((v) => (
+                    <li key={v.slug}>
+                      <Link href={`/venues/${v.slug}`}>{v.name}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </section>
+        </>
       );
     }
     if (head === "communities") {

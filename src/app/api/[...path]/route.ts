@@ -1289,9 +1289,25 @@ async function privateHandler(
   context: { params: Promise<{ path: string[] }> },
 ) {
   const response = await handler(req, context);
-  response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("Vary", "Cookie");
+  if (response.headers.has("Cache-Control")) return response;
+  // Anonymous reads of public discovery listings (no session cookie) may be cached briefly by the browser and any
+  // shared cache; everything else, and every signed-in response, stays private.
+  const path = (await context.params).path ?? [];
+  const anonymous = !/(?:^|;\s*)fo_session=/.test(req.headers.get("cookie") ?? "");
+  const cacheable =
+    req.method === "GET" &&
+    response.status === 200 &&
+    anonymous &&
+    PUBLIC_CACHEABLE.has(path[0] ?? "") &&
+    !path.some((s) => PRIVATE_SEGMENTS.has(s));
+  response.headers.set(
+    "Cache-Control",
+    cacheable ? "public, max-age=30, s-maxage=60, stale-while-revalidate=300" : "private, no-store",
+  );
   return response;
 }
+const PUBLIC_CACHEABLE = new Set(["geo", "cities", "events", "organizers", "artists", "venues", "communities", "discover"]);
+const PRIVATE_SEGMENTS = new Set(["me", "mine", "manage", "attendees", "rsvps", "invites", "check-in", "dashboard", "calendar", "ics", "export", "saved"]);
 export const GET = privateHandler;
 export const POST = privateHandler;

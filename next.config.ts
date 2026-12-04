@@ -1,6 +1,15 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
+  // next/image: listing images come from many third-party hosts (imports), so any https host is allowed; the
+  // optimizer serves AVIF/WebP at card-sized widths and caches results for a day.
+  images: {
+    formats: ["image/avif", "image/webp"],
+    deviceSizes: [360, 480, 640, 828, 1080, 1280, 1920],
+    imageSizes: [32, 48, 64, 96, 128, 256, 384],
+    minimumCacheTTL: 86400,
+    remotePatterns: [{ protocol: "https", hostname: "**" }],
+  },
   async rewrites() {
     return {
       beforeFiles: [
