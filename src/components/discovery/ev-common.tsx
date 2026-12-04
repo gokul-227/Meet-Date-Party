@@ -6,6 +6,7 @@ import { CalendarDays, MapPin, Users, Star, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/client";
 import { EVENT_CATEGORIES, VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import { encodeQr, qrSvgPath } from "@/lib/discovery/events-qr";
+import { Button, EmptyState, Skeleton } from "@/components/ui";
 
 export type Person = { id: string; name: string; username: string; avatarId: string | null };
 export type EventCardT = {
@@ -248,44 +249,44 @@ export function OpenBadge({ open }: { open: boolean | null }) {
 export function Loading({ label = "Loading" }: { label?: string }) {
   return (
     <div aria-busy="true" aria-label={label} className="ev-loading">
-      <div className="mdp-skeleton" />
-      <div className="mdp-skeleton" />
-      <div className="mdp-skeleton" />
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="ev-loading-card">
+          <Skeleton height={140} style={{ borderRadius: 0 }} />
+          <Skeleton width="40%" height={11} />
+          <Skeleton width="85%" height={15} />
+          <Skeleton width="60%" height={11} />
+        </div>
+      ))}
     </div>
   );
 }
 export function ErrorBox({ error, retry }: { error: string; retry?: () => void }) {
   return (
     <div className="mdp-error" role="alert">
-      {error}{" "}
+      <span>{error}</span>
       {retry && (
-        <button className="mdp-btn" onClick={retry}>
+        <Button size="sm" variant="secondary" onClick={retry}>
           Try again
-        </button>
+        </Button>
       )}
     </div>
   );
 }
-export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+export function Empty({ title, children, icon }: { title: string; children?: React.ReactNode; icon?: React.ReactNode }) {
   return (
-    <div className="mdp-empty">
-      <CalendarDays size={32} aria-hidden />
-      <p>
-        <strong>{title}</strong>
-      </p>
-      {children}
+    <div className="ui-card">
+      <EmptyState icon={icon ?? <CalendarDays size={28} />} title={title} />
+      {children && <div className="ev-empty-body">{children}</div>}
     </div>
   );
 }
 
 export function NeedSignIn({ what }: { what: string }) {
   return (
-    <section className="mdp-card mdp-empty">
-      <h1>Sign in required</h1>
-      <p>Please sign in to {what}.</p>
-      <Link className="mdp-btn mdp-primary" href="/login">
-        Sign in
-      </Link>
+    <section className="ui-card">
+      <EmptyState icon={<ShieldAlert size={28} />} title="Sign in required" action={{ label: "Sign in", href: "/login" }}>
+        Please sign in to {what}.
+      </EmptyState>
     </section>
   );
 }
