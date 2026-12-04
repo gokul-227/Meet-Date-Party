@@ -11,6 +11,8 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { createJob, jsonLog, runJob, withSourceLock } from "@/lib/aggregation/pipeline";
 import { getConnector } from "@/lib/aggregation/registry";
+import { eventUrl, submitIndexNow } from "@/lib/indexnow";
+import { upcomingPublicEventWhere } from "@/lib/sitemap";
 import { post } from "@/lib/slack";
 
 export const JOB_KIND = "refresh";
@@ -251,13 +253,29 @@ export async function executeRun(runId: string, opts: RunOptions = {}) {
       }
       remaining = ordered.length - processed;
     }
+    let indexNow: { submitted: number; status?: number[]; skipped?: string } | null = null;
+    if (results.some((r) => r.created + r.updated > 0)) {
+      // Tell IndexNow engines (Bing etc.) about events created or updated by this run. Never fails the run.
+      try {
+        const changed = await db.event.findMany({
+          where: { ...upcomingPublicEventWhere(), updatedAt: { gte: new Date(started) } },
+          select: { slug: true },
+          take: 10_000,
+        });
+        const r = changed.length ? await submitIndexNow(changed.map((e) => eventUrl(e.slug))) : { submitted: 0, batches: [] };
+        indexNow = { submitted: r.submitted, status: r.batches.map((b) => b.status), skipped: r.skipped };
+        log("info", "indexnow submitted", { runId, ...indexNow });
+      } catch (e) {
+        log("warn", "indexnow failed", { runId, error: (e as Error).message.slice(0, 200) });
+      }
+    }
     const t = sums(results);
     const status = errors.length === 0 ? "SUCCEEDED" : t.created + t.updated > 0 || results.some((r) => r.status === "SUCCEEDED") || cleanup ? "PARTIAL" : "FAILED";
     const run = await db.jobRun.update({
       where: { id: runId },
       data: {
         ...t, status, error: errors.join("\n").slice(0, 4000), finishedAt: new Date(), heartbeatAt: new Date(),
-        details: { cleanup, results, remainingDue: remaining, ms: Date.now() - started } as Prisma.InputJsonValue,
+        details: { cleanup, indexNow, results, remainingDue: remaining, ms: Date.now() - started } as Prisma.InputJsonValue,
       },
     });
     log(status === "FAILED" ? "error" : "info", "refresh job finished", { runId, status, ...t, eventsDeleted: cleanup?.events ?? 0, remainingDue: remaining, errors: errors.length });
