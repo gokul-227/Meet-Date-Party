@@ -142,7 +142,9 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
               )}
             </div>
             <div className="acc-row" style={{ marginTop: 12 }}>
-              <Button onClick={() => act("auth/resend", {})}>Resend verification email</Button>
+              {!me.emailVerified && (
+                <Button onClick={() => act("auth/resend", {})}>Resend verification email</Button>
+              )}
               <Button variant="soft" href="/creator/settings" icon={<Sparkles size={18} />}>
                 Become a creator
               </Button>

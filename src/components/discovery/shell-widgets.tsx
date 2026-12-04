@@ -48,19 +48,27 @@ export function CitySelector() {
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState(""),
     [results, setResults] = useState<CityChoice[]>([]),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [loading, setLoading] = useState(true);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
+    let live = true;
     const t = setTimeout(() => {
+      setLoading(true);
       api<CityChoice[]>("cities?q=" + encodeURIComponent(query) + "&limit=12")
         .then((r) => {
+          if (!live) return;
           setResults(r);
           setError("");
         })
-        .catch((e) => setError((e as Error).message));
+        .catch((e) => live && setError((e as Error).message))
+        .finally(() => live && setLoading(false));
     }, 180);
-    return () => clearTimeout(t);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
   }, [open, query]);
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -94,7 +102,10 @@ export function CitySelector() {
                 </button>
               </li>
             ))}
-            {!error && results.length === 0 && <li className="mdp-muted">No cities found. Cities are imported by administrators from GeoNames.</li>}
+            {!error && loading && results.length === 0 && <li className="mdp-muted">Loading cities…</li>}
+            {!error && !loading && results.length === 0 && (
+              <li className="mdp-muted">{query.trim() ? `No cities match "${query.trim()}". Try another spelling.` : "No cities found."}</li>
+            )}
           </ul>
         </div>
       )}

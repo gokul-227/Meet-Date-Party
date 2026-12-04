@@ -2,12 +2,14 @@
 // Communities, groups and professional networking pages.
 import Link from "next/link";
 import { BriefcaseBusiness, Compass, MessagesSquare, UsersRound } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import {
   COMMUNITY_CATEGORIES,
   PROFESSIONAL_CATEGORIES,
 } from "@/lib/discovery/taxonomy";
+import { isOfficial, memberText } from "@/lib/official";
+import { thingsToDoHref } from "@/lib/things-to-do";
 import type { ModuleProps } from "./router";
 import { useCity } from "./shell-widgets";
 import { ChatPanel } from "./soc-chat";
@@ -86,8 +88,9 @@ function CommunityCard({ c }: { c: Community }) {
           {label(c.category)} · {label(c.kind)}
         </span>
         <strong>{c.name}</strong>
+        {isOfficial(c.owner) && <span className="mdp-badge soc-official-badge">Official</span>}
         <span className="mdp-muted">
-          {c.memberCount} member{c.memberCount === 1 ? "" : "s"}
+          {memberText(c.memberCount)}
           {c.city ? ` · ${c.city.name}` : ""} ·{" "}
           {c.visibility === "PRIVATE" ? "Private" : "Public"}
         </span>
@@ -105,12 +108,20 @@ function CommunityCard({ c }: { c: Community }) {
 
 function Discover({ me }: { me: ModuleProps["me"] }) {
   const city = useCity();
-  const [initial] = useState(() => new URLSearchParams(window.location.search));
-  const [category, setCategory] = useState(initial.get("category") ?? ""),
+  const [category, setCategory] = useState(""),
     [kind, setKind] = useState(""),
-    [search, setSearch] = useState(initial.get("q") ?? ""),
-    [q, setQ] = useState(initial.get("q") ?? ""),
+    [search, setSearch] = useState(""),
+    [q, setQ] = useState(""),
     [anywhere, setAnywhere] = useState(false);
+  // Read ?category= and ?q= after mount: `window` does not exist during server rendering.
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search);
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time sync from the URL on mount */
+    setCategory(initial.get("category") ?? "");
+    setSearch(initial.get("q") ?? "");
+    setQ(initial.get("q") ?? "");
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
   const params = new URLSearchParams();
   if (city && !anywhere) params.set("city", city.slug);
   if (category) params.set("category", category);
@@ -205,6 +216,7 @@ function Discover({ me }: { me: ModuleProps["me"] }) {
         <ErrorBox error={error} onRetry={reload} />
       ) : !data?.items.length ? (
         <Empty title="No communities match yet">
+          {city && !anywhere ? <><Link href={thingsToDoHref(city.slug)}>See what&apos;s on in {city.name}</Link>, or </> : null}
           Communities are created by members.{" "}
           <Link href="/communities/new">Start the first one</Link>
           {!anywhere && city ? " or search all cities." : "."}
@@ -336,12 +348,13 @@ function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
     loading,
     reload,
   } = useApi<Community>(`communities/${slug}`);
-  const [tab, setTab] = useState(() => {
+  const [tab, setTab] = useState("discussion");
+  // Honour ?tab= after mount: `window` does not exist during server rendering.
+  useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("tab");
-    return t && ["discussion", "events", "members", "about"].includes(t)
-      ? t
-      : "discussion";
-  });
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from the URL on mount
+    if (t && ["discussion", "events", "members", "about"].includes(t)) setTab(t);
+  }, []);
   const act = useAction();
   const [chatId, setChatId] = useState<string | null>(null);
   if (loading) return <Skeleton />;
@@ -379,10 +392,13 @@ function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
             <span className="mdp-kicker">
               {label(c.category)} · {label(c.kind)}
             </span>
-            <h1>{c.name}</h1>
+            <h1>
+              {c.name}
+              {isOfficial(c.owner) && <span className="mdp-badge soc-official-badge">Official</span>}
+            </h1>
             <p className="mdp-muted">
               {c.visibility === "PRIVATE" ? "Private" : "Public"} community ·{" "}
-              {c.memberCount} member{c.memberCount === 1 ? "" : "s"}
+              {memberText(c.memberCount)}
               {c.city ? ` · ${c.city.name}` : ""}
             </p>
           </div>
@@ -448,6 +464,18 @@ function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
           <section className="mdp-card">
             <h2>About</h2>
             <p className="soc-pre">{c.description || "No description yet."}</p>
+            {isOfficial(c.owner) && (
+              <p className="mdp-muted">
+                An official Meet-Date-Party starter community.
+                {c.city && (
+                  <>
+                    {" "}
+                    <Link href={thingsToDoHref(c.city.slug)}>See what&apos;s on in {c.city.name}</Link> or{" "}
+                    <Link href={`/events?city=${c.city.slug}`}>browse events</Link>.
+                  </>
+                )}
+              </p>
+            )}
             <p className="mdp-muted">
               Created by {c.owner.name}.{" "}
               {c.visibility === "PRIVATE"
