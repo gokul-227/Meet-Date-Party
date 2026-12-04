@@ -645,7 +645,6 @@ async function handler(
           400,
           "Create your creator profile before publishing.",
         );
-        await requireProductionCreatorApproval(user.id);
         const data = z
           .object({
             id: id.optional(),
@@ -661,6 +660,7 @@ async function handler(
             tierId: id.nullable().optional(),
           })
           .parse(await json(req));
+        await requireProductionCreatorApproval(user.id, { adult: data.explicit });
         const existingPost = data.id
           ? await db.post.findFirst({
               where: { id: data.id, authorId: user.id, removed: false },

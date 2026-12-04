@@ -220,13 +220,23 @@ export async function canRead(
     }),
   );
 }
-export async function requireProductionCreatorApproval(userId: string) {
+/**
+ * Production gate for creator publishing and monetization (owner decision 2026-12-04):
+ * - Non-adult creator content and its (non-adult) monetization are launched: only an APPROVED creator verification is required.
+ * - 18+ (explicit) content stays blocked in production until PRODUCTION_SAFETY_APPROVED === "true"
+ *   (age assurance, consent and moderation operations). Monetized 18+ is always refused by assertNotMonetizable.
+ */
+export async function requireProductionCreatorApproval(
+  userId: string,
+  opts: { adult?: boolean } = {},
+) {
   if (process.env.NODE_ENV !== "production") return;
-  assert(
-    process.env.PRODUCTION_SAFETY_APPROVED === "true",
-    503,
-    "Production publishing is disabled until age assurance, creator identity, consent and moderation operations are approved.",
-  );
+  if (opts.adult)
+    assert(
+      process.env.PRODUCTION_SAFETY_APPROVED === "true",
+      503,
+      "18+ creator content is not available yet. Publish it without the 18+ flag or wait for the launch of adult content.",
+    );
   const creator = await db.creatorProfile.findUnique({ where: { userId } });
   assert(
     creator?.verification === "APPROVED",

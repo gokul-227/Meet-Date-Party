@@ -85,7 +85,7 @@ function EventTile({ e }: { e: EventItem }) {
       <div className="mdp-tile-media">
         {e.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={e.imageUrl} alt="" loading="lazy" />
+          <img src={e.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(ev) => { ev.currentTarget.style.visibility = "hidden"; }} />
         ) : (
           <span aria-hidden>{e.categoryLabel.slice(0, 1)}</span>
         )}

@@ -19,7 +19,8 @@ export async function sendAccountMail(
       ),
     },
   });
-  const url = `${process.env.APP_URL}/${purpose === "reset" ? "reset-password" : "verify-email"}?token=${value}`;
+  const base = (process.env.APP_URL || (process.env.NODE_ENV === "production" ? "https://meet-date-party.com" : "http://localhost:3000")).replace(/\/+$/, "");
+  const url = `${base}/${purpose === "reset" ? "reset-password" : "verify-email"}?token=${value}`;
   const text = `Meet-Date-Party: ${purpose === "reset" ? "Reset your password" : "Verify your email"}\n\n${url}\n\nIf you did not request this, ignore this message.`;
   const subject = `Meet-Date-Party ${purpose === "reset" ? "password recovery" : "email verification"}`;
   if (process.env.MAIL_MODE === "resend") {

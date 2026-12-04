@@ -9,7 +9,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
       <button className="primary" onClick={reset}>
         Try again
       </button>{" "}
-      <Link href="/home">Back to home</Link>
+      <Link href="/">Back to home</Link>
     </main>
   );
 }
