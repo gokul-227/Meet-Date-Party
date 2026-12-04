@@ -24,6 +24,7 @@ rollback() {
   rc=$?
   [ "$rc" -eq 0 ] && return 0
   echo "== deploy of $TAG failed (exit $rc)"
+  ../slack-notify.sh ":x: Meet-Date-Party deploy of $TAG failed (exit $rc), rolling back to ${PREV:-none}" || true
   if [ -n "$PREV" ] && [ "$PREV" != "$TAG" ]; then
     echo "== rolling back to $PREV"
     "$(pwd)/rollback.sh" "$PREV" || echo "!! rollback failed: manual intervention required" >&2
@@ -59,3 +60,4 @@ echo "$PREV" > "$STATE_DIR/previous-tag"
 echo "$TAG" > "$STATE_DIR/current-tag"
 echo "$(date -u +%FT%TZ) deployed $TAG (previous ${PREV:-none})" >> "$STATE_DIR/deploy-history.log"
 echo "== deployed $TAG"
+../slack-notify.sh ":rocket: Meet-Date-Party deployed $TAG (previous ${PREV:-none}), health ready" || true
