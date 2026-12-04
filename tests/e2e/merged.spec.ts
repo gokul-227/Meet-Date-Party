@@ -132,7 +132,7 @@ test("one shared login opens dating enrollment and preserves creator navigation"
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "All destinations" }),
-  ).toContainText("Explore creators");
+  ).toContainText("Creators");
   await page.goto("/home");
   await expect(page.getByRole("heading", { name: /^home$/i })).toBeVisible();
   const bootstrap = await call(page.request, "/unified/me", undefined, "GET");

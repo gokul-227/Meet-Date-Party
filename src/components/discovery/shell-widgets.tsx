@@ -71,7 +71,7 @@ export function CitySelector() {
   }, []);
   return (
     <div className="mdp-city" ref={box}>
-      <button className="mdp-city-trigger" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen(!open)}>
+      <button className="mdp-city-trigger" aria-expanded={open} aria-haspopup="listbox" aria-label={city ? `City: ${city.name}. Change city` : "Choose city"} onClick={() => setOpen(!open)}>
         <MapPin size={16} />
         <span>{city ? city.name : "Choose city"}</span>
       </button>
