@@ -17,12 +17,14 @@ import { openDataHubEvents } from "./connectors/opendatahub";
 import { kulturdatenBerlin } from "./connectors/kulturdaten-berlin";
 import { madridAgenda } from "./connectors/madrid-agenda";
 import { lisbonAgenda } from "./connectors/lisbon-agenda";
+import { footballData } from "./connectors/football-data";
+import { thesportsdb } from "./connectors/thesportsdb";
 
 export const CONNECTORS: Record<string, Connector> = Object.fromEntries(
   [
     geonamesCities, osmOverpass, wikidataCities, ticketmaster, icalFeed, parisQueFaire, nycParksEvents,
     opendatasoftEvents, linkedEvents, barcelonaAgenda, datatourisme, seatgeek, openDataHubEvents,
-    kulturdatenBerlin, madridAgenda, lisbonAgenda,
+    kulturdatenBerlin, madridAgenda, lisbonAgenda, footballData, thesportsdb,
   ].map((c) => [c.id, c]),
 );
 export const getConnector = (id: string) => CONNECTORS[id] ?? null;
@@ -58,6 +60,9 @@ export const SEED_SOURCES: { key: string; connector: string; enabled: boolean; s
   // Key-based: stay disabled until the owner stores a key (and, for DATAtourisme, a flux id).
   { key: "datatourisme", connector: "datatourisme", enabled: false, syncIntervalMinutes: 24 * 60 },
   { key: "seatgeek", connector: "seatgeek", enabled: false, syncIntervalMinutes: 12 * 60 },
+  { key: "football-data", connector: "football-data", enabled: false, syncIntervalMinutes: 24 * 60 },
+  // Free test key is for development/testing only (commercial use needs a paid plan): keep disabled in production.
+  { key: "thesportsdb", connector: "thesportsdb", enabled: false, syncIntervalMinutes: 24 * 60 },
   {
     key: "osm-overpass-extended", connector: "osm-overpass", enabled: false, syncIntervalMinutes: 30 * 24 * 60, name: "OpenStreetMap extended venues (one city per run)",
     config: { citySlug: "berlin-de", radiusKm: 5, categories: ["NIGHTCLUB"], extraGroups: ["NIGHTLIFE", "THEATRE", "CINEMA", "CONFERENCE", "COWORKING", "CAMPUS", "FESTIVAL_GROUNDS", "ADULT"], timeoutSeconds: 120 },
