@@ -38,3 +38,15 @@ Please map prefix `"reports-v2": reportsHandler` in src/lib/discovery/dispatch.t
   (venueId, userId, evidence, status PENDING|APPROVED|REJECTED) would allow a proper approve-claims queue.
 - No `Event.featured` column: admin "Feature" adds the tag `featured` to `Event.tags`.
 - No hidden flag on Event: admin "Hide" sets `visibility = UNLISTED`.
+
+## search agent requests (2026-12-04)
+
+### Post.explicit (18+ creator posts) — worked around
+Please add `explicit Boolean @default(false)` to `Post` (+ `@@index([authorId, explicit])` optional). Until then the
+flag is a server-controlled `[18+]` prefix on `Post.preview` (src/lib/discovery/adult-content.ts: `isExplicit`,
+`markPreview`, `displayPreview`). Migration: `UPDATE "Post" SET explicit = true, preview = trim(substr(preview, 6))
+WHERE preview LIKE '[18+]%'`, then switch `isExplicit()` to read the column.
+
+### Tip.postId (optional)
+Tips are per creator, not per post, so "no tips on 18+ posts" is enforced only by the absence of post tips. If post
+tips are added, call `assertNotMonetizable(isExplicit(post), { tip: true })`.

@@ -25,9 +25,27 @@ export const OSM_SELECTORS: Partial<Record<VenueCategoryValue, string[]>> = {
 };
 export const OSM_CATEGORIES = Object.keys(OSM_SELECTORS) as VenueCategoryValue[];
 
+/**
+ * Extra venue groups (opt-in via config.extraGroups) that map onto existing VenueCategory values plus a tag,
+ * because the VenueCategory enum is fixed by the schema. Venues only: never people, never shops.
+ * ADULT is 18+ (adultOnly) and covers amenity=stripclub / swingerclub only.
+ */
+export const OSM_EXTRA_GROUPS = {
+  ADULT: ['["amenity"="stripclub"]', '["amenity"="swingerclub"]'],
+  NIGHTLIFE: ['["amenity"="nightclub"]', '["leisure"="dance"]', '["amenity"="music_venue"]', '["amenity"="concert_hall"]'],
+  THEATRE: ['["amenity"="theatre"]', '["amenity"="arts_centre"]'],
+  CINEMA: ['["amenity"="cinema"]'],
+  CONFERENCE: ['["amenity"="conference_centre"]', '["amenity"="exhibition_centre"]', '["amenity"="events_venue"]'],
+  COWORKING: ['["office"="coworking"]', '["amenity"="coworking_space"]', '["leisure"="hackerspace"]'],
+  CAMPUS: ['["amenity"="university"]', '["amenity"="college"]'],
+  FESTIVAL_GROUNDS: ['["leisure"="festival_grounds"]', '["landuse"="festival_grounds"]'],
+} as const;
+export type OsmExtraGroup = keyof typeof OSM_EXTRA_GROUPS;
+export const OSM_EXTRA_GROUP_KEYS = Object.keys(OSM_EXTRA_GROUPS) as OsmExtraGroup[];
+
 export type OsmTags = Record<string, string>;
 /** Maps OSM tags onto our VenueCategory (null = not a venue we import). */
-export function mapOsmTags(t: OsmTags): { category: VenueCategoryValue; adultOnly: boolean } | null {
+export function mapOsmTags(t: OsmTags): { category: VenueCategoryValue; adultOnly: boolean; extraTags?: string[] } | null {
   const a = t.amenity;
   const yes = (k: string) => t[k] === "yes";
   if (t.leisure === "beach_resort") return a === "bar" || yes("bar") || a === "nightclub" ? { category: "BEACH_CLUB", adultOnly: false } : null;
@@ -57,6 +75,25 @@ export function mapOsmTags(t: OsmTags): { category: VenueCategoryValue; adultOnl
     case "coworking_space":
       return { category: "COWORKING", adultOnly: false };
   }
+  switch (a) {
+    case "theatre":
+      return { category: "EVENT_SPACE", adultOnly: false, extraTags: ["theatre"] };
+    case "arts_centre":
+      return { category: "EVENT_SPACE", adultOnly: false, extraTags: ["arts-centre"] };
+    case "cinema":
+      return { category: "EVENT_SPACE", adultOnly: false, extraTags: ["cinema"] };
+    case "conference_centre":
+      return { category: "EVENT_SPACE", adultOnly: false, extraTags: ["conference-centre"] };
+    case "exhibition_centre":
+      return { category: "EVENT_SPACE", adultOnly: false, extraTags: ["exhibition-centre"] };
+    case "university":
+      return { category: "EVENT_SPACE", adultOnly: false, extraTags: ["campus", "university"] };
+    case "college":
+      return { category: "EVENT_SPACE", adultOnly: false, extraTags: ["campus", "college"] };
+  }
+  if (t.leisure === "hackerspace") return { category: "STARTUP_HUB", adultOnly: false, extraTags: ["hackerspace", "tech"] };
+  if (t.leisure === "dance") return { category: "NIGHTCLUB", adultOnly: false, extraTags: ["dance-hall"] };
+  if (t.leisure === "festival_grounds" || t.landuse === "festival_grounds") return { category: "EVENT_SPACE", adultOnly: false, extraTags: ["festival-grounds"] };
   if (t.office === "coworking") return { category: "COWORKING", adultOnly: false };
   if (t.tourism === "hotel") return { category: "HOTEL", adultOnly: false };
   return null;
@@ -76,6 +113,8 @@ export function osmVenueTags(t: OsmTags): string[] {
   if (t.wheelchair === "yes") out.add("wheelchair-accessible");
   if (t.internet_access === "wlan" || t.internet_access === "yes") out.add("wifi");
   if (t.stars) out.add(`stars:${t.stars}`);
+  if (t.lgbtq === "primary" || t.lgbtq === "only" || t.gay === "yes") out.add("lgbtq");
+  if (t.min_age && Number(t.min_age) >= 18) out.add("age:18+");
   return [...out].map((s) => s.slice(0, 60)).slice(0, 30);
 }
 
@@ -95,7 +134,7 @@ export function normalizeOsmElement(el: OsmEl, citySlug?: string): NormalizedVen
     name,
     category: mapped.category,
     adultOnly: mapped.adultOnly,
-    tags: osmVenueTags(t),
+    tags: [...new Set([...(mapped.extraTags ?? []), ...osmVenueTags(t)])].slice(0, 30),
     description: cleanText(t.description, 4000),
     address: osmAddress(t),
     lat,
@@ -112,13 +151,16 @@ const configSchema = z.object({
   citySlug: z.string().min(1).max(120),
   radiusKm: z.number().min(0.5).max(15).default(5),
   categories: z.array(z.enum(OSM_CATEGORIES as [VenueCategoryValue, ...VenueCategoryValue[]])).min(1).default(["BAR", "PUB", "NIGHTCLUB", "CAFE", "RESTAURANT"]),
+  /** Opt-in extra venue groups (theatres, cinemas, campuses, festival grounds, hackerspaces, 18+ venues). */
+  extraGroups: z.array(z.enum(OSM_EXTRA_GROUP_KEYS as [OsmExtraGroup, ...OsmExtraGroup[]])).default([]),
   timeoutSeconds: z.number().int().min(10).max(180).default(120),
   /** Public instance (allowlisted). Production uses a self-hosted extract instead, see CONNECTOR_GUIDE.md. */
   endpoint: z.enum([OVERPASS_URL, "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"]).default(OVERPASS_URL),
 });
 
-export function overpassQuery(lat: number, lng: number, radiusM: number, categories: VenueCategoryValue[], timeout: number) {
-  const parts = categories.flatMap((c) => (OSM_SELECTORS[c] ?? []).map((sel) => `nwr${sel}["name"](around:${Math.round(radiusM)},${lat},${lng});`));
+export function overpassQuery(lat: number, lng: number, radiusM: number, categories: VenueCategoryValue[], timeout: number, extraGroups: OsmExtraGroup[] = []) {
+  const selectors = new Set([...categories.flatMap((c) => OSM_SELECTORS[c] ?? []), ...extraGroups.flatMap((g) => OSM_EXTRA_GROUPS[g])]);
+  const parts = [...selectors].map((sel) => `nwr${sel}["name"](around:${Math.round(radiusM)},${lat},${lng});`);
   return `[out:json][timeout:${timeout}];(${parts.join("")});out center tags;`;
 }
 
@@ -126,7 +168,7 @@ export const osmOverpass: Connector = {
   id: "osm-overpass",
   name: "OpenStreetMap venues (Overpass, one city per run)",
   entity: "VENUE",
-  description: "Bars, pubs, clubs, cafés, restaurants, music venues, hotels and coworking spaces around a city centre.",
+  description: "Bars, pubs, clubs, cafés, restaurants, music venues, hotels, coworking; opt-in theatres, cinemas, campuses, festival grounds, hackerspaces and 18+ venues.",
   defaultConfig: { citySlug: "berlin-de", radiusKm: 5, categories: ["BAR", "PUB", "NIGHTCLUB", "CAFE", "RESTAURANT"], timeoutSeconds: 120 },
   configSchema,
   license: "ODbL 1.0",
@@ -138,7 +180,7 @@ export const osmOverpass: Connector = {
   async *fetch(ctx) {
     const cfg = configSchema.parse(ctx.config);
     if (!ctx.city) throw new Error(`City "${cfg.citySlug}" not found; import GeoNames cities first.`);
-    const query = overpassQuery(ctx.city.lat, ctx.city.lng, cfg.radiusKm * 1000, cfg.categories, cfg.timeoutSeconds);
+    const query = overpassQuery(ctx.city.lat, ctx.city.lng, cfg.radiusKm * 1000, cfg.categories, cfg.timeoutSeconds, cfg.extraGroups);
     const data = await fetchJson<{ elements?: unknown }>(cfg.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },

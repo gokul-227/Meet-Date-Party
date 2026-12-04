@@ -311,7 +311,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               <b>{e.lookingForCompanyCount}</b> {e.lookingForCompanyCount === 1 ? "person is" : "people are"} looking for company for this event. Only people who opt in are shown, and never their location.
             </p>
             <div className="ev-actions">
-              <Link className="mdp-btn mdp-primary" href={me ? e.goTogetherHref : "/login"}>
+              <Link className="mdp-btn mdp-primary" href={me ? `/go-together/event/${e.id}` : "/login?next=" + encodeURIComponent(`/go-together/event/${e.id}`)}>
                 Find people to go with
               </Link>
               <Link className="mdp-btn" href={me ? `/go-together/new?event=${e.id}` : "/login"}>

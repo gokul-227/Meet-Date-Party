@@ -3,8 +3,34 @@ import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
 import { ok, q, qInt, qFloat, type Handler } from "../http";
 import { idsNear, validNear } from "../geo";
+import { CITY_SLUG_ALIASES, foldTranslit, normalizeCitySlug, splitCitySlug } from "../city-aliases";
 
 const citySelect = { slug: true, name: true, countryCode: true, lat: true, lng: true, timezone: true, population: true, featured: true } as const;
+
+const exists = async (slug: string) => !!(await db.city.findUnique({ where: { slug }, select: { id: true } }));
+
+/**
+ * Canonical City.slug for a readable slug, or null. Order: exact, ASCII-normalized, alias table, then a
+ * country-scoped match that folds ae/oe/ue transliterations (largest population wins).
+ */
+export async function resolveCitySlug(input: string): Promise<string | null> {
+  if (!input || input.length > 120) return null;
+  if (await exists(input)) return input;
+  const norm = normalizeCitySlug(input);
+  if (norm !== input && (await exists(norm))) return norm;
+  const alias = CITY_SLUG_ALIASES[norm];
+  if (alias && (await exists(alias))) return alias;
+  const { name, country } = splitCitySlug(norm);
+  if (!country) return null;
+  const folded = foldTranslit(name) + "-" + country.toLowerCase();
+  const rows = await db.$queryRaw<{ slug: string }[]>`
+    SELECT "slug" FROM "City"
+    WHERE "countryCode" = ${country}
+      AND replace(replace(replace("slug", 'ae', 'a'), 'oe', 'o'), 'ue', 'u') = ${folded}
+    ORDER BY "population" DESC
+    LIMIT 1`;
+  return rows[0]?.slug ?? null;
+}
 
 export const geoHandler: Handler = async (ctx) => {
   const [head, a] = ctx.path;
@@ -54,8 +80,15 @@ export const geoHandler: Handler = async (ctx) => {
       const order = new Map(rows.map((r, i) => [r.id, i]));
       return ok(cities.sort((x, y) => order.get(x.id)! - order.get(y.id)!).map(({ id: _id, ...c }) => c));
     }
+    if (a === "resolve") {
+      const slug = await resolveCitySlug(q(ctx, "slug", 120) ?? "");
+      if (!slug) throw new HttpError(404, "City not found.");
+      return ok({ slug });
+    }
+    const slug = await resolveCitySlug(a);
+    if (!slug) throw new HttpError(404, "City not found.");
     const city = await db.city.findUnique({
-      where: { slug: a },
+      where: { slug },
       select: {
         ...citySelect,
         id: true,
@@ -65,7 +98,8 @@ export const geoHandler: Handler = async (ctx) => {
       },
     });
     if (!city) throw new HttpError(404, "City not found.");
-    return ok(city);
+    // `redirectTo` tells the UI to replace /cities/<alias> with the canonical URL.
+    return ok({ ...city, redirectTo: slug !== a ? `/cities/${slug}` : null });
   }
   if (head === "geo" && a === "countries" && ctx.method === "GET")
     return ok(await db.country.findMany({ orderBy: { name: "asc" }, select: { code: true, name: true, continent: true, _count: { select: { cities: true } } } }));

@@ -37,7 +37,7 @@ async function readablePost(postId: string, user: User | null) {
     if (!ok) throw new HttpError(403, "Join this community to interact with this post.");
     return post;
   }
-  if (!(await canRead(post.authorId, post.visibility, user))) throw new HttpError(403, "Subscribe to interact with this content.");
+  if (!(await canRead(post.authorId, post.visibility, user, post.id))) throw new HttpError(403, "Subscribe to interact with this content.");
   return post;
 }
 

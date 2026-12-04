@@ -7,6 +7,7 @@ import {
   canRead,
   canViewProfile,
 } from "./security";
+import { displayPreview, explicitVisible, isExplicit } from "./discovery/adult-content";
 const authorSelect = {
   id: true,
   name: true,
@@ -132,11 +133,14 @@ export async function feed(
     mine?: boolean;
     cursor?: string;
     media?: boolean;
+    adult?: boolean;
   } = {},
 ) {
   const authorWhere = visibleAuthorWhere(user);
   const where: Prisma.PostWhereInput = {
     removed: false,
+    // Community posts follow community membership rules and are served only by the communities handler.
+    communityId: null,
     author: authorWhere,
     ...(options.mine ? { authorId: user?.id } : { published: true }),
     ...(options.author
@@ -167,6 +171,7 @@ export async function feed(
         },
         orderBy: { position: "asc" },
       },
+      tier: { select: { id: true, name: true, priceCents: true } },
       _count: { select: { likes: true, comments: true } },
       likes: { where: { userId: user?.id ?? "none" }, select: { id: true } },
       bookmarks: {
@@ -181,17 +186,25 @@ export async function feed(
   const shown = posts.slice(0, 10);
   const items = await Promise.all(
     shown.map(async (p) => {
-      const unlocked = await canRead(p.authorId, p.visibility, user, p.id);
+      const canAccess = await canRead(p.authorId, p.visibility, user, p.id);
+      const explicit = isExplicit(p);
+      const ageGated = explicit && !explicitVisible(p, user, !!options.adult);
+      const unlocked = canAccess && !ageGated;
       return {
         id: p.id,
         author: p.author,
         body: unlocked ? p.body : null,
-        preview: p.preview,
+        preview: displayPreview(p.preview),
         visibility: p.visibility,
         published: p.published,
         createdAt: p.createdAt,
         updatedAt: p.updatedAt,
         locked: !unlocked,
+        explicit,
+        ageGated,
+        // Unlock options for PPV/tier posts (never set on explicit posts, which cannot be monetized).
+        ppvPriceCents: !canAccess ? p.ppvPriceCents : null,
+        tier: !canAccess && p.tier ? p.tier : null,
         media: unlocked ? p.media.map((m) => m.media) : [],
         likeCount: p._count.likes,
         commentCount: p._count.comments,
