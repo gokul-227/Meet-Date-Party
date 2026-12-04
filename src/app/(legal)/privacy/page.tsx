@@ -40,10 +40,18 @@ export default function PrivacyPage() {
 
       <h2>3. Cookies and local storage</h2>
       <p>
-        We only use storage that is strictly necessary for the service, so no consent banner is needed: a session cookie
-        that keeps you signed in, a short-lived security cookie during Google sign-in, and a preference cookie and local
-        storage entry that remember the city you selected and your content preferences. We do not use analytics,
-        advertising or third-party tracking cookies.
+        We only use storage that is strictly necessary for the service, so no consent banner is needed. Audited
+        December 2026, the complete list is:
+      </p>
+      <ul>
+        <li><strong>fo_session</strong> (cookie, HTTP-only): keeps you signed in; deleted when you log out.</li>
+        <li><strong>Sign-in security cookie</strong> (cookie, HTTP-only, about 10 minutes): protects Google and Microsoft sign-in against forgery.</li>
+        <li><strong>mdp_city</strong> (cookie): remembers the city you picked so we show nearby listings.</li>
+        <li><strong>Theme and 18+ listing preference</strong> (local storage on your device, never sent to us automatically).</li>
+      </ul>
+      <p>
+        We measure visits with Cloudflare Web Analytics, which sets no cookies, stores nothing on your device and does
+        not build profiles or track you across sites. We do not use advertising or third-party tracking cookies.
       </p>
 
       <h2>4. Processors and recipients</h2>
@@ -52,10 +60,10 @@ export default function PrivacyPage() {
         <li><strong>Render</strong> (hosting of the application, region Frankfurt, Germany).</li>
         <li><strong>Neon</strong> (database hosting, region EU, Frankfurt).</li>
         <li><strong>Backblaze B2</strong> (storage of uploaded photos and media, EU region).</li>
-        <li><strong>Resend</strong> (sending account emails such as verification and password reset, EU region, Ireland).</li>
+        <li><strong>Resend</strong> (sending account emails such as sign-in codes, EU region, Ireland).</li>
         <li><strong>Stripe</strong> (payment processing; Stripe is also an independent controller for some payment data, see stripe.com/privacy).</li>
-        <li><strong>Cloudflare</strong> (network delivery and protection against attacks).</li>
-        <li><strong>Google</strong> (only if you choose Sign in with Google).</li>
+        <li><strong>Cloudflare</strong> (network delivery, protection against attacks and cookie-less visitor statistics).</li>
+        <li><strong>Google</strong> and <strong>Microsoft</strong> (only if you choose to sign in with them).</li>
       </ul>
       <p>
         Event and venue listings are partly imported from public sources such as OpenStreetMap and municipal open-data

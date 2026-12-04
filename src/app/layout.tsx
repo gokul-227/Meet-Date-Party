@@ -27,6 +27,8 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#242526" },
   ],
 };
+// Cloudflare Web Analytics: cookie-less, no personal data, so no consent banner is needed (see /privacy).
+const CF_BEACON_TOKEN = process.env.NEXT_PUBLIC_CF_BEACON_TOKEN || "4c450523160746f2bc19a3908b829099";
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
@@ -34,7 +36,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {/* Applies the saved light/dark choice before first paint (see components/ui/theme.tsx). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        {CF_BEACON_TOKEN && (
+          <script
+            defer
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={JSON.stringify({ token: CF_BEACON_TOKEN })}
+          />
+        )}
+      </body>
     </html>
   );
 }

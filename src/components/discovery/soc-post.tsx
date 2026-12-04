@@ -24,7 +24,9 @@ export function PostSocial({ postId, commentCount }: { postId: string; commentCo
   const sum = useApi<Summary>(`social/reactions/${postId}`);
   const [who, setWho] = useState(false),
     [comments, setComments] = useState(false),
-    [picker, setPicker] = useState(false);
+    [picker, setPicker] = useState(false),
+    [added, setAdded] = useState(0);
+  const count = commentCount + added;
   const reactors = useApi<{ items: { user: UserCard; kind: string }[] }>(who ? `social/reactors/${postId}` : null);
   const act = useAction();
   const s = sum.data;
@@ -45,7 +47,7 @@ export function PostSocial({ postId, commentCount }: { postId: string; commentCo
           <span />
         )}
         <button type="button" onClick={() => setComments(!comments)}>
-          {commentCount} comment{commentCount === 1 ? "" : "s"}
+          {count} comment{count === 1 ? "" : "s"}
         </button>
       </div>
       {who && (
@@ -75,12 +77,12 @@ export function PostSocial({ postId, commentCount }: { postId: string; commentCo
           ))}
       </div>
       <ErrorBox error={act.error} />
-      {comments && <InlineComments postId={postId} />}
+      {comments && <InlineComments postId={postId} onAdded={() => setAdded((n) => n + 1)} />}
     </div>
   );
 }
 
-function InlineComments({ postId }: { postId: string }) {
+function InlineComments({ postId, onAdded }: { postId: string; onAdded?: () => void }) {
   const { data, error, reload } = useApi<{ items: { id: string; body: string; author: UserCard; createdAt: string }[] }>(`social/comments/${postId}`);
   const act = useAction();
   const [text, setText] = useState("");
@@ -105,6 +107,7 @@ function InlineComments({ postId }: { postId: string }) {
           e.preventDefault();
           if (await act.run(`social/comments/${postId}`, { body: text })) {
             setText("");
+            onAdded?.();
             reload();
           }
         }}
