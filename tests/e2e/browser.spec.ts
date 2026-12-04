@@ -1,18 +1,17 @@
 import { test, expect } from "@playwright/test";
+import { codeLogin, seedCode, signUpWithCode } from "./code-login";
 const origin = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
-const credentials = {
-  email: "alex@followersonly.test",
-  password: "FollowersOnly!2026",
-};
+const credentials = { email: "alex@followersonly.test" };
 test("subscriber signs in through UI, reads feed and updates profile", async ({
   page,
 }) => {
   await page.goto("/login");
-  await page.getByLabel("email", { exact: true }).fill(credentials.email);
-  await page.getByLabel("password", { exact: true }).fill(credentials.password);
-  await page
-    .getByRole("button", { name: /save & continue|sign in|log in/i })
-    .click();
+  await page.getByLabel("Email address", { exact: true }).fill(credentials.email);
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await expect(page.getByLabel("6-digit code")).toBeVisible();
+  // Replace the mailed code with a known one (newest code wins), then type it.
+  const code = await seedCode(credentials.email);
+  await page.getByLabel("6-digit code").fill(code);
   await expect(page).toHaveURL(/\/home/);
   await expect(page.getByRole("heading", { name: /home/i })).toBeVisible();
   await expect(page.locator(".post").first()).toBeVisible();
@@ -61,11 +60,7 @@ test("protected application and admin routes do not disclose privileged content"
   await expect(
     page.getByText("Platform administration", { exact: true }),
   ).toHaveCount(0);
-  const login = await page.request.post("/api/auth/login", {
-    data: credentials,
-    headers: { origin },
-  });
-  expect(login.status()).toBe(200);
+  await codeLogin(page.request, credentials.email);
   await page.goto("/admin/users");
   await expect(page).toHaveURL(/\/home/);
   await expect(page.locator(".admin-row")).toHaveCount(0);
@@ -96,8 +91,6 @@ test("all specified routes load without runtime or API error states for their au
     "/privacy",
     "/login",
     "/register",
-    "/forgot-password",
-    "/reset-password",
     "/verify-email",
     "/maya",
     "/maya/posts",
@@ -145,11 +138,7 @@ test("all specified routes load without runtime or API error states for their au
       ],
     ],
   ] as const) {
-    const login = await page.request.post("/api/auth/login", {
-      data: { email, password: credentials.password },
-      headers: { origin },
-    });
-    expect(login.status()).toBe(200);
+    await codeLogin(page.request, email);
     for (const route of routes) await assertReady(route);
   }
   expect(failures).toEqual([]);
@@ -166,49 +155,14 @@ test("creator publishes private media and a subscriber unlocks and messages thro
   creator.setDefaultTimeout(10000);
   fan.setDefaultTimeout(10000);
   const suffix = Date.now().toString(36);
-  const name = `UI Fan ${suffix}`;
   const username = `ui_fan_${suffix}`;
+  const name = username; // code sign-up starts with the username as display name
   const email = username + "@example.test";
   let postId: string | undefined;
   let transactionId: string | undefined;
   try {
-    const login = await creator.request.post("/api/auth/login", {
-      data: {
-        email: "maya@followersonly.test",
-        password: credentials.password,
-      },
-      headers: { origin },
-    });
-    expect(login.status()).toBe(200);
-    const registration = await fan.request.post("/api/auth/register", {
-      data: {
-        email,
-        username,
-        name,
-        password: credentials.password,
-        ageConfirmed: true,
-        termsAccepted: true,
-      },
-      headers: { origin },
-    });
-    expect(registration.status()).toBe(201);
-    const user = await registration.json();
-    const { readdir, readFile } = await import("node:fs/promises");
-    const path = await import("node:path");
-    const dir = path.join(process.cwd(), ".local", "mail");
-    const files = (await readdir(dir))
-      .filter((f) => f.endsWith(`-verify-${user.id}.txt`))
-      .sort();
-    const message = await readFile(path.join(dir, files.at(-1)!), "utf8");
-    const verifyToken = message.match(/\?token=([a-f0-9]{64})/)![1];
-    expect(
-      (
-        await fan.request.post("/api/auth/verify", {
-          data: { token: verifyToken },
-          headers: { origin },
-        })
-      ).status(),
-    ).toBe(200);
+    await codeLogin(creator.request, "maya@followersonly.test");
+    await signUpWithCode(fan.request, email, username);
     await creator.goto("/creator/posts/new");
     const body = `A private studio lesson ${suffix}`;
     const preview = `Members-only browser QA ${suffix}`;

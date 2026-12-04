@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { codeLogin } from "./code-login";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 const origin = process.env.E2E_BASE_URL || "http://127.0.0.1:3100";
@@ -6,11 +7,7 @@ test("shared social layout is accessible and responsive across creator and datin
   page,
 }) => {
   test.setTimeout(150000);
-  const response = await page.request.post("/api/auth/login", {
-    data: { email: "alex@followersonly.test", password: "FollowersOnly!2026" },
-    headers: { origin },
-  });
-  expect(response.ok()).toBe(true);
+  await codeLogin(page.request, "alex@followersonly.test");
   const bootstrap = await page.request.get("/api/dating/v1/unified/me");
   const identity = await bootstrap.json();
   if (identity.enrollmentRequired) {

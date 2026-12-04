@@ -185,6 +185,20 @@ model AccountToken {
   @@index([userId, purpose])
 }
 
+/// Passwordless sign-in: one-time 6-digit email codes (hashed, single use, 10 min, max 5 attempts).
+/// Not tied to a user so the request step behaves the same whether or not the account exists.
+model LoginCode {
+  id        String    @id @default(cuid())
+  emailHash String
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([emailHash, createdAt])
+}
+
 model Post {
   id               String          @id @default(cuid())
   authorId         String

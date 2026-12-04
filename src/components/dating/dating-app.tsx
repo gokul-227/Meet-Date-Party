@@ -1927,9 +1927,10 @@ function Account() {
           billing obligations.
         </p>
         <label>
-          Confirm your shared account password
+          Type DELETE to confirm
           <input
-            type="password"
+            type="text"
+            autoComplete="off"
             value={pw}
             onChange={(e) => setPw(e.target.value)}
           />
@@ -1937,7 +1938,7 @@ function Account() {
         <ErrorNote error={error} />
         <button
           className="danger"
-          disabled={!pw}
+          disabled={pw !== "DELETE"}
           onClick={() => setConfirm(true)}
         >
           Delete dating profile
@@ -1950,10 +1951,7 @@ function Account() {
           onCancel={() => setConfirm(false)}
           onConfirm={async () => {
             try {
-              await remove("/account", {
-                password: pw,
-                confirmation: "DELETE",
-              });
+              await remove("/account", { confirmation: "DELETE" });
               accountRouter.push("/settings");
             } catch (e: any) {
               setError(e.message);

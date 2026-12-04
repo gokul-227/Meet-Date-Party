@@ -1,41 +1,35 @@
 "use client";
-// Auth pages (login, register, forgot/reset password, verify email, complete profile). Logic unchanged from the
-// original experience.tsx panel: same field names, validation, endpoints and redirects.
+// Auth pages: passwordless "Log in or sign up" (/login, /register), verify email, complete profile.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Heart, MailCheck, Users } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { api as request } from "@/lib/client";
 import { oauthNext } from "@/lib/auth-messages";
+import { CodeSignIn } from "./code-sign-in";
 import type { Act } from "@/lib/types";
 import "./account.css";
 
 export const AUTH_ROUTES = [
   "/login",
   "/register",
-  "/forgot-password",
-  "/reset-password",
   "/verify-email",
   "/complete-profile",
 ];
 
 const LABELS: Record<string, { label: string; auto?: string; hint?: string }> = {
   email: { label: "Email address", auto: "email" },
-  password: { label: "Password", hint: "At least 12 characters." },
   name: { label: "Full name", auto: "name" },
   username: { label: "Username", auto: "username" },
-  currentPassword: { label: "Current password", auto: "current-password" },
-  newPassword: { label: "New password", auto: "new-password", hint: "At least 12 characters." },
 };
 
-/** Labelled fields with the original validation rules (required, 12+ char passwords). */
+/** Labelled required text fields with optional 18+/terms consent checkboxes. */
 export function AccountForm({
   fields,
   submit,
   submitLabel,
   defaults = {},
   consent = false,
-  newPassword = false,
   onError,
 }: {
   fields: string[];
@@ -43,7 +37,6 @@ export function AccountForm({
   submitLabel: string;
   defaults?: Record<string, string>;
   consent?: boolean;
-  newPassword?: boolean;
   onError: (message: string) => void;
 }) {
   return (
@@ -61,22 +54,18 @@ export function AccountForm({
     >
       {fields.map((f) => {
         const meta = LABELS[f] ?? { label: f.replaceAll("_", " ") };
-        const isPassword = f.toLowerCase().includes("password");
         return (
           <label className="acc-field" key={f}>
             <span>
               {meta.label}
-              {meta.hint && newPassword && <small>{meta.hint}</small>}
+              {meta.hint && <small>{meta.hint}</small>}
             </span>
             <input
               required
               name={f}
               defaultValue={defaults[f] ?? ""}
-              type={isPassword ? "password" : f === "email" ? "email" : "text"}
-              minLength={isPassword ? 12 : undefined}
-              autoComplete={
-                meta.auto ?? (isPassword ? (newPassword ? "new-password" : "current-password") : undefined)
-              }
+              type={f === "email" ? "email" : "text"}
+              autoComplete={meta.auto}
             />
           </label>
         );
@@ -102,10 +91,8 @@ export function AccountForm({
 }
 
 const COPY: Record<string, { title: string; lede: string }> = {
-  "/login": { title: "Log in to Meet-Date-Party", lede: "Welcome back. Your plans are waiting." },
-  "/register": { title: "Create a new account", lede: "It's quick and easy." },
-  "/forgot-password": { title: "Find your account", lede: "Enter your email and we'll send you a reset link." },
-  "/reset-password": { title: "Choose a new password", lede: "Use at least 12 characters." },
+  "/login": { title: "Log in or sign up", lede: "No password needed. Use Google, Microsoft or a code we email you." },
+  "/register": { title: "Log in or sign up", lede: "No password needed. Use Google, Microsoft or a code we email you." },
   "/verify-email": { title: "Confirm your email", lede: "One tap and your account is fully active." },
   "/complete-profile": {
     title: "Finish signing up",
@@ -136,28 +123,8 @@ export function AuthPanel({
     router.refresh();
   };
   const body =
-    route === "/login" ? (
-      <AccountForm
-        fields={["email", "password"]}
-        submitLabel="Log in"
-        onError={setError}
-        submit={async (v) => {
-          await request("auth/login", v);
-          done("/home");
-        }}
-      />
-    ) : route === "/register" ? (
-      <AccountForm
-        fields={["name", "username", "email", "password"]}
-        submitLabel="Create account"
-        consent
-        newPassword
-        onError={setError}
-        submit={async (v) => {
-          await request("auth/register", v);
-          done("/home");
-        }}
-      />
+    route === "/login" || route === "/register" ? (
+      <CodeSignIn next={oauthNext()} oauthProviders={oauthProviders} initialError={oauthError} />
     ) : route === "/complete-profile" ? (
       <AccountForm
         fields={["username"]}
@@ -169,21 +136,6 @@ export function AuthPanel({
           await request("auth/oauth/complete", v);
           done(oauthNext());
         }}
-      />
-    ) : route === "/forgot-password" ? (
-      <AccountForm
-        fields={["email"]}
-        submitLabel="Send reset link"
-        onError={setError}
-        submit={(v) => act("auth/forgot", v)}
-      />
-    ) : route === "/reset-password" ? (
-      <AccountForm
-        fields={["password"]}
-        submitLabel="Save new password"
-        newPassword
-        onError={setError}
-        submit={(v) => act("auth/reset", { ...v, token: token() })}
       />
     ) : (
       <div className="acc-form">
@@ -212,53 +164,19 @@ export function AuthPanel({
       <Card className="acc-auth__card" aria-labelledby="acc-auth-title">
         <h2 id="acc-auth-title">{copy.title}</h2>
         <p className="acc-auth__lede">{copy.lede}</p>
-        {oauthError && (
+        {oauthError && route !== "/login" && route !== "/register" && (
           <p role="alert" className="acc-error">
             {oauthError}
           </p>
         )}
         {body}
-        {(route === "/login" || route === "/register") && oauthProviders.length > 0 && (
-          <>
-            <p className="acc-divider">or</p>
-            <div className="acc-oauth">
-              {oauthProviders.map((p) => (
-                <a
-                  key={p.id}
-                  className="ui-btn ui-btn--secondary ui-btn--lg ui-btn--block"
-                  href={`/api/auth/oauth/${p.id}/start?next=${encodeURIComponent(oauthNext())}`}
-                >
-                  Continue with {p.label}
-                </a>
-              ))}
-            </div>
-          </>
-        )}
-        <div className="acc-auth__links">
-          {route === "/login" ? (
-            <>
-              <Link className="acc-link" href="/forgot-password">
-                Forgot password?
-              </Link>
-              <Button variant="success" size="lg" href="/register">
-                Create new account
-              </Button>
-            </>
-          ) : route === "/register" ? (
+        {route !== "/login" && route !== "/register" && (
+          <div className="acc-auth__links">
             <Link className="acc-link" href="/login">
-              Already have an account? Log in
+              Log in or sign up
             </Link>
-          ) : (
-            <>
-              <Link className="acc-link" href="/login">
-                Log in
-              </Link>
-              <Link className="acc-link" href="/register">
-                Create account
-              </Link>
-            </>
-          )}
-        </div>
+          </div>
+        )}
       </Card>
     </div>
   );

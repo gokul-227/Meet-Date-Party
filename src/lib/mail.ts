@@ -3,26 +3,11 @@ import path from "node:path";
 import nodemailer from "nodemailer";
 import { db } from "./db";
 import { hash, token, HttpError } from "./security";
-export async function sendAccountMail(
-  userId: string,
-  email: string,
-  purpose: "verify" | "reset",
-) {
-  const value = token();
-  await db.accountToken.create({
-    data: {
-      userId,
-      tokenHash: hash(value),
-      purpose,
-      expiresAt: new Date(
-        Date.now() + (purpose === "reset" ? 3600000 : 86400000),
-      ),
-    },
-  });
-  const base = (process.env.APP_URL || (process.env.NODE_ENV === "production" ? "https://meet-date-party.com" : "http://localhost:3000")).replace(/\/+$/, "");
-  const url = `${base}/${purpose === "reset" ? "reset-password" : "verify-email"}?token=${value}`;
-  const text = `Meet-Date-Party: ${purpose === "reset" ? "Reset your password" : "Verify your email"}\n\n${url}\n\nIf you did not request this, ignore this message.`;
-  const subject = `Meet-Date-Party ${purpose === "reset" ? "password recovery" : "email verification"}`;
+
+type Message = { to: string; subject: string; text: string; html?: string; tag: string };
+
+/** Delivers through Resend (HTTPS), SMTP, or, outside production, writes to .local/mail. */
+async function deliver({ to, subject, text, html, tag }: Message) {
   if (process.env.MAIL_MODE === "resend") {
     // HTTPS API: works on hosts that block outbound SMTP ports (e.g. Render free).
     if (!process.env.RESEND_API_KEY)
@@ -33,7 +18,7 @@ export async function sendAccountMail(
         Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from: process.env.MAIL_FROM, to: email, subject, text }),
+      body: JSON.stringify({ from: process.env.MAIL_FROM, to, subject, text, ...(html ? { html } : {}) }),
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) {
@@ -45,9 +30,10 @@ export async function sendAccountMail(
       throw new HttpError(503, "Email delivery is not configured.");
     await nodemailer.createTransport(process.env.SMTP_URL).sendMail({
       from: process.env.MAIL_FROM,
-      to: email,
+      to,
       subject,
       text,
+      html,
     });
   } else {
     if (process.env.NODE_ENV === "production")
@@ -55,9 +41,64 @@ export async function sendAccountMail(
     const dir = path.join(process.cwd(), ".local", "mail");
     await mkdir(dir, { recursive: true, mode: 0o700 });
     await writeFile(
-      path.join(dir, `${Date.now()}-${purpose}-${userId}.txt`),
-      `To: ${email}\n${text}`,
+      path.join(dir, `${Date.now()}-${tag}.txt`),
+      `To: ${to}\nSubject: ${subject}\n\n${text}`,
       { mode: 0o600 },
     );
   }
+}
+
+const appBase = () =>
+  (process.env.APP_URL || (process.env.NODE_ENV === "production" ? "https://meet-date-party.com" : "http://localhost:3000")).replace(/\/+$/, "");
+
+/** Email verification link (used for OAuth accounts whose provider did not verify the address). */
+export async function sendAccountMail(userId: string, email: string, purpose: "verify") {
+  const value = token();
+  await db.accountToken.create({
+    data: {
+      userId,
+      tokenHash: hash(value),
+      purpose,
+      expiresAt: new Date(Date.now() + 86400000),
+    },
+  });
+  const url = `${appBase()}/verify-email?token=${value}`;
+  await deliver({
+    to: email,
+    subject: "Meet-Date-Party email verification",
+    text: `Meet-Date-Party: Verify your email\n\n${url}\n\nIf you did not request this, ignore this message.`,
+    tag: `${purpose}-${userId}`,
+  });
+}
+
+export function loginCodeMessage(code: string, minutes: number) {
+  const subject = `Your Meet-Date-Party sign-in code: ${code}`;
+  const text = [
+    "Your Meet-Date-Party sign-in code is:",
+    "",
+    `    ${code}`,
+    "",
+    `It expires in ${minutes} minutes and can be used once.`,
+    "",
+    "If you did not try to sign in, you can ignore this email. Never share this code with anyone.",
+    "",
+    appBase(),
+  ].join("\n");
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#f6f3f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1c1b1f">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f3f4;padding:32px 16px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:16px;padding:32px;border:1px solid #eadfe3">
+<tr><td style="font-size:20px;font-weight:700;color:#e11d48;padding-bottom:20px">Meet-Date-Party</td></tr>
+<tr><td style="font-size:16px;line-height:24px;padding-bottom:16px">Use this code to sign in:</td></tr>
+<tr><td align="center" style="padding:8px 0 20px"><div style="display:inline-block;font-size:36px;line-height:44px;font-weight:700;letter-spacing:10px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;background:#fff1f3;color:#1c1b1f;border-radius:12px;padding:12px 20px">${code}</div></td></tr>
+<tr><td style="font-size:14px;line-height:22px;color:#5f5a60">It expires in ${minutes} minutes and can be used once.</td></tr>
+<tr><td style="font-size:14px;line-height:22px;color:#5f5a60;padding-top:12px">If you did not try to sign in, you can ignore this email. Never share this code with anyone.</td></tr>
+</table>
+<p style="font-size:12px;color:#8a8489;margin:16px 0 0"><a href="${appBase()}" style="color:#8a8489">meet-date-party.com</a></p>
+</td></tr></table></body></html>`;
+  return { subject, text, html };
+}
+
+export async function sendLoginCode(email: string, code: string, minutes: number) {
+  await deliver({ to: email, ...loginCodeMessage(code, minutes), tag: "login-code" });
 }
