@@ -30,6 +30,14 @@ export function useCity() {
     setCity(readCity());
     const on = (e: Event) => setCity((e as CustomEvent<CityChoice>).detail);
     window.addEventListener("mdp:city", on);
+    // A ?city=<slug> link (shared URLs, SEO) overrides the stored choice.
+    const want = new URLSearchParams(window.location.search).get("city");
+    if (want && want !== readCity()?.slug) {
+      fetch(`/api/cities/${encodeURIComponent(want)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((c) => c && writeCity({ slug: c.slug, name: c.name, countryCode: c.countryCode, lat: c.lat, lng: c.lng, timezone: c.timezone }))
+        .catch(() => {});
+    }
     return () => window.removeEventListener("mdp:city", on);
   }, []);
   return city;
