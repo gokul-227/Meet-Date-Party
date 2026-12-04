@@ -108,7 +108,7 @@ export function AdminPayments() {
   const rows = data?.rows.filter((r) => !kind || r.kind === kind) ?? [];
   return (
     <section>
-      <Head title="Payments" sub="Subscriptions, pay-per-view and tips. Sandbox only: no real money moves." />
+      <Head title="Payments" sub="Subscriptions, pay-per-view and tips, processed by Stripe." />
       {data && <p className="adm-note" role="note">Payment mode: <strong>{data.mode}</strong>. Real payments need the owner&apos;s provider-compliance approval (docs/program/TRUST_AND_SAFETY.md).</p>}
       <Filter label="Payment type" value={kind} options={[["", "All"], ["SUBSCRIPTION", "Subscriptions"], ["PPV", "Pay-per-view"], ["TIP", "Tips"]] as const} onChange={setKind} />
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !rows.length ? (
