@@ -1,0 +1,52 @@
+import { describe, it, expect } from "vitest";
+import { adminHostDecision } from "@/lib/discovery/admin-host";
+import { screenText, parseTerms } from "@/lib/discovery/admin-moderation";
+import { validateSetting } from "@/lib/discovery/admin-config";
+
+const H = "admin.meet-date-party.com";
+describe("admin host routing (proxy)", () => {
+  it("passes the public host through untouched", () => {
+    for (const p of ["/", "/events", "/admin/events", "/dating"]) expect(adminHostDecision("meet-date-party.com", p, H)).toEqual({ kind: "next" });
+  });
+  it("rewrites the admin host root and bare module paths into /admin", () => {
+    expect(adminHostDecision(H, "/", H)).toEqual({ kind: "rewrite", pathname: "/admin" });
+    expect(adminHostDecision(H, "/events", H)).toEqual({ kind: "rewrite", pathname: "/admin/events" });
+    expect(adminHostDecision("ADMIN.meet-date-party.com:443", "/seo", H)).toEqual({ kind: "rewrite", pathname: "/admin/seo" });
+  });
+  it("serves admin, api, login, next assets, media and static files on the admin host", () => {
+    for (const p of ["/admin", "/admin/audit", "/api/admin-v2/overview", "/login", "/_next/static/x.js", "/media/abc", "/favicon.ico", "/logo.svg"])
+      expect(adminHostDecision(H, p, H)).toEqual({ kind: "next" });
+  });
+  it("404s odd paths on the admin host", () => {
+    expect(adminHostDecision(H, "/a/b/c/d", H).kind).toBe("notFound");
+    expect(adminHostDecision(H, "/%2e%2e/x", H).kind).toBe("notFound");
+  });
+  it("honors a custom ADMIN_HOST", () => {
+    expect(adminHostDecision("admin.localhost", "/", "admin.localhost").kind).toBe("rewrite");
+    expect(adminHostDecision(H, "/", "admin.localhost").kind).toBe("next");
+  });
+});
+
+describe("abuse keyword screen", () => {
+  it("matches whole words case-, accent- and leet-insensitively", () => {
+    expect(screenText("You are a SCUMBAG", ["scumbag"]).ok).toBe(false);
+    expect(screenText("sc0mbag? no: scumb4g", ["scumbag"]).hits).toEqual(["scumbag"]);
+    expect(screenText("Scunthorpe is a town", ["scun"]).ok).toBe(true);
+    expect(screenText("buy cheap  pills now", ["cheap pills"]).ok).toBe(false);
+    expect(screenText("anything", []).ok).toBe(true);
+  });
+  it("parses only string arrays", () => {
+    expect(parseTerms(["a", 1, "", "b"])).toEqual(["a", "b"]);
+    expect(parseTerms("nope")).toEqual([]);
+  });
+});
+
+describe("platform settings allow-list", () => {
+  it("validates allow-listed keys and rejects others", () => {
+    expect(validateSetting("creator.platformFeePercent", 25).ok).toBe(true);
+    expect(validateSetting("creator.platformFeePercent", 250).ok).toBe(false);
+    expect(validateSetting("moderation.blockedTerms", ["x"]).ok).toBe(true);
+    expect(validateSetting("moderation.blockedTerms", "x").ok).toBe(false);
+    expect(validateSetting("database.url", "x").ok).toBe(false);
+  });
+});

@@ -79,3 +79,8 @@ Same product as Luma. "Communities" are **Luma calendars**: a branded page with 
 - Professional networking = **profile section + event types (conference, meetup, hackathon, AI gathering) + communities (Luma calendars, Startup Grind chapters)**.
 - Luma's city page is the strongest observed UI reference for a clean, day-grouped event list with status pills and social proof.
 - "Looking for teammates" (Devpost) and "looking for someone to go with" share the same mechanism, so build it once.
+
+## Signed-in observation (2026-12-04)
+
+- **LinkedIn:** the owner's open LinkedIn tabs were job and company pages only. Feed, Events, Groups and My Network were **not observed** in this pass, to avoid navigating the owner's active job-search tabs. Confidence is unchanged.
+- **Luma Discover (signed-in)** is the clearest professional-events reference for Berlin. The category tiles **Tech (3K) and AI (3K)** are the largest, and the featured events are founder, hackathon and newsletter meetups. This shows that "professional networking" in Berlin happens through event calendars. It suggests that our Networking module should surface Luma-style category tiles and calendars rather than a LinkedIn-style feed.

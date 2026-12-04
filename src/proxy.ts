@@ -1,0 +1,28 @@
+// Next 16 Proxy (formerly Middleware). Host-based admin routing for PART 9: requests to the admin host
+// (ADMIN_HOST, default admin.meet-date-party.com) are rewritten into /admin/*, and only admin, API, login,
+// Next assets, media and static files are served there. The public host is passed through untouched.
+// Authorization is NOT done here: every admin page and admin-v2 API checks the session role server-side.
+import { NextResponse, type NextRequest } from "next/server";
+import { adminHostDecision, hostOnly, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
+
+export function proxy(request: NextRequest) {
+  const adminHost = process.env.ADMIN_HOST || DEFAULT_ADMIN_HOST;
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const decision = adminHostDecision(host, request.nextUrl.pathname, adminHost);
+  if (decision.kind === "next") {
+    if (request.nextUrl.pathname === "/robots.txt" && hostOnly(host) === hostOnly(adminHost))
+      return new NextResponse("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
+    return NextResponse.next();
+  }
+  if (decision.kind === "notFound") return new NextResponse("Not found", { status: 404 });
+  const url = request.nextUrl.clone();
+  url.pathname = decision.pathname;
+  const res = NextResponse.rewrite(url);
+  res.headers.set("x-robots-tag", "noindex, nofollow");
+  return res;
+}
+
+export const config = {
+  // Skip Next build assets and image optimizer; everything else is evaluated (cheap, no I/O).
+  matcher: ["/((?!_next/static|_next/image).*)"],
+};

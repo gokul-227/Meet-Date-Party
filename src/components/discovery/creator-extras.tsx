@@ -1,0 +1,327 @@
+"use client";
+// Creator profile extras (phase 12, sandbox only): membership tiers, tips and pay-per-view unlocks for visitors;
+// tier management, post gating, earnings v2, payouts and analytics for the creator viewing their own profile.
+// Mounted by the architect on creator profiles: <CreatorExtras username="..." />. Owned by the creator-admin agent.
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/lib/client";
+
+type Tier = { id: string; name: string; priceCents: number; currency: string; benefits: string; position: number; active: boolean; unlocked?: boolean; _count?: { posts: number } };
+type TiersResp = {
+  creator: { id: string; username: string; name: string };
+  isOwner: boolean;
+  subscription: { status: string; priceCents: number; currentPeriodEnd: string | null; active: boolean } | null;
+  tiers: Tier[];
+};
+type Locked = { id: string; preview: string; ppvPriceCents: number | null; tier: { id: string; name: string; priceCents: number } | null; purchaseStatus: string | null; unlocked: boolean };
+const money = (c: number, cur = "USD") => new Intl.NumberFormat(undefined, { style: "currency", currency: cur }).format(c / 100);
+const toCents = (v: string) => Math.round(Number(v) * 100);
+
+function useLoad<T>(path: string | null) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState("");
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!path) return;
+    let live = true;
+    api<T>(path)
+      .then((d) => live && (setData(d), setError("")))
+      .catch((e: Error) => live && setError(e.message));
+    return () => {
+      live = false;
+    };
+  }, [path, tick]);
+  const reload = useCallback(() => setTick((t) => t + 1), []);
+  return { data, error, reload };
+}
+
+export function CreatorExtras({ username }: { username: string }) {
+  const tiers = useLoad<TiersResp>(`tiers?creator=${encodeURIComponent(username)}`);
+  const [me, setMe] = useState<{ id: string } | null | undefined>(undefined);
+  useEffect(() => {
+    api<{ id: string } | null>("me").then(setMe).catch(() => setMe(null));
+  }, []);
+  if (tiers.error) return <div className="mdp-card mdp-error" role="alert">{tiers.error}</div>;
+  if (!tiers.data || me === undefined) return <div className="mdp-skeleton" aria-busy="true" aria-label="Loading creator options" />;
+  return (
+    <div className="cx">
+      {tiers.data.isOwner ? <OwnerPanel /> : <VisitorPanel t={tiers.data} signedIn={!!me} reload={tiers.reload} />}
+    </div>
+  );
+}
+
+function Msg({ text }: { text: string }) {
+  return text ? <p role="status" className="mdp-muted">{text}</p> : null;
+}
+
+function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean; reload: () => void }) {
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+  const [pending, setPending] = useState<{ kind: "tier" | "ppv" | "tip"; id: string; label: string } | null>(null);
+  const locked = useLoad<{ posts: Locked[] }>(`ppv?creator=${encodeURIComponent(t.creator.username)}`);
+  const [opened, setOpened] = useState<Record<string, string>>({});
+  const [tip, setTip] = useState({ amount: "5", note: "" });
+  const login = `/login?next=${encodeURIComponent(`/${t.creator.username}`)}`;
+
+  async function run<T>(key: string, fn: () => Promise<T>) {
+    setBusy(key);
+    setMsg("");
+    try {
+      return await fn();
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  }
+  const confirm = () =>
+    pending &&
+    run("confirm", async () => {
+      if (pending.kind === "tier") await api("tiers/confirm", { transactionId: pending.id });
+      if (pending.kind === "ppv") await api(`ppv/${pending.id}/confirm`, {});
+      if (pending.kind === "tip") await api(`tips/${pending.id}/confirm`, {});
+      setMsg(pending.kind === "tip" ? "Tip sent (sandbox). Thank you!" : "Payment confirmed (sandbox). Access granted.");
+      setPending(null);
+      reload();
+      locked.reload();
+    });
+
+  return (
+    <>
+      {pending && (
+        <div className="mdp-card" role="dialog" aria-modal="false" aria-labelledby="cx-pay">
+          <h3 id="cx-pay">Confirm sandbox payment</h3>
+          <p>{pending.label}. This is a test payment: no card is charged and no money moves.</p>
+          <div className="adm-actions">
+            <button className="mdp-btn mdp-primary" disabled={!!busy} onClick={confirm}>{busy === "confirm" ? "Confirming…" : "Confirm sandbox payment"}</button>
+            <button className="mdp-btn" disabled={!!busy} onClick={() => setPending(null)}>Not now</button>
+          </div>
+        </div>
+      )}
+      <Msg text={msg} />
+      <section className="mdp-card" aria-labelledby="cx-tiers">
+        <div className="mdp-page-head"><h2 id="cx-tiers">Membership tiers</h2><span className="cx-sandbox">Sandbox payments</span></div>
+        {t.subscription?.active && <p>You are subscribed at {money(t.subscription.priceCents)}/month. Tier changes apply after your current period ends.</p>}
+        {!t.tiers.length ? (
+          <p className="mdp-empty">{t.creator.name} has not created membership tiers yet.</p>
+        ) : (
+          <div className="cx-tiers">
+            {t.tiers.map((tier) => (
+              <article key={tier.id} className={`cx-tier ${tier.unlocked ? "cx-on" : ""}`}>
+                <h3>{tier.name}</h3>
+                <div className="cx-price">{money(tier.priceCents, tier.currency)} <small>/ month</small></div>
+                {tier.benefits && <p className="cx-benefits">{tier.benefits}</p>}
+                {tier.unlocked ? (
+                  <span className="mdp-badge">Included in your subscription</span>
+                ) : !signedIn ? (
+                  <a className="mdp-btn mdp-primary" href={login}>Sign in to join</a>
+                ) : (
+                  <button
+                    className="mdp-btn mdp-primary"
+                    disabled={!!busy || !!t.subscription?.active}
+                    title={t.subscription?.active ? "You already have an active subscription period" : undefined}
+                    onClick={() =>
+                      run(tier.id, async () => {
+                        const r = await api<{ transactionId: string }>(`tiers/${tier.id}/checkout`, { idempotencyKey: crypto.randomUUID() });
+                        setPending({ kind: "tier", id: r.transactionId, label: `Join ${tier.name} for ${money(tier.priceCents, tier.currency)} per month` });
+                      })
+                    }
+                  >
+                    {t.subscription?.active ? "Available after your period ends" : `Join ${tier.name}`}
+                  </button>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mdp-card" aria-labelledby="cx-ppv">
+        <h2 id="cx-ppv">Locked posts</h2>
+        {locked.error ? <p className="mdp-error">{locked.error}</p> : !locked.data ? <div className="mdp-skeleton" aria-busy="true" /> : !locked.data.posts.length ? (
+          <p className="mdp-empty">No pay-per-view or tier-only posts yet.</p>
+        ) : (
+          <ul className="cx-locked">
+            {locked.data.posts.map((p) => (
+              <li key={p.id}>
+                <p>{p.preview || "Locked post"}<br /><small className="mdp-muted">{p.tier ? `${p.tier.name} tier` : ""}{p.tier && p.ppvPriceCents ? " or " : ""}{p.ppvPriceCents ? `${money(p.ppvPriceCents)} to unlock` : ""}</small></p>
+                {p.unlocked ? (
+                  <button className="mdp-btn" disabled={!!busy} onClick={() => run(p.id, async () => { const r = await api<{ body: string }>(`ppv/${p.id}`); setOpened({ ...opened, [p.id]: r.body }); })}>Read</button>
+                ) : !signedIn ? (
+                  <a className="mdp-btn mdp-primary" href={login}>Sign in to unlock</a>
+                ) : p.ppvPriceCents ? (
+                  <button className="mdp-btn mdp-primary" disabled={!!busy} onClick={() => run(p.id, async () => {
+                    const r = await api<{ purchaseId: string; status: string }>(`ppv/${p.id}/purchase`, {});
+                    if (r.status === "SUCCEEDED") return locked.reload();
+                    setPending({ kind: "ppv", id: r.purchaseId, label: `Unlock this post for ${money(p.ppvPriceCents!)}` });
+                  })}>Unlock {money(p.ppvPriceCents)}</button>
+                ) : (
+                  <span className="mdp-badge">Join the {p.tier?.name} tier to read</span>
+                )}
+                {opened[p.id] !== undefined && <div className="cx-body">{opened[p.id]}</div>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="mdp-card" aria-labelledby="cx-tip-h">
+        <h2 id="cx-tip-h">Send a tip</h2>
+        {!signedIn ? <a className="mdp-btn" href={login}>Sign in to tip</a> : (
+          <form className="cx-tip" onSubmit={(e) => {
+            e.preventDefault();
+            run("tip", async () => {
+              const r = await api<{ tipId: string }>("tips", { username: t.creator.username, amountCents: toCents(tip.amount), note: tip.note });
+              setPending({ kind: "tip", id: r.tipId, label: `Tip ${t.creator.name} ${money(toCents(tip.amount))}` });
+            });
+          }}>
+            <label>Amount (USD)<input type="number" min={1} max={1000} step="0.01" required value={tip.amount} onChange={(e) => setTip({ ...tip, amount: e.target.value })} /></label>
+            <label>Note (optional)<input maxLength={280} value={tip.note} onChange={(e) => setTip({ ...tip, note: e.target.value })} /></label>
+            <button className="mdp-btn mdp-primary" disabled={!!busy}>Send tip</button>
+          </form>
+        )}
+      </section>
+    </>
+  );
+}
+
+type OwnerData = { tiers: Tier[]; posts: { id: string; preview: string; tierId: string | null; ppvPriceCents: number | null }[] };
+type Earnings = { feePercent: number; grossCents: number; feeCents: number; netCents: number; availableCents: number; byMonth: { month: string; subscriptionsCents: number; ppvCents: number; tipsCents: number; grossCents: number; feeCents: number; netCents: number }[]; payouts: { id: string; amountCents: number; status: string; createdAt: string }[] };
+type Analytics = { newSubscribersByMonth: { month: string; count: number }[]; activeSubscribers: number; revenueBySource: { subscriptionsCents: number; ppvCents: number; tipsCents: number }; topPosts: { id: string; preview: string; reactions: number; comments: number }[] };
+
+function OwnerPanel() {
+  const own = useLoad<OwnerData>("creator/tiers");
+  const earn = useLoad<Earnings>("creator/earnings-v2");
+  const stats = useLoad<Analytics>("creator/analytics-v2");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ name: "", price: "5", benefits: "" });
+  const [payout, setPayout] = useState("");
+  async function act(path: string, data: unknown, done: string) {
+    setBusy(true);
+    setMsg("");
+    try {
+      await api(path, data);
+      setMsg(done);
+      own.reload();
+      earn.reload();
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const active = own.data?.tiers.filter((t) => t.active) ?? [];
+  return (
+    <>
+      <Msg text={msg} />
+      <section className="mdp-card" aria-labelledby="cx-own-tiers">
+        <div className="mdp-page-head"><h2 id="cx-own-tiers">Your membership tiers</h2><span className="cx-sandbox">Sandbox payments</span></div>
+        <p className="mdp-muted">Subscribers whose monthly price is at or above a tier&apos;s price can read posts gated to that tier.</p>
+        {own.error && <p className="mdp-error">{own.error}</p>}
+        <div className="cx-tiers">
+          {active.map((t) => <TierEditor key={t.id} t={t} busy={busy} act={act} />)}
+        </div>
+        <form className="mdp-form" onSubmit={(e) => { e.preventDefault(); act("tiers", { name: form.name, priceCents: toCents(form.price), benefits: form.benefits, position: active.length }, "Tier created.").then(() => setForm({ name: "", price: "5", benefits: "" })); }}>
+          <h3>New tier</h3>
+          <label>Name<input required minLength={2} maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <label>Monthly price (USD)<input type="number" required min={1} max={1000} step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></label>
+          <label>Benefits<textarea maxLength={1000} rows={3} value={form.benefits} onChange={(e) => setForm({ ...form, benefits: e.target.value })} /></label>
+          <button className="mdp-btn mdp-primary" disabled={busy || active.length >= 10}>{active.length >= 10 ? "Limit of 10 tiers reached" : "Create tier"}</button>
+        </form>
+      </section>
+
+      <section className="mdp-card" aria-labelledby="cx-gate">
+        <h2 id="cx-gate">Gate your posts</h2>
+        {!own.data ? <div className="mdp-skeleton" aria-busy="true" /> : !own.data.posts.length ? <p className="mdp-empty">No posts yet. Create one at /creator/posts/new.</p> : (
+          <ul className="cx-locked">
+            {own.data.posts.map((p) => <PostGate key={p.id} p={p} tiers={active} busy={busy} act={act} />)}
+          </ul>
+        )}
+      </section>
+
+      <section className="mdp-card" aria-labelledby="cx-earn">
+        <h2 id="cx-earn">Earnings (sandbox)</h2>
+        {earn.error ? <p className="mdp-error">{earn.error}</p> : !earn.data ? <div className="mdp-skeleton" aria-busy="true" /> : (
+          <>
+            <div className="cx-stats">
+              <div><span className="mdp-muted">Gross</span><strong>{money(earn.data.grossCents)}</strong></div>
+              <div><span className="mdp-muted">Platform fee ({earn.data.feePercent}%)</span><strong>{money(earn.data.feeCents)}</strong></div>
+              <div><span className="mdp-muted">Net</span><strong>{money(earn.data.netCents)}</strong></div>
+              <div><span className="mdp-muted">Available</span><strong>{money(earn.data.availableCents)}</strong></div>
+            </div>
+            {earn.data.byMonth.length > 0 && (
+              <div className="adm-table-wrap"><table className="adm-table"><caption className="adm-sr">Earnings by month</caption>
+                <thead><tr><th scope="col">Month</th><th scope="col">Subscriptions</th><th scope="col">Pay-per-view</th><th scope="col">Tips</th><th scope="col">Fee</th><th scope="col">Net</th></tr></thead>
+                <tbody>{earn.data.byMonth.map((m) => <tr key={m.month}><td>{m.month}</td><td>{money(m.subscriptionsCents)}</td><td>{money(m.ppvCents)}</td><td>{money(m.tipsCents)}</td><td>{money(m.feeCents)}</td><td>{money(m.netCents)}</td></tr>)}</tbody>
+              </table></div>
+            )}
+            <form className="cx-tip" onSubmit={(e) => { e.preventDefault(); act("creator/earnings-v2/payout", { amountCents: toCents(payout) }, "Payout requested. An administrator will review it.").then(() => setPayout("")); }}>
+              <label>Payout amount (USD, min 10)<input type="number" min={10} step="0.01" max={earn.data.availableCents / 100} required value={payout} onChange={(e) => setPayout(e.target.value)} /></label>
+              <button className="mdp-btn mdp-primary" disabled={busy || earn.data.availableCents < 1000}>{earn.data.availableCents < 1000 ? "Need at least $10 available" : "Request payout"}</button>
+            </form>
+            {earn.data.payouts.length > 0 && <ul>{earn.data.payouts.map((p) => <li key={p.id}>{money(p.amountCents)} · {p.status.replace(/_/g, " ").toLowerCase()} · {new Date(p.createdAt).toLocaleDateString()}</li>)}</ul>}
+          </>
+        )}
+      </section>
+
+      <section className="mdp-card" aria-labelledby="cx-stats">
+        <h2 id="cx-stats">Analytics</h2>
+        {stats.error ? <p className="mdp-error">{stats.error}</p> : !stats.data ? <div className="mdp-skeleton" aria-busy="true" /> : (
+          <>
+            <div className="cx-stats">
+              <div><span className="mdp-muted">Active subscribers</span><strong>{stats.data.activeSubscribers}</strong></div>
+              <div><span className="mdp-muted">Subscriptions</span><strong>{money(stats.data.revenueBySource.subscriptionsCents)}</strong></div>
+              <div><span className="mdp-muted">Pay-per-view</span><strong>{money(stats.data.revenueBySource.ppvCents)}</strong></div>
+              <div><span className="mdp-muted">Tips</span><strong>{money(stats.data.revenueBySource.tipsCents)}</strong></div>
+            </div>
+            <h3>New subscribers by month</h3>
+            {stats.data.newSubscribersByMonth.length ? <ul>{stats.data.newSubscribersByMonth.map((m) => <li key={m.month}>{m.month}: {m.count}</li>)}</ul> : <p className="mdp-muted">No subscribers in the last six months.</p>}
+            <h3>Top posts by reactions</h3>
+            {stats.data.topPosts.length ? <ol>{stats.data.topPosts.map((p) => <li key={p.id}>{p.preview || "Untitled post"} · {p.reactions} reactions · {p.comments} comments</li>)}</ol> : <p className="mdp-muted">No posts yet.</p>}
+          </>
+        )}
+      </section>
+    </>
+  );
+}
+
+type Act = (path: string, data: unknown, done: string) => Promise<void>;
+function TierEditor({ t, busy, act }: { t: Tier; busy: boolean; act: Act }) {
+  const [f, setF] = useState({ name: t.name, price: (t.priceCents / 100).toFixed(2), benefits: t.benefits });
+  return (
+    <form className="cx-tier mdp-form" onSubmit={(e) => { e.preventDefault(); act(`tiers/${t.id}/update`, { name: f.name, priceCents: toCents(f.price), benefits: f.benefits }, "Tier saved."); }}>
+      <label>Name<input required minLength={2} maxLength={60} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+      <label>Monthly price (USD)<input type="number" min={1} max={1000} step="0.01" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
+      <label>Benefits<textarea rows={2} maxLength={1000} value={f.benefits} onChange={(e) => setF({ ...f, benefits: e.target.value })} /></label>
+      <small className="mdp-muted">{t._count?.posts ?? 0} gated posts</small>
+      <div className="adm-actions">
+        <button className="mdp-btn mdp-primary adm-sm" disabled={busy}>Save</button>
+        <button type="button" className="mdp-btn adm-sm adm-danger" disabled={busy} onClick={() => act(`tiers/${t.id}/archive`, {}, "Tier archived. Gated posts keep their tier until you change them.")}>Archive</button>
+      </div>
+    </form>
+  );
+}
+
+function PostGate({ p, tiers, busy, act }: { p: OwnerData["posts"][number]; tiers: Tier[]; busy: boolean; act: Act }) {
+  const [price, setPrice] = useState(p.ppvPriceCents ? (p.ppvPriceCents / 100).toFixed(2) : "");
+  return (
+    <li>
+      <p>{p.preview || "Untitled post"}</p>
+      <label>
+        <span className="adm-sr">Tier for this post</span>
+        <select value={p.tierId ?? ""} disabled={busy} onChange={(e) => act("tiers/assign", { postId: p.id, tierId: e.target.value || null }, "Post tier updated.")}>
+          <option value="">No tier</option>
+          {tiers.map((t) => <option key={t.id} value={t.id}>{t.name} ({money(t.priceCents)})</option>)}
+        </select>
+      </label>
+      <form className="adm-row-form" onSubmit={(e) => { e.preventDefault(); act(`ppv/${p.id}/price`, { priceCents: price ? toCents(price) : null }, price ? "Pay-per-view price set." : "Pay-per-view removed."); }}>
+        <label><span className="adm-sr">Pay-per-view price in USD (empty for none)</span>
+          <input type="number" min={1} max={1000} step="0.01" placeholder="PPV price" value={price} onChange={(e) => setPrice(e.target.value)} />
+        </label>
+        <button className="mdp-btn adm-sm" disabled={busy}>Set PPV</button>
+      </form>
+    </li>
+  );
+}
+
+export default CreatorExtras;
