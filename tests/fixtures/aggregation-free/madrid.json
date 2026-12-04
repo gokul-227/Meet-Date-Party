@@ -1,0 +1,4 @@
+{"@graph":[
+ {"@type":"https://datos.madrid.es/egob/kos/actividades/Musica","id":"900001","title":"Concierto de fixture","description":"<p>Música en directo</p>","free":1,"price":"","dtstart":"2027-01-27 18:00:00.0","dtend":"2027-01-27 20:00:00.0","link":"http://www.madrid.es/fixture","event-location":"Centro Cultural Fixture","address":{"area":{"locality":"MADRID","postal-code":"28012","street-address":"CALLE PRINCIPE 25"}},"location":{"latitude":40.4148,"longitude":-3.7001}},
+ {"id":"900002","title":"Pasado","free":0,"dtstart":"2020-01-01 10:00:00.0","dtend":"2020-01-02 10:00:00.0","link":""}
+]}

@@ -1,0 +1,11 @@
+[
+  {"identifier":"E_FIXTURE1","status":"event.published","scheduleStatus":"event.scheduled",
+   "schedule":{"startDate":"2027-03-05","endDate":"2027-03-05","startTime":"19:30:00","endTime":"22:00:00"},
+   "attractions":[{"referenceId":"A_FX1","referenceLabel":{"de":"Fixture Jazzkonzert"}}],
+   "locations":[{"referenceId":"L_FX1","referenceLabel":{"de":"Fixture Bibliothek"}}],
+   "admission":{"ticketType":"ticketType.freeOfCharge"},
+   "_attraction":{"identifier":"A_FX1","title":{"de":"Fixture Jazzkonzert"},"description":{"de":"Ein Konzert\r\nmit Jazz."},"website":"www.example.test/jazz","tags":["attraction.category.Music"]},
+   "_location":{"identifier":"L_FX1","title":{"de":"Fixture Bibliothek"},"address":{"streetAddress":"Teststraße 1","postalCode":"10115","addressLocality":"Berlin"}}},
+  {"identifier":"E_FIXTURE2","status":"event.published","scheduleStatus":"event.cancelled",
+   "schedule":{"startDate":"2027-03-06","startTime":"10:00:00"},"attractions":[{"referenceId":"A_X","referenceLabel":{"de":"Abgesagt"}}]}
+]
