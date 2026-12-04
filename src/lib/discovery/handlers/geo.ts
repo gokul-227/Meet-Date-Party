@@ -11,7 +11,8 @@ const exists = async (slug: string) => !!(await db.city.findUnique({ where: { sl
 
 /**
  * Canonical City.slug for a readable slug, or null. Order: exact, ASCII-normalized, alias table, then a
- * country-scoped match that folds ae/oe/ue transliterations (largest population wins).
+ * country-scoped match that folds ae/oe/ue transliterations (largest population wins); a bare name with no
+ * country suffix resolves to the most-populous `<name>-<cc>` city.
  */
 export async function resolveCitySlug(input: string): Promise<string | null> {
   if (!input || input.length > 120) return null;
@@ -21,7 +22,16 @@ export async function resolveCitySlug(input: string): Promise<string | null> {
   const alias = CITY_SLUG_ALIASES[norm];
   if (alias && (await exists(alias))) return alias;
   const { name, country } = splitCitySlug(norm);
-  if (!country) return null;
+  if (!country) {
+    // Bare name (`berlin`, `?city=berlin`): the most-populous city whose slug is `<name>-<cc>`.
+    if (!/^[a-z0-9-]{2,100}$/.test(norm)) return null;
+    const bare = await db.$queryRaw<{ slug: string }[]>`
+      SELECT "slug" FROM "City"
+      WHERE "slug" LIKE ${norm + "-__"} AND "slug" ~ ${"^" + norm + "-[a-z]{2}$"}
+      ORDER BY "population" DESC
+      LIMIT 1`;
+    return bare[0]?.slug ?? null;
+  }
   const folded = foldTranslit(name) + "-" + country.toLowerCase();
   const rows = await db.$queryRaw<{ slug: string }[]>`
     SELECT "slug" FROM "City"
