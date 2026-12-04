@@ -13,7 +13,18 @@ import { ErrorBox, Skeleton, type UserCard, label, useApi } from "./soc-ui";
 
 export { ReactionBar };
 
-export function HomeExtras() {
+/** Stories bar on its own so Home can place it above the composer. */
+export function HomeStories() {
+  const [me, setMe] = useState<UserCard | null | undefined>(undefined);
+  useEffect(() => {
+    api<UserCard | null>("me")
+      .then(setMe)
+      .catch(() => setMe(null));
+  }, []);
+  return me ? <StoriesBar me={me} /> : null;
+}
+
+export function HomeExtras({ stories = true, communities = true }: { stories?: boolean; communities?: boolean } = {}) {
   const [me, setMe] = useState<UserCard | null | undefined>(undefined);
   useEffect(() => {
     api<UserCard | null>("me")
@@ -25,7 +36,7 @@ export function HomeExtras() {
   const comms = useApi<{ items: { id: string; slug: string; name: string; category: string; memberCount: number }[] }>(city ? `communities?city=${city.slug}&limit=4` : "communities?limit=4");
   return (
     <div className="soc-home">
-      {me && <StoriesBar me={me} />}
+      {stories && me && <StoriesBar me={me} />}
       <section className="mdp-card" aria-labelledby="home-tonight">
         <div className="soc-row soc-between">
           <h2 id="home-tonight">Going out tonight{city ? ` in ${city.name}` : ""}</h2>
@@ -65,6 +76,7 @@ export function HomeExtras() {
           </>
         )}
       </section>
+      {communities && (
       <section className="mdp-card" aria-labelledby="home-comms">
         <div className="soc-row soc-between">
           <h2 id="home-comms">Suggested communities</h2>
@@ -96,6 +108,7 @@ export function HomeExtras() {
           </ul>
         )}
       </section>
+      )}
     </div>
   );
 }
