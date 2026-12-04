@@ -1,5 +1,68 @@
 # Meet-Date-Party operations runbook
 
+Production today: one Render free web service (`meet-date-party`, `srv-dc9fmkc0916s73aqf3h0`) at https://meet-date-party.com, Neon Postgres (`DATABASE_URL`, `DATING_DATABASE_URL`), Resend for mail, DNS at Porkbun, Cloudflare Worker `mdp-job-cron` for schedules. Secrets live in Infisical and the git-ignored `.env.production.local`; never print or commit them. The Oracle VM sections further down are the older self-hosting plan, kept for reference.
+
+## A. Health and monitoring
+
+| Check | How |
+|---|---|
+| Uptime + DB | `curl -s https://meet-date-party.com/api/health` gives `{"status":"ok","db":"ok","ms":..}` (200) or 503 when the DB does not answer `SELECT 1` within 2 s. `/api/health/live` (no DB) and `/api/health/ready` also exist. |
+| Worker health ping | `mdp-job-cron` hits `/api/health/live` every 10 minutes (keeps Render free warm, see section F) and `/api/health` (with the DB check) once an hour. It posts to Slack when the hourly check fails twice in a row, so at most once an hour. Slack posting needs the Worker secrets `SLACK_BOT_TOKEN` and `SLACK_CHANNEL`; without them failures only show in the Worker logs. |
+| App errors | Every 5xx from `/api/*` and `/api/jobs/*` logs one JSON line `{"level":"error","msg":"api failure","requestId":...,"path":...,"error":...}` and returns the same id in the `x-request-id` header and `requestId` body field. A Slack alert goes to the errors channel (`SLACK_CHANNEL_ALERTS_ERRORS`, falling back to `SLACK_CHANNEL_DEFAULT`), deduplicated per route and error name (`src/lib/ops-log.ts`, `src/lib/slack.ts`). |
+| Mail auth | `dig +short TXT _dmarc.meet-date-party.com` (expect `v=DMARC1; p=none; rua=mailto:contact@meet-date-party.com; fo=1`), `dig +short TXT resend._domainkey.meet-date-party.com`, `dig +short TXT send.meet-date-party.com` (SPF for the Resend bounce domain). DMARC aggregate reports arrive at contact@ (forwarded to the owner's Gmail). Raise to `p=quarantine` after two weeks of clean reports. |
+
+## B. Job status (refresh/import job)
+
+```sh
+set -a; . ./.env.production.local; set +a
+curl -s -H "Authorization: Bearer $JOB_SECRET" "https://meet-date-party.com/api/jobs/status?limit=5" | jq '.runs[] | {status,startedAt,finishedAt,error}'
+# Trigger a run now (409 = one is already running):
+curl -s -X POST -H "Authorization: Bearer $JOB_SECRET" https://meet-date-party.com/api/jobs/run
+```
+
+Each run also posts to Slack on errors ("Refresh job failed"). A run stuck in RUNNING for more than 6 h is treated as stale and the next trigger replaces it. Worker side: Cloudflare dashboard > Workers > `mdp-job-cron` > Logs (or `npx wrangler tail mdp-job-cron` once logged in) shows `job trigger <status>` and `health {...}` lines.
+
+## C. Read logs
+
+- App: Render dashboard > meet-date-party > Logs. Search by request id (`requestId":"<id>`) from a user report or the `x-request-id` header. API: `curl -s -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/logs?ownerId=<workspace id>&resource=srv-dc9fmkc0916s73aqf3h0&limit=100"`.
+- Worker: Cloudflare dashboard > Workers > mdp-job-cron > Logs.
+- Mail: Resend dashboard > Emails (delivery, bounces). The app's `RESEND_KEY` is send-only.
+- DB: Neon console > Monitoring.
+
+## D. Redeploy
+
+- Normal: push to `main`; Render auto-deploys. Watch Render > Events.
+- Manual redeploy of the current commit: `curl -s -X POST -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" -d '{"clearCache":"do_not_clear"}' https://api.render.com/v1/services/srv-dc9fmkc0916s73aqf3h0/deploys`.
+- Roll back: Render > Events > pick the last good deploy > Rollback (or `git revert` and push).
+- Worker code lives in `ops/cloudflare/mdp-job-cron/worker.js`. Deploy with `npx wrangler deploy ops/cloudflare/mdp-job-cron/worker.js --name mdp-job-cron --compatibility-date 2026-12-04` plus the two crons (`0 */2 * * *`, `*/10 * * * *`), or paste it in the dashboard editor. Code uploads keep existing secrets, so `JOB_SECRET` stays as it is.
+
+## E. Rotate secrets
+
+Rotate in Infisical first, then in each consumer, then redeploy. Never paste values into chat, tickets or logs.
+
+| Secret | Steps |
+|---|---|
+| `JOB_SECRET` | Generate (`openssl rand -hex 32`). Set it on Render (env var) and on the Worker (`npx wrangler secret put JOB_SECRET --name mdp-job-cron`, or dashboard > Settings > Variables). Update `.env.production.local`. Check that `/api/jobs/status` returns 200 with the new value and 401 with the old one. |
+| `RESEND_API_KEY` | Resend > API Keys > create a "Sending access" key for meet-date-party.com, set on Render, redeploy, send a test code, then delete the old key. |
+| `SLACK_BOT_TOKEN` | Slack app > OAuth > Reinstall/rotate, set on Render (and on the Worker if set there). |
+| `DATABASE_URL` / `DATING_DATABASE_URL` | Neon > Roles > reset password, update both on Render, redeploy, check `/api/health`. |
+| OAuth (`GOOGLE_*`, `MICROSOFT_*`) | Create a new client secret in Google Cloud / Entra, set on Render, redeploy, test sign-in, then delete the old secret. |
+| Stripe (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) | Stripe > Developers > roll key / webhook signing secret, set on Render, redeploy, send a test webhook. |
+| `RENDER_API_KEY`, S3 keys, `INDEXNOW_KEY` | Create the new key, update Infisical and `.env.production.local` (and Render for S3/IndexNow), then revoke the old one. A new IndexNow key also needs its key file served at the site root. |
+
+## F. Render free cold starts
+
+Render free stops the instance after 15 minutes without traffic, and the first request after that waits about 30 to 60 s. The 2-hourly job cron does not keep it warm. The Worker now pings `/api/health/live` every 10 minutes, which keeps it awake. Cost: free. Cloudflare Workers free allows 100k requests/day and 5 cron triggers per account; this uses 144 + 12 invocations a day. Render free gives 750 instance-hours per workspace per month. One service running 24/7 uses about 744 h, so this only stays safe while `meet-date-party` is the only free web service in the workspace. Adding a second free service means removing the `*/10` cron, or the account runs out of hours late in the month and every free service is suspended until the 1st. The 10-minute ping uses `/api/health/live`, which skips the DB, so Neon can still scale to zero between the hourly DB check and the 2-hourly job. Do not point the 10-minute ping at `/api/health`: that would keep Neon compute running 24/7 (about 180 CU-hours a month at 0.25 CU), which is more than the free allowance. Watch Neon > Usage.
+
+## G. Restore (Neon)
+
+- Point-in-time: Neon console > Branches > Restore (free plan keeps a short history window, currently 6 h) or create a branch from a timestamp, check it, then switch `DATABASE_URL` on Render to the branch connection string and redeploy.
+- Logical: `pg_dump "$DATABASE_URL" -Fc -f mdp-$(date +%F).dump` for an off-platform copy, and `pg_restore --no-owner -d "$TARGET_URL" mdp-YYYY-MM-DD.dump` to restore it. Run `npx prisma migrate status` against the target before switching traffic.
+
+---
+
+# Legacy: Oracle VM self-hosting plan
+
 Scope: first production deploy to an Oracle Cloud VM, secrets, DNS, approvals, and the restore and rollback drills. Files: `ops/deploy/*`, `ops/backup/*`. GitHub Actions is currently blocked by account billing, so deploys are manual (`ops/deploy/manual-deploy.sh`), like RAP's.
 
 ## 0. Isolation rules (non-negotiable)
