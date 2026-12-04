@@ -123,7 +123,7 @@ describe("events API (database)", () => {
     expect(d.attendees.map((x) => x.username)).toEqual([alice.username]);
     expect(d.counts).toMatchObject({ going: 1, waitlist: 1 });
     expect(d.recurrenceText).toBe("Every week on Friday");
-    expect(d.goTogetherHref).toMatch(/^\/go-together\?event=/);
+    expect(d.goTogetherHref).toMatch(/^\/go-together\/event\//);
 
     // Alice cancels: bob is promoted and notified.
     await ev(alice, "POST", `events/${slug}/rsvp`, { status: "NONE" });

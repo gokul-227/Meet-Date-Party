@@ -37,6 +37,13 @@ import { storeMedia } from "@/lib/storage";
 import { sandboxEvent } from "@/lib/payments";
 import { readBoundedBody } from "@/lib/request";
 import { discoveryDispatch } from "@/lib/discovery/dispatch";
+import {
+  adultOptIn,
+  assertNotMonetizable,
+  explicitVisible,
+  isExplicit,
+  markPreview,
+} from "@/lib/discovery/adult-content";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const username = z
@@ -150,6 +157,7 @@ async function handler(
             mine: url.searchParams.get("mine") === "true",
             media: url.searchParams.get("media") === "true",
             cursor: url.searchParams.get("cursor") ?? undefined,
+            adult: adultOptIn(url),
           }),
         );
       }
@@ -163,6 +171,7 @@ async function handler(
             author: creator.username,
             media: url.searchParams.get("media") === "true",
             cursor: url.searchParams.get("cursor") ?? undefined,
+            adult: adultOptIn(url),
           }),
         });
       }
@@ -226,9 +235,14 @@ async function handler(
           "Post not found.",
         );
         assert(
-          await canRead(p.authorId, p.visibility, user),
+          await canRead(p.authorId, p.visibility, user, p.id),
           403,
           "Subscribe to read comments.",
+        );
+        assert(
+          !isExplicit(p) || explicitVisible(p, user, adultOptIn(url)),
+          403,
+          "Sign in and confirm you are 18+ to view this post.",
         );
         return NextResponse.json(
           await db.comment.findMany({
@@ -596,16 +610,29 @@ async function handler(
             published: z.boolean(),
             mediaIds: z.array(id).max(8),
             consent: z.literal(true),
+            explicit: z.boolean().default(false),
+            // Accepted only to be refused for 18+ posts; set monetization via tiers/ppv endpoints.
+            ppvPriceCents: z.number().int().nullable().optional(),
+            tierId: id.nullable().optional(),
           })
           .parse(await json(req));
-        if (data.id)
-          assert(
-            await db.post.findFirst({
+        const existingPost = data.id
+          ? await db.post.findFirst({
               where: { id: data.id, authorId: user.id, removed: false },
-            }),
-            403,
-            "You cannot edit this post.",
-          );
+            })
+          : null;
+        if (data.id) assert(existingPost, 403, "You cannot edit this post.");
+        // Owner rule: 18+ posts are allowed but never monetizable (no PPV, tier, subscribers-only or tips).
+        assertNotMonetizable(data.explicit, {
+          ppvPriceCents: data.ppvPriceCents ?? existingPost?.ppvPriceCents,
+          tierId: data.tierId ?? existingPost?.tierId,
+          visibility: data.visibility,
+        });
+        assert(
+          data.ppvPriceCents == null && data.tierId == null,
+          400,
+          "Set prices and tiers from the creator monetization tools.",
+        );
         const media = await db.media.findMany({
           where: {
             id: { in: data.mediaIds },
@@ -631,7 +658,7 @@ async function handler(
         }
         const fields = {
           body: data.body,
-          preview: data.preview,
+          preview: markPreview(data.preview, data.explicit),
           visibility: data.visibility,
           published: data.published,
           consentConfirmed: true,
@@ -711,7 +738,7 @@ async function handler(
           "Post not found.",
         );
         assert(
-          await canRead(post.authorId, post.visibility, user),
+          await canRead(post.authorId, post.visibility, user, post.id),
           403,
           "Subscribe to interact with this content.",
         );

@@ -11,6 +11,7 @@ import { canReadPpvOrTier, tierGrants } from "../creator-access";
 import { sandboxCreatorEvent } from "../creator-payments";
 import { creatorEarnings, availableForPayout } from "../creator-earnings";
 import { screenText, blockedTerms } from "../admin-moderation";
+import { adultOptIn, assertNotMonetizable, displayPreview, explicitVisible, isExplicit } from "../adult-content";
 
 const isCreator = (u: User) => u.role === "CREATOR" || u.role === "ADMIN";
 function creatorUser(ctx: Ctx) {
@@ -84,6 +85,7 @@ async function tiersRoutes(ctx: Ctx) {
     const data = await body(ctx.req, z.object({ postId: idSchema, tierId: idSchema.nullable() }));
     const post = await db.post.findFirst({ where: { id: data.postId, authorId: u.id } });
     assert(post, 404, "Post not found.");
+    assertNotMonetizable(isExplicit(post), { tierId: data.tierId });
     if (data.tierId) assert(await db.membershipTier.findFirst({ where: { id: data.tierId, creatorId: u.id, active: true } }), 404, "Tier not found.");
     await db.post.update({ where: { id: post.id }, data: { tierId: data.tierId } });
     await audit(u.id, "post.tier", post.id, data.tierId ?? "none");
@@ -179,10 +181,12 @@ async function ppvRoutes(ctx: Ctx) {
   if (ctx.method === "GET" && a && !b) {
     const post = await db.post.findFirst({ where: { id: a, removed: false, published: true }, include: { tier: true } });
     assert(post && (await canViewProfile(post.authorId, ctx.user)), 404, "Post not found.");
-    const unlocked = await canReadPpvOrTier(post.id, ctx.user);
+    const ageGated = isExplicit(post) && !explicitVisible(post, ctx.user, adultOptIn(ctx.url));
+    const unlocked = !ageGated && (await canReadPpvOrTier(post.id, ctx.user));
     return ok({
       id: post.id,
-      preview: post.preview,
+      preview: displayPreview(post.preview),
+      ageGated,
       ppvPriceCents: post.ppvPriceCents,
       tier: post.tier ? { id: post.tier.id, name: post.tier.name, priceCents: post.tier.priceCents } : null,
       unlocked,
@@ -195,6 +199,7 @@ async function ppvRoutes(ctx: Ctx) {
     const { priceCents } = await body(ctx.req, z.object({ priceCents: cents.nullable() }));
     const post = await db.post.findFirst({ where: { id: a, authorId: u.id } });
     assert(post, 404, "Post not found.");
+    assertNotMonetizable(isExplicit(post), { ppvPriceCents: priceCents });
     await db.post.update({ where: { id: post.id }, data: { ppvPriceCents: priceCents } });
     await audit(u.id, "post.ppv", post.id, String(priceCents ?? "none"));
     return ok({ ok: true });
@@ -204,6 +209,7 @@ async function ppvRoutes(ctx: Ctx) {
     await rateLimit(`ppv:${u.id}`, 30, 600);
     const post = await db.post.findFirst({ where: { id: a, removed: false, published: true } });
     assert(post && post.ppvPriceCents && post.ppvPriceCents > 0, 404, "Post not found.");
+    assertNotMonetizable(isExplicit(post), { ppvPriceCents: post.ppvPriceCents });
     assert(post.authorId !== u.id, 400, "You cannot buy your own post.");
     assert(await canViewProfile(post.authorId, u), 404, "Post not found.");
     assert(!(await blocked(u.id, post.authorId)), 404, "Post not found.");

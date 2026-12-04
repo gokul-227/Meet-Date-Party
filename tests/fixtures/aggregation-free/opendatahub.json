@@ -1,0 +1,4 @@
+{"Items":[
+{"Id":"odh-1","Active":true,"Detail":{"de":{"Title":"Weinverkostung"},"en":{"Title":"Wine tasting evening","BaseText":"<p>Local wines</p>"}},"DateBeginUTC":1800000000000,"DateEndUTC":1800010000000,"Latitude":46.49,"Longitude":11.35,"LicenseInfo":{"License":"CC0","ClosedData":false},"ContactInfos":{"en":{"CompanyName":"Fixture Winery","Address":"Via Prova 1","City":"Bolzano","ZipCode":"39100"}},"ImageGallery":[{"ImageUrl":"https://example.test/copyright.jpg","License":null},{"ImageUrl":"https://example.test/cc0.jpg","License":"CC0"}],"EventUrls":[{"Url":{"en":"https://example.test/wine"}}],"Tags":[{"Name":"Food & drink"}]},
+{"Id":"odh-2","Active":true,"Detail":{"en":{"Title":"Closed record"}},"DateBeginUTC":1800000000000,"LicenseInfo":{"License":"CC BY 4.0","ClosedData":true}}
+]}

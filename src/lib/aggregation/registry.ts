@@ -8,9 +8,18 @@ import { ticketmaster } from "./connectors/ticketmaster";
 import { icalFeed } from "./connectors/ical";
 import { parisQueFaire } from "./connectors/paris-quefaire";
 import { nycParksEvents } from "./connectors/nyc-parks";
+import { ODS_PRESETS, opendatasoftEvents } from "./connectors/opendatasoft";
+import { linkedEvents } from "./connectors/linked-events";
+import { barcelonaAgenda } from "./connectors/barcelona-agenda";
+import { datatourisme } from "./connectors/datatourisme";
+import { seatgeek } from "./connectors/seatgeek";
+import { openDataHubEvents } from "./connectors/opendatahub";
 
 export const CONNECTORS: Record<string, Connector> = Object.fromEntries(
-  [geonamesCities, osmOverpass, wikidataCities, ticketmaster, icalFeed, parisQueFaire, nycParksEvents].map((c) => [c.id, c]),
+  [
+    geonamesCities, osmOverpass, wikidataCities, ticketmaster, icalFeed, parisQueFaire, nycParksEvents,
+    opendatasoftEvents, linkedEvents, barcelonaAgenda, datatourisme, seatgeek, openDataHubEvents,
+  ].map((c) => [c.id, c]),
 );
 export const getConnector = (id: string) => CONNECTORS[id] ?? null;
 
@@ -21,14 +30,31 @@ export function connectorInfo(c: Connector) {
   };
 }
 
+/** Per-source licence override (connectors such as opendatasoft-events serve datasets with different licences). */
+type LicenceOverride = { license: string; licenseUrl: string; attribution: string; commercialUse?: Connector["commercialUse"] };
+
 /** Default registry rows. commercialUse/licence values follow docs/data-sources/DATA_LICENSE_MATRIX.md. */
-export const SEED_SOURCES: { key: string; connector: string; enabled: boolean; syncIntervalMinutes: number; config?: Record<string, unknown>; name?: string }[] = [
+export const SEED_SOURCES: { key: string; connector: string; enabled: boolean; syncIntervalMinutes: number; config?: Record<string, unknown>; name?: string; licence?: LicenceOverride }[] = [
   { key: "geonames-cities", connector: "geonames-cities", enabled: true, syncIntervalMinutes: 7 * 24 * 60 },
   { key: "wikidata-cities", connector: "wikidata-cities", enabled: false, syncIntervalMinutes: 30 * 24 * 60 },
   { key: "osm-overpass", connector: "osm-overpass", enabled: false, syncIntervalMinutes: 30 * 24 * 60 },
   { key: "ticketmaster", connector: "ticketmaster", enabled: false, syncIntervalMinutes: 6 * 60 },
   { key: "paris-quefaire", connector: "paris-quefaire", enabled: false, syncIntervalMinutes: 24 * 60 },
   { key: "nyc-parks-events", connector: "nyc-parks-events", enabled: false, syncIntervalMinutes: 7 * 24 * 60 },
+  ...Object.entries(ODS_PRESETS).map(([key, p]) => ({
+    key, connector: "opendatasoft-events", enabled: false, syncIntervalMinutes: 24 * 60, name: p.name, config: p.config as Record<string, unknown>,
+    licence: { license: p.license, licenseUrl: p.licenseUrl, attribution: p.attribution, commercialUse: "ALLOWED" as const },
+  })),
+  { key: "linked-events-helsinki", connector: "linked-events", enabled: false, syncIntervalMinutes: 12 * 60 },
+  { key: "barcelona-agenda", connector: "barcelona-agenda", enabled: false, syncIntervalMinutes: 24 * 60 },
+  { key: "opendatahub-events", connector: "opendatahub-events", enabled: false, syncIntervalMinutes: 24 * 60 },
+  // Key-based: stay disabled until the owner stores a key (and, for DATAtourisme, a flux id).
+  { key: "datatourisme", connector: "datatourisme", enabled: false, syncIntervalMinutes: 24 * 60 },
+  { key: "seatgeek", connector: "seatgeek", enabled: false, syncIntervalMinutes: 12 * 60 },
+  {
+    key: "osm-overpass-extended", connector: "osm-overpass", enabled: false, syncIntervalMinutes: 30 * 24 * 60, name: "OpenStreetMap extended venues (one city per run)",
+    config: { citySlug: "berlin-de", radiusKm: 5, categories: ["NIGHTCLUB"], extraGroups: ["NIGHTLIFE", "THEATRE", "CINEMA", "CONFERENCE", "COWORKING", "CAMPUS", "FESTIVAL_GROUNDS", "ADULT"], timeoutSeconds: 120 },
+  },
 ];
 
 export async function seedSources() {
@@ -40,8 +66,8 @@ export async function seedSources() {
       await db.dataSource.create({
         data: {
           key: s.key, name: s.name ?? c.name, connector: c.id, entity: c.entity === "CITY" ? "GEO" : c.entity, enabled: s.enabled,
-          config: (s.config ?? c.defaultConfig) as object, license: c.license, licenseUrl: c.licenseUrl, attribution: c.attribution,
-          commercialUse: c.commercialUse, syncIntervalMinutes: s.syncIntervalMinutes, nextSyncAt: s.enabled ? new Date() : null,
+          config: (s.config ?? c.defaultConfig) as object, license: s.licence?.license ?? c.license, licenseUrl: s.licence?.licenseUrl ?? c.licenseUrl,
+          attribution: s.licence?.attribution ?? c.attribution, commercialUse: s.licence?.commercialUse ?? c.commercialUse, syncIntervalMinutes: s.syncIntervalMinutes, nextSyncAt: s.enabled ? new Date() : null,
         },
       });
     out.push({ key: s.key, created: !exists });

@@ -188,6 +188,7 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
             published: f.get("published") === "on",
             mediaIds: media,
             consent: f.get("consent") === "on",
+            explicit: f.get("explicit") === "on",
           });
         }}
       >
@@ -263,6 +264,16 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
             Remove attachment {media.indexOf(m) + 1}
           </button>
         ))}
+        <label>
+          <input
+            type="checkbox"
+            name="explicit"
+            defaultChecked={initial?.explicit ?? false}
+          />{" "}
+          Mark as 18+ (explicit). 18+ posts are free: they cannot be
+          subscribers-only, pay-per-view, tier-gated or tipped, and viewers
+          must sign in and confirm they are 18+.
+        </label>
         {error && <p role="alert">{error}</p>}
         <label>
           <input type="checkbox" name="consent" required /> I own this content

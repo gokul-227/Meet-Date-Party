@@ -8,6 +8,7 @@ import {
 import { fileTypeFromBuffer } from "file-type";
 import { db } from "./db";
 import { assert, token, HttpError, canRead, canViewProfile } from "./security";
+import { isExplicit } from "./discovery/adult-content";
 import type { User } from "@prisma/client";
 const root = () => path.join(process.cwd(), ".local", "media");
 const s3 = () =>
@@ -107,7 +108,9 @@ export async function readMedia(id: string, user: User | null) {
     if (
       link.post.published &&
       !link.post.removed &&
-      (await canRead(link.post.authorId, link.post.visibility, user))
+      // 18+ posts: signed-in viewers only (the feed hands out media ids only after the age-gate opt-in).
+      (!isExplicit(link.post) || !!user) &&
+      (await canRead(link.post.authorId, link.post.visibility, user, link.post.id))
     )
       allowed = true;
   }

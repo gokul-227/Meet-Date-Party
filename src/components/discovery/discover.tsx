@@ -1,5 +1,546 @@
 "use client";
+// Discover hub (phase 15): /discover (hub for the selected city), /discover/search?q= (tabbed global search),
+// /cities (featured cities) and /cities/:slug (hub for one city; readable aliases such as /cities/zurich-ch are
+// replaced by the canonical URL the API returns).
+import "@/app/discovery-discover.css";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import { CalendarDays, Flame, MapPin, Search, Sparkles, Store, UsersRound, UserRound, Mic2, Building2, Globe2 } from "lucide-react";
+import { Avatar } from "@/components/avatar";
 import type { ModuleProps } from "./router";
-export function DiscoverModule({ route }: ModuleProps) {
-  return <section className="mdp-card"><h1>{route}</h1><p>This module is being built.</p></section>;
+import { useCity, writeCity, type CityChoice } from "./shell-widgets";
+import { Empty, ErrorBox, Skeleton, useApi } from "./soc-ui";
+
+type EventItem = {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  categoryLabel: string;
+  startsAt: string;
+  timezone: string;
+  imageUrl: string;
+  isFree: boolean;
+  isAdult: boolean;
+  venueName: string;
+  city: { slug: string; name: string } | null;
+  href: string;
+  recentRsvps?: number;
+  because?: string;
+};
+type Tile = { slug: string; label: string; count: number; href: string };
+type Hub = {
+  city: { slug: string; name: string; countryCode: string } | null;
+  trending: EventItem[];
+  upcoming: EventItem[];
+  categories: Tile[];
+  venueCategories: Tile[];
+  communityCount: number;
+  totalUpcoming: number;
+};
+type Recs = { basedOn: { slug: string; label: string }[]; items: EventItem[]; reason?: string };
+type Named = { id: string; slug: string; name: string; href: string; city?: { slug: string; name: string } | null };
+type SearchResults = {
+  q: string;
+  total: number;
+  peopleRequiresSignIn?: boolean;
+  results: {
+    events?: EventItem[];
+    venues?: (Named & { categoryLabel: string; address: string; adultOnly: boolean })[];
+    communities?: (Named & { category: string; memberCount: number })[];
+    people?: { id: string; name: string; username: string; avatarId: string | null; headline: string; city: { name: string } | null; isCreator: boolean; href: string }[];
+    organizers?: (Named & { verified: boolean; eventCount: number })[];
+    artists?: (Named & { genres: string[] })[];
+    cities?: (Named & { countryCode: string; eventCount: number; venueCount: number })[];
+  };
+};
+
+const ADULT_KEY = "mdp_adult_optin";
+function useAdult(signedIn: boolean) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    // Session-only opt-in, read after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOn(signedIn && sessionStorage.getItem(ADULT_KEY) === "1");
+  }, [signedIn]);
+  const set = (v: boolean) => {
+    sessionStorage.setItem(ADULT_KEY, v ? "1" : "0");
+    setOn(v);
+  };
+  return [on, set] as const;
+}
+
+const fmt = (d: string, tz: string) => {
+  try {
+    return new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date(d));
+  } catch {
+    return new Date(d).toLocaleString();
+  }
+};
+
+function EventTile({ e }: { e: EventItem }) {
+  return (
+    <Link className="mdp-tile" href={e.href}>
+      <div className="mdp-tile-media">
+        {e.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={e.imageUrl} alt="" loading="lazy" />
+        ) : (
+          <span aria-hidden>{e.categoryLabel.slice(0, 1)}</span>
+        )}
+      </div>
+      <div className="mdp-tile-body">
+        <span className="mdp-kicker">{fmt(e.startsAt, e.timezone)}</span>
+        <strong>{e.title}</strong>
+        <span className="mdp-muted">
+          {[e.venueName, e.city?.name].filter(Boolean).join(" · ")}
+        </span>
+        <span className="dsc-badges">
+          <span className="mdp-badge">{e.categoryLabel}</span>
+          {e.isFree && <span className="mdp-badge">Free</span>}
+          {e.isAdult && <span className="mdp-badge mdp-adult">18+</span>}
+          {!!e.recentRsvps && (
+            <span className="mdp-badge">
+              <Flame size={12} aria-hidden /> {e.recentRsvps} new RSVP{e.recentRsvps === 1 ? "" : "s"} this week
+            </span>
+          )}
+          {e.because && <span className="mdp-badge">Because you like {e.because}</span>}
+        </span>
+      </div>
+    </Link>
+  );
+}
+
+function SearchBox({ initial, citySlug }: { initial: string; citySlug?: string }) {
+  const router = useRouter();
+  const [v, setV] = useState(initial);
+  const id = useId();
+  return (
+    <form
+      className="dsc-search"
+      role="search"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        if (v.trim().length < 2) return;
+        router.push(`/discover/search?q=${encodeURIComponent(v.trim())}${citySlug ? `&city=${citySlug}` : ""}`);
+      }}
+    >
+      <label htmlFor={id} className="dsc-sr">
+        Search events, venues, communities, people, organizers, artists and cities
+      </label>
+      <Search size={18} aria-hidden />
+      <input id={id} value={v} onChange={(e) => setV(e.target.value)} placeholder="Search events, places, people and cities" minLength={2} maxLength={80} />
+      <button className="mdp-btn mdp-primary" disabled={v.trim().length < 2} title={v.trim().length < 2 ? "Type at least 2 characters" : undefined}>
+        Search
+      </button>
+    </form>
+  );
+}
+
+function AdultToggle({ me, on, set }: { me: ModuleProps["me"]; on: boolean; set: (v: boolean) => void }) {
+  if (!me) return <span className="mdp-muted dsc-adult-note">18+ listings are hidden. Sign in to choose to see them.</span>;
+  return (
+    <label className="dsc-adult-toggle">
+      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /> Show 18+ listings (I am 18 or older)
+    </label>
+  );
+}
+
+function HubView({ me, city }: { me: ModuleProps["me"]; city: { slug: string; name: string } | null }) {
+  const [adult, setAdult] = useAdult(!!me);
+  const qs = `${city ? `city=${city.slug}` : ""}${adult ? "&adult=1" : ""}`;
+  const hub = useApi<Hub>(`discover?${qs}`);
+  const recs = useApi<Recs>(me ? `recommendations?${qs}` : null);
+  const d = hub.data;
+  return (
+    <div className="dsc">
+      <header className="dsc-hero mdp-card">
+        <div>
+          <span className="mdp-kicker">Discover</span>
+          <h1>{city ? `What's on in ${city.name}` : "Discover what's happening"}</h1>
+          <p className="mdp-muted">{city ? "Events, places and people near you, updated as organizers publish and imports run." : "Choose a city in the top bar to see what's on near you."}</p>
+        </div>
+        <SearchBox initial="" citySlug={city?.slug} />
+        <AdultToggle me={me} on={adult} set={setAdult} />
+      </header>
+
+      <ErrorBox error={hub.error} onRetry={hub.reload} />
+      {hub.loading && <Skeleton rows={3} />}
+
+      {d && (
+        <>
+          <section aria-labelledby="dsc-cats">
+            <div className="dsc-head">
+              <h2 id="dsc-cats">Browse by category</h2>
+              <span className="mdp-muted">{d.totalUpcoming} upcoming in the next 30 days</span>
+            </div>
+            <div className="dsc-tiles">
+              {d.categories.map((c) => (
+                <Link key={c.slug} href={c.href} className={"dsc-cat" + (c.count ? "" : " dsc-cat-empty")} aria-label={`${c.label}, ${c.count} upcoming events`}>
+                  <strong>{c.label}</strong>
+                  <span>{c.count ? `${c.count} upcoming` : "Nothing yet"}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <section aria-labelledby="dsc-trend">
+            <div className="dsc-head">
+              <h2 id="dsc-trend">
+                <Flame size={20} aria-hidden /> Trending {city ? `in ${city.name}` : ""}
+              </h2>
+              <Link href={city ? `/events?city=${city.slug}` : "/events"}>See all events</Link>
+            </div>
+            {d.trending.length ? (
+              <div className="mdp-grid">
+                {d.trending.map((e) => (
+                  <EventTile key={e.id} e={e} />
+                ))}
+              </div>
+            ) : (
+              <Empty title="Nothing is trending yet">Trending is ranked by RSVPs from the last 7 days. It fills in as people RSVP to events.</Empty>
+            )}
+          </section>
+
+          {d.upcoming.length > 0 && (
+            <section aria-labelledby="dsc-soon">
+              <div className="dsc-head">
+                <h2 id="dsc-soon">
+                  <CalendarDays size={20} aria-hidden /> Coming up soon
+                </h2>
+              </div>
+              <div className="mdp-grid">
+                {d.upcoming.map((e) => (
+                  <EventTile key={e.id} e={e} />
+                ))}
+              </div>
+            </section>
+          )}
+          {d.trending.length === 0 && d.upcoming.length === 0 && (
+            <Empty title="No upcoming events here yet">
+              Events arrive from organizer submissions and administrator imports. <Link href="/events/new">Submit an event</Link>
+            </Empty>
+          )}
+
+          {me && (
+            <section aria-labelledby="dsc-recs">
+              <div className="dsc-head">
+                <h2 id="dsc-recs">
+                  <Sparkles size={20} aria-hidden /> Recommended for you
+                </h2>
+                {recs.data?.basedOn.length ? <span className="mdp-muted">Based on {recs.data.basedOn.map((b) => b.label).join(", ")}</span> : null}
+              </div>
+              <ErrorBox error={recs.error} onRetry={recs.reload} />
+              {recs.loading && <Skeleton rows={1} />}
+              {recs.data && recs.data.items.length > 0 && (
+                <div className="mdp-grid">
+                  {recs.data.items.map((e) => (
+                    <EventTile key={e.id} e={e} />
+                  ))}
+                </div>
+              )}
+              {recs.data && recs.data.items.length === 0 && (
+                <Empty title={recs.data.reason === "no-signals" ? "Save or RSVP to events to get recommendations" : "No new matches right now"}>
+                  Recommendations use the categories of events you saved or RSVPed to.
+                </Empty>
+              )}
+            </section>
+          )}
+
+          <section aria-labelledby="dsc-places" className="dsc-split">
+            <div className="mdp-card">
+              <h2 id="dsc-places">
+                <Store size={20} aria-hidden /> Places
+              </h2>
+              {d.venueCategories.length ? (
+                <div className="mdp-chips">
+                  {d.venueCategories.map((v) => (
+                    <Link key={v.slug} className="mdp-chip" href={v.href}>
+                      {v.label} · {v.count}
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="mdp-muted">{city ? "No places imported for this city yet. Places come from OpenStreetMap imports and owner submissions." : "Choose a city to browse places."}</p>
+              )}
+            </div>
+            <div className="mdp-card">
+              <h2>
+                <UsersRound size={20} aria-hidden /> Communities
+              </h2>
+              <p className="mdp-muted">{d.communityCount} public communities{city ? ` in ${city.name}` : ""}.</p>
+              <Link className="mdp-btn" href="/communities">
+                Explore communities
+              </Link>
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+const TABS = [
+  ["all", "All", Search],
+  ["events", "Events", CalendarDays],
+  ["venues", "Places", Store],
+  ["communities", "Communities", UsersRound],
+  ["people", "People", UserRound],
+  ["organizers", "Organizers", Building2],
+  ["artists", "Artists", Mic2],
+  ["cities", "Cities", Globe2],
+] as const;
+type TabKey = (typeof TABS)[number][0];
+
+function SearchView({ me }: { me: ModuleProps["me"] }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const query = params.get("q") ?? "";
+  const tab = (TABS.find(([k]) => k === params.get("type"))?.[0] ?? "all") as TabKey;
+  const citySlug = params.get("city") ?? undefined;
+  const [adult, setAdult] = useAdult(!!me);
+  const path =
+    query.trim().length >= 2
+      ? `search?q=${encodeURIComponent(query)}&type=${tab}${citySlug ? `&city=${citySlug}` : ""}${adult ? "&adult=1" : ""}`
+      : null;
+  const res = useApi<SearchResults>(path);
+  const go = (t: TabKey) => {
+    const p = new URLSearchParams(params.toString());
+    if (t === "all") p.delete("type");
+    else p.set("type", t);
+    router.replace(`/discover/search?${p.toString()}`);
+  };
+  const r = res.data?.results;
+  const section = (key: Exclude<TabKey, "all">, title: string, body: React.ReactNode, count: number) =>
+    (tab === "all" || tab === key) && (
+      <section key={key} aria-labelledby={`dsc-r-${key}`} className="dsc-results">
+        <div className="dsc-head">
+          <h2 id={`dsc-r-${key}`}>{title}</h2>
+          {tab === "all" && count > 0 && (
+            <button type="button" className="mdp-btn" onClick={() => go(key)}>
+              See all {title.toLowerCase()}
+            </button>
+          )}
+        </div>
+        {count ? body : <p className="mdp-muted">No {title.toLowerCase()} match “{query}”.</p>}
+      </section>
+    );
+  return (
+    <div className="dsc">
+      <header className="mdp-page-head">
+        <h1>Search</h1>
+        <AdultToggle me={me} on={adult} set={setAdult} />
+      </header>
+      <SearchBox key={query} initial={query} citySlug={citySlug} />
+      <div className="dsc-tabs" role="tablist" aria-label="Result types">
+        {TABS.map(([k, name, Icon]) => (
+          <button key={k} role="tab" type="button" aria-selected={tab === k} className={"mdp-chip" + (tab === k ? " mdp-on" : "")} onClick={() => go(k)}>
+            <Icon size={14} aria-hidden /> {name}
+          </button>
+        ))}
+      </div>
+      {!path && <Empty title="Type at least 2 characters to search">Search covers public events, places, communities, organizers, artists, cities and people who chose to be discoverable.</Empty>}
+      <ErrorBox error={res.error} onRetry={res.reload} />
+      {res.loading && <Skeleton rows={3} />}
+      {res.data && r && (
+        <div role="tabpanel" aria-label={`${TABS.find(([k]) => k === tab)![1]} results`}>
+          {res.data.total === 0 && <Empty title={`No results for “${res.data.q}”`}>Try another spelling or a broader term. New listings arrive through submissions and imports.</Empty>}
+          {res.data.total > 0 && (
+            <>
+              {section(
+                "events",
+                "Events",
+                <div className="mdp-grid">
+                  {r.events?.map((e) => (
+                    <EventTile key={e.id} e={e} />
+                  ))}
+                </div>,
+                r.events?.length ?? 0,
+              )}
+              {section(
+                "venues",
+                "Places",
+                <ul className="dsc-list">
+                  {r.venues?.map((v) => (
+                    <li key={v.id}>
+                      <Link href={v.href}>
+                        <Store size={18} aria-hidden />
+                        <span>
+                          <strong>{v.name}</strong> {v.adultOnly && <span className="mdp-badge mdp-adult">18+</span>}
+                          <small>{[v.categoryLabel, v.address, v.city?.name].filter(Boolean).join(" · ")}</small>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>,
+                r.venues?.length ?? 0,
+              )}
+              {section(
+                "communities",
+                "Communities",
+                <ul className="dsc-list">
+                  {r.communities?.map((c) => (
+                    <li key={c.id}>
+                      <Link href={c.href}>
+                        <UsersRound size={18} aria-hidden />
+                        <span>
+                          <strong>{c.name}</strong>
+                          <small>{[c.category, `${c.memberCount} members`, c.city?.name].filter(Boolean).join(" · ")}</small>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>,
+                r.communities?.length ?? 0,
+              )}
+              {section(
+                "people",
+                "People",
+                res.data.peopleRequiresSignIn ? (
+                  <p className="mdp-muted">
+                    <Link href="/login">Sign in</Link> to search people.
+                  </p>
+                ) : (
+                  <ul className="dsc-list">
+                    {r.people?.map((p) => (
+                      <li key={p.id}>
+                        <Link href={p.href}>
+                          <Avatar user={p} />
+                          <span>
+                            <strong>{p.name}</strong> {p.isCreator && <span className="mdp-badge">Creator</span>}
+                            <small>{["@" + p.username, p.headline, p.city?.name].filter(Boolean).join(" · ")}</small>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ),
+                res.data.peopleRequiresSignIn ? 1 : (r.people?.length ?? 0),
+              )}
+              {section(
+                "organizers",
+                "Organizers",
+                <ul className="dsc-list">
+                  {r.organizers?.map((o) => (
+                    <li key={o.id}>
+                      <Link href={o.href}>
+                        <Building2 size={18} aria-hidden />
+                        <span>
+                          <strong>{o.name}</strong> {o.verified && <span className="mdp-badge">Verified</span>}
+                          <small>{[`${o.eventCount} events`, o.city?.name].filter(Boolean).join(" · ")}</small>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>,
+                r.organizers?.length ?? 0,
+              )}
+              {section(
+                "artists",
+                "Artists",
+                <ul className="dsc-list">
+                  {r.artists?.map((a) => (
+                    <li key={a.id}>
+                      <Link href={a.href}>
+                        <Mic2 size={18} aria-hidden />
+                        <span>
+                          <strong>{a.name}</strong>
+                          <small>{a.genres.slice(0, 4).join(", ")}</small>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>,
+                r.artists?.length ?? 0,
+              )}
+              {section(
+                "cities",
+                "Cities",
+                <ul className="dsc-list">
+                  {r.cities?.map((c) => (
+                    <li key={c.id}>
+                      <Link href={c.href}>
+                        <MapPin size={18} aria-hidden />
+                        <span>
+                          <strong>{c.name}</strong>
+                          <small>
+                            {c.countryCode} · {c.eventCount} events · {c.venueCount} places
+                          </small>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>,
+                r.cities?.length ?? 0,
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+type CityDetail = CityChoice & { country: { name: string }; redirectTo: string | null; _count: { venues: number; events: number; communities: number } };
+
+function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
+  const router = useRouter();
+  const c = useApi<CityDetail>(`cities/${encodeURIComponent(slug)}`);
+  const redirect = c.data?.redirectTo;
+  useEffect(() => {
+    if (redirect) router.replace(redirect);
+  }, [redirect, router]);
+  if (c.error) return <ErrorBox error={c.error === "City not found." ? "We could not find that city. Try the city search in the top bar." : c.error} onRetry={c.reload} />;
+  if (!c.data || redirect) return <Skeleton rows={3} />;
+  const city = c.data;
+  return (
+    <>
+      <div className="dsc-city-bar mdp-card">
+        <span>
+          <MapPin size={16} aria-hidden /> {city.name}, {city.country.name} · {city._count.events} events · {city._count.venues} places · {city._count.communities} communities
+        </span>
+        <button
+          type="button"
+          className="mdp-btn"
+          onClick={() => writeCity({ slug: city.slug, name: city.name, countryCode: city.countryCode, lat: city.lat, lng: city.lng, timezone: city.timezone })}
+        >
+          Make this my city
+        </button>
+      </div>
+      <HubView me={me} city={{ slug: city.slug, name: city.name }} />
+    </>
+  );
+}
+
+function CitiesIndex() {
+  const list = useApi<CityChoice[]>("cities?limit=48");
+  return (
+    <div className="dsc">
+      <header className="mdp-page-head">
+        <h1>Cities</h1>
+      </header>
+      <ErrorBox error={list.error} onRetry={list.reload} />
+      {list.loading && <Skeleton rows={2} />}
+      {list.data && list.data.length === 0 && <Empty title="No featured cities yet">Cities are imported by administrators from GeoNames. Use the city search in the top bar.</Empty>}
+      {list.data && list.data.length > 0 && (
+        <div className="dsc-tiles">
+          {list.data.map((c) => (
+            <Link key={c.slug} className="dsc-cat" href={`/cities/${c.slug}`}>
+              <strong>{c.name}</strong>
+              <span>{c.countryCode}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function DiscoverModule({ segments, me }: ModuleProps) {
+  const selected = useCity();
+  const [head, a] = segments;
+  if (head === "cities") return a ? <CityView key={a} me={me} slug={a} /> : <CitiesIndex />;
+  if (head === "discover" && a === "search") return <SearchView me={me} />;
+  return <HubView me={me} city={selected ? { slug: selected.slug, name: selected.name } : null} />;
 }

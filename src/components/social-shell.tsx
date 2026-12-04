@@ -141,7 +141,7 @@ export function SocialShell({
               MeetDateParty<span>Meet. Connect. Belong.</span>
             </span>
           </Link>
-          <form className="mdp-global-search" action="/search" role="search">
+          <form className="mdp-global-search" action="/discover/search" role="search">
             <Search size={18} />
             <input
               aria-label="Search Meet-Date-Party"

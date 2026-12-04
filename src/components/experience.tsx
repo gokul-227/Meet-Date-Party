@@ -16,6 +16,8 @@ import {
   AdminPanel,
 } from "./workspace-forms";
 import { useRouter } from "next/navigation";
+import { CreatorExtras } from "./discovery/creator-extras";
+import { HomeExtras } from "./discovery/home-extras";
 import {
   Bell,
   Compass,
@@ -52,6 +54,12 @@ type RouteData = {
 };
 const api = <T = ActResult,>(path: string, data?: unknown) =>
   request<T>(path, data);
+// 18+ age gate: the opt-in lasts for this browser tab only and is sent as ?adult=1 on feed requests.
+const ADULT_KEY = "mdp_adult_optin";
+const adultOn = () =>
+  typeof window !== "undefined" && sessionStorage.getItem(ADULT_KEY) === "1";
+const withAdult = (path: string) =>
+  adultOn() ? path + (path.includes("?") ? "&" : "?") + "adult=1" : path;
 export default function Experience({ route }: { route: string }) {
   const router = useRouter();
   const [me, setMe] = useState<Account | null>(null),
@@ -99,7 +107,7 @@ export default function Experience({ route }: { route: string }) {
       setCreators(await api<Creator[]>("creators"));
       if (route === "/creator/settings" && u?.role === "SUBSCRIBER") return;
       if (route.startsWith("/creator/posts"))
-        setData({ feed: await api<Page<Post>>("feed?mine=true") });
+        setData({ feed: await api<Page<Post>>(withAdult("feed?mine=true")) });
       else if (route === "/messages" || route === "/creator/messages")
         setData({ conversations: await api<Conversation[]>("conversations") });
       else if (route.startsWith("/creator/"))
@@ -109,7 +117,9 @@ export default function Experience({ route }: { route: string }) {
       else if (["/home", "/feed", "/bookmarks"].includes(route))
         setData({
           feed: await api<Page<Post>>(
-            "feed" + (route === "/bookmarks" ? "?bookmarks=true" : ""),
+            withAdult(
+              "feed" + (route === "/bookmarks" ? "?bookmarks=true" : ""),
+            ),
           ),
         });
       else if (route === "/notifications")
@@ -135,9 +145,11 @@ export default function Experience({ route }: { route: string }) {
       )
         setData({
           profile: await api<ProfileData>(
-            "profile/" +
-              route.split("/")[1] +
-              (route.endsWith("/media") ? "?media=true" : ""),
+            withAdult(
+              "profile/" +
+                route.split("/")[1] +
+                (route.endsWith("/media") ? "?media=true" : ""),
+            ),
           ),
         });
     } catch (e) {
@@ -589,6 +601,7 @@ export default function Experience({ route }: { route: string }) {
           </div>
         </section>
       )}
+      {creator && <CreatorExtras username={creator.username} />}
       {["/home", "/feed"].includes(route) && me && (
         <>
           <section className="mdp-feed-composer panel">
@@ -641,6 +654,7 @@ export default function Experience({ route }: { route: string }) {
               </Link>
             ))}
           </section>
+          {route === "/home" && <HomeExtras />}
           <div className="mdp-feed-title">
             <strong>Your feed</strong>
             <span>Latest from the people you follow and discover</span>
@@ -662,12 +676,40 @@ export default function Experience({ route }: { route: string }) {
             </div>
             <Sparkles size={18} />
           </div>
+          {p.explicit && <span className="mdp-badge">18+</span>}
           <p>{p.body ?? p.preview}</p>
-          {p.locked ? (
+          {p.ageGated ? (
+            <div className="locked" role="group" aria-label="Age-restricted post">
+              <Lock />
+              <b>This post is marked 18+</b>
+              {me ? (
+                <button
+                  onClick={() => {
+                    sessionStorage.setItem(ADULT_KEY, "1");
+                    load();
+                  }}
+                >
+                  I am 18 or older, show 18+ posts
+                </button>
+              ) : (
+                <Link href="/login">Sign in to confirm you are 18+</Link>
+              )}
+            </div>
+          ) : p.locked ? (
             <div className="locked">
               <Lock />
               <b>A little something for the inner circle</b>
-              <Link href={"/" + p.author.username}>Subscribe to unlock</Link>
+              {p.ppvPriceCents ? (
+                <span>Unlock once for ${(p.ppvPriceCents / 100).toFixed(2)}</span>
+              ) : null}
+              {p.tier ? (
+                <span>
+                  Included in {p.tier.name} (${(p.tier.priceCents / 100).toFixed(2)}/mo)
+                </span>
+              ) : null}
+              <Link href={"/" + p.author.username}>
+                {p.ppvPriceCents || p.tier ? "See unlock options" : "Subscribe to unlock"}
+              </Link>
             </div>
           ) : (
             p.media.map((m) => <MediaAttachment key={m.id} media={m} />)
@@ -757,11 +799,13 @@ export default function Experience({ route }: { route: string }) {
                 "cursor=" + encodeURIComponent(postsPage.nextCursor!);
               if (data.profile) {
                 const next = await api<ProfileData>(
-                  "profile/" +
-                    data.profile.creator.username +
-                    "?" +
-                    query +
-                    (route.endsWith("/media") ? "&media=true" : ""),
+                  withAdult(
+                    "profile/" +
+                      data.profile.creator.username +
+                      "?" +
+                      query +
+                      (route.endsWith("/media") ? "&media=true" : ""),
+                  ),
                 );
                 setData({
                   ...data,
@@ -775,13 +819,15 @@ export default function Experience({ route }: { route: string }) {
                 });
               } else {
                 const next = await api<Page<Post>>(
-                  "feed?" +
-                    query +
-                    (route === "/bookmarks"
-                      ? "&bookmarks=true"
-                      : route.startsWith("/creator/")
-                        ? "&mine=true"
-                        : ""),
+                  withAdult(
+                    "feed?" +
+                      query +
+                      (route === "/bookmarks"
+                        ? "&bookmarks=true"
+                        : route.startsWith("/creator/")
+                          ? "&mine=true"
+                          : ""),
+                  ),
                 );
                 setData({
                   ...data,
