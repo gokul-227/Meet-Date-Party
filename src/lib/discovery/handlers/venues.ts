@@ -15,6 +15,7 @@
 import { Prisma, type User, type VenueCategory } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { resolveCitySlug } from "./geo";
 import { HttpError, assert, audit, rateLimit } from "@/lib/security";
 import { admin, body, httpUrl, ok, q, qFloat, qInt, signedIn, slugify, type Ctx, type Handler } from "../http";
 import { distanceKm, idsNear, validNear } from "../geo";
@@ -79,7 +80,7 @@ const adultOk = (ctx: Ctx) => q(ctx, "adult", 2) === "1" && !!ctx.user;
 
 async function listVenues(ctx: Ctx) {
   const citySlug = q(ctx, "city", 120);
-  const city = citySlug ? await db.city.findUnique({ where: { slug: citySlug }, select: { id: true, lat: true, lng: true } }) : null;
+  const city = citySlug ? await db.city.findUnique({ where: { slug: (await resolveCitySlug(citySlug)) ?? citySlug }, select: { id: true, lat: true, lng: true } }) : null;
   if (citySlug && !city) throw new HttpError(404, "City not found.");
   const where: Prisma.VenueWhereInput[] = [{ status: "ACTIVE" }];
   if (city) where.push({ cityId: city.id });

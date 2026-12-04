@@ -17,6 +17,7 @@ import { randomBytes } from "node:crypto";
 import { Prisma, type Event, type User } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { resolveCitySlug } from "./geo";
 import { HttpError, assert, audit, hash, rateLimit, token } from "@/lib/security";
 import { body, httpUrl, idSchema, ok, q, qFloat, qInt, signedIn, admin, slugify, type Ctx, type Handler } from "../http";
 import { idsNear, validNear } from "../geo";
@@ -98,7 +99,7 @@ const lockEvent = (tx: Prisma.TransactionClient, id: string) => tx.$queryRaw`SEL
 async function listEvents(ctx: Ctx, facets = false) {
   const u = ctx.user;
   const citySlug = q(ctx, "city", 120);
-  const city = citySlug ? await db.city.findUnique({ where: { slug: citySlug }, select: { id: true, lat: true, lng: true, timezone: true } }) : null;
+  const city = citySlug ? await db.city.findUnique({ where: { slug: (await resolveCitySlug(citySlug)) ?? citySlug }, select: { id: true, lat: true, lng: true, timezone: true } }) : null;
   if (citySlug && !city) throw new HttpError(404, "City not found.");
   const tz = safeTimezone(q(ctx, "tz", 60) ?? city?.timezone ?? "UTC");
   const preset = asPreset(q(ctx, "preset", 20));
@@ -211,7 +212,7 @@ async function nightlifeGuide(ctx: Ctx) {
   const u = ctx.user;
   const citySlug = q(ctx, "city", 120);
   if (!citySlug) return ok({ city: null, events: [], popular: [], clubs: [], artists: [], promoters: [] });
-  const city = await db.city.findUnique({ where: { slug: citySlug }, select: { id: true, slug: true, name: true, timezone: true } });
+  const city = await db.city.findUnique({ where: { slug: (await resolveCitySlug(citySlug)) ?? citySlug }, select: { id: true, slug: true, name: true, timezone: true } });
   if (!city) throw new HttpError(404, "City not found.");
   const preset = asPreset(q(ctx, "preset", 20));
   const range = presetRange(preset === "custom" ? "upcoming" : preset, new Date(), city.timezone);

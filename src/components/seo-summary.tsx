@@ -1,0 +1,170 @@
+// Server-rendered summary of a public discovery page (event, venue, city, community, home). The discovery UI is a
+// client app that fetches after hydration, so this gives crawlers and screen readers the page's main content and
+// JSON-LD in the initial HTML. It is visually hidden: the client UI renders the same facts visibly.
+import Link from "next/link";
+import {
+  eventJsonLd,
+  isIndexableEvent,
+  jsonLd,
+  loadCity,
+  loadCommunity,
+  loadEvent,
+  loadVenue,
+  longDateTime,
+  organizationJsonLd,
+  venueJsonLd,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+} from "@/lib/seo";
+
+// SEO enrichment must never break the page: a failed query just omits the summary.
+const safe = <T,>(p: Promise<T>) => p.catch(() => null);
+const Ld = ({ data }: { data: unknown }) => (
+  <script
+    type="application/ld+json"
+    dangerouslySetInnerHTML={{ __html: jsonLd(data) }}
+  />
+);
+
+export async function SeoSummary({ segments }: { segments: string[] }) {
+  const [head, slug, extra] = segments;
+  {
+    if (!head) {
+      return (
+        <>
+          <Ld data={organizationJsonLd()} />
+          <div className="sr-only">
+            <h1>{SITE_NAME}</h1>
+            <p>{SITE_DESCRIPTION}</p>
+            <nav aria-label="Explore">
+              <Link href="/events">Events</Link>{" "}
+              <Link href="/venues">Venues</Link>{" "}
+              <Link href="/nightlife">Nightlife</Link>{" "}
+              <Link href="/communities">Communities</Link>{" "}
+              <Link href="/cities">Cities</Link>
+            </nav>
+          </div>
+        </>
+      );
+    }
+    if (!slug || extra) return null;
+    if (head === "events") {
+      const e = await safe(loadEvent(slug));
+      if (!e || !isIndexableEvent(e)) return null;
+      const place = e.venue?.name || e.venueName;
+      return (
+        <>
+          <Ld data={eventJsonLd(e)} />
+          <article className="sr-only">
+            <h1>{e.title}</h1>
+            <p>
+              {e.status === "CANCELED" ? "Cancelled. " : ""}
+              {longDateTime(e.startsAt, e.timezone)}
+              {place ? ` at ${place}` : ""},{" "}
+              <Link href={`/cities/${e.city.slug}`}>{e.city.name}</Link>,{" "}
+              {e.city.country.name}
+            </p>
+            {e.address ? <p>{e.address}</p> : null}
+            {e.description ? <p>{e.description.slice(0, 2000)}</p> : null}
+            {e.venue && !e.venue.adultOnly ? (
+              <Link href={`/venues/${e.venue.slug}`}>{e.venue.name}</Link>
+            ) : null}
+          </article>
+        </>
+      );
+    }
+    if (head === "venues") {
+      const v = await safe(loadVenue(slug));
+      if (!v || v.adultOnly || v.status !== "ACTIVE") return null;
+      return (
+        <>
+          <Ld data={venueJsonLd(v)} />
+          <article className="sr-only">
+            <h1>{v.name}</h1>
+            <p>
+              {v.address ? `${v.address}, ` : ""}
+              <Link href={`/cities/${v.city.slug}`}>{v.city.name}</Link>,{" "}
+              {v.city.country.name}
+            </p>
+            {v.openingHours ? <p>Opening hours: {v.openingHours}</p> : null}
+            {v.description ? <p>{v.description.slice(0, 2000)}</p> : null}
+            {v.events.length ? (
+              <>
+                <h2>Upcoming events at {v.name}</h2>
+                <ul>
+                  {v.events.map((e) => (
+                    <li key={e.slug}>
+                      <Link href={`/events/${e.slug}`}>{e.title}</Link> —{" "}
+                      {longDateTime(e.startsAt, e.timezone)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </article>
+        </>
+      );
+    }
+    if (head === "cities") {
+      const c = await safe(loadCity(slug));
+      if (!c) return null;
+      return (
+        <section className="sr-only">
+          <h1>
+            Things to do in {c.name}, {c.country.name}
+          </h1>
+          <p>
+            {c._count.events} upcoming events and {c._count.venues} venues in{" "}
+            {c.name}.
+          </p>
+          {c.events.length ? (
+            <>
+              <h2>Upcoming events in {c.name}</h2>
+              <ul>
+                {c.events.map((e) => (
+                  <li key={e.slug}>
+                    <Link href={`/events/${e.slug}`}>{e.title}</Link> —{" "}
+                    {longDateTime(e.startsAt, e.timezone)}
+                    {e.venueName ? ` at ${e.venueName}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {c.venues.length ? (
+            <>
+              <h2>Venues in {c.name}</h2>
+              <ul>
+                {c.venues.map((v) => (
+                  <li key={v.slug}>
+                    <Link href={`/venues/${v.slug}`}>{v.name}</Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </section>
+      );
+    }
+    if (head === "communities") {
+      const m = await safe(loadCommunity(slug));
+      if (!m || m.removed || m.visibility !== "PUBLIC") return null;
+      return (
+        <article className="sr-only">
+          <h1>{m.name}</h1>
+          <p>
+            {m.memberCount} members
+            {m.city ? (
+              <>
+                {" "}
+                · <Link href={`/cities/${m.city.slug}`}>{m.city.name}</Link>
+              </>
+            ) : null}
+          </p>
+          {m.description ? <p>{m.description.slice(0, 2000)}</p> : null}
+        </article>
+      );
+    }
+  }
+  return null;
+}
