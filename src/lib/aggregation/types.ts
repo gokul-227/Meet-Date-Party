@@ -46,6 +46,8 @@ export const normalizedEventSchema = z.object({
   endsAt: z.date().nullable(),
   timezone: str(64).optional(),
   venueName: str(300),
+  /** Source's own venue id, when it has one; used to link the event to the same Venue across imports. */
+  venueExternalId: str(200).optional(),
   address: str(400),
   lat: lat.nullable(),
   lng: lng.nullable(),
