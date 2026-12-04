@@ -89,7 +89,7 @@ const configSchema = z.object({
   citySlug: z.string().min(1).max(120).default("helsinki-fi"),
   /** Days ahead to import (the API holds ~10k upcoming events). */
   horizonDays: z.number().int().min(1).max(365).default(60),
-  maxPages: z.number().int().min(1).max(100).default(20),
+  maxPages: z.number().int().min(1).max(100).default(50),
   pageSize: z.number().int().min(10).max(100).default(100),
 });
 
@@ -98,7 +98,7 @@ export const linkedEvents: Connector = {
   name: "Linked Events (Helsinki)",
   entity: "EVENT",
   description: "City of Helsinki event API (concerts, culture, community, sports). CC BY 4.0; event_only images are not stored.",
-  defaultConfig: { citySlug: "helsinki-fi", horizonDays: 60, maxPages: 20, pageSize: 100 },
+  defaultConfig: { citySlug: "helsinki-fi", horizonDays: 60, maxPages: 50, pageSize: 100 },
   configSchema,
   license: "CC BY 4.0",
   licenseUrl: "https://dev.hel.fi/apis/linkedevents/",
@@ -109,7 +109,7 @@ export const linkedEvents: Connector = {
   async *fetch(ctx) {
     const cfg = configSchema.parse(ctx.config);
     const endDay = new Date(Date.now() + cfg.horizonDays * 86_400_000).toISOString().slice(0, 10);
-    const p = new URLSearchParams({ start: "now", end: endDay, page_size: String(cfg.pageSize), include: "location,keywords", sort: "start_time" });
+    const p = new URLSearchParams({ start: "now", end: endDay, page_size: String(cfg.pageSize), include: "location,keywords", sort: "start_time", super_event_type: "none" });
     let next: string | null = `${cfg.endpoint}?${p}`;
     for (let page = 0; next && page < cfg.maxPages; page++) {
       if (!next.startsWith(cfg.endpoint)) break; // only follow pagination links on the allowlisted endpoint
