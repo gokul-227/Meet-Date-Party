@@ -1,9 +1,13 @@
 import Experience from "@/components/experience";
 import DiscoveryExperience from "@/components/discovery/router";
 import AdminConsole from "@/components/admin/console";
-import { viewer } from "@/lib/security";
+import { viewer, pendingViewer } from "@/lib/security";
+import { enabledProviders } from "@/lib/oauth";
 import { db } from "@/lib/db";
 import { redirect, notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { SeoSummary } from "@/components/seo-summary";
+import { discoveryMetadata, NOINDEX } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 const publicRoutes = new Set([
   "/",
@@ -56,6 +60,30 @@ const adminModules = new Set([
   "imports", "duplicates", "moderation", "age", "payments", "payouts", "analytics", "seo", "geo", "categories",
   "config", "audit",
 ]);
+const noindexRoutes = new Set(["/login", "/register", "/forgot-password", "/reset-password", "/verify-email"]);
+// Per-route metadata (SEO): real titles for public discovery pages, noindex for private, auth and admin pages.
+export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
+  const segments = (await params).slug ?? [];
+  const route = "/" + segments.join("/");
+  if (route === "/") return { alternates: { canonical: "/" } };
+  if (
+    segments[0] === "admin" ||
+    noindexRoutes.has(route) ||
+    subscriberRoutes.has(route) ||
+    creatorRoutes.has(route) ||
+    discoveryPrivate.has(segments[0]) ||
+    segments.some((s) => privateLeaf.has(s))
+  )
+    return NOINDEX;
+  if (discoveryPublic.has(segments[0])) {
+    try {
+      return (await discoveryMetadata(segments)) ?? { alternates: { canonical: route } };
+    } catch {
+      return { alternates: { canonical: route } };
+    }
+  }
+  return { alternates: { canonical: route } };
+}
 export default async function Page({
   params,
 }: {
@@ -73,8 +101,21 @@ export default async function Page({
     if (segments.length > 4) notFound();
     const needsUser = discoveryPrivate.has(segments[0]) || segments.some((s) => privateLeaf.has(s));
     if (needsUser && !(await viewer())) redirect("/login?next=" + encodeURIComponent(route));
-    return <DiscoveryExperience route={route} />;
+    return (
+      <>
+        {needsUser ? null : <SeoSummary segments={segments} />}
+        <DiscoveryExperience route={route} />
+      </>
+    );
   }
+  if (route === "/complete-profile") {
+    const pending = await pendingViewer();
+    if (!pending) redirect("/login");
+    if (pending.ageConfirmedAt) redirect("/home");
+    return <Experience route={route} pendingUsername={pending.username} />;
+  }
+  if (route === "/login" || route === "/register")
+    return <Experience route={route} oauthProviders={enabledProviders()} />;
   const isProtected =
     subscriberRoutes.has(route) ||
     creatorRoutes.has(route) ||
@@ -109,5 +150,12 @@ export default async function Page({
     });
     if (!creator) notFound();
   }
+  if (route === "/")
+    return (
+      <>
+        <SeoSummary segments={[]} />
+        <Experience route={route} />
+      </>
+    );
   return <Experience route={route} />;
 }
