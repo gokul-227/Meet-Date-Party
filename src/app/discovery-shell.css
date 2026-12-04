@@ -18,7 +18,7 @@
 .mdp-page-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
 .mdp-page-head h1 { margin: 0; font-size: 26px; }
 .mdp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
-.mdp-chip { border: 1px solid var(--mdp-line); background: var(--surface); border-radius: 999px; padding: 7px 12px; font-weight: 600; cursor: pointer; color: var(--mdp-ink); text-decoration: none; font-size: 14px; }
+.mdp-chip { border: 1px solid var(--mdp-line); background: var(--surface); border-radius: 999px; padding: 7px 12px; font-weight: 600; cursor: pointer; color: var(--mdp-ink); text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; min-height: 40px; }
 .mdp-chip[aria-pressed="true"], .mdp-chip.mdp-on { background: var(--brand-soft); border-color: var(--mdp-blue); color: var(--mdp-blue); }
 .mdp-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .mdp-tile { background: var(--surface); border-radius: var(--mdp-radius); box-shadow: var(--mdp-shadow); overflow: hidden; display: flex; flex-direction: column; color: var(--mdp-ink); text-decoration: none; }
@@ -29,9 +29,10 @@
 .mdp-tile-body strong { font-size: 16px; }
 .mdp-kicker { color: var(--mdp-pink); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .02em; }
 .mdp-badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; padding: 2px 7px; font-size: 12px; font-weight: 700; background: var(--mdp-canvas); color: var(--mdp-muted); }
-.mdp-badge.mdp-adult { background: var(--brand-soft); color: #b4173a; }
-.mdp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer; background: var(--mdp-canvas); color: var(--mdp-ink); text-decoration: none; }
-.mdp-btn.mdp-primary { background: var(--mdp-blue); color: var(--on-brand); }
+.mdp-badge.mdp-adult { background: var(--brand-soft); color: var(--brand-text); }
+.mdp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer; background: var(--mdp-canvas); color: var(--mdp-ink); text-decoration: none; min-height: 40px; }
+.mdp-btn.mdp-primary { background: var(--brand); color: var(--on-brand); }
+.mdp-btn.mdp-primary:hover:not(:disabled) { background: var(--brand-hover); }
 .mdp-btn:disabled { opacity: .55; cursor: not-allowed; }
 .mdp-form { display: grid; gap: 12px; }
 .mdp-form label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }

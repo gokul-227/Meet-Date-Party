@@ -146,7 +146,7 @@
 .ev-hero h1 { margin: 0; font-size: clamp(28px, 4.5vw, 44px); line-height: 1.1; letter-spacing: -.01em; text-shadow: 0 1px 12px rgb(0 0 0 / .35); }
 .ev-hero .mdp-badge, .vn-hero .mdp-badge { background: rgb(255 255 255 / .18); color: #fff; backdrop-filter: blur(6px); }
 .ev-crumb { font-size: var(--fs-meta); opacity: .95; }
-.ev-crumb a { color: #fff; font-weight: 600; }
+.ev-crumb a { color: #fff; font-weight: 600; display: inline-flex; align-items: center; min-height: 40px; }
 .ev-crumb a:hover { text-decoration: underline; }
 .ev-recur { display: flex; gap: 6px; align-items: center; margin: 0; opacity: .9; }
 .ev-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); overflow: hidden; }
@@ -258,7 +258,7 @@
 .vn-info li { display: flex; gap: var(--space-3); align-items: start; }
 .vn-info li > svg { color: var(--text-2); flex: none; margin-top: 2px; }
 .vn-info address { font-style: normal; }
-.vn-icon { border: 0; background: none; padding: 2px; cursor: pointer; color: var(--text-2); }
+.vn-icon { border: 0; background: none; padding: 2px; cursor: pointer; color: var(--text-2); display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; margin: -11px 0; }
 .vn-hours { border-collapse: collapse; }
 .vn-hours th { text-align: left; padding: 2px var(--space-4) 2px 0; font-weight: 600; }
 .vn-stars { border: 0; padding: 0; margin: 0; display: flex; gap: 2px; }
