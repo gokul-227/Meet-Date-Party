@@ -3,6 +3,7 @@
 // the same source twice. SIGTERM/SIGINT stop new work and abort the running import gracefully. JSON logs.
 import { db } from "@/lib/db";
 import { createJob, jsonLog, runJob, withSourceLock, activeJob } from "@/lib/aggregation/pipeline";
+import { maybeSendDigest } from "@/lib/slack-digest";
 
 const interval = Math.max(5, Number(process.env.WORKER_INTERVAL_SECONDS ?? 60) || 60) * 1000;
 const ctrl = new AbortController();
@@ -48,6 +49,7 @@ async function main() {
     } catch (e) {
       jsonLog("error", "worker tick failed", { error: (e as Error).message });
     }
+    await maybeSendDigest(db);
     if (stopping) break;
     await new Promise<void>((r) => {
       const t = setTimeout(r, interval);

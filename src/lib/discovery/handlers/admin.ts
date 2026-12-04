@@ -1,6 +1,7 @@
 // Administration API v2 (PART 9). Owned by the creator-admin agent. Every admin-v2 route calls admin(ctx) first and
 // every mutation writes an AuditLog row through audit(). reportsHandler is the user-facing report endpoint
 // (prefix `reports-v2`, mapped by the architect in dispatch.ts).
+import { notifyModeration } from "@/lib/slack";
 import { z } from "zod";
 import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -504,5 +505,6 @@ export const reportsHandler: Handler = async (ctx) => {
     data: { reporterId: u.id, targetType: data.targetType, targetId: data.targetId, postId: data.targetType === "POST" ? data.targetId : null, reason: data.reason },
   });
   await audit(u.id, "report.create", r.id, `${data.targetType}:${data.targetId}${flagged ? " (reason contains blocked terms)" : ""}`);
+  notifyModeration(flagged ? "New report (reason contains blocked terms)" : "New report", { target: `${data.targetType} ${data.targetId}`, report: r.id });
   return ok({ id: r.id, duplicate: false }, 201);
 };

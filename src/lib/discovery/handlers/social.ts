@@ -1,5 +1,6 @@
 // Social layer: profile/me, stories, reactions, shares, videos, networking directory, blocks, saved items and chats.
 // Legacy routes (profile/<username>, posts/*, conversations/*) stay in the legacy dispatcher: return null for them.
+import { notifyModeration } from "@/lib/slack";
 import { z } from "zod";
 import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -315,6 +316,7 @@ async function blocks(ctx: Ctx) {
     assert(target && target.id !== user.id, 404, "User not found.");
     if (d.action === "block") {
       await db.userBlock.upsert({ where: { blockerId_blockedId: { blockerId: user.id, blockedId: target.id } }, create: { blockerId: user.id, blockedId: target.id }, update: {} });
+      notifyModeration("User blocked", { blocked: `@${target.username}` });
       // Leave each other's outings: remove the blocked person from outings the blocker hosts and vice versa.
       for (const [host, member] of [[user.id, target.id], [target.id, user.id]])
         await db.outingMember.updateMany({ where: { userId: member, outing: { hostId: host }, status: { in: ["ACCEPTED", "REQUESTED", "INVITED"] } }, data: { status: "REMOVED" } });
