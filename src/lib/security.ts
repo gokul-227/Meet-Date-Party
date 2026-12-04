@@ -33,7 +33,8 @@ export const publicUser = (u: User) => ({
   avatarId: u.avatarId,
   emailVerified: !!u.emailVerifiedAt,
 });
-export async function viewer() {
+/** Signed-in user even if their profile is incomplete (OAuth sign-up pending 18+/terms confirmation). */
+export async function pendingViewer() {
   const value = (await cookies()).get("fo_session")?.value;
   if (!value) return null;
   const session = await db.session.findUnique({
@@ -43,6 +44,11 @@ export async function viewer() {
   return session && session.expiresAt > new Date() && !session.user.suspended
     ? session.user
     : null;
+}
+/** Usable account: users who have not confirmed 18+ and the terms are treated as signed out everywhere. */
+export async function viewer() {
+  const user = await pendingViewer();
+  return user?.ageConfirmedAt ? user : null;
 }
 export async function requireUser() {
   const user = await viewer();

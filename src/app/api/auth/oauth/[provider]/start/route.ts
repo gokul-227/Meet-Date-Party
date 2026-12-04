@@ -1,0 +1,54 @@
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { HttpError, rateLimit } from "@/lib/security";
+import {
+  appOrigin,
+  authorizationUrl,
+  encodeFlow,
+  flowCookieName,
+  FLOW_TTL_SECONDS,
+  isProvider,
+  newFlow,
+  providerCredentials,
+} from "@/lib/oauth";
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(
+  req: Request,
+  ctx: { params: Promise<{ provider: string }> },
+) {
+  const { provider } = await ctx.params;
+  const origin = appOrigin(req.url);
+  if (!isProvider(provider))
+    return new NextResponse("Not found", { status: 404 });
+  const creds = providerCredentials(provider);
+  if (!creds)
+    return NextResponse.redirect(
+      `${origin}/login?error=oauth_unavailable`,
+      303,
+    );
+  try {
+    await rateLimit("oauth-start", 600, 900);
+  } catch (e) {
+    if (e instanceof HttpError && e.status === 429)
+      return NextResponse.redirect(
+        `${origin}/login?error=oauth_rate_limited`,
+        303,
+      );
+    throw e;
+  }
+  const flow = newFlow(new URL(req.url).searchParams.get("next"));
+  (await cookies()).set(flowCookieName(provider), encodeFlow(flow), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    // Lax: the provider returns via a top-level GET navigation, which carries Lax cookies.
+    sameSite: "lax",
+    path: "/api/auth/oauth",
+    maxAge: FLOW_TTL_SECONDS,
+  });
+  return NextResponse.redirect(
+    authorizationUrl(provider, creds.id, origin, flow),
+    303,
+  );
+}
