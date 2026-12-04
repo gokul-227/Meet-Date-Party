@@ -1,0 +1,126 @@
+"use client";
+// Top-bar widgets shared by every module: city selector (persisted per browser) and the Create menu.
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { MapPin, Plus, CalendarPlus, Handshake, UsersRound, PenSquare, Clock3 } from "lucide-react";
+import { api } from "@/lib/client";
+
+export type CityChoice = { slug: string; name: string; countryCode: string; lat: number; lng: number; timezone: string };
+const KEY = "mdp_city";
+
+export function readCity(): CityChoice | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? "null");
+  } catch {
+    return null;
+  }
+}
+export function writeCity(c: CityChoice) {
+  localStorage.setItem(KEY, JSON.stringify(c));
+  document.cookie = `${KEY}=${encodeURIComponent(c.slug)}; path=/; max-age=31536000; samesite=lax`;
+  window.dispatchEvent(new CustomEvent("mdp:city", { detail: c }));
+}
+/** Hook: current city, updated live when the selector changes. */
+export function useCity() {
+  const [city, setCity] = useState<CityChoice | null>(null);
+  useEffect(() => {
+    setCity(readCity());
+    const on = (e: Event) => setCity((e as CustomEvent<CityChoice>).detail);
+    window.addEventListener("mdp:city", on);
+    return () => window.removeEventListener("mdp:city", on);
+  }, []);
+  return city;
+}
+
+export function CitySelector() {
+  const city = useCity();
+  const [open, setOpen] = useState(false),
+    [query, setQuery] = useState(""),
+    [results, setResults] = useState<CityChoice[]>([]),
+    [error, setError] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      api<CityChoice[]>("cities?q=" + encodeURIComponent(query) + "&limit=12")
+        .then((r) => {
+          setResults(r);
+          setError("");
+        })
+        .catch((e) => setError((e as Error).message));
+    }, 180);
+    return () => clearTimeout(t);
+  }, [open, query]);
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
+  return (
+    <div className="mdp-city" ref={box}>
+      <button className="mdp-city-trigger" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen(!open)}>
+        <MapPin size={16} />
+        <span>{city ? city.name : "Choose city"}</span>
+      </button>
+      {open && (
+        <div className="mdp-city-pop" role="dialog" aria-label="Choose your city">
+          <input autoFocus aria-label="Search cities" placeholder="Search any city worldwide" value={query} onChange={(e) => setQuery(e.target.value)} />
+          {error && <p role="alert">{error}</p>}
+          <ul role="listbox" aria-label="Cities">
+            {results.map((c) => (
+              <li key={c.slug}>
+                <button
+                  role="option"
+                  aria-selected={city?.slug === c.slug}
+                  onClick={() => {
+                    writeCity(c);
+                    setOpen(false);
+                  }}
+                >
+                  <MapPin size={14} /> {c.name} <small>{c.countryCode}</small>
+                </button>
+              </li>
+            ))}
+            {!error && results.length === 0 && <li className="mdp-muted">No cities found. Cities are imported by administrators from GeoNames.</li>}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CreateMenu({ isCreator, signedIn }: { isCreator: boolean; signedIn: boolean }) {
+  const [open, setOpen] = useState(false);
+  if (!signedIn)
+    return (
+      <Link className="mdp-round mdp-compose-shortcut" href="/login" aria-label="Sign in to create">
+        <Plus size={22} />
+      </Link>
+    );
+  const items: [string, string, typeof Plus][] = [
+    ["Post", isCreator ? "/creator/posts/new" : "/home#composer", PenSquare],
+    ["Story", "/home#stories", Clock3],
+    ["Event", "/events/new", CalendarPlus],
+    ["Outing (go together)", "/go-together/new", Handshake],
+    ["Community", "/communities/new", UsersRound],
+  ];
+  return (
+    <div className="mdp-create">
+      <button className="mdp-round mdp-compose-shortcut" aria-label="Create" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Plus size={22} />
+      </button>
+      {open && (
+        <div className="mdp-create-menu" role="menu" onClick={() => setOpen(false)}>
+          {items.map(([label, href, Icon]) => (
+            <Link role="menuitem" key={href} href={href}>
+              <Icon size={18} /> {label}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

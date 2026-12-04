@@ -36,6 +36,7 @@ import { sendAccountMail } from "@/lib/mail";
 import { storeMedia } from "@/lib/storage";
 import { sandboxEvent } from "@/lib/payments";
 import { readBoundedBody } from "@/lib/request";
+import { discoveryDispatch } from "@/lib/discovery/dispatch";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const username = z
@@ -68,6 +69,22 @@ const username = z
         "reset-password",
         "verify-email",
         "dating",
+        "discover",
+        "events",
+        "nightlife",
+        "venues",
+        "communities",
+        "organizers",
+        "artists",
+        "cities",
+        "videos",
+        "go-together",
+        "outings",
+        "saved",
+        "groups",
+        "chats",
+        "networking",
+        "health",
       ].includes(v),
     "That username is reserved.",
   );
@@ -109,6 +126,8 @@ async function handler(
       checkOrigin(req);
       await rateLimit("mutation-global", 600);
     }
+    const discovered = await discoveryDispatch(req, path);
+    if (discovered) return discovered;
     if (req.method === "GET") {
       const user = await viewer();
       if (route === "me")

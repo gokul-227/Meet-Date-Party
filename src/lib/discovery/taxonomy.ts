@@ -1,0 +1,71 @@
+// Canonical taxonomies (admin can disable/relabel via the Category table; these are the defaults and validation set).
+export const EVENT_CATEGORIES = [
+  ["techno", "Techno & electronic"],
+  ["dj-night", "DJ nights"],
+  ["nightlife", "Nightlife & clubbing"],
+  ["concert", "Concerts & live music"],
+  ["festival", "Music festivals"],
+  ["cultural-festival", "Cultural festivals"],
+  ["food-drink", "Food & drink"],
+  ["art", "Art & exhibitions"],
+  ["sports", "Sports"],
+  ["startup", "Startups & founders"],
+  ["ai", "AI & machine learning"],
+  ["developer", "Developer & tech"],
+  ["hackathon", "Hackathons"],
+  ["networking", "Networking"],
+  ["business", "Business & conferences"],
+  ["corporate", "Corporate gatherings"],
+  ["workshop", "Workshops & classes"],
+  ["singles", "Singles events"],
+  ["speed-dating", "Speed dating"],
+  ["social", "Social gatherings"],
+  ["social-dinner", "Social dinners"],
+  ["private-party", "Private parties"],
+  ["community", "Community & public meetings"],
+  ["travel", "Travel meetups"],
+  ["other", "Other"],
+] as const;
+export type EventCategory = (typeof EVENT_CATEGORIES)[number][0];
+export const EVENT_CATEGORY_SLUGS = EVENT_CATEGORIES.map(([s]) => s) as [EventCategory, ...EventCategory[]];
+export const NIGHTLIFE_CATEGORIES: EventCategory[] = ["techno", "dj-night", "nightlife", "concert", "festival"];
+export const PROFESSIONAL_CATEGORIES: EventCategory[] = ["startup", "ai", "developer", "hackathon", "networking", "business", "corporate"];
+
+export const VENUE_CATEGORIES = [
+  ["RESTAURANT", "Restaurants"],
+  ["BAR", "Bars"],
+  ["PUB", "Pubs"],
+  ["NIGHTCLUB", "Nightclubs"],
+  ["LOUNGE", "Lounges"],
+  ["ROOFTOP_BAR", "Rooftop bars"],
+  ["BEACH_CLUB", "Beach clubs"],
+  ["STRIP_CLUB", "Strip clubs (18+)"],
+  ["ADULT_VENUE", "Adult entertainment (18+)"],
+  ["MUSIC_VENUE", "Music venues"],
+  ["CONCERT_HALL", "Concert halls"],
+  ["CAFE", "Cafés"],
+  ["COWORKING", "Coworking spaces"],
+  ["STARTUP_HUB", "Startup hubs"],
+  ["HOTEL", "Hotels"],
+  ["EVENT_SPACE", "Event spaces"],
+  ["OTHER", "Other"],
+] as const;
+export const ADULT_VENUE_CATEGORIES = ["STRIP_CLUB", "ADULT_VENUE"] as const;
+export const NIGHTLIFE_VENUE_CATEGORIES = ["NIGHTCLUB", "BAR", "LOUNGE", "ROOFTOP_BAR", "BEACH_CLUB", "MUSIC_VENUE", "PUB"] as const;
+
+export const MUSIC_GENRES = [
+  "techno", "house", "tech-house", "minimal", "trance", "drum-and-bass", "dubstep", "disco", "hip-hop", "r-and-b",
+  "pop", "rock", "indie", "metal", "jazz", "soul", "funk", "latin", "reggaeton", "afrobeats", "amapiano", "classical", "experimental", "ambient",
+];
+
+export const COMMUNITY_CATEGORIES = [
+  "SOCIAL", "STARTUP", "AI", "DEVELOPER", "CORPORATE", "NIGHTLIFE", "MUSIC", "TRAVEL", "DATING", "FOOD", "SPORTS", "ARTS", "OTHER",
+] as const;
+
+export const INTENTS = [
+  ["FRIENDS", "New friends"],
+  ["EVENT_COMPANION", "Someone to go out with"],
+  ["DATING", "Dating"],
+  ["NETWORKING", "Professional networking"],
+  ["TRAVEL", "Travel companions"],
+] as const;

@@ -1,0 +1,73 @@
+import { Prisma } from "@prisma/client";
+import { db } from "@/lib/db";
+import { HttpError } from "@/lib/security";
+import { ok, q, qInt, qFloat, type Handler } from "../http";
+import { idsNear, validNear } from "../geo";
+
+const citySelect = { slug: true, name: true, countryCode: true, lat: true, lng: true, timezone: true, population: true, featured: true } as const;
+
+export const geoHandler: Handler = async (ctx) => {
+  const [head, a] = ctx.path;
+  if (head === "health" && ctx.method === "GET") {
+    if (a === "live") return ok({ status: "ok" });
+    if (a === "ready") {
+      try {
+        await db.$queryRaw`SELECT 1`;
+        const [pg] = await db.$queryRaw<{ v: string }[]>`SELECT postgis_lib_version() AS v`;
+        return ok({ status: "ready", postgis: pg?.v ?? null });
+      } catch {
+        return ok({ status: "unavailable" }, 503);
+      }
+    }
+    return null;
+  }
+  if (head === "cities" && ctx.method === "GET") {
+    if (!a) {
+      const query = q(ctx, "q", 80)?.trim() ?? "";
+      const limit = qInt(ctx, "limit", 20, 1, 50);
+      const country = q(ctx, "country", 2)?.toUpperCase();
+      const near = validNear(qFloat(ctx, "lat"), qFloat(ctx, "lng"), qFloat(ctx, "radiusKm") ?? 50);
+      if (near) {
+        const rows = await idsNear("City", near, limit);
+        const cities = await db.city.findMany({ where: { id: { in: rows.map((r) => r.id) } }, select: { id: true, ...citySelect } });
+        const order = new Map(rows.map((r, i) => [r.id, i]));
+        return ok(cities.sort((x, y) => order.get(x.id)! - order.get(y.id)!).map(({ id: _id, ...c }) => c));
+      }
+      if (!query)
+        return ok(
+          await db.city.findMany({
+            where: country ? { countryCode: country } : { featured: true },
+            orderBy: [{ population: "desc" }],
+            take: limit,
+            select: citySelect,
+          }),
+        );
+      // Trigram + prefix search over ASCII names, population as tie-breaker.
+      const like = query.replace(/[%_\\]/g, "") + "%";
+      const rows = await db.$queryRaw<{ id: string }[]>`
+        SELECT "id" FROM "City"
+        WHERE ("asciiName" ILIKE ${like} OR "name" ILIKE ${like} OR "asciiName" % ${query})
+        ${country ? Prisma.sql`AND "countryCode" = ${country}` : Prisma.empty}
+        ORDER BY ("asciiName" ILIKE ${like}) DESC, "population" DESC
+        LIMIT ${limit}`;
+      const cities = await db.city.findMany({ where: { id: { in: rows.map((r) => r.id) } }, select: { id: true, ...citySelect } });
+      const order = new Map(rows.map((r, i) => [r.id, i]));
+      return ok(cities.sort((x, y) => order.get(x.id)! - order.get(y.id)!).map(({ id: _id, ...c }) => c));
+    }
+    const city = await db.city.findUnique({
+      where: { slug: a },
+      select: {
+        ...citySelect,
+        id: true,
+        country: { select: { name: true, code: true } },
+        neighborhoods: { select: { id: true, name: true }, orderBy: { name: "asc" }, take: 200 },
+        _count: { select: { venues: true, events: true, communities: true } },
+      },
+    });
+    if (!city) throw new HttpError(404, "City not found.");
+    return ok(city);
+  }
+  if (head === "geo" && a === "countries" && ctx.method === "GET")
+    return ok(await db.country.findMany({ orderBy: { name: "asc" }, select: { code: true, name: true, continent: true, _count: { select: { cities: true } } } }));
+  return null;
+};
