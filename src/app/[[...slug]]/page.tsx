@@ -127,8 +127,15 @@ export default async function Page({
     if (pending.ageConfirmedAt) redirect("/home");
     return <Experience route={route} pendingUsername={pending.username} />;
   }
-  if (route === "/login" || route === "/register")
+  if (route === "/login" || route === "/register") {
+    // Already signed in: skip the sign-in form and continue to the requested page.
+    if (await viewer()) {
+      const next = (await searchParams).next;
+      const target = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/home";
+      redirect(target);
+    }
     return <Experience route={route} oauthProviders={enabledProviders()} />;
+  }
   const isProtected =
     subscriberRoutes.has(route) ||
     creatorRoutes.has(route) ||
