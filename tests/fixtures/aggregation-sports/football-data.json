@@ -1,0 +1,11 @@
+{
+  "matches": [
+    { "id": 1001, "utcDate": "2027-01-16T14:30:00Z", "status": "TIMED", "matchday": 17, "stage": "REGULAR_SEASON",
+      "homeTeam": { "id": 9, "name": "Hertha BSC" }, "awayTeam": { "id": 6, "name": "FC Schalke 04" },
+      "competition": { "name": "2. Bundesliga", "code": "BL2" } },
+    { "id": 1002, "utcDate": "2027-01-17T17:00:00Z", "status": "FINISHED",
+      "homeTeam": { "id": 1, "name": "Team A" }, "awayTeam": { "id": 2, "name": "Team B" }, "competition": { "name": "Bundesliga", "code": "BL1" } },
+    { "id": 1003, "utcDate": "2027-01-18T20:00:00Z", "status": "SCHEDULED",
+      "homeTeam": { "id": null, "name": null }, "awayTeam": { "id": 2, "name": "Team B" }, "competition": { "name": "UEFA Champions League", "code": "CL" } }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "events": [
+    { "idEvent": "900001", "strEvent": "Atlanta Falcons vs Detroit Lions", "strTimestamp": "2027-01-10T18:00:00", "strSport": "American Football",
+      "idLeague": "4391", "strLeague": "NFL", "strHomeTeam": "Atlanta Falcons", "strAwayTeam": "Detroit Lions", "idVenue": "16029",
+      "strVenue": "Mercedes-Benz Stadium", "strCity": "Atlanta, GA", "strCountry": "United States", "strStatus": "NS", "strPostponed": "no" },
+    { "idEvent": "900002", "strEvent": "Postponed game", "strTimestamp": "2027-01-11T18:00:00", "strSport": "Basketball", "strLeague": "NBA",
+      "strHomeTeam": "X", "strAwayTeam": "Y", "strStatus": "NS", "strPostponed": "yes" },
+    { "idEvent": "900003", "strEvent": "Abu Dhabi Grand Prix", "dateEvent": "2027-01-12", "strTime": "13:00:00", "strSport": "Motorsport",
+      "strLeague": "Formula 1", "strStatus": "", "strPostponed": "no", "strVenue": "Yas Marina Circuit" }
+  ]
+}
