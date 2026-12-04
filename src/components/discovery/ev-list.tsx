@@ -1,6 +1,7 @@
 "use client";
 // Day-grouped event rows (sticky day headers), used by /events and /nightlife.
 import Link from "next/link";
+import { RemoteImg } from "@/components/remote-img";
 import { useState } from "react";
 import { Bookmark, BookmarkCheck, MapPin, Ticket, Users } from "lucide-react";
 import { api } from "@/lib/client";
@@ -48,12 +49,12 @@ export function InterestedButton({ e, signedIn, onChange }: { e: EventCardT; sig
   );
 }
 
-export function EventRow({ e, signedIn, adult }: { e: EventCardT; signedIn: boolean; adult?: boolean }) {
+export function EventRow({ e, signedIn, adult, priority }: { e: EventCardT; signedIn: boolean; adult?: boolean; priority?: boolean }) {
   const href = `/events/${e.slug}${e.isAdult && adult ? "?adult=1" : ""}`;
   return (
     <article className="ev-row-item">
       <Link href={href} className="ev-row-thumb" style={e.imageUrl ? undefined : { background: gradientFor(e.slug) }} tabIndex={-1} aria-hidden>
-        {e.imageUrl ? <img src={e.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(ev) => { ev.currentTarget.style.visibility = "hidden"; }} /> : <span>{e.title.slice(0, 1)}</span>}
+        {e.imageUrl ? <RemoteImg src={e.imageUrl} width={112} height={112} sizes="112px" preload={priority} /> : <span>{e.title.slice(0, 1)}</span>}
       </Link>
       <div className="ev-row-main">
         <div className="ev-row-top">
@@ -96,6 +97,8 @@ export function EventRow({ e, signedIn, adult }: { e: EventCardT; signedIn: bool
 
 export function DayGroupedList({ items, signedIn, adult }: { items: EventCardT[]; signedIn: boolean; adult?: boolean }) {
   const groups: [string, EventCardT[]][] = [];
+  // Only the first thumbnail can be above the fold on phones: load it eagerly, lazy-load the rest.
+  const firstImage = items.find((e) => e.imageUrl)?.id;
   for (const e of items) {
     const k = dayKey(e);
     const g = groups[groups.length - 1];
@@ -110,7 +113,7 @@ export function DayGroupedList({ items, signedIn, adult }: { items: EventCardT[]
             <time dateTime={list[0].startsAt.slice(0, 10)}>{day}</time>
           </h2>
           {list.map((e) => (
-            <EventRow key={e.id} e={e} signedIn={signedIn} adult={adult} />
+            <EventRow key={e.id} e={e} signedIn={signedIn} adult={adult} priority={e.id === firstImage} />
           ))}
         </section>
       ))}

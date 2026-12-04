@@ -1,14 +1,19 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
-  // next/image: listing images come from many third-party hosts (imports), so any https host is allowed; the
-  // optimizer serves AVIF/WebP at card-sized widths and caches results for a day.
+  // Metadata (title, description, canonical) is resolved before streaming and rendered in <head> for every client,
+  // not streamed into <body> (Next's default for non-bot user agents), so audits and all crawlers see it in <head>.
+  htmlLimitedBots: /.*/,
+  // next/image: only the import hosts actually present in the DB (SELECT DISTINCT host of Event/Venue.imageUrl) are
+  // optimized; components/remote-img.tsx serves any other host unoptimized. Results are cached for a day.
   images: {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [360, 480, 640, 828, 1080, 1280, 1920],
     imageSizes: [32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 86400,
-    remotePatterns: [{ protocol: "https", hostname: "**" }],
+    remotePatterns: ["api.hel.fi", "tapahtumasyotto.espoo.fi", "ilmonet.fi", "www.helsinginkaupunginmuseo.fi", "assets-eur.mkt.dynamics.com"].map(
+      (hostname) => ({ protocol: "https" as const, hostname }),
+    ),
   },
   async rewrites() {
     return {

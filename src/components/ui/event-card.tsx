@@ -1,6 +1,6 @@
-/* Event covers come from many external hosts (imports); plain img avoids remotePatterns config. */
-/* eslint-disable @next/next/no-img-element */
+/* Event covers: next/image via RemoteImg (known import hosts optimized, others unoptimized). */
 import Link from "next/link";
+import { RemoteImg } from "@/components/remote-img";
 import { Check, Star } from "lucide-react";
 import { Button } from "./button";
 import { Card } from "./card";
@@ -47,7 +47,7 @@ export function EventCard({
   return (
     <Card as="article" className="ui-event">
       <Link className="ui-event__cover" href={event.href} tabIndex={-1} aria-hidden="true">
-        {event.imageUrl ? <img src={event.imageUrl} alt="" loading="lazy" /> : null}
+        {event.imageUrl ? <RemoteImg src={event.imageUrl} width={640} height={360} sizes="(max-width: 600px) 100vw, 340px" /> : null}
         <span className="ui-event__date">
           <b>{month}</b>
           <span>{day}</span>

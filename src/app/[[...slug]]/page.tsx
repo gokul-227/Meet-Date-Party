@@ -9,6 +9,7 @@ import { redirect, notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { SeoSummary } from "@/components/seo-summary";
 import { discoveryMetadata, NOINDEX } from "@/lib/seo";
+import { prefetchDiscovery } from "@/lib/discovery/prefetch-server";
 export const dynamic = "force-dynamic";
 const publicRoutes = new Set([
   "/",
@@ -18,8 +19,6 @@ const publicRoutes = new Set([
   "/privacy",
   "/login",
   "/register",
-  "/forgot-password",
-  "/reset-password",
   "/verify-email",
 ]);
 const subscriberRoutes = new Set([
@@ -61,7 +60,7 @@ const adminModules = new Set([
   "imports", "duplicates", "moderation", "age", "payments", "payouts", "analytics", "seo", "geo", "categories",
   "config", "audit",
 ]);
-const noindexRoutes = new Set(["/login", "/register", "/forgot-password", "/reset-password", "/verify-email"]);
+const noindexRoutes = new Set(["/login", "/register", "/verify-email"]);
 // Per-route metadata (SEO): real titles for public discovery pages, noindex for private, auth and admin pages.
 export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const segments = (await params).slug ?? [];
@@ -87,8 +86,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug?: st
 }
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug?: string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const segments = (await params).slug ?? [];
   const route = "/" + segments.join("/");
@@ -102,13 +103,20 @@ export default async function Page({
     if (segments.length > 4) notFound();
     const needsUser = discoveryPrivate.has(segments[0]) || segments.some((s) => privateLeaf.has(s));
     if (needsUser && !(await viewer())) redirect("/login?next=" + encodeURIComponent(route));
+    const sp = new URLSearchParams();
+    for (const [k, v] of Object.entries(await searchParams)) for (const x of Array.isArray(v) ? v : v == null ? [] : [v]) sp.append(k, x);
+    const search = sp.toString();
+    // Public pages render their first page of listings on the server (no post-hydration fetch before LCP).
+    const initial = needsUser ? undefined : await prefetchDiscovery(segments, search);
     return (
       <>
         {needsUser ? null : <SeoSummary segments={segments} />}
-        <DiscoveryExperience route={route} />
+        <DiscoveryExperience route={route} search={search} initial={initial} />
       </>
     );
   }
+  // Passwords were removed: recovery pages now lead to the code sign-in.
+  if (route === "/forgot-password" || route === "/reset-password") redirect("/login");
   if (route === "/complete-profile") {
     const pending = await pendingViewer();
     if (!pending) redirect("/login");

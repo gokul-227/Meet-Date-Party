@@ -1,8 +1,7 @@
 "use client";
-/* Event covers come from many external hosts. */
-/* eslint-disable @next/next/no-img-element */
 // Default right rail for "feed" layout pages: upcoming events near you, suggested communities, contacts.
 import Link from "next/link";
+import { RemoteImg } from "@/components/remote-img";
 import { useEffect, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { api } from "@/lib/client";
@@ -63,7 +62,7 @@ export function ShellRightRail({ user }: { user: SocialUser | null }) {
             return (
               <Link key={e.id} className="mdp-rail-event" href={`/events/${e.slug}`}>
                 <span className="mdp-rail-event__img">
-                  {e.imageUrl ? <img src={e.imageUrl} alt="" loading="lazy" /> : <CalendarDays size={20} aria-hidden="true" />}
+                  {e.imageUrl ? <RemoteImg src={e.imageUrl} width={64} height={64} sizes="64px" /> : <CalendarDays size={20} aria-hidden="true" />}
                 </span>
                 <span className="mdp-rail-event__text">
                   <small>

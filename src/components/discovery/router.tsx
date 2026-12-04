@@ -13,18 +13,21 @@ import { GoTogetherModule } from "./go-together";
 import { CommunitiesModule } from "./communities";
 import { SocialModule } from "./social";
 import { DiscoverModule } from "./discover";
+import { PrefetchProvider } from "./prefetch";
 
 export type ModuleProps = { route: string; segments: string[]; me: SocialUser | null };
 
-export default function DiscoveryExperience({ route }: { route: string }) {
-  const [me, setMe] = useState<SocialUser | null>(null),
-    [ready, setReady] = useState(false);
+/** `initial` (public pages) carries the server-rendered viewer and first-page API payloads; see prefetch.tsx. */
+export default function DiscoveryExperience({ route, search = "", initial }: { route: string; search?: string; initial?: { me: unknown; data: Record<string, unknown> } }) {
+  const [me, setMe] = useState<SocialUser | null>((initial?.me as SocialUser | null) ?? null),
+    [ready, setReady] = useState(!!initial);
   useEffect(() => {
+    if (initial) return;
     api<SocialUser | null>("me")
       .then((u) => setMe(u))
       .catch(() => setMe(null))
       .finally(() => setReady(true));
-  }, []);
+  }, [initial]);
   const segments = route.split("/").filter(Boolean);
   const props: ModuleProps = { route, segments, me };
   const head = segments[0];
@@ -38,8 +41,10 @@ export default function DiscoveryExperience({ route }: { route: string }) {
   else if (head === "videos" || head === "saved" || head === "chats") body = <SocialModule {...props} />;
   else body = <DiscoverModule {...props} />;
   return (
-    <SocialShell user={me} activeRoute={route}>
-      {body}
-    </SocialShell>
+    <PrefetchProvider value={{ search, data: initial?.data ?? {} }}>
+      <SocialShell user={me} activeRoute={route}>
+        {body}
+      </SocialShell>
+    </PrefetchProvider>
   );
 }

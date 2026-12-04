@@ -2,6 +2,7 @@
 // Venues module: /venues (list + map split), /venues/favorites, /venues/new, /venues/:slug (tabbed venue page).
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { RemoteImg } from "@/components/remote-img";
 import { Copy, Heart, Navigation, Share2, Star, MapPin, Globe, Phone, Clock } from "lucide-react";
 import { api } from "@/lib/client";
 import { VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
@@ -237,7 +238,6 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
       setRating(v.myReview.rating);
       setText(v.myReview.body);
     }
-    if (v) document.title = `${v.name} · Places`;
   }, [v]);
   if (loading && !v) return <Loading label="Loading place" />;
   if (error || !v) {
@@ -280,7 +280,8 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
   };
   return (
     <article className={"vn-detail" + (night ? " nl-theme" : "")} itemScope itemType="https://schema.org/LocalBusiness">
-      <header className="vn-hero" style={v.imageUrl ? { backgroundImage: `linear-gradient(#0000, #000c), url("${v.imageUrl}")` } : { background: gradientFor(v.slug) }}>
+      <header className={"vn-hero" + (v.imageUrl ? " has-img" : "")} style={v.imageUrl ? undefined : { background: gradientFor(v.slug) }}>
+        {v.imageUrl && <RemoteImg className="ev-hero-img" src={v.imageUrl} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />}
         <nav className="ev-crumb" aria-label="Breadcrumb">
           <Link href={night ? "/nightlife" : "/venues"}>‹ {night ? "Nightlife" : "Places"}</Link> · {v.city.name}
         </nav>
