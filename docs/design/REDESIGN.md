@@ -93,12 +93,12 @@ still uses its old markup, so it still needs a page-level restyle.
 | --- | --- | --- |
 | `/` (logged out; signed-in visitors go to `/home`) | `app/[[...slug]]/page.tsx` -> `components/landing.tsx` | done |
 | `/home`, `/feed` | `components/experience.tsx` (+ `discovery/home-extras.tsx`) | done |
-| `/bookmarks` | `experience.tsx` (posts use `FeedPost`) | themed (posts done) |
+| `/bookmarks` | `pages/bookmarks-page.tsx` (posts use `FeedPost`) | done |
 | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/complete-profile` | `experience.tsx` auth panel | themed |
-| `/explore`, `/creators`, `/search` | `experience.tsx` creator grid | themed |
-| `/:username`, `/:username/posts`, `/:username/media` | `experience.tsx` profile + `discovery/creator-extras.tsx` | themed (posts done) |
-| `/notifications` | `experience.tsx` | themed |
-| `/messages`, `/creator/messages` | `experience.tsx` + `workspace-forms.tsx` | themed |
+| `/explore`, `/creators`, `/search` | `pages/creators-page.tsx` | done |
+| `/:username`, `/:username/posts`, `/:username/media` | `pages/profile-page.tsx` (local cover header) + `discovery/creator-extras.tsx` | done |
+| `/notifications` | `pages/notifications-page.tsx` | done |
+| `/messages`, `/creator/messages` | `pages/messages-page.tsx` | done |
 | `/subscriptions`, `/settings` | `experience.tsx` + `workspace-forms.tsx` | done |
 | `/creator/dashboard`, `/creator/posts`, `/creator/posts/new`, `/creator/subscribers`, `/creator/earnings`, `/creator/analytics`, `/creator/settings` | `experience.tsx` + `workspace-forms.tsx` | done |
 | `/admin`, `/admin/users`, `/admin/creators`, `/admin/reports`, `/admin/content`, `/admin/transactions` | `experience.tsx` (`AdminPanel`) | done |
