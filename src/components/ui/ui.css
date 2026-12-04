@@ -125,11 +125,11 @@ a.ui-card-header__name:hover {
   background: var(--surface-hover);
 }
 .ui-btn--success {
-  background: #15803d;
-  color: #fff;
+  background: var(--success-solid);
+  color: var(--on-success);
 }
 .ui-btn--success:hover {
-  background: #166534;
+  background: var(--success-solid-hover);
 }
 .ui-btn--icon {
   width: 40px;
@@ -247,6 +247,9 @@ a.ui-card-header__name:hover {
   font-size: var(--fs-body);
   white-space: nowrap;
   cursor: pointer;
+}
+.ui-tabs--capitalize .ui-tab {
+  text-transform: capitalize;
 }
 .ui-tab:hover {
   background: var(--surface-hover);
@@ -617,17 +620,23 @@ a.ui-card-header__name:hover {
   color: var(--brand-soft-text);
   margin-bottom: var(--space-2);
 }
-.ui-empty h2,
-.ui-empty h3 {
+.ui-empty__title {
   color: var(--text-1);
   font-size: var(--fs-h2);
   margin: 0;
 }
-.ui-empty p {
+.ui-empty__text {
   max-width: 380px;
   margin: 0;
 }
-.ui-empty__action {
+.ui-empty__text > p {
+  margin: 0;
+}
+.ui-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
   margin-top: var(--space-3);
 }
 
@@ -816,4 +825,159 @@ a.ui-card-header__name:hover {
   background: var(--surface);
   color: var(--text-1);
   box-shadow: var(--shadow-card);
+}
+
+/* CoverHeader: profile / group / event header with cover, overlapping avatar, actions and optional tabs */
+.ui-cover {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  margin-bottom: var(--space-4);
+}
+.ui-cover__image {
+  position: relative;
+  aspect-ratio: 16 / 5;
+  min-height: 140px;
+  background: linear-gradient(135deg, var(--brand-soft), var(--surface-3));
+}
+.ui-cover__image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ui-cover__body {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  padding: 0 var(--space-5) var(--space-4);
+  flex-wrap: wrap;
+}
+.ui-cover__avatar {
+  flex: none;
+  margin-top: -48px;
+  position: relative;
+  border: 4px solid var(--surface);
+  border-radius: 50%;
+  background: var(--surface);
+  line-height: 0;
+}
+.ui-cover__avatar--square {
+  border-radius: var(--radius-lg);
+}
+.ui-cover__avatar--square .ui-avatar,
+.ui-cover__avatar--square img {
+  border-radius: calc(var(--radius-lg) - 4px);
+}
+.ui-cover__avatar img {
+  display: block;
+  object-fit: cover;
+}
+.ui-cover__text {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding-top: var(--space-3);
+}
+.ui-cover__title {
+  margin: 0;
+  font-size: var(--fs-h1);
+  color: var(--text-1);
+  overflow-wrap: anywhere;
+}
+.ui-cover__meta {
+  margin-top: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+}
+.ui-cover__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+}
+.ui-cover__tabs {
+  border-top: 1px solid var(--divider-soft);
+  margin: 0 var(--space-5);
+}
+@media (max-width: 600px) {
+  .ui-cover {
+    border-radius: 0;
+  }
+  .ui-cover__body {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 0 var(--space-4) var(--space-4);
+  }
+  .ui-cover__text {
+    flex-basis: auto;
+  }
+  .ui-cover__actions {
+    justify-content: center;
+  }
+  .ui-cover__tabs {
+    margin: 0;
+    overflow-x: auto;
+  }
+}
+
+/* FormField: label + control + hint + error; FormCheckbox row */
+.ui-field {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+.ui-field__label {
+  font-weight: 600;
+  font-size: var(--fs-meta);
+  color: var(--text-1);
+}
+.ui-field__req {
+  color: var(--danger);
+  margin-left: 2px;
+}
+.ui-field :where(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-1);
+}
+.ui-field--invalid :where(input, textarea, select) {
+  border-color: var(--danger);
+}
+.ui-field__hint {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+.ui-field__error {
+  font-size: var(--fs-small);
+  color: var(--danger);
+  font-weight: 600;
+}
+.ui-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  cursor: pointer;
+  color: var(--text-1);
+}
+.ui-check input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  flex: none;
+  accent-color: var(--brand);
+}
+.ui-check__text {
+  display: grid;
+  gap: 2px;
+}
+.ui-check__hint {
+  font-size: var(--fs-small);
+  color: var(--text-2);
 }

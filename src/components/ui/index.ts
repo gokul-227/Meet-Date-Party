@@ -7,6 +7,8 @@ export { Pill, Chip, PillRow, Badge } from "./pill";
 export { Tabs, type TabItem } from "./tabs";
 export { Skeleton, PostSkeleton, ListSkeleton } from "./skeleton";
 export { EmptyState } from "./empty-state";
+export { CoverHeader } from "./cover-header";
+export { FormField, FormCheckbox } from "./form-field";
 export { Modal } from "./modal";
 export { Dropdown, type MenuItem } from "./dropdown";
 export { Composer, type ComposerAction } from "./composer";
