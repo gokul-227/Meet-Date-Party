@@ -1,0 +1,61 @@
+// RFC 5545 iCalendar builder for a single event (download via GET /api/events/:id/ics).
+
+export type IcsEvent = {
+  id: string;
+  title: string;
+  description: string;
+  startsAt: Date;
+  endsAt: Date | null;
+  location: string;
+  url: string;
+  recurrence: string;
+  status: string;
+  updatedAt: Date;
+};
+
+const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+export const icsEscape = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+
+/** Fold lines longer than 75 octets (CRLF + space), never splitting a UTF-8 sequence. */
+export function foldLine(line: string) {
+  const enc = new TextEncoder();
+  if (enc.encode(line).length <= 75) return line;
+  const parts: string[] = [];
+  let cur = "",
+    limit = 75;
+  for (const ch of line) {
+    if (enc.encode(cur + ch).length > limit) {
+      parts.push(cur);
+      cur = "";
+      limit = 74;
+    }
+    cur += ch;
+  }
+  parts.push(cur);
+  return parts.join("\r\n ");
+}
+
+export function buildIcs(e: IcsEvent) {
+  const end = e.endsAt ?? new Date(e.startsAt.getTime() + 3 * 3600000);
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Meet-Date-Party//Events//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${e.id}@meet-date-party`,
+    `DTSTAMP:${stamp(e.updatedAt)}`,
+    `DTSTART:${stamp(e.startsAt)}`,
+    `DTEND:${stamp(end)}`,
+    `SUMMARY:${icsEscape(e.title)}`,
+    e.description ? `DESCRIPTION:${icsEscape(e.description.slice(0, 2000))}` : "",
+    e.location ? `LOCATION:${icsEscape(e.location)}` : "",
+    e.url ? `URL:${e.url}` : "",
+    e.recurrence ? `RRULE:${e.recurrence.replace(/^RRULE:/, "")}` : "",
+    `STATUS:${e.status === "CANCELED" ? "CANCELLED" : "CONFIRMED"}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].filter(Boolean);
+  return lines.map(foldLine).join("\r\n") + "\r\n";
+}

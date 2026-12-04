@@ -1,0 +1,446 @@
+"use client";
+// /events/:slug: hero, 4-field meta grid, tickets/RSVP module, Go Out Together block, lineup, details, related.
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { CalendarPlus, ExternalLink, Share2, Ticket, Users, Handshake, Settings, ScanLine, Repeat, ShieldAlert } from "lucide-react";
+import { api } from "@/lib/client";
+import type { ModuleProps } from "./router";
+import { Avatar, ErrorBox, EventCard, Loading, QrCode, Status, categoryLabel, fmtDate, genreLabel, gradientFor, priceText, rsvpLabel, useAdultPref, type EventCardT, type Person } from "./ev-common";
+
+type Detail = EventCardT & {
+  description: string;
+  tags: string[];
+  capacity: number | null;
+  waitlistEnabled: boolean;
+  requireApproval: boolean;
+  ticketUrl: string;
+  externalUrl: string;
+  attribution: string;
+  recurrenceText: string;
+  lat: number | null;
+  lng: number | null;
+  venue: { slug: string; name: string; address: string; lat: number; lng: number; category: string } | null;
+  organizer: { slug: string; name: string; verified: boolean; bio: string; website: string } | null;
+  counts: { going: number; interested: number; waitlist: number };
+  lookingForCompanyCount: number;
+  goTogetherHref: string;
+  attendees: (Person & { status: string })[];
+  myRsvp: { status: string; showAttendance: boolean; lookingForCompany: boolean; ticketCode: string | null; checkedInAt: string | null } | null;
+  canManage: boolean;
+  canRsvp: boolean;
+  viaInvite: boolean;
+};
+
+export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
+  const [adult, setAdult] = useAdultPref(!!me);
+  const [invite, setInvite] = useState<string | null>(null);
+  const [e, setE] = useState<Detail | null>(null),
+    [error, setError] = useState(""),
+    [loading, setLoading] = useState(true),
+    [tick, setTick] = useState(0),
+    [busy, setBusy] = useState(false),
+    [msg, setMsg] = useState<{ ok?: string; err?: string }>({}),
+    [related, setRelated] = useState<EventCardT[]>([]);
+
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from browser state / resets before a fetch
+    setInvite(p.get("invite"));
+  }, []);
+  const qs = () => {
+    const p = new URLSearchParams();
+    if (invite) p.set("invite", invite);
+    if (adult || (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("adult") === "1")) p.set("adult", "1");
+    return p.toString() ? "?" + p : "";
+  };
+  useEffect(() => {
+    let live = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from browser state / resets before a fetch
+    setLoading(true);
+    setError("");
+    api<Detail>(`events/${encodeURIComponent(slug)}${qs()}`)
+      .then((d) => {
+        if (!live) return;
+        setE(d);
+        document.title = `${d.title} · Events`;
+        if (d.venue) api<{ items: EventCardT[] }>(`events?venue=${d.venue.slug}&limit=5`).then((r) => live && setRelated(r.items.filter((x) => x.id !== d.id).slice(0, 4))).catch(() => {});
+      })
+      .catch((x) => live && setError((x as Error).message))
+      .finally(() => live && setLoading(false));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, invite, adult, tick]);
+
+  const rsvp = async (status: "GOING" | "INTERESTED" | "NONE", flags: { showAttendance?: boolean; lookingForCompany?: boolean } = {}) => {
+    if (!e) return;
+    setBusy(true);
+    setMsg({});
+    try {
+      const r = await api<{ status: string | null }>(`events/${e.id}/rsvp`, { status, ...flags, ...(invite ? { invite } : {}) });
+      setMsg({ ok: r.status ? `Saved: ${rsvpLabel(r.status)}.` : "Your RSVP was removed." });
+      setTick((t) => t + 1);
+    } catch (x) {
+      setMsg({ err: (x as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading && !e) return <Loading label="Loading event" />;
+  if (error && !e) {
+    const gated = /18\+/.test(error);
+    return (
+      <section className="mdp-card mdp-empty">
+        <h1>{gated ? "18+ event" : "Event unavailable"}</h1>
+        <p>{error}</p>
+        {gated && me && (
+          <button className="mdp-btn mdp-primary" onClick={() => setAdult(true)}>
+            <ShieldAlert size={16} aria-hidden /> I am 18+, show this event
+          </button>
+        )}
+        {gated && !me && (
+          <Link className="mdp-btn mdp-primary" href="/login">
+            Sign in
+          </Link>
+        )}
+        {!gated && <p className="mdp-muted">Private events are only visible to invited guests. Ask the host for an invite link.</p>}
+        <Link className="mdp-btn" href="/events">
+          Back to events
+        </Link>
+      </section>
+    );
+  }
+  if (!e) return null;
+  const my = e.myRsvp;
+  const past = new Date(e.endsAt ?? new Date(new Date(e.startsAt).getTime() + 6 * 3600000)) < new Date();
+  const full = e.capacity !== null && e.counts.going >= e.capacity;
+  const icsHref = `/api/events/${e.id}/ics${invite ? `?invite=${encodeURIComponent(invite)}` : ""}`;
+  const share = async () => {
+    const url = window.location.origin + `/events/${e.slug}`;
+    try {
+      if (navigator.share) await navigator.share({ title: e.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setMsg({ ok: "Link copied." });
+      }
+    } catch {
+      /* share dismissed */
+    }
+  };
+
+  return (
+    <article className="ev-detail" itemScope itemType="https://schema.org/Event">
+      <header className="ev-hero" style={{ backgroundImage: e.imageUrl ? `linear-gradient(#000a, #000d), url("${e.imageUrl}")` : `linear-gradient(#0006, #000b), ${gradientFor(e.slug)}` }}>
+        <nav className="ev-crumb" aria-label="Breadcrumb">
+          <Link href="/events">‹ Events</Link>
+          {e.city && <span> · {e.city.name}</span>}
+        </nav>
+        <p className="ev-badges">
+          <span className="mdp-badge">{categoryLabel(e.category)}</span>
+          {e.isAdult && <span className="mdp-badge mdp-adult">18+</span>}
+          {e.visibility !== "PUBLIC" && <span className="mdp-badge">{e.visibility === "PRIVATE" ? "Private event" : "Unlisted event"}</span>}
+          {e.status === "CANCELED" && <span className="mdp-badge ev-canceled">Canceled</span>}
+          {e.status === "PENDING_REVIEW" && <span className="mdp-badge">Awaiting review: only you and administrators can see it</span>}
+          <span className="mdp-badge" title={e.source.label}>
+            {e.source.label}
+          </span>
+        </p>
+        <h1 itemProp="name">{e.title}</h1>
+        {e.recurrenceText && (
+          <p className="ev-recur">
+            <Repeat size={14} aria-hidden /> {e.recurrenceText}
+          </p>
+        )}
+      </header>
+
+      <dl className="ev-meta">
+        <div>
+          <dt>Venue</dt>
+          <dd itemProp="location" itemScope itemType="https://schema.org/Place">
+            {e.venue ? (
+              <Link href={`/venues/${e.venue.slug}`} itemProp="name">
+                {e.venue.name}
+              </Link>
+            ) : (
+              <span itemProp="name">{e.venueName || "To be announced"}</span>
+            )}
+            <address itemProp="address">{e.venue?.address || e.address || e.city?.name}</address>
+          </dd>
+        </div>
+        <div>
+          <dt>Date</dt>
+          <dd>
+            <time dateTime={e.startsAt} itemProp="startDate">
+              {fmtDate(e.startsAt, e.timezone, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+            </time>
+            <span className="mdp-muted">
+              {" "}
+              {fmtDate(e.startsAt, e.timezone, { hour: "2-digit", minute: "2-digit" })}
+              {e.endsAt && (
+                <>
+                  {" – "}
+                  <time dateTime={e.endsAt} itemProp="endDate">
+                    {fmtDate(e.endsAt, e.timezone, { hour: "2-digit", minute: "2-digit" })}
+                  </time>
+                </>
+              )}{" "}
+              ({e.timezone})
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>Organizer</dt>
+          <dd>{e.organizer ? <Link href={`/organizers/${e.organizer.slug}`}>{e.organizer.name}</Link> : <span className="mdp-muted">Not listed</span>}</dd>
+        </div>
+        <div>
+          <dt>Interested</dt>
+          <dd className="ev-meta-count">
+            <b>{e.counts.interested + e.counts.going}</b>
+            <span className="mdp-muted">
+              {e.counts.going} going · {e.lookingForCompanyCount} looking for company
+            </span>
+          </dd>
+        </div>
+      </dl>
+
+      <div className="ev-columns">
+        <div className="ev-maincol">
+          <section className="mdp-card" id="tickets" aria-labelledby="tickets-h">
+            <h2 id="tickets-h">
+              <Ticket size={18} aria-hidden /> Tickets & RSVP
+            </h2>
+            <p className="ev-price">
+              <b>{priceText(e)}</b>
+              {e.capacity !== null && (
+                <span className="mdp-muted">
+                  {" "}
+                  · {Math.max(0, e.capacity - e.counts.going)} of {e.capacity} spots left
+                  {e.counts.waitlist ? ` · ${e.counts.waitlist} on the waitlist` : ""}
+                </span>
+              )}
+            </p>
+            {e.ticketUrl && (
+              <p>
+                <a className="mdp-btn mdp-primary" href={e.ticketUrl} target="_blank" rel="noopener noreferrer nofollow">
+                  Get tickets on {hostOf(e.ticketUrl)} <ExternalLink size={14} aria-hidden />
+                </a>
+                <br />
+                <small className="mdp-muted">Tickets are sold by the external provider. Meet-Date-Party does not take payment for this event. A ticket doesn&apos;t guarantee entry: door policies apply.</small>
+              </p>
+            )}
+            {e.status === "CANCELED" ? (
+              <p className="mdp-error">This event was canceled.</p>
+            ) : past ? (
+              <p className="mdp-muted">This event has ended.</p>
+            ) : !me ? (
+              <p>
+                <Link className="mdp-btn mdp-primary" href="/login">
+                  Sign in to RSVP
+                </Link>
+              </p>
+            ) : !e.canRsvp ? (
+              <p className="mdp-muted">RSVPs are not open for this event.</p>
+            ) : (
+              <>
+                <div className="ev-actions">
+                  <button className={"mdp-btn" + (my?.status === "GOING" ? " mdp-primary" : "")} disabled={busy || my?.status === "GOING" || my?.status === "PENDING_APPROVAL" || my?.status === "WAITLIST"} onClick={() => rsvp("GOING")}>
+                    {my?.status === "GOING" ? "You're going" : my?.status === "WAITLIST" ? "On the waitlist" : my?.status === "PENDING_APPROVAL" ? "Request sent" : e.requireApproval ? "Request to join" : full ? (e.waitlistEnabled ? "Join waitlist" : "Sold out") : "Going"}
+                  </button>
+                  <button className="mdp-btn" aria-pressed={my?.status === "INTERESTED"} disabled={busy || (!!my && my.status !== "INTERESTED")} onClick={() => rsvp(my?.status === "INTERESTED" ? "NONE" : "INTERESTED")}>
+                    {my?.status === "INTERESTED" ? "Interested ✓" : "Interested"}
+                  </button>
+                  {my && my.status !== "DECLINED" && (
+                    <button className="mdp-btn" disabled={busy} onClick={() => rsvp("NONE")}>
+                      Cancel RSVP
+                    </button>
+                  )}
+                </div>
+                {my?.status === "DECLINED" && <p className="mdp-muted">The organizer declined your request.</p>}
+                {my && my.status !== "DECLINED" && (
+                  <fieldset className="ev-flags" disabled={busy}>
+                    <legend className="mdp-muted">Your privacy (both off by default)</legend>
+                    <label className="ev-check">
+                      <input type="checkbox" checked={my.showAttendance} onChange={(x) => rsvp(my.status === "INTERESTED" ? "INTERESTED" : "GOING", { showAttendance: x.target.checked })} /> Show me in the public attendee list
+                    </label>
+                    <label className="ev-check">
+                      <input type="checkbox" checked={my.lookingForCompany} onChange={(x) => rsvp(my.status === "INTERESTED" ? "INTERESTED" : "GOING", { lookingForCompany: x.target.checked })} /> I&apos;m looking for company (counted anonymously)
+                    </label>
+                  </fieldset>
+                )}
+                {my?.ticketCode && (
+                  <div className="ev-ticket">
+                    <QrCode text={my.ticketCode} size={168} label={`Ticket QR code ${my.ticketCode}`} />
+                    <div>
+                      <strong>Your ticket</strong>
+                      <code className="ev-code">{my.ticketCode}</code>
+                      <small className="mdp-muted">{my.checkedInAt ? `Checked in ${fmtDate(my.checkedInAt)}` : "Show this code at the door."}</small>
+                      <Link href="/events/tickets">All my tickets</Link>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+            <Status msg={msg} />
+            <div className="ev-actions">
+              <a className="mdp-btn" href={icsHref} download>
+                <CalendarPlus size={16} aria-hidden /> Add to calendar (.ics)
+              </a>
+              <button className="mdp-btn" onClick={share}>
+                <Share2 size={16} aria-hidden /> Share
+              </button>
+              {e.canManage && (
+                <>
+                  <Link className="mdp-btn" href={`/events/${e.slug}/manage`}>
+                    <Settings size={16} aria-hidden /> Manage
+                  </Link>
+                  <Link className="mdp-btn" href={`/events/${e.slug}/check-in`}>
+                    <ScanLine size={16} aria-hidden /> Check-in
+                  </Link>
+                </>
+              )}
+            </div>
+          </section>
+
+          <section className="mdp-card ev-together" aria-labelledby="gt-h">
+            <h2 id="gt-h">
+              <Handshake size={18} aria-hidden /> Go out together
+            </h2>
+            <p>
+              <b>{e.lookingForCompanyCount}</b> {e.lookingForCompanyCount === 1 ? "person is" : "people are"} looking for company for this event. Only people who opt in are shown, and never their location.
+            </p>
+            <div className="ev-actions">
+              <Link className="mdp-btn mdp-primary" href={me ? e.goTogetherHref : "/login"}>
+                Find people to go with
+              </Link>
+              <Link className="mdp-btn" href={me ? `/go-together/new?event=${e.id}` : "/login"}>
+                Start an outing
+              </Link>
+            </div>
+          </section>
+
+          {e.artists.length > 0 && (
+            <section className="mdp-card" aria-labelledby="lineup-h">
+              <h2 id="lineup-h">Line-up</h2>
+              <ul className="ev-lineup-list">
+                {e.artists.map((a) => (
+                  <li key={a.slug} itemProp="performer" itemScope itemType="https://schema.org/PerformingGroup">
+                    <Link href={`/artists/${a.slug}`} itemProp="name">
+                      {a.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section className="mdp-card" aria-labelledby="details-h">
+            <h2 id="details-h">Details</h2>
+            {e.genres.length > 0 && (
+              <p className="mdp-chips">
+                {e.genres.map((g) => (
+                  <Link key={g} className="mdp-chip" href={`/events?genre=${g}`}>
+                    {genreLabel(g)}
+                  </Link>
+                ))}
+              </p>
+            )}
+            {e.description ? <div className="ev-desc" itemProp="description">{e.description}</div> : <p className="mdp-muted">No description provided.</p>}
+            {e.tags.length > 0 && <p className="mdp-muted">Tags: {e.tags.join(", ")}</p>}
+            {e.requireApproval && <p className="mdp-muted">The host approves each guest.</p>}
+            {e.isAdult && <p className="mdp-muted">Minimum age: 18.</p>}
+            {e.externalUrl && (
+              <p>
+                <a href={e.externalUrl} target="_blank" rel="noopener noreferrer nofollow">
+                  Original listing <ExternalLink size={12} aria-hidden />
+                </a>
+              </p>
+            )}
+            {e.attribution && <p className="mdp-attribution">Source: {e.attribution}</p>}
+          </section>
+        </div>
+
+        <aside className="ev-side">
+          <section className="mdp-card" aria-labelledby="att-h">
+            <h2 id="att-h">
+              <Users size={18} aria-hidden /> Who&apos;s going
+            </h2>
+            {e.attendees.length ? (
+              <ul className="ev-people">
+                {e.attendees.map((p) => (
+                  <li key={p.id}>
+                    <Avatar p={p} /> <Link href={`/${p.username}`}>{p.name}</Link> <small className="mdp-muted">{rsvpLabel(p.status)}</small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mdp-muted">Nobody has chosen to show their attendance yet. Attendance is private unless each person opts in.</p>
+            )}
+          </section>
+          {e.organizer && (
+            <section className="mdp-card">
+              <h2>Organizer</h2>
+              <p>
+                <Link href={`/organizers/${e.organizer.slug}`}>
+                  <strong>{e.organizer.name}</strong>
+                </Link>
+                {e.organizer.verified && <span className="mdp-badge">Verified</span>}
+              </p>
+              {e.organizer.bio && <p className="mdp-muted">{e.organizer.bio.slice(0, 240)}</p>}
+            </section>
+          )}
+          {e.lat != null && e.lng != null && (
+            <section className="mdp-card">
+              <h2>Getting there</h2>
+              <p className="ev-actions">
+                <a className="mdp-btn" href={`https://www.openstreetmap.org/directions?to=${e.lat},${e.lng}`} target="_blank" rel="noreferrer">
+                  Directions (OpenStreetMap)
+                </a>
+                <a className="mdp-btn" href={`geo:${e.lat},${e.lng}`}>
+                  Open in maps app
+                </a>
+              </p>
+            </section>
+          )}
+        </aside>
+      </div>
+
+      {related.length > 0 && e.venue && (
+        <section aria-labelledby="rel-h">
+          <h2 id="rel-h">More at {e.venue.name}</h2>
+          <div className="mdp-grid">
+            {related.map((r) => (
+              <EventCard key={r.id} e={r} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!past && e.status !== "CANCELED" && (
+        <div className="ev-stickybar" aria-label="Quick actions">
+          <span>
+            <b>{priceText(e)}</b>
+          </span>
+          {e.ticketUrl ? (
+            <a className="mdp-btn mdp-primary" href={e.ticketUrl} target="_blank" rel="noopener noreferrer nofollow">
+              Get tickets
+            </a>
+          ) : (
+            <a className="mdp-btn mdp-primary" href="#tickets">
+              {my ? rsvpLabel(my.status) : "RSVP"}
+            </a>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "the provider";
+  }
+}

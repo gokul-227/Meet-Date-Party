@@ -1,0 +1,238 @@
+// DB-backed integration test for the events and venues handlers. Creates uniquely prefixed rows and removes them.
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+import type { User } from "@prisma/client";
+import { ZodError } from "zod";
+import { db } from "@/lib/db";
+import { HttpError } from "@/lib/security";
+import { eventsHandler } from "@/lib/discovery/handlers/events";
+import { venuesHandler } from "@/lib/discovery/handlers/venues";
+import type { Ctx, Handler } from "@/lib/discovery/http";
+
+const P = `evtest${Date.now().toString(36)}`;
+let country = "";
+let createdCountry = false;
+let cityId = "";
+const users: Record<string, User> = {};
+
+async function call(h: Handler, user: User | null, method: "GET" | "POST", path: string, data?: unknown) {
+  const url = new URL("http://localhost/api/" + path);
+  const req = new Request(url, method === "POST" ? { method, body: JSON.stringify(data ?? {}), headers: { "content-type": "application/json" } } : {});
+  const ctx: Ctx = { req, method, path: url.pathname.slice(5).split("/"), route: url.pathname.slice(5), url, user };
+  try {
+    const res = await h(ctx);
+    if (!res) return { status: 0, data: null as never };
+    const text = await res.text();
+    return { status: res.status, data: (res.headers.get("content-type")?.includes("json") ? JSON.parse(text) : text) as never };
+  } catch (e) {
+    if (e instanceof HttpError) return { status: e.status, data: { error: e.message } as never };
+    if (e instanceof ZodError) return { status: 400, data: { error: e.message } as never };
+    throw e;
+  }
+}
+const ev = (u: User | null, m: "GET" | "POST", p: string, d?: unknown) => call(eventsHandler, u, m, p, d);
+const vn = (u: User | null, m: "GET" | "POST", p: string, d?: unknown) => call(venuesHandler, u, m, p, d);
+
+let dbReady = true;
+beforeAll(async () => {
+  try {
+    await db.$queryRaw`SELECT 1`;
+  } catch {
+    dbReady = false;
+    console.warn("events-db.test: database unavailable, skipping");
+    return;
+  }
+  const c = await db.country.findFirst({ select: { code: true } });
+  if (c) country = c.code;
+  else {
+    country = "ZZ";
+    await db.country.create({ data: { code: "ZZ", name: `${P} test country` } });
+    createdCountry = true;
+  }
+  const city = await db.city.create({ data: { slug: `${P}-city`, name: `${P} City`, asciiName: `${P} City`, countryCode: country, lat: 52.52, lng: 13.405, timezone: "Europe/Berlin" } });
+  cityId = city.id;
+  for (const name of ["owner", "alice", "bob", "carol", "admin"])
+    users[name] = await db.user.create({
+      data: { email: `${P}-${name}@example.test`, username: `${P}_${name}`.slice(0, 30), name: `${P} ${name}`, passwordHash: "x", ageConfirmedAt: new Date(), role: name === "admin" ? "ADMIN" : "SUBSCRIBER" },
+    });
+});
+
+afterAll(async () => {
+  if (!dbReady) return;
+  const ids = Object.values(users).map((u) => u.id);
+  const events = await db.event.findMany({ where: { cityId }, select: { id: true } });
+  const venues = await db.venue.findMany({ where: { cityId }, select: { id: true } });
+  await db.savedItem.deleteMany({ where: { userId: { in: ids } } });
+  await db.event.deleteMany({ where: { cityId } });
+  await db.venue.deleteMany({ where: { cityId } });
+  await db.organizer.deleteMany({ where: { OR: [{ ownerId: { in: ids } }, { cityId }] } });
+  await db.artist.deleteMany({ where: { slug: { startsWith: P } } });
+  await db.auditLog.deleteMany({ where: { OR: [{ actorId: { in: ids } }, { targetId: { in: [...events, ...venues].map((x) => x.id) } }] } });
+  await db.notification.deleteMany({ where: { userId: { in: ids } } });
+  await db.userBlock.deleteMany({ where: { OR: [{ blockerId: { in: ids } }, { blockedId: { in: ids } }] } });
+  await db.user.deleteMany({ where: { id: { in: ids } } });
+  await db.city.delete({ where: { id: cityId } });
+  if (createdCountry) await db.country.delete({ where: { code: country } });
+  await db.$disconnect();
+});
+
+const future = (days: number) => new Date(Date.now() + days * 86400000).toISOString();
+
+describe("events API (database)", () => {
+  it("enforces private access, capacity, waitlist promotion and check-in", async () => {
+    if (!dbReady) return;
+    const { owner, alice, bob, carol } = users;
+    const created = await ev(owner, "POST", "events", {
+      title: `${P} private rave`,
+      category: "techno",
+      genres: ["techno"],
+      startsAt: future(3),
+      city: `${P}-city`,
+      capacity: 1,
+      visibility: "PRIVATE",
+      newOrganizer: { name: `${P} Crew` },
+      artists: [`${P} DJ One`],
+      recurrence: "FREQ=WEEKLY;BYDAY=FR",
+    });
+    expect(created.status).toBe(201);
+    const { slug, inviteUrl, status } = created.data as { slug: string; inviteUrl: string; status: string };
+    expect(status).toBe("PUBLISHED");
+    const invite = new URL("http://x" + inviteUrl).searchParams.get("invite")!;
+    const stored = await db.event.findUnique({ where: { slug } });
+    expect(stored!.inviteToken).not.toBe(invite); // hashed at rest
+
+    // Private: hidden from strangers, from listings and from signed-out viewers; token or invite grants access.
+    expect((await ev(carol, "GET", `events/${slug}`)).status).toBe(404);
+    expect((await ev(null, "GET", `events/${slug}`)).status).toBe(404);
+    expect((await ev(carol, "POST", `events/${slug}/rsvp`, { status: "GOING" })).status).toBe(404);
+    const list = await ev(null, "GET", `events?city=${P}-city`);
+    expect((list.data as { items: unknown[] }).items).toHaveLength(0);
+    expect((await ev(null, "GET", `events/${slug}?invite=${invite}`)).status).toBe(200);
+    expect((await ev(owner, "POST", `events/${slug}/invite`, { usernames: [carol.username] })).status).toBe(200);
+    expect((await ev(carol, "GET", `events/${slug}`)).status).toBe(200);
+
+    // Capacity 1: alice goes, bob is waitlisted.
+    const a = await ev(alice, "POST", `events/${slug}/rsvp`, { status: "GOING", invite, showAttendance: true });
+    expect(a.data).toMatchObject({ status: "GOING" });
+    const b = await ev(bob, "POST", `events/${slug}/rsvp`, { status: "GOING", invite });
+    expect(b.data).toMatchObject({ status: "WAITLIST", ticketCode: null });
+
+    // Detail shows only opted-in attendees.
+    const detail = await ev(alice, "GET", `events/${slug}`);
+    const d = detail.data as { attendees: { username: string }[]; counts: { going: number; waitlist: number }; recurrenceText: string; goTogetherHref: string };
+    expect(d.attendees.map((x) => x.username)).toEqual([alice.username]);
+    expect(d.counts).toMatchObject({ going: 1, waitlist: 1 });
+    expect(d.recurrenceText).toBe("Every week on Friday");
+    expect(d.goTogetherHref).toMatch(/^\/go-together\?event=/);
+
+    // Alice cancels: bob is promoted and notified.
+    await ev(alice, "POST", `events/${slug}/rsvp`, { status: "NONE" });
+    const bobRsvp = await db.eventRsvp.findFirst({ where: { event: { slug }, userId: bob.id } });
+    expect(bobRsvp!.status).toBe("GOING");
+    expect(await db.notification.count({ where: { userId: bob.id, type: "event.waitlist.promoted" } })).toBe(1);
+
+    // Check-in: managers only, and only once.
+    expect((await ev(alice, "POST", `events/${slug}/check-in`, { code: bobRsvp!.ticketCode })).status).toBe(403);
+    const first = await ev(owner, "POST", `events/${slug}/check-in`, { code: bobRsvp!.ticketCode.toLowerCase() });
+    expect(first.status).toBe(200);
+    expect((await ev(owner, "POST", `events/${slug}/check-in`, { code: bobRsvp!.ticketCode })).status).toBe(409);
+
+    // Tickets, ics, manage view, organizer dashboard.
+    const tickets = await ev(bob, "GET", "tickets");
+    expect((tickets.data as { ticketCode: string }[])[0].ticketCode).toBe(bobRsvp!.ticketCode);
+    const ics = await ev(bob, "GET", `events/${slug}/ics`);
+    expect(ics.data as string).toContain("RRULE:FREQ=WEEKLY;BYDAY=FR");
+    expect((await ev(carol, "GET", `events/${slug}/manage`)).status).toBe(403);
+    const manage = await ev(owner, "GET", `events/${slug}/manage`);
+    expect((manage.data as { stats: { checkedIn: number } }).stats.checkedIn).toBe(1);
+    const org = await db.organizer.findFirst({ where: { ownerId: owner.id } });
+    const dash = await ev(owner, "GET", `organizers/${org!.slug}/dashboard`);
+    expect((dash.data as { totals: { checkedIn: number } }).totals.checkedIn).toBe(1);
+  });
+
+  it("approval flow, adult review queue, adult gating and blocks", async () => {
+    if (!dbReady) return;
+    const { owner, alice, bob, admin } = users;
+    const r = await ev(owner, "POST", "events", { title: `${P} supper club`, category: "social-dinner", startsAt: future(5), city: `${P}-city`, requireApproval: true });
+    const slug = (r.data as { slug: string }).slug;
+    expect((await ev(alice, "POST", `events/${slug}/rsvp`, { status: "GOING" })).data).toMatchObject({ status: "PENDING_APPROVAL" });
+    const pending = await db.eventRsvp.findFirst({ where: { event: { slug }, userId: alice.id } });
+    expect((await ev(alice, "POST", `events/${slug}/rsvps/${pending!.id}/approve`)).status).toBe(403);
+    expect((await ev(owner, "POST", `events/${slug}/rsvps/${pending!.id}/approve`)).data).toMatchObject({ status: "GOING" });
+
+    // Public listing works and supports filters.
+    const listed = await ev(null, "GET", `events?city=${P}-city&category=social-dinner&preset=this-week`);
+    expect(listed.status).toBe(200);
+    expect(Array.isArray((listed.data as { items: unknown[] }).items)).toBe(true);
+
+    // Adult events go to review and are gated.
+    const adult = await ev(owner, "POST", "events", { title: `${P} adult night`, category: "nightlife", startsAt: future(2), city: `${P}-city`, isAdult: true });
+    expect((adult.data as { status: string }).status).toBe("PENDING_REVIEW");
+    const aslug = (adult.data as { slug: string }).slug;
+    expect((await ev(bob, "GET", `events/${aslug}`)).status).toBe(404);
+    expect((await ev(admin, "POST", `events/${aslug}/moderate`, { status: "PUBLISHED" })).status).toBe(200);
+    expect((await ev(bob, "GET", `events/${aslug}`)).status).toBe(403);
+    expect((await ev(null, "GET", `events/${aslug}?adult=1`)).status).toBe(403);
+    expect((await ev(bob, "GET", `events/${aslug}?adult=1`)).status).toBe(200);
+    const party = await ev(owner, "POST", "events", { title: `${P} house party`, category: "private-party", startsAt: future(2), city: `${P}-city` });
+    expect((party.data as { status: string }).status).toBe("PENDING_REVIEW");
+
+    // Blocks hide the event in both directions.
+    await db.userBlock.create({ data: { blockerId: bob.id, blockedId: owner.id } });
+    expect((await ev(bob, "GET", `events/${slug}`)).status).toBe(404);
+    const bl = await ev(bob, "GET", `events?city=${P}-city`);
+    expect((bl.data as { items: { slug: string }[] }).items.some((i) => i.slug === slug)).toBe(false);
+  });
+});
+
+describe("venues API (database)", () => {
+  it("submission, reviews, favorites, claims and adult gating", async () => {
+    if (!dbReady) return;
+    const { alice, bob, admin } = users;
+    const sub = await vn(alice, "POST", "venues", { name: `${P} Club`, category: "NIGHTCLUB", city: `${P}-city`, lat: 52.51, lng: 13.4, openingHours: "Fr,Sa 23:00-06:00" });
+    expect(sub.status).toBe(201);
+    const { slug, status } = sub.data as { slug: string; status: string };
+    expect(status).toBe("PENDING_REVIEW");
+    expect((await vn(bob, "GET", `venues/${slug}`)).status).toBe(404);
+    expect((await vn(alice, "GET", `venues/${slug}`)).status).toBe(200);
+    expect((await vn(bob, "POST", `venues/${slug}/status`, { status: "ACTIVE" })).status).toBe(403);
+    expect((await vn(admin, "POST", `venues/${slug}/status`, { status: "ACTIVE" })).status).toBe(200);
+
+    expect((await vn(bob, "POST", `venues/${slug}/reviews`, { rating: 6 })).status).toBe(400);
+    expect((await vn(bob, "POST", `venues/${slug}/reviews`, { rating: 4, body: "Great sound" })).status).toBe(201);
+    expect((await vn(bob, "POST", `venues/${slug}/reviews`, { rating: 2, body: "Edited" })).status).toBe(200);
+    expect((await vn(alice, "POST", `venues/${slug}/reviews`, { rating: 5 })).status).toBe(201);
+    let v = await db.venue.findUnique({ where: { slug } });
+    expect(v).toMatchObject({ ratingCount: 2, ratingAvg: 3.5 });
+    const review = await db.venueReview.findFirst({ where: { venueId: v!.id, userId: bob.id } });
+    expect((await vn(alice, "POST", `venues/${slug}/reviews/${review!.id}/remove`)).status).toBe(403);
+    expect((await vn(admin, "POST", `venues/${slug}/reviews/${review!.id}/remove`)).status).toBe(200);
+    v = await db.venue.findUnique({ where: { slug } });
+    expect(v).toMatchObject({ ratingCount: 1, ratingAvg: 5 });
+
+    expect((await vn(bob, "POST", `venues/${slug}/favorite`)).data).toEqual({ favorited: true });
+    expect(((await vn(bob, "GET", "venues/favorites")).data as { slug: string }[]).map((x) => x.slug)).toEqual([slug]);
+    expect((await vn(bob, "POST", `venues/${slug}/favorite`)).data).toEqual({ favorited: false });
+
+    expect((await vn(bob, "POST", `venues/${slug}/claim`, { message: "I run the door on Fridays." })).status).toBe(201);
+    expect((await vn(bob, "POST", `venues/${slug}/claim`, { message: "I run the door on Fridays." })).status).toBe(409);
+    const claims = (await vn(admin, "GET", "venues/claims")).data as { venue: { slug: string } }[];
+    expect(claims.some((c) => c.venue?.slug === slug)).toBe(true);
+    expect((await vn(admin, "POST", `venues/${slug}/claim/approve`, { userId: bob.id })).status).toBe(200);
+    expect((await db.venue.findUnique({ where: { slug } }))!.claimedById).toBe(bob.id);
+    expect((await vn(bob, "GET", `venues/${slug}`)).data).toMatchObject({ canEdit: true, claimedByMe: true });
+
+    const list = await vn(null, "GET", `venues?city=${P}-city&category=NIGHTCLUB&maxKm=5&sort=distance`);
+    const items = (list.data as { items: { slug: string; distanceKm: number; openNow: boolean | null }[] }).items;
+    expect(items.map((i) => i.slug)).toEqual([slug]);
+    expect(items[0].distanceKm).toBeGreaterThan(0);
+
+    const strip = await vn(admin, "POST", "venues", { name: `${P} Strip`, category: "STRIP_CLUB", city: `${P}-city`, lat: 52.5, lng: 13.41 });
+    const sslug = (strip.data as { slug: string }).slug;
+    expect((await vn(null, "GET", `venues/${sslug}?adult=1`)).status).toBe(403);
+    expect((await vn(bob, "GET", `venues/${sslug}?adult=1`)).status).toBe(200);
+    const pub = (await vn(null, "GET", `venues?city=${P}-city`)).data as { items: { slug: string }[] };
+    expect(pub.items.some((i) => i.slug === sslug)).toBe(false);
+    expect((await vn(alice, "POST", "venues", { name: "Far", category: "BAR", city: `${P}-city`, lat: 0, lng: 0 })).status).toBe(400);
+  });
+});
