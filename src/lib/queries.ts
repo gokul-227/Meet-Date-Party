@@ -181,7 +181,7 @@ export async function feed(
   const shown = posts.slice(0, 10);
   const items = await Promise.all(
     shown.map(async (p) => {
-      const unlocked = await canRead(p.authorId, p.visibility, user);
+      const unlocked = await canRead(p.authorId, p.visibility, user, p.id);
       return {
         id: p.id,
         author: p.author,

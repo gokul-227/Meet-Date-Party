@@ -170,7 +170,12 @@ export async function canRead(
   authorId: string,
   visibility: string,
   user: User | null,
+  postId?: string,
 ) {
+  if (postId) {
+    const { canReadPpvOrTier } = await import("@/lib/discovery/creator-access");
+    if (!(await canReadPpvOrTier(postId, user))) return false;
+  }
   if (!(await canViewProfile(authorId, user))) return false;
   if (user?.id !== authorId && user?.role !== "ADMIN") {
     const author = await db.user.findUnique({

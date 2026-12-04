@@ -124,3 +124,9 @@ Research date: 2026-12-04. Same method and confidence legend as NIGHTLIFE_COMPET
   - **Ask-to-join open plans** (Couchsurfing Hangouts): a user posts a plan and others request to join.
   - "Go Out Together" should support **both**, anchored to a specific event or venue.
 - **Safety learnings.** Couchsurfing Hangouts drifted into unwanted dating. Mitigate with explicit intent labels (friends, dating or either), filters, report and block, and approval by the plan owner.
+
+## Signed-in observation (2026-12-04)
+
+- **Meetup: Partially verified (signed-in).** The home page was blocked by a Meetup+ upsell modal ("Flash Sale 50% off", a 60-minute countdown and a "Let's go!" button). Our takeaway is the reverse: do not gate the first screen with a paywall modal. The persistent right rail had a "Going / Saved" module with the empty state "Looks like you're free" and a Find events CTA. Group, event and RSVP pages were not opened.
+- **Luma Calendars: Verified (signed-in) at nav level.** Calendars is a first-class top-nav item alongside Events and Discover. Discover ends with "Featured Calendars" carrying Follow buttons. This calendar-as-community model maps directly to our Communities, with a follow-to-subscribe behaviour.
+- **RA follow model:** clubs and promoters each have a Follow button and a public follower count. "MORE ON <promoter>" blocks on event pages act as the community surface.

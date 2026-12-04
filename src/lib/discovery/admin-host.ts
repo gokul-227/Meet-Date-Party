@@ -1,0 +1,23 @@
+// Pure host-routing decision for src/proxy.ts (PART 9: admin.meet-date-party.com). Unit-tested.
+export const DEFAULT_ADMIN_HOST = "admin.meet-date-party.com";
+
+export type HostDecision = { kind: "next" } | { kind: "rewrite"; pathname: string } | { kind: "notFound" };
+
+const STATIC_FILE = /\.(?:css|js|mjs|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|txt|xml|json|webmanifest)$/i;
+
+export function hostOnly(host: string | null | undefined) {
+  return (host ?? "").toLowerCase().split(",")[0].trim().replace(/:\d+$/, "");
+}
+
+export function adminHostDecision(host: string | null | undefined, pathname: string, adminHost = DEFAULT_ADMIN_HOST): HostDecision {
+  if (!adminHost || hostOnly(host) !== hostOnly(adminHost)) return { kind: "next" };
+  if (pathname === "/" || pathname === "") return { kind: "rewrite", pathname: "/admin" };
+  const allowedPrefixes = ["/admin", "/api", "/_next", "/login", "/media", "/fonts"];
+  if (allowedPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"))) return { kind: "next" };
+  if (pathname === "/favicon.ico" || pathname === "/robots.txt") return { kind: "next" };
+  if (STATIC_FILE.test(pathname) && !pathname.includes("..")) return { kind: "next" };
+  // Any other path on the admin host maps into the admin namespace (e.g. /events -> /admin/events).
+  const seg = pathname.split("/").filter(Boolean);
+  if (seg.length > 0 && seg.length <= 3 && seg.every((s) => /^[a-z0-9-]+$/i.test(s))) return { kind: "rewrite", pathname: "/admin/" + seg.join("/") };
+  return { kind: "notFound" };
+}
