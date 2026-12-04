@@ -1,7 +1,7 @@
 "use client";
 // /events: city listing. City header, sticky control bar (feed tabs + filter pills with counts), result count,
 // popular rail, day-grouped rows with "Load more" (layout per UI_UX_REFERENCE_LIBRARY_B S1-S3, original design).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, Ticket, CalendarDays, Search, LayoutGrid, List } from "lucide-react";
 import { api } from "@/lib/client";
@@ -11,6 +11,8 @@ import { useCity } from "./shell-widgets";
 import { AdultToggle, Empty, ErrorBox, EventCard, Loading, genreLabel, useAdultPref, type EventCardT } from "./ev-common";
 import { DayGroupedList } from "./ev-list";
 import { FilterSheet } from "./ev-filter-sheet";
+import { usePrefetched, usePrefetchSearch } from "./prefetch";
+import { buildEventsQuery, parseEventFilters, type EventFilters } from "@/lib/discovery/events-query";
 
 export const PRESETS: [string, string][] = [
   ["upcoming", "Any date"],
@@ -26,56 +28,45 @@ const TABS: [string, string][] = [
   ["free", "Free"],
   ["near", "Near centre"],
 ];
-type F = { q: string; preset: string; category: string[]; genre: string[]; free: boolean; priceMax: string; sort: string; radiusKm: string; from: string; to: string };
+type F = EventFilters;
 type Sheet = null | "date" | "genre" | "category" | "more";
 
 export function EventsDiscover({ me }: ModuleProps) {
   const city = useCity();
   const [adult, setAdult] = useAdultPref(!!me);
-  const [f, setF] = useState<F>(() => {
-    const p = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
-    const list = (k: string) => (p.get(k) ?? "").split(",").filter(Boolean);
-    return { q: p.get("q") ?? "", preset: p.get("preset") ?? "upcoming", category: list("category"), genre: list("genre"), free: p.get("free") === "1", priceMax: p.get("priceMax") ?? "", sort: p.get("sort") ?? "date", radiusKm: p.get("radiusKm") ?? "", from: p.get("from") ?? "", to: p.get("to") ?? "" };
-  });
+  // Filters come from the request's query string (identical on the server and at hydration).
+  const search = usePrefetchSearch();
+  const [f, setF] = useState<F>(() => parseEventFilters(search));
   const [qInput, setQInput] = useState(f.q),
     [view, setView] = useState<"rows" | "grid">("rows"),
     [sheet, setSheet] = useState<Sheet>(null);
-  const [items, setItems] = useState<EventCardT[]>([]),
+  type ListResp = { items: EventCardT[]; nextCursor: string | null; total: number | null };
+  type Facets = { category: Record<string, number>; genre: Record<string, number> };
+  // Server-prefetched first page (see prefetch.tsx) for the filters in the URL, no city, no 18+.
+  const firstQuery = buildEventsQuery(parseEventFilters(search), null, false);
+  const seedList = usePrefetched<ListResp>("events?" + firstQuery),
+    seedFacets = usePrefetched<Facets>("events/facets?" + firstQuery);
+  const seeded = useRef(seedList ? firstQuery : null);
+  const [items, setItems] = useState<EventCardT[]>(seedList?.items ?? []),
     [popular, setPopular] = useState<EventCardT[]>([]),
-    [total, setTotal] = useState<number | null>(null),
-    [cursor, setCursor] = useState<string | null>(null),
-    [loading, setLoading] = useState(true),
+    [total, setTotal] = useState<number | null>(seedList?.total ?? null),
+    [cursor, setCursor] = useState<string | null>(seedList?.nextCursor ?? null),
+    [loading, setLoading] = useState(!seedList),
     [more, setMore] = useState(false),
     [error, setError] = useState(""),
     [tick, setTick] = useState(0),
-    [facets, setFacets] = useState<{ category: Record<string, number>; genre: Record<string, number> } | null>(null);
+    [facets, setFacets] = useState<Facets | null>(seedFacets ?? null);
 
-  const build = useCallback(
-    (x: F) => {
-      const p = new URLSearchParams();
-      if (city) p.set("city", city.slug);
-      if (x.q) p.set("q", x.q);
-      p.set("preset", x.preset);
-      if (x.preset === "custom") {
-        if (x.from) p.set("from", x.from);
-        if (x.to) p.set("to", x.to);
-      }
-      if (x.category.length) p.set("category", x.category.join(","));
-      if (x.genre.length) p.set("genre", x.genre.join(","));
-      if (x.free) p.set("free", "1");
-      if (x.priceMax) p.set("priceMax", x.priceMax);
-      if (x.sort !== "date") p.set("sort", x.sort);
-      if (x.sort === "distance" && x.radiusKm) p.set("radiusKm", x.radiusKm);
-      if (adult) p.set("adult", "1");
-      return p.toString();
-    },
-    [city, adult],
-  );
+  const build = useCallback((x: F) => buildEventsQuery(x, city?.slug ?? null, adult), [city, adult]);
   const query = useMemo(() => build(f), [build, f]);
 
   useEffect(() => {
+    // The server already rendered this exact query: keep it and skip the mount fetch.
+    if (seeded.current === query && tick === 0) {
+      seeded.current = null;
+      return;
+    }
     let live = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from browser state / resets before a fetch
     setLoading(true);
     setError("");
     const visible = new URLSearchParams(query);

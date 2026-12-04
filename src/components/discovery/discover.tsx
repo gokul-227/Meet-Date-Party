@@ -11,6 +11,7 @@ import { Avatar } from "@/components/avatar";
 import type { ModuleProps } from "./router";
 import { useCity, writeCity, type CityChoice } from "./shell-widgets";
 import { ErrorBox, useApi } from "./soc-ui";
+import { RemoteImg } from "@/components/remote-img";
 import { EmptyState, Skeleton as Skel } from "@/components/ui";
 
 function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
@@ -108,8 +109,7 @@ function EventTile({ e }: { e: EventItem }) {
     <Link className="mdp-tile dsc-tile" href={e.href}>
       <div className="mdp-tile-media">
         {e.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={e.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(ev) => { ev.currentTarget.style.visibility = "hidden"; }} />
+<RemoteImg src={e.imageUrl} width={640} height={360} sizes="(max-width: 600px) 100vw, 360px" />
         ) : (
           <span aria-hidden>{e.categoryLabel.slice(0, 1)}</span>
         )}
@@ -201,7 +201,7 @@ function HubView({ me, city }: { me: ModuleProps["me"]; city: { slug: string; na
             </div>
             <div className="dsc-tiles">
               {d.categories.map((c) => (
-                <Link key={c.slug} href={c.href} className={"dsc-cat" + (c.count ? "" : " dsc-cat-empty")} aria-label={`${c.label}, ${c.count} upcoming events`}>
+                <Link key={c.slug} href={c.href} className={"dsc-cat" + (c.count ? "" : " dsc-cat-empty")}>
                   <strong>{c.label}</strong>
                   <span>{c.count ? `${c.count} upcoming` : "Nothing yet"}</span>
                 </Link>
