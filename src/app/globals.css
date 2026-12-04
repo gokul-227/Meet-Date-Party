@@ -37,6 +37,9 @@ set by the inline script
   /* Status */
   --success: #15803d;
   --success-soft: #dcfce7;
+  --success-solid: #15803d; /* filled success buttons, white text in both themes */
+  --success-solid-hover: #166534;
+  --on-success: #ffffff;
   --warning: #b45309;
   --warning-soft: #fef3c7;
   --danger: #c81e1e;
@@ -73,6 +76,7 @@ set by the inline script
   --sidebar-w: 300px;
   --rail-w: 300px;
   --feed-w: 680px;
+  --mdp-bottom-bar-h: 0px; /* height of the shell bottom tab bar (set < 900px in social.css); offset fixed bottom bars by it */
 
   /* Legacy aliases: older CSS reads these names; they now resolve to tokens. */
   --ink: var(--text-1);
@@ -176,16 +180,11 @@ a {
   color: inherit;
   text-decoration: none;
 }
-button,
-input,
-textarea,
-select {
+:where(button, input, textarea, select) {
   font: inherit;
   color: inherit;
 }
-input,
-textarea,
-select {
+:where(input, textarea, select) {
   background: var(--surface);
   color: var(--text-1);
 }
@@ -644,8 +643,7 @@ small {
     transition: none !important;
   }
 }
-textarea,
-select {
+:where(textarea, select) {
   width: 100%;
   border: 1px solid var(--divider-soft);
   border-radius: 9px;
@@ -653,10 +651,10 @@ select {
   background: var(--surface);
   color: inherit;
 }
-textarea {
+:where(textarea) {
   min-height: 140px;
 }
-input[type="checkbox"] {
+:where(input[type="checkbox"]) {
   display: inline-block;
   width: auto;
   margin-right: 8px;

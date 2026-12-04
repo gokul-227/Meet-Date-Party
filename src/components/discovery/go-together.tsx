@@ -1,6 +1,7 @@
 "use client";
 // Go Out Together (PART 10): hub, create outing, social profile settings, event companions and outing detail.
 import Link from "next/link";
+import { Bookmark, LockKeyhole, MessagesSquare, Moon } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { INTENTS, MUSIC_GENRES } from "@/lib/discovery/taxonomy";
@@ -75,14 +76,14 @@ export function GoTogetherModule(props: ModuleProps) {
           : ""
       }
       items={[
-        { href: "/go-together", label: "Tonight & outings", icon: "🌙" },
+        { href: "/go-together", label: "Tonight & outings", icon: <Moon size={20} /> },
         {
           href: "/go-together/settings",
           label: "Profile & privacy",
-          icon: "🔒",
+          icon: <LockKeyhole size={20} />,
         },
-        { href: "/chats", label: "Group chats", icon: "💬" },
-        { href: "/saved", label: "Saved", icon: "🔖" },
+        { href: "/chats", label: "Group chats", icon: <MessagesSquare size={20} /> },
+        { href: "/saved", label: "Saved", icon: <Bookmark size={20} /> },
       ]}
       create={{ href: "/go-together/new", label: "Create new outing" }}
       categories={Object.entries(OUTING_KIND_LABELS).map(([k, v]) => ({

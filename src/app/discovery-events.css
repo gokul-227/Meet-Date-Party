@@ -338,7 +338,7 @@
   .vn-collapse { display: none; }
   .vn-collapsed { grid-template-columns: 1fr; }
   .vn-collapsed .vn-panel { visibility: visible; padding: var(--space-3); }
-  .ev-stickybar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface); box-shadow: var(--shadow-bar); }
+  .ev-stickybar { display: flex; position: fixed; left: 0; right: 0; bottom: var(--mdp-bottom-bar-h, 0px); z-index: 40; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface); box-shadow: var(--shadow-bar); }
   .ev-cal-d { min-height: 64px; }
   .ev-cal-e { font-size: 10px; }
   .ev-table { display: block; overflow-x: auto; }

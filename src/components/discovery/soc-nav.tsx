@@ -2,9 +2,10 @@
 // 360px module dashboard nav (Facebook Groups/Events style): heading, module search, sub-destinations,
 // primary Create button and a category list. Collapses above the content on tablet/mobile.
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-export type NavItem = { href: string; label: string; icon?: string };
+/** `icon` is a lucide element, e.g. `<Compass size={20} />`. */
+export type NavItem = { href: string; label: string; icon?: ReactNode };
 export function ModuleLayout(props: {
   title: string;
   active: string;
@@ -12,7 +13,7 @@ export function ModuleLayout(props: {
   create: NavItem;
   searchHref?: string; // e.g. "/communities" (adds ?q=)
   categories?: NavItem[];
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   const [q, setQ] = useState("");
   return (

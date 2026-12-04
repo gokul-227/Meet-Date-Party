@@ -1,6 +1,7 @@
 "use client";
 // Communities, groups and professional networking pages.
 import Link from "next/link";
+import { BriefcaseBusiness, Compass, MessagesSquare, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import {
@@ -58,10 +59,10 @@ export function CommunitiesModule(props: ModuleProps) {
       active={"/" + props.segments.slice(0, a === "new" ? 2 : 1).join("/")}
       searchHref="/communities"
       items={[
-        { href: "/communities", label: "Discover", icon: "🧭" },
-        { href: "/groups", label: "Your groups", icon: "👥" },
-        { href: "/networking", label: "Networking", icon: "💼" },
-        { href: "/chats", label: "Group chats", icon: "💬" },
+        { href: "/communities", label: "Discover", icon: <Compass size={20} /> },
+        { href: "/groups", label: "Your groups", icon: <UsersRound size={20} /> },
+        { href: "/networking", label: "Networking", icon: <BriefcaseBusiness size={20} /> },
+        { href: "/chats", label: "Group chats", icon: <MessagesSquare size={20} /> },
       ]}
       create={{ href: "/communities/new", label: "Create new community" }}
       categories={COMMUNITY_CATEGORIES.map((c) => ({

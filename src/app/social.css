@@ -718,9 +718,8 @@ body.mdp-noscroll {
 .primary:hover {
   background: var(--brand-hover);
 }
-.mdp-main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
-.mdp-main textarea,
-.mdp-main select {
+/* Zero-specificity base so page-level search boxes and form styles win. */
+:where(.mdp-main) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select) {
   border-radius: var(--radius-sm);
   border: 1px solid var(--divider);
   background: var(--surface);
@@ -1003,6 +1002,9 @@ body.mdp-noscroll {
   .mdp-topbar .mdp-menu-button {
     display: none !important;
   }
+  :root {
+    --mdp-bottom-bar-h: calc(56px + env(safe-area-inset-bottom));
+  }
   .mdp-bottom-nav.mobile-nav {
     position: fixed;
     left: 0;
@@ -1066,12 +1068,12 @@ body.mdp-noscroll {
   }
   .mdp-left-sidebar.mdp-mobile-open {
     width: 100vw;
-    bottom: calc(56px + env(safe-area-inset-bottom));
+    bottom: var(--mdp-bottom-bar-h);
     background: var(--canvas);
     box-shadow: none;
   }
   .mdp-scrim {
-    bottom: calc(56px + env(safe-area-inset-bottom));
+    bottom: var(--mdp-bottom-bar-h);
   }
   .mdp-main {
     padding: var(--space-3) var(--space-3) calc(80px + env(safe-area-inset-bottom));
