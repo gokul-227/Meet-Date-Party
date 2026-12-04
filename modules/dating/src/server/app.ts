@@ -16,6 +16,10 @@ import nodemailer from "nodemailer";
 import type { WebSocket } from "ws";
 import {
   billingProvider,
+  billingMode,
+  isAppEvent,
+  APP_TAG,
+  BILLING_EVENT_TYPES,
   BillingUnavailableError,
   type BillingProvider,
 } from "./billing.ts";
@@ -1537,7 +1541,15 @@ export async function buildApp(
         if (e instanceof BillingUnavailableError) throw e;
         fail(400, "Invalid billing signature");
       }
-      if (event!.livemode) fail(400, "Only sandbox events are accepted");
+      // Shared Stripe account: events for other products are acknowledged and ignored.
+      if (!isAppEvent(event!)) return { received: true, ignored: true };
+      if (event!.livemode !== (billingMode() === "live"))
+        fail(
+          400,
+          billingMode() === "live"
+            ? "Only live events are accepted"
+            : "Only sandbox events are accepted",
+        );
       await transaction(async (q) => {
         if (
           !(
@@ -1549,15 +1561,13 @@ export async function buildApp(
         )
           return;
         if (
-          [
-            "customer.subscription.created",
-            "customer.subscription.updated",
-            "customer.subscription.deleted",
-          ].includes(event!.type)
+(BILLING_EVENT_TYPES as readonly string[]).includes(event!.type)
         ) {
           const sub = await provider.subscription(
             (event!.data.object as any).id,
           );
+          if (sub.metadata?.app !== APP_TAG)
+            fail(400, "Subscription is not tagged for this app");
           const user = uuid.parse(sub.metadata.userId),
             tier = z.enum(["plus", "premium"]).parse(sub.metadata.plan);
           const expectedPrice =
