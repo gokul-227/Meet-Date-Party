@@ -10,7 +10,31 @@ import { CalendarDays, Flame, MapPin, Search, Sparkles, Store, UsersRound, UserR
 import { Avatar } from "@/components/avatar";
 import type { ModuleProps } from "./router";
 import { useCity, writeCity, type CityChoice } from "./shell-widgets";
-import { Empty, ErrorBox, Skeleton, useApi } from "./soc-ui";
+import { ErrorBox, useApi } from "./soc-ui";
+import { EmptyState, Skeleton as Skel } from "@/components/ui";
+
+function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="ui-card dsc-empty">
+      <EmptyState icon={<Search size={28} />} title={title}>
+        {children}
+      </EmptyState>
+    </div>
+  );
+}
+function Skeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="dsc-skel" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: rows * 2 }, (_, i) => (
+        <div key={i} className="dsc-skel-card">
+          <Skel height={130} style={{ borderRadius: 0 }} />
+          <Skel width="45%" height={11} />
+          <Skel width="85%" height={15} />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 type EventItem = {
   id: string;
@@ -81,7 +105,7 @@ const fmt = (d: string, tz: string) => {
 
 function EventTile({ e }: { e: EventItem }) {
   return (
-    <Link className="mdp-tile" href={e.href}>
+    <Link className="mdp-tile dsc-tile" href={e.href}>
       <div className="mdp-tile-media">
         {e.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -155,7 +179,7 @@ function HubView({ me, city }: { me: ModuleProps["me"]; city: { slug: string; na
   const d = hub.data;
   return (
     <div className="dsc">
-      <header className="dsc-hero mdp-card">
+      <header className="dsc-hero">
         <div>
           <span className="mdp-kicker">Discover</span>
           <h1>{city ? `What's on in ${city.name}` : "Discover what's happening"}</h1>
@@ -328,7 +352,7 @@ function SearchView({ me }: { me: ModuleProps["me"] }) {
     );
   return (
     <div className="dsc">
-      <header className="mdp-page-head">
+      <header className="dsc-pagehead">
         <h1>Search</h1>
         <AdultToggle me={me} on={adult} set={setAdult} />
       </header>
@@ -495,8 +519,8 @@ function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
   if (!c.data || redirect) return <Skeleton rows={3} />;
   const city = c.data;
   return (
-    <>
-      <div className="dsc-city-bar mdp-card">
+    <div className="dsc">
+      <div className="dsc-city-bar">
         <span>
           <MapPin size={16} aria-hidden /> {city.name}, {city.country.name} · {city._count.events} events · {city._count.venues} places · {city._count.communities} communities
         </span>
@@ -509,7 +533,7 @@ function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
         </button>
       </div>
       <HubView me={me} city={{ slug: city.slug, name: city.name }} />
-    </>
+    </div>
   );
 }
 
@@ -517,8 +541,10 @@ function CitiesIndex() {
   const list = useApi<CityChoice[]>("cities?limit=48");
   return (
     <div className="dsc">
-      <header className="mdp-page-head">
+      <header className="dsc-pagehead">
+        <span className="mdp-kicker">Explore</span>
         <h1>Cities</h1>
+        <p className="mdp-muted">Pick a city to see its events, places and communities.</p>
       </header>
       <ErrorBox error={list.error} onRetry={list.reload} />
       {list.loading && <Skeleton rows={2} />}
@@ -526,7 +552,8 @@ function CitiesIndex() {
       {list.data && list.data.length > 0 && (
         <div className="dsc-tiles">
           {list.data.map((c) => (
-            <Link key={c.slug} className="dsc-cat" href={`/cities/${c.slug}`}>
+            <Link key={c.slug} className="dsc-cat dsc-city" href={`/cities/${c.slug}`}>
+              <i aria-hidden>{c.name.slice(0, 1)}</i>
               <strong>{c.name}</strong>
               <span>{c.countryCode}</span>
             </Link>
