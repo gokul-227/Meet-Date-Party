@@ -56,6 +56,8 @@ import {
 
 import { SocialShell, type SocialUser } from "../social-shell";
 import { SwipeDeck, type SwipeKind } from "./swipe-deck";
+import { ProfileCardSkeleton } from "./skeleton";
+import { ListSkeleton } from "@/components/ui";
 import { useRouter as useNextRouter } from "next/navigation";
 const SocialContext = createContext<SocialUser | null>(null);
 type Context = {
@@ -118,7 +120,11 @@ function App() {
     };
   }, [meId]);
   if (!ready)
-    return <div className="loading">Finding your Meet-Date-Party…</div>;
+    return (
+      <div className="loading">
+        <ProfileCardSkeleton label="Loading your dating profile" />
+      </div>
+    );
   return (
     <C.Provider value={{ me, reload, revision, socket, typing }}>
       <Routes>
@@ -455,9 +461,7 @@ function Discover() {
           </div>
           <ErrorNote error={error || err} />
           {!data && !error ? (
-            <div className="loading" role="status">
-              Finding connections…
-            </div>
+            <ProfileCardSkeleton label="Finding connections" />
           ) : queue.length ? (
             <>
               <Link
@@ -635,7 +639,12 @@ function Likes() {
         ))}
       </div>
       <ErrorNote error={error} />
-      {data?.gated ? (
+      {!data && !error ? (
+        <div className="profile-grid">
+          <ProfileCardSkeleton label="Loading likes" />
+          <ProfileCardSkeleton label="Loading likes" />
+        </div>
+      ) : data?.gated ? (
         <div className="paywall">
           <Heart size={35} />
           <h2>
@@ -719,7 +728,11 @@ function Connections({ messages = false }: { messages?: boolean }) {
         }
       />
       <ErrorNote error={error} />
-      {data?.items.length ? (
+      {!data && !error ? (
+        <div className="connection-list">
+          <ListSkeleton rows={4} />
+        </div>
+      ) : data?.items.length ? (
         <div className="connection-list">
           {data.items.map((m: any) => (
             <Link
@@ -2390,7 +2403,9 @@ export default function DatingApp({ socialUser }: { socialUser: SocialUser }) {
         {!ready || error || enroll ? (
           <SocialShell user={socialUser} activeRoute="/dating/discover">
             {!ready ? (
-              <p>Loading your connections…</p>
+              <div className="dating-loading">
+                <ProfileCardSkeleton label="Loading your connections" />
+              </div>
             ) : error ? (
               <div className="dating-error" role="alert">
                 {error}

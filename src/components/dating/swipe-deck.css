@@ -66,31 +66,31 @@
   font-weight: 800;
   font-size: 26px;
   letter-spacing: 2px;
-  background: #ffffffcc;
+  background: var(--surface);
   pointer-events: none;
   opacity: 0;
 }
 .dating-app .swipe-stamp.like {
   left: 22px;
-  color: #1f8a5b;
+  color: var(--success);
   transform: rotate(-14deg);
 }
 .dating-app .swipe-stamp.nope {
   right: 22px;
-  color: #c2334d;
+  color: var(--danger);
   transform: rotate(14deg);
 }
 .dating-app .swipe-stamp.super {
   left: 50%;
   top: auto;
   bottom: 40%;
-  color: #2b62c9;
+  color: var(--warning);
   transform: translateX(-50%);
 }
 .dating-app .action.rewind {
   height: 44px;
   width: 44px;
-  color: #b07a14;
+  color: var(--warning);
 }
 .dating-app .action:disabled {
   opacity: 0.45;
@@ -98,7 +98,7 @@
 }
 .dating-app .action:focus-visible,
 .dating-app .swipe-hint button:focus-visible {
-  outline: 3px solid var(--rose, #e46076);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 .dating-app .swipe-hint {
@@ -108,14 +108,14 @@
   gap: 8px;
   margin: 14px 0 0;
   font-size: 12px;
-  color: #68615d;
+  color: var(--text-2);
   flex-wrap: wrap;
 }
 .dating-app .swipe-hint kbd {
-  border: 1px solid #ddd6d0;
+  border: 1px solid var(--divider);
   border-radius: 4px;
   padding: 0 5px;
-  background: #fff;
+  background: var(--surface-2);
   font-family: inherit;
 }
 @media (max-width: 520px) {
