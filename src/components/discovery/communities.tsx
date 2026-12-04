@@ -3,13 +3,28 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
-import { COMMUNITY_CATEGORIES, PROFESSIONAL_CATEGORIES } from "@/lib/discovery/taxonomy";
+import {
+  COMMUNITY_CATEGORIES,
+  PROFESSIONAL_CATEGORIES,
+} from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
 import { useCity } from "./shell-widgets";
 import { ChatPanel } from "./soc-chat";
 import { ModuleLayout } from "./soc-nav";
 import { PostSocial, SeeMore } from "./soc-post";
-import { Empty, ErrorBox, SaveButton, SignInPrompt, Skeleton, type UserCard, ago, label, useAction, useApi, when } from "./soc-ui";
+import {
+  Empty,
+  ErrorBox,
+  SaveButton,
+  SignInPrompt,
+  Skeleton,
+  type UserCard,
+  ago,
+  label,
+  useAction,
+  useApi,
+  when,
+} from "./soc-ui";
 
 type Community = {
   id: string;
@@ -49,7 +64,10 @@ export function CommunitiesModule(props: ModuleProps) {
         { href: "/chats", label: "Group chats", icon: "💬" },
       ]}
       create={{ href: "/communities/new", label: "Create new community" }}
-      categories={COMMUNITY_CATEGORIES.map((c) => ({ href: `/communities?category=${c}`, label: label(c) }))}
+      categories={COMMUNITY_CATEGORIES.map((c) => ({
+        href: `/communities?category=${c}`,
+        label: label(c),
+      }))}
     >
       {body}
     </ModuleLayout>
@@ -69,9 +87,16 @@ function CommunityCard({ c }: { c: Community }) {
         <strong>{c.name}</strong>
         <span className="mdp-muted">
           {c.memberCount} member{c.memberCount === 1 ? "" : "s"}
-          {c.city ? ` · ${c.city.name}` : ""} · {c.visibility === "PRIVATE" ? "Private" : "Public"}
+          {c.city ? ` · ${c.city.name}` : ""} ·{" "}
+          {c.visibility === "PRIVATE" ? "Private" : "Public"}
         </span>
-        {c.myStatus && <span className="mdp-badge soc-mine-badge">{c.myStatus === "PENDING" ? "Request pending" : label(c.myRole ?? "member")}</span>}
+        {c.myStatus && (
+          <span className="mdp-badge soc-mine-badge">
+            {c.myStatus === "PENDING"
+              ? "Request pending"
+              : label(c.myRole ?? "member")}
+          </span>
+        )}
       </div>
     </Link>
   );
@@ -90,7 +115,9 @@ function Discover({ me }: { me: ModuleProps["me"] }) {
   if (category) params.set("category", category);
   if (kind) params.set("kind", kind);
   if (q) params.set("q", q);
-  const { data, error, loading, reload } = useApi<{ items: Community[] }>(`communities?${params}`);
+  const { data, error, loading, reload } = useApi<{ items: Community[] }>(
+    `communities?${params}`,
+  );
   return (
     <div className="soc-page">
       <header className="mdp-page-head">
@@ -120,25 +147,53 @@ function Discover({ me }: { me: ModuleProps["me"] }) {
         <label className="soc-sr" htmlFor="comm-q">
           Search communities
         </label>
-        <input id="comm-q" className="soc-input soc-grow" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search communities" />
+        <input
+          id="comm-q"
+          className="soc-input soc-grow"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search communities"
+        />
         <button className="mdp-btn">Search</button>
         <label className="soc-check">
-          <input type="checkbox" checked={anywhere} onChange={(e) => setAnywhere(e.target.checked)} /> All cities
+          <input
+            type="checkbox"
+            checked={anywhere}
+            onChange={(e) => setAnywhere(e.target.checked)}
+          />{" "}
+          All cities
         </label>
       </form>
       <div className="mdp-chips" role="group" aria-label="Category">
-        <button type="button" className="mdp-chip" aria-pressed={!category} onClick={() => setCategory("")}>
+        <button
+          type="button"
+          className="mdp-chip"
+          aria-pressed={!category}
+          onClick={() => setCategory("")}
+        >
           All
         </button>
         {COMMUNITY_CATEGORIES.map((c) => (
-          <button type="button" key={c} className="mdp-chip" aria-pressed={category === c} onClick={() => setCategory(c)}>
+          <button
+            type="button"
+            key={c}
+            className="mdp-chip"
+            aria-pressed={category === c}
+            onClick={() => setCategory(c)}
+          >
             {label(c)}
           </button>
         ))}
       </div>
       <div className="mdp-chips" role="group" aria-label="Type">
         {["", "GROUP", "COMMUNITY", "PROFESSIONAL"].map((k) => (
-          <button type="button" key={k || "any"} className="mdp-chip" aria-pressed={kind === k} onClick={() => setKind(k)}>
+          <button
+            type="button"
+            key={k || "any"}
+            className="mdp-chip"
+            aria-pressed={kind === k}
+            onClick={() => setKind(k)}
+          >
             {k ? label(k) : "Any type"}
           </button>
         ))}
@@ -149,7 +204,8 @@ function Discover({ me }: { me: ModuleProps["me"] }) {
         <ErrorBox error={error} onRetry={reload} />
       ) : !data?.items.length ? (
         <Empty title="No communities match yet">
-          Communities are created by members. <Link href="/communities/new">Start the first one</Link>
+          Communities are created by members.{" "}
+          <Link href="/communities/new">Start the first one</Link>
           {!anywhere && city ? " or search all cities." : "."}
         </Empty>
       ) : (
@@ -166,12 +222,22 @@ function Discover({ me }: { me: ModuleProps["me"] }) {
 function NewCommunity({ me }: { me: ModuleProps["me"] }) {
   const city = useCity();
   const act = useAction();
-  const [f, setF] = useState({ name: "", description: "", category: "SOCIAL", kind: "GROUP", visibility: "PUBLIC", local: true });
+  const [f, setF] = useState({
+    name: "",
+    description: "",
+    category: "SOCIAL",
+    kind: "GROUP",
+    visibility: "PUBLIC",
+    local: true,
+  });
   if (!me) return <SignInPrompt what="create a community" />;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const { local, ...rest } = f;
-    const r = await act.run<{ slug: string }>("communities", { ...rest, citySlug: local && city ? city.slug : null });
+    const r = await act.run<{ slug: string }>("communities", {
+      ...rest,
+      citySlug: local && city ? city.slug : null,
+    });
     if (r) window.location.href = `/communities/${r.slug}`;
   }
   return (
@@ -180,16 +246,30 @@ function NewCommunity({ me }: { me: ModuleProps["me"] }) {
       <form className="mdp-form" onSubmit={submit}>
         <label>
           Name
-          <input required minLength={3} maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <input
+            required
+            minLength={3}
+            maxLength={80}
+            value={f.name}
+            onChange={(e) => setF({ ...f, name: e.target.value })}
+          />
         </label>
         <label>
           Description
-          <textarea rows={4} maxLength={4000} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+          <textarea
+            rows={4}
+            maxLength={4000}
+            value={f.description}
+            onChange={(e) => setF({ ...f, description: e.target.value })}
+          />
         </label>
         <div className="soc-two">
           <label>
             Category
-            <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+            <select
+              value={f.category}
+              onChange={(e) => setF({ ...f, category: e.target.value })}
+            >
               {COMMUNITY_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {label(c)}
@@ -199,7 +279,10 @@ function NewCommunity({ me }: { me: ModuleProps["me"] }) {
           </label>
           <label>
             Type
-            <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+            <select
+              value={f.kind}
+              onChange={(e) => setF({ ...f, kind: e.target.value })}
+            >
               <option value="GROUP">Group</option>
               <option value="COMMUNITY">Community</option>
               <option value="PROFESSIONAL">Professional network</option>
@@ -209,14 +292,32 @@ function NewCommunity({ me }: { me: ModuleProps["me"] }) {
         <fieldset className="soc-fieldset">
           <legend>Privacy</legend>
           <label className="soc-check">
-            <input type="radio" name="v" checked={f.visibility === "PUBLIC"} onChange={() => setF({ ...f, visibility: "PUBLIC" })} /> Public: anyone can see posts and join
+            <input
+              type="radio"
+              name="v"
+              checked={f.visibility === "PUBLIC"}
+              onChange={() => setF({ ...f, visibility: "PUBLIC" })}
+            />{" "}
+            Public: anyone can see posts and join
           </label>
           <label className="soc-check">
-            <input type="radio" name="v" checked={f.visibility === "PRIVATE"} onChange={() => setF({ ...f, visibility: "PRIVATE" })} /> Private: only members see posts; admins approve requests
+            <input
+              type="radio"
+              name="v"
+              checked={f.visibility === "PRIVATE"}
+              onChange={() => setF({ ...f, visibility: "PRIVATE" })}
+            />{" "}
+            Private: only members see posts; admins approve requests
           </label>
         </fieldset>
         <label className="soc-check">
-          <input type="checkbox" checked={f.local && !!city} disabled={!city} onChange={(e) => setF({ ...f, local: e.target.checked })} /> Local to {city?.name ?? "a city (choose one with the city selector)"}
+          <input
+            type="checkbox"
+            checked={f.local && !!city}
+            disabled={!city}
+            onChange={(e) => setF({ ...f, local: e.target.checked })}
+          />{" "}
+          Local to {city?.name ?? "a city (choose one with the city selector)"}
         </label>
         <ErrorBox error={act.error} />
         <button className="mdp-btn mdp-primary" disabled={act.busy}>
@@ -228,86 +329,141 @@ function NewCommunity({ me }: { me: ModuleProps["me"] }) {
 }
 
 function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
-  const { data: c, error, loading, reload } = useApi<Community>(`communities/${slug}`);
+  const {
+    data: c,
+    error,
+    loading,
+    reload,
+  } = useApi<Community>(`communities/${slug}`);
   const [tab, setTab] = useState(() => {
     const t = new URLSearchParams(window.location.search).get("tab");
-    return t && ["discussion", "events", "members", "about"].includes(t) ? t : "discussion";
+    return t && ["discussion", "events", "members", "about"].includes(t)
+      ? t
+      : "discussion";
   });
   const act = useAction();
   const [chatId, setChatId] = useState<string | null>(null);
   if (loading) return <Skeleton />;
-  if (error || !c) return <ErrorBox error={error || "Community not found."} onRetry={reload} />;
+  if (error || !c)
+    return (
+      <ErrorBox error={error || "Community not found."} onRetry={reload} />
+    );
   const active = c.myStatus === "ACTIVE";
   async function go(path: string) {
     if (await act.run(`communities/${slug}/${path}`)) reload();
   }
   async function openChat() {
     setTab("chat");
-    const r = await act.run<{ conversationId: string }>(`communities/${slug}/chat`);
+    const r = await act.run<{ conversationId: string }>(
+      `communities/${slug}/chat`,
+    );
     if (r) setChatId(r.conversationId);
   }
-  const tabs = ["discussion", "events", "members", "about", ...(active ? ["chat"] : [])];
+  const tabs = [
+    "discussion",
+    "events",
+    "members",
+    "about",
+    ...(active ? ["chat"] : []),
+  ];
   return (
     <div className="soc-page">
-      <section className="mdp-card soc-comm-head">
-        <div className="soc-comm-cover" aria-hidden="true">
-          {c.name.slice(0, 1).toUpperCase()}
+      <section className="mdp-card soc-hero">
+        <div className="soc-hero-cover" aria-hidden="true" />
+        <div className="soc-comm-head">
+          <div className="soc-comm-cover" aria-hidden="true">
+            {c.name.slice(0, 1).toUpperCase()}
+          </div>
+          <div className="soc-grow">
+            <span className="mdp-kicker">
+              {label(c.category)} · {label(c.kind)}
+            </span>
+            <h1>{c.name}</h1>
+            <p className="mdp-muted">
+              {c.visibility === "PRIVATE" ? "Private" : "Public"} community ·{" "}
+              {c.memberCount} member{c.memberCount === 1 ? "" : "s"}
+              {c.city ? ` · ${c.city.name}` : ""}
+            </p>
+          </div>
+          <div className="soc-actions">
+            {!me ? (
+              <Link className="mdp-btn mdp-primary" href="/login">
+                Sign in to join
+              </Link>
+            ) : !c.myStatus ? (
+              <button
+                className="mdp-btn mdp-primary"
+                disabled={act.busy}
+                onClick={() => go("join")}
+              >
+                {c.visibility === "PRIVATE" ? "Request to join" : "Join"}
+              </button>
+            ) : c.myStatus === "PENDING" ? (
+              <button
+                className="mdp-btn"
+                disabled={act.busy}
+                onClick={() => go("leave")}
+              >
+                Cancel request
+              </button>
+            ) : c.myRole !== "OWNER" ? (
+              <button
+                className="mdp-btn"
+                disabled={act.busy}
+                onClick={() => go("leave")}
+              >
+                Leave
+              </button>
+            ) : (
+              <span className="mdp-badge">You own this community</span>
+            )}
+            {me && <SaveButton targetType="COMMUNITY" targetId={c.id} />}
+          </div>
         </div>
-        <div className="soc-grow">
-          <span className="mdp-kicker">
-            {label(c.category)} · {label(c.kind)}
-          </span>
-          <h1>{c.name}</h1>
-          <p className="mdp-muted">
-            {c.visibility === "PRIVATE" ? "Private" : "Public"} community · {c.memberCount} member{c.memberCount === 1 ? "" : "s"}
-            {c.city ? ` · ${c.city.name}` : ""}
-          </p>
-        </div>
-        <div className="soc-actions">
-          {!me ? (
-            <Link className="mdp-btn mdp-primary" href="/login">
-              Sign in to join
-            </Link>
-          ) : !c.myStatus ? (
-            <button className="mdp-btn mdp-primary" disabled={act.busy} onClick={() => go("join")}>
-              {c.visibility === "PRIVATE" ? "Request to join" : "Join"}
+        <div
+          className="soc-tabs soc-hero-tabs"
+          role="tablist"
+          aria-label="Community sections"
+        >
+          {tabs.map((t) => (
+            <button
+              key={t}
+              role="tab"
+              aria-selected={tab === t}
+              className="soc-tab"
+              onClick={() => (t === "chat" ? openChat() : setTab(t))}
+            >
+              {label(t)}
+              {t === "members" && c.canManage && (c.pendingCount ?? 0) > 0
+                ? ` (${c.pendingCount} pending)`
+                : ""}
             </button>
-          ) : c.myStatus === "PENDING" ? (
-            <button className="mdp-btn" disabled={act.busy} onClick={() => go("leave")}>
-              Cancel request
-            </button>
-          ) : c.myRole !== "OWNER" ? (
-            <button className="mdp-btn" disabled={act.busy} onClick={() => go("leave")}>
-              Leave
-            </button>
-          ) : (
-            <span className="mdp-badge">You own this community</span>
-          )}
-          {me && <SaveButton targetType="COMMUNITY" targetId={c.id} />}
+          ))}
         </div>
       </section>
       <ErrorBox error={act.error} />
-      <div className="soc-tabs" role="tablist" aria-label="Community sections">
-        {tabs.map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className="soc-tab" onClick={() => (t === "chat" ? openChat() : setTab(t))}>
-            {label(t)}
-            {t === "members" && c.canManage && (c.pendingCount ?? 0) > 0 ? ` (${c.pendingCount} pending)` : ""}
-          </button>
-        ))}
-      </div>
       <div role="tabpanel">
         {tab === "about" && (
           <section className="mdp-card">
             <h2>About</h2>
             <p className="soc-pre">{c.description || "No description yet."}</p>
             <p className="mdp-muted">
-              Created by {c.owner.name}. {c.visibility === "PRIVATE" ? "Only members can see posts, members and chat." : "Anyone can see posts. Members can post and chat."}
+              Created by {c.owner.name}.{" "}
+              {c.visibility === "PRIVATE"
+                ? "Only members can see posts, members and chat."
+                : "Anyone can see posts. Members can post and chat."}
             </p>
             {c.canManage && c.myRole === "OWNER" && (
               <button
                 className="mdp-btn soc-danger"
                 onClick={async () => {
-                  if (confirm("Delete this community? Members will lose access.") && (await act.run(`communities/${slug}/delete`))) window.location.href = "/communities";
+                  if (
+                    confirm(
+                      "Delete this community? Members will lose access.",
+                    ) &&
+                    (await act.run(`communities/${slug}/delete`))
+                  )
+                    window.location.href = "/communities";
                 }}
               >
                 Delete community
@@ -316,19 +472,44 @@ function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
           </section>
         )}
         {tab !== "about" && tab !== "events" && tab !== "chat" && !c.canSee && (
-          <Empty title="This is a private community">Request to join to see the discussion and members.</Empty>
+          <Empty title="This is a private community">
+            Request to join to see the discussion and members.
+          </Empty>
         )}
-        {tab === "discussion" && c.canSee && <Discussion slug={slug} canPost={active} />}
-        {tab === "members" && c.canSee && <Members slug={slug} canManage={!!c.canManage} isOwner={c.myRole === "OWNER"} />}
+        {tab === "discussion" && c.canSee && (
+          <Discussion slug={slug} canPost={active} />
+        )}
+        {tab === "members" && c.canSee && (
+          <Members
+            slug={slug}
+            canManage={!!c.canManage}
+            isOwner={c.myRole === "OWNER"}
+          />
+        )}
         {tab === "events" && <CommunityEvents slug={slug} />}
-        {tab === "chat" && (chatId ? <ChatPanel conversationId={chatId} /> : act.busy ? <Skeleton rows={2} /> : null)}
+        {tab === "chat" &&
+          (chatId ? (
+            <ChatPanel conversationId={chatId} />
+          ) : act.busy ? (
+            <Skeleton rows={2} />
+          ) : null)}
       </div>
     </div>
   );
 }
 
 function Discussion({ slug, canPost }: { slug: string; canPost: boolean }) {
-  const { data, error, loading, reload } = useApi<{ items: { id: string; body: string; author: UserCard; createdAt: string; likeCount: number; commentCount: number; mine: boolean }[] }>(`communities/${slug}/posts`);
+  const { data, error, loading, reload } = useApi<{
+    items: {
+      id: string;
+      body: string;
+      author: UserCard;
+      createdAt: string;
+      likeCount: number;
+      commentCount: number;
+      mine: boolean;
+    }[];
+  }>(`communities/${slug}/posts`);
   const act = useAction();
   const [text, setText] = useState("");
   return (
@@ -346,10 +527,18 @@ function Discussion({ slug, canPost }: { slug: string; canPost: boolean }) {
         >
           <label>
             Write something to the community
-            <textarea rows={3} maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea
+              rows={3}
+              maxLength={5000}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
           </label>
           <ErrorBox error={act.error} />
-          <button className="mdp-btn mdp-primary" disabled={act.busy || !text.trim()}>
+          <button
+            className="mdp-btn mdp-primary"
+            disabled={act.busy || !text.trim()}
+          >
             Post
           </button>
         </form>
@@ -359,7 +548,11 @@ function Discussion({ slug, canPost }: { slug: string; canPost: boolean }) {
       ) : error ? (
         <ErrorBox error={error} onRetry={reload} />
       ) : !data?.items.length ? (
-        <Empty title="No posts yet">{canPost ? "Start the conversation." : "Join to start the conversation."}</Empty>
+        <Empty title="No posts yet">
+          {canPost
+            ? "Start the conversation."
+            : "Join to start the conversation."}
+        </Empty>
       ) : (
         data.items.map((p) => (
           <article key={p.id} className="mdp-card">
@@ -373,7 +566,12 @@ function Discussion({ slug, canPost }: { slug: string; canPost: boolean }) {
                 <button
                   className="mdp-btn"
                   onClick={async () => {
-                    if (await act.run(`communities/${slug}/posts-delete`, { postId: p.id })) reload();
+                    if (
+                      await act.run(`communities/${slug}/posts-delete`, {
+                        postId: p.id,
+                      })
+                    )
+                      reload();
                   }}
                 >
                   Delete
@@ -391,7 +589,11 @@ function Discussion({ slug, canPost }: { slug: string; canPost: boolean }) {
 
 /** Reaction picker for a post (one reaction per user; picking another kind changes it). */
 export function ReactionBar({ postId }: { postId: string }) {
-  const { data, setData } = useApi<{ counts: Record<string, number>; total: number; mine: string | null }>(`social/reactions/${postId}`);
+  const { data, setData } = useApi<{
+    counts: Record<string, number>;
+    total: number;
+    mine: string | null;
+  }>(`social/reactions/${postId}`);
   const act = useAction();
   const kinds: [string, string][] = [
     ["LIKE", "👍"],
@@ -402,13 +604,25 @@ export function ReactionBar({ postId }: { postId: string }) {
     ["ANGRY", "😠"],
   ];
   async function react(kind: string) {
-    const r = await act.run<{ counts: Record<string, number>; total: number; mine: string | null }>("social/react", { postId, kind: data?.mine === kind ? null : kind });
+    const r = await act.run<{
+      counts: Record<string, number>;
+      total: number;
+      mine: string | null;
+    }>("social/react", { postId, kind: data?.mine === kind ? null : kind });
     if (r) setData(r);
   }
   return (
     <div className="soc-reactions" role="group" aria-label="Reactions">
       {kinds.map(([k, e]) => (
-        <button key={k} type="button" className="soc-react" aria-pressed={data?.mine === k} aria-label={`${label(k)}${data?.counts[k] ? `, ${data.counts[k]}` : ""}`} disabled={act.busy} onClick={() => react(k)}>
+        <button
+          key={k}
+          type="button"
+          className="soc-react"
+          aria-pressed={data?.mine === k}
+          aria-label={`${label(k)}${data?.counts[k] ? `, ${data.counts[k]}` : ""}`}
+          disabled={act.busy}
+          onClick={() => react(k)}
+        >
           <span aria-hidden="true">{e}</span>
           {data?.counts[k] ? <small>{data.counts[k]}</small> : null}
         </button>
@@ -418,20 +632,43 @@ export function ReactionBar({ postId }: { postId: string }) {
   );
 }
 
-function Members({ slug, canManage, isOwner }: { slug: string; canManage: boolean; isOwner: boolean }) {
+function Members({
+  slug,
+  canManage,
+  isOwner,
+}: {
+  slug: string;
+  canManage: boolean;
+  isOwner: boolean;
+}) {
   const [status, setStatus] = useState("ACTIVE");
-  const { data, error, loading, reload } = useApi<{ items: { user: UserCard; headline: string; role: string; status: string }[] }>(`communities/${slug}/members${status === "ACTIVE" ? "" : `?status=${status}`}`);
+  const { data, error, loading, reload } = useApi<{
+    items: { user: UserCard; headline: string; role: string; status: string }[];
+  }>(
+    `communities/${slug}/members${status === "ACTIVE" ? "" : `?status=${status}`}`,
+  );
   const act = useAction();
   async function manage(userId: string, action: string) {
-    if (await act.run(`communities/${slug}/members`, { userId, action })) reload();
+    if (await act.run(`communities/${slug}/members`, { userId, action }))
+      reload();
   }
   return (
     <section className="mdp-card">
       {canManage && (
         <div className="mdp-chips" role="group" aria-label="Member list">
           {["ACTIVE", "PENDING", "BANNED"].map((s) => (
-            <button key={s} type="button" className="mdp-chip" aria-pressed={status === s} onClick={() => setStatus(s)}>
-              {s === "ACTIVE" ? "Members" : s === "PENDING" ? "Requests" : "Banned"}
+            <button
+              key={s}
+              type="button"
+              className="mdp-chip"
+              aria-pressed={status === s}
+              onClick={() => setStatus(s)}
+            >
+              {s === "ACTIVE"
+                ? "Members"
+                : s === "PENDING"
+                  ? "Requests"
+                  : "Banned"}
             </button>
           ))}
         </div>
@@ -448,17 +685,28 @@ function Members({ slug, canManage, isOwner }: { slug: string; canManage: boolea
           <div key={m.user.id} className="soc-row soc-line">
             <Avatar user={m.user} />
             <div className="soc-grow">
-              <strong>{m.user.name}</strong> {m.role !== "MEMBER" && <span className="mdp-badge">{label(m.role)}</span>}
+              <strong>{m.user.name}</strong>{" "}
+              {m.role !== "MEMBER" && (
+                <span className="mdp-badge">{label(m.role)}</span>
+              )}
               {m.headline && <div className="mdp-muted">{m.headline}</div>}
             </div>
             {canManage && m.role !== "OWNER" && (
               <div className="soc-row">
                 {m.status === "PENDING" && (
                   <>
-                    <button className="mdp-btn mdp-primary" disabled={act.busy} onClick={() => manage(m.user.id, "approve")}>
+                    <button
+                      className="mdp-btn mdp-primary"
+                      disabled={act.busy}
+                      onClick={() => manage(m.user.id, "approve")}
+                    >
                       Approve
                     </button>
-                    <button className="mdp-btn" disabled={act.busy} onClick={() => manage(m.user.id, "reject")}>
+                    <button
+                      className="mdp-btn"
+                      disabled={act.busy}
+                      onClick={() => manage(m.user.id, "reject")}
+                    >
                       Reject
                     </button>
                   </>
@@ -466,20 +714,41 @@ function Members({ slug, canManage, isOwner }: { slug: string; canManage: boolea
                 {m.status === "ACTIVE" && (
                   <>
                     {isOwner && (
-                      <button className="mdp-btn" disabled={act.busy} onClick={() => manage(m.user.id, m.role === "ADMIN" ? "demote" : "promote")}>
+                      <button
+                        className="mdp-btn"
+                        disabled={act.busy}
+                        onClick={() =>
+                          manage(
+                            m.user.id,
+                            m.role === "ADMIN" ? "demote" : "promote",
+                          )
+                        }
+                      >
                         {m.role === "ADMIN" ? "Remove admin" : "Make admin"}
                       </button>
                     )}
-                    <button className="mdp-btn" disabled={act.busy} onClick={() => manage(m.user.id, "remove")}>
+                    <button
+                      className="mdp-btn"
+                      disabled={act.busy}
+                      onClick={() => manage(m.user.id, "remove")}
+                    >
                       Remove
                     </button>
-                    <button className="mdp-btn soc-danger" disabled={act.busy} onClick={() => manage(m.user.id, "ban")}>
+                    <button
+                      className="mdp-btn soc-danger"
+                      disabled={act.busy}
+                      onClick={() => manage(m.user.id, "ban")}
+                    >
                       Ban
                     </button>
                   </>
                 )}
                 {m.status === "BANNED" && (
-                  <button className="mdp-btn" disabled={act.busy} onClick={() => manage(m.user.id, "unban")}>
+                  <button
+                    className="mdp-btn"
+                    disabled={act.busy}
+                    onClick={() => manage(m.user.id, "unban")}
+                  >
                     Unban
                   </button>
                 )}
@@ -492,7 +761,14 @@ function Members({ slug, canManage, isOwner }: { slug: string; canManage: boolea
   );
 }
 
-type EventLite = { id: string; slug: string; title: string; startsAt: string; venueName?: string; city?: { name: string } };
+type EventLite = {
+  id: string;
+  slug: string;
+  title: string;
+  startsAt: string;
+  venueName?: string;
+  city?: { name: string };
+};
 function EventList({ items }: { items: EventLite[] }) {
   return (
     <div className="mdp-grid">
@@ -501,7 +777,9 @@ function EventList({ items }: { items: EventLite[] }) {
           <div className="mdp-tile-body">
             <span className="mdp-kicker">{when(e.startsAt)}</span>
             <strong>{e.title}</strong>
-            <span className="mdp-muted">{[e.venueName, e.city?.name].filter(Boolean).join(" · ")}</span>
+            <span className="mdp-muted">
+              {[e.venueName, e.city?.name].filter(Boolean).join(" · ")}
+            </span>
           </div>
         </Link>
       ))}
@@ -509,15 +787,24 @@ function EventList({ items }: { items: EventLite[] }) {
   );
 }
 function CommunityEvents({ slug }: { slug: string }) {
-  const { data, error, loading, reload } = useApi<{ items: EventLite[] }>(`communities/${slug}/events`);
+  const { data, error, loading, reload } = useApi<{ items: EventLite[] }>(
+    `communities/${slug}/events`,
+  );
   if (loading) return <Skeleton rows={2} />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
-  if (!data?.items.length) return <Empty title="No upcoming events">Organizers can link events to this community when they create them.</Empty>;
+  if (!data?.items.length)
+    return (
+      <Empty title="No upcoming events">
+        Organizers can link events to this community when they create them.
+      </Empty>
+    );
   return <EventList items={data.items} />;
 }
 
 function MyGroups({ me }: { me: ModuleProps["me"] }) {
-  const { data, error, loading, reload } = useApi<{ items: Community[] }>(me ? "communities/mine" : null);
+  const { data, error, loading, reload } = useApi<{ items: Community[] }>(
+    me ? "communities/mine" : null,
+  );
   if (!me) return <SignInPrompt what="see your groups" />;
   return (
     <div className="soc-page">
@@ -553,7 +840,12 @@ function MyGroups({ me }: { me: ModuleProps["me"] }) {
 
 function Networking({ me }: { me: ModuleProps["me"] }) {
   const city = useCity();
-  const [f, setF] = useState({ profession: "", company: "", interest: "", local: true });
+  const [f, setF] = useState({
+    profession: "",
+    company: "",
+    interest: "",
+    local: true,
+  });
   const [applied, setApplied] = useState(f);
   const [evCat, setEvCat] = useState<string>("networking");
   const p = new URLSearchParams();
@@ -561,17 +853,35 @@ function Networking({ me }: { me: ModuleProps["me"] }) {
   if (applied.company) p.set("company", applied.company);
   if (applied.interest) p.set("interest", applied.interest);
   if (applied.local && city) p.set("city", city.slug);
-  const people = useApi<{ items: { user: UserCard; headline: string; profession: string; company: string; city: { name: string } | null; interests: string[] }[] }>(me ? `social/people?${p}` : null);
-  const comms = useApi<{ items: Community[] }>(`communities?kind=PROFESSIONAL${city ? `&city=${city.slug}` : ""}`);
-  const events = useApi<{ items?: EventLite[] } | EventLite[]>(`events?category=${evCat}${city ? `&city=${city.slug}` : ""}`);
-  const evItems = Array.isArray(events.data) ? events.data : (events.data?.items ?? []);
+  const people = useApi<{
+    items: {
+      user: UserCard;
+      headline: string;
+      profession: string;
+      company: string;
+      city: { name: string } | null;
+      interests: string[];
+    }[];
+  }>(me ? `social/people?${p}` : null);
+  const comms = useApi<{ items: Community[] }>(
+    `communities?kind=PROFESSIONAL${city ? `&city=${city.slug}` : ""}`,
+  );
+  const events = useApi<{ items?: EventLite[] } | EventLite[]>(
+    `events?category=${evCat}${city ? `&city=${city.slug}` : ""}`,
+  );
+  const evItems = Array.isArray(events.data)
+    ? events.data
+    : (events.data?.items ?? []);
   return (
     <div className="soc-page">
       <header className="mdp-page-head">
         <div>
           <span className="mdp-kicker">Networking</span>
           <h1>Meet professionals{city ? ` in ${city.name}` : ""}</h1>
-          <p className="mdp-muted">Only people who chose “List me in the networking directory” appear here.</p>
+          <p className="mdp-muted">
+            Only people who chose “List me in the networking directory” appear
+            here.
+          </p>
         </div>
         <Link className="mdp-btn" href="/go-together/settings">
           My professional profile
@@ -593,11 +903,21 @@ function Networking({ me }: { me: ModuleProps["me"] }) {
               {(["profession", "company", "interest"] as const).map((k) => (
                 <label key={k} className="soc-inline">
                   <span className="soc-sr">{label(k)}</span>
-                  <input className="soc-input" placeholder={label(k)} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+                  <input
+                    className="soc-input"
+                    placeholder={label(k)}
+                    value={f[k]}
+                    onChange={(e) => setF({ ...f, [k]: e.target.value })}
+                  />
                 </label>
               ))}
               <label className="soc-check">
-                <input type="checkbox" checked={f.local} onChange={(e) => setF({ ...f, local: e.target.checked })} /> {city ? city.name : "My city"} only
+                <input
+                  type="checkbox"
+                  checked={f.local}
+                  onChange={(e) => setF({ ...f, local: e.target.checked })}
+                />{" "}
+                {city ? city.name : "My city"} only
               </label>
               <button className="mdp-btn mdp-primary">Filter</button>
             </form>
@@ -606,7 +926,9 @@ function Networking({ me }: { me: ModuleProps["me"] }) {
             ) : people.error ? (
               <ErrorBox error={people.error} onRetry={people.reload} />
             ) : !people.data?.items.length ? (
-              <Empty title="No one matches yet">People appear after opting in from their profile settings.</Empty>
+              <Empty title="No one matches yet">
+                People appear after opting in from their profile settings.
+              </Empty>
             ) : (
               <div className="mdp-grid">
                 {people.data.items.map((x) => (
@@ -615,11 +937,18 @@ function Networking({ me }: { me: ModuleProps["me"] }) {
                       <Avatar user={x.user} />
                       <div>
                         <strong>{x.user.name}</strong>
-                        <div className="mdp-muted">{x.headline || [x.profession, x.company].filter(Boolean).join(" at ")}</div>
+                        <div className="mdp-muted">
+                          {x.headline ||
+                            [x.profession, x.company]
+                              .filter(Boolean)
+                              .join(" at ")}
+                        </div>
                       </div>
                     </div>
                     <div className="mdp-muted soc-small">
-                      {[x.profession, x.company, x.city?.name].filter(Boolean).join(" · ")}
+                      {[x.profession, x.company, x.city?.name]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </div>
                     {x.interests.length > 0 && (
                       <div className="mdp-chips">
@@ -643,7 +972,8 @@ function Networking({ me }: { me: ModuleProps["me"] }) {
           <Skeleton rows={1} />
         ) : !comms.data?.items.length ? (
           <Empty title="No professional communities yet">
-            <Link href="/communities/new">Create one</Link> and choose “Professional network”.
+            <Link href="/communities/new">Create one</Link> and choose
+            “Professional network”.
           </Empty>
         ) : (
           <div className="mdp-grid">
@@ -657,7 +987,13 @@ function Networking({ me }: { me: ModuleProps["me"] }) {
         <h2 id="pe-h">Professional events</h2>
         <div className="mdp-chips" role="group" aria-label="Event category">
           {PROFESSIONAL_CATEGORIES.map((c) => (
-            <button key={c} type="button" className="mdp-chip" aria-pressed={evCat === c} onClick={() => setEvCat(c)}>
+            <button
+              key={c}
+              type="button"
+              className="mdp-chip"
+              aria-pressed={evCat === c}
+              onClick={() => setEvCat(c)}
+            >
               {label(c)}
             </button>
           ))}
@@ -667,7 +1003,9 @@ function Networking({ me }: { me: ModuleProps["me"] }) {
         ) : events.error ? (
           <ErrorBox error={events.error} onRetry={events.reload} />
         ) : !evItems.length ? (
-          <Empty title="No upcoming events in this category">Events arrive from organizer submissions and approved data imports.</Empty>
+          <Empty title="No upcoming events in this category">
+            Events arrive from organizer submissions and approved data imports.
+          </Empty>
         ) : (
           <EventList items={evItems} />
         )}
