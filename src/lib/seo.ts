@@ -279,8 +279,15 @@ function pageMeta(
   path: string,
   image?: string,
   type: "website" | "article" = "website",
+  og?: string,
 ): Metadata {
-  const images = image ? [{ url: image }] : undefined;
+  // Dynamic card from src/app/og (always present for detail pages), then the listing photo when there is one.
+  const list = [
+    ...(og ? [{ url: og, width: 1200, height: 630, alt: title }] : []),
+    ...(image ? [{ url: image }] : []),
+  ];
+  const images = list.length ? list : undefined;
+  image = og ?? image;
   return {
     title,
     description,
@@ -363,6 +370,7 @@ export async function discoveryMetadata(
       `/events/${e.slug}`,
       httpsImage(e.imageUrl),
       "article",
+      `/og/event/${e.slug}`,
     );
   }
   if (head === "venues") {
@@ -375,7 +383,14 @@ export async function discoveryMetadata(
       v.description ||
         `${v.name} is a ${humanize(v.category).toLowerCase()} in ${v.city.name}, ${v.city.country.name}${v.address ? ` (${v.address})` : ""}. Opening hours, upcoming events and reviews.`,
     );
-    return pageMeta(title, desc, `/venues/${v.slug}`, httpsImage(v.imageUrl));
+    return pageMeta(
+      title,
+      desc,
+      `/venues/${v.slug}`,
+      httpsImage(v.imageUrl),
+      "website",
+      `/og/venue/${v.slug}`,
+    );
   }
   if (head === "cities") {
     const c = await loadCity(slug);
@@ -384,7 +399,14 @@ export async function discoveryMetadata(
     const desc = clip(
       `${c._count.events} upcoming events and ${c._count.venues} venues in ${c.name}. Discover parties, concerts, meetups and places to go — and find someone to go with.`,
     );
-    const meta = pageMeta(title, desc, `/cities/${c.slug}`);
+    const meta = pageMeta(
+      title,
+      desc,
+      `/cities/${c.slug}`,
+      undefined,
+      "website",
+      `/og/city/${c.slug}`,
+    );
     // Thin pages (no events or venues) stay out of the index.
     return c._count.events + c._count.venues > 0
       ? meta

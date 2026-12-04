@@ -1,6 +1,7 @@
 "use client";
 // App shell (see docs/design/REDESIGN.md): fixed 56px top bar, left shortcut sidebar, centre column, right rail,
 // and a bottom tab bar on phones. Layout patterns only; brand colours and icons are our own.
+import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -91,6 +92,8 @@ export type SocialShellProps = {
   rightRail?: ReactNode;
   layout?: ShellLayout;
   onLogout?: () => void | Promise<void>;
+  /** True while the session is still loading: signed-out controls stay hidden so signed-in users never see "Log in" flash. */
+  authPending?: boolean;
 };
 
 type Dest = { label: string; href: string; icon: LucideIcon; tone: string; match?: string };
@@ -139,7 +142,7 @@ function ShortcutLink({ d, route, count = 0 }: { d: Dest; route: string; count?:
   );
 }
 
-export function SocialShell({ user, activeRoute, children, rightRail, layout, onLogout }: SocialShellProps) {
+export function SocialShell({ user, activeRoute, children, rightRail, layout, onLogout, authPending }: SocialShellProps) {
   const router = useRouter();
   const pathname = usePathname();
   const route = activeRoute || pathname || "/";
@@ -270,7 +273,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           >
             {drawer ? <X size={20} /> : <Menu size={20} />}
           </button>
-          <CreateMenu isCreator={isCreator} signedIn={!!user} />
+          {(user || !authPending) && <CreateMenu isCreator={isCreator} signedIn={!!user} />}
           <Link className="mdp-round mdp-badge-host mdp-hide-xs" href="/messages" aria-label={withCount("Messages", unread.messages)} title="Messages">
             <MessageCircle size={20} />
             <Badge n={unread.messages} />
@@ -352,7 +355,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                 </div>
               )}
             </div>
-          ) : (
+          ) : authPending ? null : (
             <Link className="ui-btn ui-btn--primary mdp-signin" href="/login">
               Log in
             </Link>
@@ -368,7 +371,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                 <Avatar user={user} size={36} />
                 <span className="mdp-shortcut__label">{user.name}</span>
               </Link>
-            ) : (
+            ) : authPending ? null : (
               <Link className="mdp-shortcut" href="/register">
                 <span className="mdp-ico mdp-ico--rose" aria-hidden="true">
                   <Users size={20} />
@@ -401,6 +404,15 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
             <ThemeToggle />
           </div>
           <footer className="mdp-sidebar-footer">
+            <nav aria-label="Things to do" className="mdp-sidebar-footer__cities">
+              <Link href="/things-to-do">Things to do</Link>
+              {POPULAR_CITIES.slice(0, 6).map(([slug, name]) => (
+                <span key={slug}>
+                  {" · "}
+                  <Link href={thingsToDoHref(slug)}>{name}</Link>
+                </span>
+              ))}
+            </nav>
             {LEGAL_LINKS.map((l, i) => (
               <span key={l.href}>
                 {i > 0 && " · "}

@@ -1,0 +1,231 @@
+// Server data for the "things to do" landing pages (src/app/things-to-do). Only public listing fields of public,
+// published, non-adult upcoming events are read: never people. Topics and limits: src/lib/things-to-do.ts.
+import { cache } from "react";
+import type { Prisma } from "@prisma/client";
+import { db } from "@/lib/db";
+import { resolveCitySlug } from "@/lib/discovery/handlers/geo";
+import { MIN_ITEMS, TONIGHT, TOPICS, topicBySlug, type Topic } from "@/lib/things-to-do";
+
+const DAY = 86_400_000;
+/** City pages cover the next 7 days; topic pages the next 30 (topics are thinner). */
+export const CITY_DAYS = 7;
+export const TOPIC_DAYS = 30;
+
+// ── time zones ──
+function zoneParts(d: Date, timeZone: string) {
+  const f = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+    weekday: "short",
+    hourCycle: "h23",
+  });
+  const p = Object.fromEntries(f.formatToParts(d).map((x) => [x.type, x.value]));
+  return {
+    y: +p.year,
+    m: +p.month,
+    d: +p.day,
+    h: +p.hour,
+    min: +p.minute,
+    s: +p.second,
+    dow: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday),
+  };
+}
+const safeZone = (tz: string) => {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    return tz;
+  } catch {
+    return "UTC";
+  }
+};
+/** The instant of local midnight at the start of the given local calendar day (y, m, d may overflow). */
+function zonedMidnight(y: number, m: number, d: number, tz: string) {
+  const guess = Date.UTC(y, m - 1, d);
+  let t = guess;
+  for (let i = 0; i < 2; i++) {
+    const p = zoneParts(new Date(t), tz);
+    const shown = Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.s);
+    t = guess - (shown - t);
+  }
+  return new Date(t);
+}
+
+export type Windows = { now: Date; todayStart: Date; todayEnd: Date; weekendStart: Date; weekendEnd: Date; weekEnd: Date; monthEnd: Date };
+/** Today, the coming (or current) weekend, and the 7- and 30-day horizons, in the city's local time. */
+export function windows(timeZone: string, now = new Date()): Windows {
+  const tz = safeZone(timeZone);
+  const p = zoneParts(now, tz);
+  const todayEnd = zonedMidnight(p.y, p.m, p.d + 1, tz);
+  // Weekend = Saturday 00:00 to Monday 00:00; on Sat/Sun it is the current one.
+  const toSat = p.dow === 0 ? -1 : 6 - p.dow;
+  const weekendStart = new Date(Math.max(now.getTime(), zonedMidnight(p.y, p.m, p.d + toSat, tz).getTime()));
+  const weekendEnd = zonedMidnight(p.y, p.m, p.d + toSat + 2, tz);
+  return {
+    now,
+    todayStart: zonedMidnight(p.y, p.m, p.d, tz),
+    todayEnd,
+    weekendStart,
+    weekendEnd,
+    weekEnd: new Date(now.getTime() + CITY_DAYS * DAY),
+    monthEnd: new Date(now.getTime() + TOPIC_DAYS * DAY),
+  };
+}
+
+// ── queries ──
+const baseWhere = (now: Date): Prisma.EventWhereInput => ({
+  visibility: "PUBLIC",
+  status: "PUBLISHED",
+  isAdult: false,
+  NOT: { venue: { adultOnly: true } },
+  OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }],
+});
+const topicWhere = (t: Topic): Prisma.EventWhereInput => ({
+  ...(t.categories ? { category: { in: t.categories } } : {}),
+  ...(t.titleWords ? { AND: [{ OR: t.titleWords.map((w) => ({ title: { contains: w, mode: "insensitive" as const } })) }] } : {}),
+});
+
+export const loadLandingCity = cache(async (input: string) => {
+  const slug = await resolveCitySlug(input);
+  if (!slug) return null;
+  return db.city.findUnique({
+    where: { slug },
+    select: { id: true, slug: true, name: true, countryCode: true, timezone: true, lat: true, lng: true, country: { select: { name: true } } },
+  });
+});
+export type LandingCity = NonNullable<Awaited<ReturnType<typeof loadLandingCity>>>;
+
+export type LandingEvent = {
+  slug: string;
+  title: string;
+  category: string;
+  startsAt: Date;
+  endsAt: Date | null;
+  timezone: string;
+  venueName: string;
+  imageUrl: string;
+  isFree: boolean;
+  venue: { name: string } | null;
+};
+
+/** Upcoming events for a city page (topic = null), a topic page or "tonight". */
+export const loadLandingEvents = cache(async (citySlug: string, topic: string | null): Promise<LandingEvent[]> => {
+  const city = await loadLandingCity(citySlug);
+  if (!city) return [];
+  const w = windows(city.timezone);
+  const t = topic && topic !== TONIGHT ? topicBySlug(topic) : null;
+  const end = topic === TONIGHT ? w.todayEnd : t ? w.monthEnd : w.weekEnd;
+  return db.event.findMany({
+    where: { AND: [baseWhere(w.now), { cityId: city.id, startsAt: { lt: end, ...(topic === TONIGHT ? { gte: w.todayStart } : {}) } }, t ? topicWhere(t) : {}] },
+    orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+    take: 400,
+    select: {
+      slug: true,
+      title: true,
+      category: true,
+      startsAt: true,
+      endsAt: true,
+      timezone: true,
+      venueName: true,
+      imageUrl: true,
+      isFree: true,
+      venue: { select: { name: true } },
+    },
+  });
+});
+
+export type CityCounts = {
+  slug: string;
+  name: string;
+  countryCode: string;
+  /** Events in the next 7 days (city page). */
+  week: number;
+  /** Events starting today, local time ("tonight" page). */
+  today: number;
+  /** Events per topic in the next 30 days (topic pages). */
+  topics: Record<string, number>;
+  updatedAt: Date;
+};
+
+type Row = { slug: string; name: string; cc: string; category: string; tw: string[]; week: bigint; today: bigint; month: bigint; updated: Date };
+
+// Counts for every city and topic in one query (sitemap, hub and cross-links). Cached in memory for 10 minutes.
+let memo: { at: number; data: Promise<Map<string, CityCounts>> } | null = null;
+async function queryCounts(): Promise<Map<string, CityCounts>> {
+  const words = [...new Set(TOPICS.flatMap((t) => t.titleWords ?? []))];
+  const patterns = words.map((w) => `%${w.replace(/[%_\\]/g, "\\$&")}%`);
+  // tw = the title words this event's title contains (so title-filtered topics can be counted in JS).
+  const rows = await db.$queryRaw<Row[]>`
+    SELECT c."slug", c."name", c."countryCode" AS cc, e."category",
+      ARRAY(SELECT w FROM unnest(${words}::text[]) WITH ORDINALITY AS u(w, i)
+            WHERE e."title" ILIKE (${patterns}::text[])[i]) AS tw,
+      count(*) FILTER (WHERE e."startsAt" < now() + interval '7 days') AS week,
+      count(*) FILTER (WHERE (e."startsAt" AT TIME ZONE c."timezone")::date = (now() AT TIME ZONE c."timezone")::date) AS today,
+      count(*) AS month,
+      max(e."updatedAt") AS updated
+    FROM "Event" e
+    JOIN "City" c ON c."id" = e."cityId"
+    LEFT JOIN "Venue" v ON v."id" = e."venueId"
+    WHERE e."visibility" = 'PUBLIC' AND e."status" = 'PUBLISHED' AND e."isAdult" = false
+      AND coalesce(v."adultOnly", false) = false
+      AND (e."startsAt" >= now() OR e."endsAt" >= now())
+      AND e."startsAt" < now() + interval '30 days'
+    GROUP BY 1, 2, 3, 4, 5`;
+  const out = new Map<string, CityCounts>();
+  for (const r of rows) {
+    let c = out.get(r.slug);
+    if (!c) out.set(r.slug, (c = { slug: r.slug, name: r.name, countryCode: r.cc, week: 0, today: 0, topics: {}, updatedAt: r.updated }));
+    c.week += Number(r.week);
+    c.today += Number(r.today);
+    if (r.updated > c.updatedAt) c.updatedAt = r.updated;
+    for (const t of TOPICS) {
+      if (t.categories && !t.categories.includes(r.category as never)) continue;
+      if (t.titleWords && !t.titleWords.some((w) => r.tw.includes(w))) continue;
+      c.topics[t.slug] = (c.topics[t.slug] ?? 0) + Number(r.month);
+    }
+  }
+  return out;
+}
+export function landingCounts(): Promise<Map<string, CityCounts>> {
+  if (!memo || Date.now() - memo.at > 10 * 60_000) {
+    const data = queryCounts();
+    memo = { at: Date.now(), data };
+    data.catch(() => {
+      memo = null;
+    });
+  }
+  return memo.data;
+}
+
+/** Every indexable landing page: city pages, "tonight" and topic pages with at least MIN_ITEMS items. */
+export async function landingPages() {
+  const counts = await landingCounts();
+  const pages: { path: string; city: string; topic: string | null; count: number; lastmod: Date }[] = [];
+  for (const c of [...counts.values()].sort((a, b) => b.week - a.week)) {
+    if (c.week >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}`, city: c.slug, topic: null, count: c.week, lastmod: c.updatedAt });
+    if (c.today >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${TONIGHT}`, city: c.slug, topic: TONIGHT, count: c.today, lastmod: c.updatedAt });
+    for (const t of TOPICS) {
+      const n = c.topics[t.slug] ?? 0;
+      if (n >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${t.slug}`, city: c.slug, topic: t.slug, count: n, lastmod: c.updatedAt });
+    }
+  }
+  return pages;
+}
+
+/** Nearby cities (same country first, then by distance) that have an indexable city page. */
+export async function neighbourCities(city: LandingCity, limit = 8) {
+  const counts = await landingCounts();
+  const rows = await db.city.findMany({
+    where: { slug: { in: [...counts.keys()].filter((s) => s !== city.slug && (counts.get(s)?.week ?? 0) >= MIN_ITEMS) } },
+    select: { slug: true, name: true, countryCode: true, lat: true, lng: true },
+  });
+  const dist = (r: { lat: number; lng: number }) => (r.lat - city.lat) ** 2 + ((r.lng - city.lng) * Math.cos((city.lat * Math.PI) / 180)) ** 2;
+  return rows
+    .sort((a, b) => dist(a) - dist(b))
+    .slice(0, limit)
+    .map((r) => ({ ...r, count: counts.get(r.slug)?.week ?? 0 }));
+}

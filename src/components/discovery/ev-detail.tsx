@@ -7,6 +7,7 @@ import { api } from "@/lib/client";
 import { usePrefetched, usePrefetchSearch } from "./prefetch";
 import { RemoteImg } from "@/components/remote-img";
 import type { ModuleProps } from "./router";
+import { thingsToDoHref, topicForCategory } from "@/lib/things-to-do";
 import { Avatar, ErrorBox, EventCard, Loading, QrCode, Status, categoryLabel, fmtDate, genreLabel, gradientFor, priceText, rsvpLabel, useAdultPref, type EventCardT, type Person } from "./ev-common";
 
 type Detail = EventCardT & {
@@ -148,7 +149,20 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
         {e.imageUrl && <RemoteImg className="ev-hero-img" src={e.imageUrl} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />}
         <nav className="ev-crumb" aria-label="Breadcrumb">
           <Link href="/events">‹ Events</Link>
-          {e.city && <span> · {e.city.name}</span>}
+          {e.city && (
+            <>
+              {" · "}
+              <Link href={thingsToDoHref(e.city.slug)}>{e.city.name}</Link>
+            </>
+          )}
+          {e.city && topicForCategory(e.category) && (
+            <>
+              {" · "}
+              <Link href={thingsToDoHref(e.city.slug, topicForCategory(e.category)!.slug)}>
+                More {topicForCategory(e.category)!.label.toLowerCase()} in {e.city.name}
+              </Link>
+            </>
+          )}
         </nav>
         <p className="ev-badges">
           <span className="mdp-badge">{categoryLabel(e.category)}</span>
