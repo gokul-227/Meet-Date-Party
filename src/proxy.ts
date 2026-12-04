@@ -6,6 +6,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { adminHostDecision, hostOnly, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
 
 export function proxy(request: NextRequest) {
+  // Passwords were removed: old recovery links go to the code sign-in.
+  if (request.nextUrl.pathname === "/forgot-password" || request.nextUrl.pathname === "/reset-password") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    return NextResponse.redirect(url, 308);
+  }
   const adminHost = process.env.ADMIN_HOST || DEFAULT_ADMIN_HOST;
   const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
   const decision = adminHostDecision(host, request.nextUrl.pathname, adminHost);

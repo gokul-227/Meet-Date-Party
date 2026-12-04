@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import { Avatar, Button, Card, CardTitle, EmptyState, Skeleton, Tabs } from "@/components/ui";
 import { SettingsForm, CreatorSettings } from "@/components/workspace-forms";
-import { AccountForm } from "./auth";
 import type { Account, Act, DashboardDTO, SubscriptionDTO } from "@/lib/types";
 import "./account.css";
 
@@ -93,7 +92,7 @@ export function AccountSkeleton() {
   );
 }
 
-export function SettingsPage({ me, act, setError }: { me: Account; act: Act; setError: (m: string) => void }) {
+export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m: string) => void }) {
   return (
     <>
       <PageHead icon={<Settings size={24} />} title="Settings" sub={"Signed in as " + me.email} />
@@ -102,8 +101,8 @@ export function SettingsPage({ me, act, setError }: { me: Account; act: Act; set
           <a href="#profile">
             <UserRound size={20} aria-hidden="true" /> Profile
           </a>
-          <a href="#password">
-            <KeyRound size={20} aria-hidden="true" /> Password
+          <a href="#sign-in">
+            <KeyRound size={20} aria-hidden="true" /> Sign-in
           </a>
           <a href="#email">
             <Mail size={20} aria-hidden="true" /> Email
@@ -121,16 +120,12 @@ export function SettingsPage({ me, act, setError }: { me: Account; act: Act; set
             <p className="acc-hint">How you appear to other people.</p>
             <SettingsForm me={me} act={act} />
           </Card>
-          <Card className="acc-section" id="password" aria-labelledby="acc-password">
-            <h2 id="acc-password">Change password</h2>
-            <p className="acc-hint">Use at least 12 characters that you don&apos;t use anywhere else.</p>
-            <AccountForm
-              fields={["currentPassword", "newPassword"]}
-              submitLabel="Update password"
-              newPassword
-              onError={setError}
-              submit={(v) => act("auth/password", v)}
-            />
+          <Card className="acc-section" id="sign-in" aria-labelledby="acc-sign-in">
+            <h2 id="acc-sign-in">Sign-in</h2>
+            <p className="acc-hint">
+              Meet-Date-Party has no passwords. You sign in with a one-time code sent to {me.email}, or with Google or
+              Microsoft if you used them before. Signing in on a new device never changes your other sessions.
+            </p>
           </Card>
           <Card className="acc-section" id="email" aria-labelledby="acc-email">
             <h2 id="acc-email">Email</h2>

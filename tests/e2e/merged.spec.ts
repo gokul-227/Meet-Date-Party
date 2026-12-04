@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import pg from "pg";
-import bcrypt from "bcryptjs";
+import { codeLogin, seedCode } from "./code-login";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 try {
@@ -24,7 +24,6 @@ async function social(label: string) {
       email: `merge-${label}-${suffix}@example.test`,
       username: `merge_${label}_${suffix}`,
       name: `Merge ${label}`,
-      passwordHash: await bcrypt.hash(pw, 12),
       ageConfirmedAt: new Date(),
       emailVerifiedAt: new Date(),
     },
@@ -37,12 +36,7 @@ async function checked(r: any, status = 200) {
   return r.json();
 }
 async function login(c: APIRequestContext, u: any) {
-  return checked(
-    await c.post("/api/auth/login", {
-      data: { email: u.email, password: pw },
-      headers: { origin },
-    }),
-  );
+  return codeLogin(c, u.email);
 }
 async function call(
   c: APIRequestContext,
@@ -113,9 +107,10 @@ test("one shared login opens dating enrollment and preserves creator navigation"
 }) => {
   a = await social("alpha");
   await page.goto("/login");
-  await page.getByLabel("email", { exact: true }).fill(a.email);
-  await page.getByLabel("password", { exact: true }).fill(pw);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Email address", { exact: true }).fill(a.email);
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await expect(page.getByLabel("6-digit code")).toBeVisible();
+  await page.getByLabel("6-digit code").fill(await seedCode(a.email));
   await expect(page).toHaveURL(/home/);
   await page.goto("/dating/discover");
   await expect(
