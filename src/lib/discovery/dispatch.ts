@@ -10,7 +10,7 @@ import { communitiesHandler } from "./handlers/communities";
 import { socialHandler } from "./handlers/social";
 import { searchHandler } from "./handlers/search";
 import { creatorHandler } from "./handlers/creator";
-import { adminHandler } from "./handlers/admin";
+import { adminHandler, reportsHandler } from "./handlers/admin";
 import { sourcesHandler } from "./handlers/sources";
 
 // First path segment -> handler. Segments not listed fall through to the legacy dispatcher.
@@ -40,6 +40,7 @@ const owners: Record<string, Handler> = {
   tips: creatorHandler,
   ppv: creatorHandler,
   "admin-v2": adminHandler,
+  "reports-v2": reportsHandler,
   "admin-sources": sourcesHandler,
 };
 

@@ -91,3 +91,16 @@ Research date: 2026-12-04. Same method and confidence legend as NIGHTLIFE_COMPET
 2. **Search template:** map plus list split, category chips, filters (open now, price, distance, attributes, genre for clubs), pan-to-search, and a mobile bottom sheet.
 3. **Trust:** verified-attendee reviews (OpenTable) and anti-spam (Yelp).
 4. **Data:** OSM and Foursquare OS Places for base POIs. Google and Yelp only within API terms.
+
+## Signed-in observation (2026-12-04)
+
+### Google Maps "nightclubs berlin": **Verified (signed-in)**
+- **Left panel (~408px):** a search combobox with Search and Close buttons. A filter chip row follows: **Rating** (menu), **Hours** (dialog) and **All filters**. Below that, the h1 "Results" with **Sort by** and Share.
+- **The first result is "Sponsored"**, with a "Why this ad?" control.
+- **Result row:** name (link), stars plus review count ("4.0 stars 7,664 reviews"), category ("Night club"), an open-state label ("Open" / "Closed"), the street, and a one-line editorial descriptor ("Multi-floor nightclub with outdoor area", "Cool techno dance club beside the river").
+- **Map controls:** an "Update results when map moves" checkbox, plus Collapse side panel, Zoom and "From your device" (locate).
+- **Place panel:** h1 name and category. Tabs: **Overview / Reviews / About**. Action row: **Directions, Save, Nearby, Send to phone, Share**. Info rows (address, website, plus code), each with its own **copy button**, and "Price range €20–50 per person, reported by 290 people". Then "Add missing information" (phone, hours), a Photos carousel with filters (All / By owner / Videos / Street View), and a **Review summary**: 4.0, "7,664 reviews", a "Reviews aren't verified" disclaimer and "Write a review". Reviews have search and sort.
+- **Takeaway for us:** the panel can still be useful with **no hours data** (Sisyphos has none). We should show "Hours not listed" rather than hide the row, and treat crowd-sourced price ranges as a cheap, valuable signal.
+
+### RA club page (as a venue page): **Verified (signed-in)**
+See NIGHTLIFE: Follow, tabs (Overview / Upcoming / Past / News), followers, and stats ("events this year", "most listed artists").

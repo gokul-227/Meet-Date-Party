@@ -132,3 +132,12 @@ Evidence (git-ignored): `.local/research-evidence/eventbrite-discovery.jpeg`, `m
 6. **Check-in:** organizer scanner or manual list.
 7. **After the event:** photos, ratings and follow-ups.
 8. **Organizer dashboard:** sales and registrations, attendee CSV, messaging, check-in stats, payouts.
+
+## Signed-in observation (2026-12-04)
+
+Read-only observation in the owner's Chrome; evidence is in `.local/research-evidence/signed-in/`.
+
+- **Eventbrite: Verified (signed-in) for the home and discovery IA.** The header holds a search box plus a separate **location combobox (prefilled "Berlin")** with a search button, then "Create event", **Updates, Likes and Tickets** (the signed-in utility nav). A hero ("Start with an idea, make it an event." plus "Create your event") puts organizer acquisition ahead of discovery. "Discover events in [City]" is a location combobox with tabs **All / For you / Today / This weekend**, which serve as the date presets. Each card shows: image, an urgency badge (**"ALMOST FULL", "GOING FAST"**), a "Promoted" label, an h3 title, a date line ("Mon, Mar 22 • 6:30 PM"), the venue, the price ("Free", "From €19.30") and a like button. The footer has SEO "Things to do in <nearby town>" links. The event page, My Orders and the create flow were not opened (to limit concurrent-tab navigation), so they stay Partially verified.
+- **Luma: Verified (signed-in).** Top nav: **Events / Calendars / Discover**, a live local clock ("5:05 PM GMT+1"), "Create Event", Notifications and Account. **Home** has an h1 "Events" with an **Upcoming | Past** segmented toggle. Its empty state reads "No Upcoming Events" with the copy "You have no upcoming events. Why not host one?", which is a good model for our empty state. **Discover** shows "Featured Events Berlin" (View All, cards with date/time, title and venue), then "**Browse by Category**" as tiles with counts (Tech 3K, AI 3K, Arts & Culture 3K, Fitness 2K, Wellness 910, Food & Drink 557…), then "Featured Calendars" with a Follow button.
+- **Meetup:** home was **Partially verified (signed-in)**. A Meetup+ "Flash Sale 50% off" modal with a countdown covered the page. The right rail had a "Going | Saved" region with the empty state "Looks like you're free" and a "Find events" CTA. The modal was not dismissed by any action beyond observation, so groups, RSVP and start-a-group were not observed.
+- **Fever, Timeleft, LinkedIn:** not observed this session (LinkedIn tabs open were job and company pages only). The earlier confidence ratings stand.
