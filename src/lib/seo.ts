@@ -532,7 +532,8 @@ function webPageNode(
     name,
     inLanguage: "en",
     isPartOf: { "@id": siteUrl() + "/#website" },
-    about: { "@id": aboutId },
+    // Only mainEntity: Google expands every @id reference into its own rich-result item, so about + mainEntity
+    // made the Rich Results Test report the same Event twice.
     mainEntity: { "@id": aboutId },
     breadcrumb: { "@id": url + "#breadcrumb" },
     ...(creditText ? { creditText } : {}),
@@ -560,7 +561,8 @@ export function eventJsonLd(e: SeoEvent) {
   const url = absUrl(path);
   const id = url + "#event";
   const place = e.venue?.name || e.venueName || e.city.name;
-  const image = httpsImage(e.imageUrl);
+  // Listing photo first; the dynamic 1200x630 card (src/app/og) otherwise, so every Event has an image.
+  const image = httpsImage(e.imageUrl) || absUrl(`/og/event/${e.slug}`);
   const offerUrl = httpsImage(e.ticketUrl) || httpsImage(e.externalUrl) || url;
   const availability =
     e.status === "CANCELED"
