@@ -14,8 +14,7 @@ const db = new PrismaClient(),
       "postgres://pairly:pairly_local@127.0.0.1:55439/pairly",
   });
 const origin = process.env.E2E_BASE_URL || "http://127.0.0.1:3100",
-  suffix = randomUUID().slice(0, 8),
-  pw = "UnifiedJourney!2026";
+  suffix = randomUUID().slice(0, 8);
 let a: any, b: any, legacy: any;
 const created: string[] = [];
 async function social(label: string) {
@@ -201,47 +200,12 @@ test("shared accounts match and exchange realtime messages on the same app origi
   await call(peer.request, "/profile/me", undefined, "GET", 401);
   await peer.close();
 });
-test("legacy dating accounts require credential proof and retain their identity", async ({
+test("there is no standalone dating login or credential linking", async ({
   page,
 }) => {
   const u = await social("legacy");
   await login(page.request, u);
-  const { passwordHash } = await import(
-    "../../modules/dating/src/server/security"
-  );
-  legacy = (
-    await dating.query(
-      "INSERT INTO users(email,password_hash,dob,email_verified) VALUES($1,$2,$3,true) RETURNING id",
-      [`legacy-${suffix}@example.test`, passwordHash(pw), "1994-05-12"],
-    )
-  ).rows[0].id;
-  await dating.query("INSERT INTO profiles(user_id,name) VALUES($1,$2)", [
-    legacy,
-    "Preserved legacy profile",
-  ]);
-  await dating.query("INSERT INTO discovery_preferences(user_id) VALUES($1)", [
-    legacy,
-  ]);
-  await call(
-    page.request,
-    "/unified/link",
-    { email: `legacy-${suffix}@example.test`, password: "wrong" },
-    "POST",
-    401,
-  );
-  await call(page.request, "/unified/link", {
-    email: `legacy-${suffix}@example.test`,
-    password: pw,
-  });
-  const profile = await call(page.request, "/profile/me", undefined, "GET");
-  expect(profile.id).toBe(legacy);
-  expect(profile.name).toBe("Preserved legacy profile");
-  await call(
-    page.request,
-    "/auth/login",
-    { email: u.email, password: pw },
-    "POST",
-    409,
-  );
+  await call(page.request, "/unified/link", { email: u.email, password: "x" }, "POST", 404);
+  await call(page.request, "/auth/login", { email: u.email, password: "x" }, "POST", 404);
   await call(page.request, "/admin/overview", undefined, "GET", 403);
 });

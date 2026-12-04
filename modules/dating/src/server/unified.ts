@@ -1,9 +1,8 @@
 import "./config.ts";
 import pg from "pg";
-import bcrypt from "bcryptjs";
 import type { FastifyRequest } from "fastify";
 import { query, transaction } from "./db.ts";
-import { hash, passwordHash, passwordValid, token, age } from "./security.ts";
+import { hash, passwordHash, token, age } from "./security.ts";
 
 /** Creator/social sessions remain the only login authority in merged mode. */
 export const unifiedEnabled = () => Boolean(process.env.UNIFIED_DATABASE_URL);
@@ -29,7 +28,6 @@ export type UnifiedIdentity = {
   name: string;
   role: string;
   emailVerifiedAt: Date | null;
-  passwordHash: string | null;
 };
 export async function sharedIdentity(
   r: FastifyRequest,
@@ -38,7 +36,7 @@ export async function sharedIdentity(
   if (!sid) reject(401, "Please sign in to Meet-Date-Party");
   const user = (
     await social().query(
-      `SELECT u.id,u.email,u.name,u.role,u."emailVerifiedAt",u."passwordHash" FROM "Session" s JOIN "User" u ON u.id=s."userId" WHERE s."tokenHash"=$1 AND s."expiresAt">now() AND NOT u.suspended AND u."ageConfirmedAt" IS NOT NULL`,
+      `SELECT u.id,u.email,u.name,u.role,u."emailVerifiedAt" FROM "Session" s JOIN "User" u ON u.id=s."userId" WHERE s."tokenHash"=$1 AND s."expiresAt">now() AND NOT u.suspended AND u."ageConfirmedAt" IS NOT NULL`,
       [hash(sid)],
     )
   ).rows[0];
@@ -154,54 +152,6 @@ export async function enrollUnified(r: FastifyRequest, dob: string) {
     );
     return { id: u.id, enrollmentRequired: false };
   });
-}
-/** Both account credentials/active shared session are required; no email auto-merge. */
-export async function linkUnified(
-  r: FastifyRequest,
-  email: string,
-  password: string,
-) {
-  const identity = await sharedIdentity(r);
-  const candidate = await transaction(async (q) => {
-    await q("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
-      "unified:" + identity.id,
-    ]);
-    const candidate = (
-      await q(
-        "SELECT * FROM users WHERE email=$1 AND status='active' FOR UPDATE",
-        [email.toLowerCase()],
-      )
-    ).rows[0];
-    if (!candidate || !passwordValid(password, candidate.password_hash))
-      reject(401, "The existing dating account credentials are incorrect");
-    if (
-      (
-        await q(
-          "SELECT 1 FROM identity_links WHERE fo_user_id=$1 OR dating_user_id=$2",
-          [identity.id, candidate.id],
-        )
-      ).rowCount
-    )
-      reject(409, "One of these accounts is already linked");
-    await q(
-      "INSERT INTO identity_links(fo_user_id,dating_user_id,legacy_linked) VALUES($1,$2,true)",
-      [identity.id, candidate.id],
-    );
-    await q("DELETE FROM user_sessions WHERE user_id=$1", [candidate.id]);
-    await q("DELETE FROM auth_tokens WHERE user_id=$1", [candidate.id]);
-    await q(
-      "INSERT INTO audit_events(actor_id,action,target_id) VALUES($1,$2,$1)",
-      [candidate.id, "identity.link"],
-    );
-    return candidate;
-  });
-  return { id: candidate.id, enrollmentRequired: false };
-}
-export async function sharedPasswordValid(r: FastifyRequest, password: string) {
-  const identity = await sharedIdentity(r);
-  // Passwordless (Google/Microsoft) accounts have no password to re-confirm.
-  if (!identity.passwordHash) return false;
-  return bcrypt.compare(password, identity.passwordHash);
 }
 /** Hide/suspend accounts at the shared authority even before their next visit. */
 export async function sharedEligibleIds(ids: string[]) {

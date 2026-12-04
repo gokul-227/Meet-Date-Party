@@ -52,7 +52,6 @@ model User {
   email            String                    @unique
   username         String                    @unique
   name             String
-  passwordHash     String?
   role             Role                      @default(SUBSCRIBER)
   emailVerifiedAt  DateTime?
   ageConfirmedAt   DateTime?
@@ -1141,4 +1140,26 @@ model PlatformSetting {
   value     Json
   updatedBy String?
   updatedAt DateTime @updatedAt
+}
+
+// Recurring maintenance job (POST /api/jobs/run, triggered by a Cloudflare Worker cron every 2 hours):
+// past-event cleanup + a time-boxed slice of source imports. One row per run.
+model JobRun {
+  id            String    @id @default(cuid())
+  kind          String    @default("refresh")
+  status        String    @default("RUNNING") // RUNNING | SUCCEEDED | PARTIAL | FAILED
+  trigger       String    @default("") // http | cli
+  eventsDeleted Int       @default(0)
+  units         Int       @default(0)
+  fetched       Int       @default(0)
+  created       Int       @default(0)
+  updated       Int       @default(0)
+  failed        Int       @default(0)
+  error         String    @default("")
+  details       Json      @default("{}")
+  startedAt     DateTime  @default(now())
+  heartbeatAt   DateTime  @default(now())
+  finishedAt    DateTime?
+
+  @@index([kind, startedAt])
 }

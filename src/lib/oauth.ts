@@ -354,7 +354,6 @@ export async function linkOrCreate(db: Db, id: Identity): Promise<LinkResult> {
       email: id.email,
       username,
       name: id.name.length >= 2 ? id.name : username,
-      passwordHash: null,
       ageConfirmedAt: null,
       emailVerifiedAt: id.emailVerified ? new Date() : null,
       subscriber: { create: {} },

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile, readdir, unlink } from "node:fs/promises";
+import { readFile, unlink } from "node:fs/promises";
 import pg from "pg";
 import sharp from "sharp";
 import WebSocket from "ws";
@@ -18,6 +18,7 @@ import {
   coarseDistance,
 } from "../src/server/features.ts";
 import {
+  hash,
   passwordHash,
   passwordValid,
   age,
@@ -58,35 +59,27 @@ const req = (
     payload: payload as any,
     headers: { origin, ...(cookie ? { cookie } : {}), ...extra },
   });
-async function mailToken(email: string, kind: string) {
-  for (const file of (await readdir(".data/outbox")).reverse()) {
-    const d = JSON.parse(await readFile(".data/outbox/" + file, "utf8"));
-    if (d.to === email && d.kind === kind)
-      return new URL(d.link).searchParams.get("token")!;
-  }
-  throw Error("Expected local mail delivery");
+// Accounts are passwordless (the shared Meet-Date-Party identity in production); tests create a verified
+// dating user and a session row directly.
+async function signIn(id: string) {
+  const t = randomUUID() + randomUUID();
+  await query(
+    "INSERT INTO user_sessions VALUES($1,$2,now()+interval '7 days',now())",
+    [hash(t), id],
+  );
+  return "sid=" + t;
 }
 async function create(name: string) {
   const email = `${schema}-${name}@example.test`;
-  let r = await req("POST", "/auth/register", {
-    email,
-    password,
-    dob: "1995-06-15",
-  });
-  assert.equal(r.statusCode, 201, r.body);
-  const token = await mailToken(email, "verify");
-  r = await req("POST", "/auth/verify-email", { token });
-  assert.equal(r.statusCode, 200, r.body);
-  r = await req("POST", "/auth/verify-email", { token });
-  assert.equal(r.statusCode, 400, "verification token must be single-use");
-  r = await req("POST", "/auth/login", { email, password });
-  assert.equal(r.statusCode, 200, r.body);
-  const client = {
-    email,
-    id: r.json().id,
-    cookie: r.headers["set-cookie"]!.toString().split(";")[0],
-    photo: "",
-  };
+  const id = (
+    await query(
+      "INSERT INTO users(email,password_hash,dob,email_verified) VALUES($1,$2,'1995-06-15',true) RETURNING id",
+      [email, passwordHash(randomUUID())],
+    )
+  ).rows[0].id as string;
+  await query("INSERT INTO profiles(user_id) VALUES($1)", [id]);
+  await query("INSERT INTO discovery_preferences(user_id) VALUES($1)", [id]);
+  const client = { email, id, cookie: await signIn(id), photo: "" };
   clients.push(client);
   return client;
 }
@@ -173,37 +166,11 @@ try {
     assert.equal(distance(52.52, 13.405, 52.52, 13.405), 0);
     assert.ok(distance(52.52, 13.405, 48.85, 2.35) > 800);
   });
-  await test("registration validates adult eligibility, password strength and CSRF origin", async () => {
+  await test("standalone password routes are gone and CSRF origin is enforced", async () => {
+    for (const url of ["/auth/register", "/auth/login", "/auth/forgot-password", "/auth/reset-password", "/auth/verify-email"])
+      assert.equal((await req("POST", url, { email: "a@example.test", password })).statusCode, 404, url);
     assert.equal(
-      (
-        await req("POST", "/auth/register", {
-          email: "minor@example.test",
-          password,
-          dob: "2020-01-01",
-        })
-      ).statusCode,
-      400,
-    );
-    assert.equal(
-      (
-        await req("POST", "/auth/register", {
-          email: "weak@example.test",
-          password: "short",
-          dob: "1995-01-01",
-        })
-      ).statusCode,
-      400,
-    );
-    assert.equal(
-      (
-        await req(
-          "POST",
-          "/auth/login",
-          { email: "a@example.test", password },
-          "",
-          { origin: "https://untrusted.example" },
-        )
-      ).statusCode,
+      (await req("POST", "/auth/logout", {}, "", { origin: "https://untrusted.example" })).statusCode,
       403,
     );
     assert.equal((await req("GET", "/profile/me")).statusCode, 401);
@@ -655,41 +622,6 @@ try {
         .rows[0].read_at,
     );
   });
-  await test("password reset is single-use and revokes sessions", async () => {
-    assert.equal(
-      (await req("POST", "/auth/forgot-password", { email: a.email }))
-        .statusCode,
-      200,
-    );
-    const token = await mailToken(a.email, "reset");
-    assert.equal(
-      (
-        await req("POST", "/auth/reset-password", {
-          token,
-          password: "Replacement-Password-914!",
-        })
-      ).statusCode,
-      200,
-    );
-    assert.equal(
-      (await req("GET", "/profile/me", undefined, a.cookie)).statusCode,
-      401,
-    );
-    assert.equal(
-      (
-        await req("POST", "/auth/reset-password", {
-          token,
-          password: "Replacement-Password-914!",
-        })
-      ).statusCode,
-      400,
-    );
-    assert.equal(
-      (await req("POST", "/auth/login", { email: a.email, password }))
-        .statusCode,
-      401,
-    );
-  });
   await test("revoking consent clears coordinates and incomplete profile cannot stay discoverable", async () => {
     assert.equal(
       (await req("PATCH", "/profile/me", { location_consent: false }, b.cookie))
@@ -785,9 +717,7 @@ try {
   await test("unmatching persists history and prevents a later rematch", async () => {
     const peer = await create("unmatch");
     await complete(peer, "Unmatch");
-    await req("POST", "/auth/login", { email: c.email, password }).then((r) => {
-      c.cookie = r.headers["set-cookie"]!.toString().split(";")[0];
-    });
+    c.cookie = await signIn(c.id);
     await req("POST", "/discovery/" + peer.id + "/like", {}, c.cookie);
     const matched = await req(
       "POST",
@@ -823,25 +753,25 @@ try {
         .statusCode >= 400,
     );
   });
-  await test("account deletion checks password and revokes access without exposing a deleted hash", async () => {
+  await test("account deletion needs the DELETE confirmation and revokes access without exposing a deleted hash", async () => {
     const client = await create("delete");
     assert.equal(
       (
         await req(
           "DELETE",
           "/account",
-          { password: "incorrect", confirmation: "DELETE" },
+          { confirmation: "delete" },
           client.cookie,
         )
       ).statusCode,
-      403,
+      400,
     );
     assert.equal(
       (
         await req(
           "DELETE",
           "/account",
-          { password, confirmation: "DELETE" },
+          { confirmation: "DELETE" },
           client.cookie,
         )
       ).statusCode,
@@ -849,11 +779,6 @@ try {
     );
     assert.equal(
       (await req("GET", "/profile/me", undefined, client.cookie)).statusCode,
-      401,
-    );
-    assert.equal(
-      (await req("POST", "/auth/login", { email: client.email, password }))
-        .statusCode,
       401,
     );
     assert.equal(

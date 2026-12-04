@@ -22,7 +22,7 @@ beforeAll(async () => {
   }
   for (const n of ["c", "f"]) {
     const u = await db.user.create({
-      data: { email: `${P}${n}@example.test`, username: `${P}${n}`, name: `${P} ${n}`, passwordHash: "x", ageConfirmedAt: new Date(), role: n === "c" ? "CREATOR" : "SUBSCRIBER" },
+      data: { email: `${P}${n}@example.test`, username: `${P}${n}`, name: `${P} ${n}`, ageConfirmedAt: new Date(), role: n === "c" ? "CREATOR" : "SUBSCRIBER" },
     });
     ids.users.push(u.id);
   }
