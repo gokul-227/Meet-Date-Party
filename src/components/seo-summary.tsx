@@ -17,6 +17,7 @@ import {
   SITE_DESCRIPTION,
   SITE_NAME,
 } from "@/lib/seo";
+import { thingsToDoHref, topicForCategory } from "@/lib/things-to-do";
 
 // SEO enrichment must never break the page: a failed query just omits the summary.
 const safe = <T,>(p: Promise<T>) => p.catch(() => null);
@@ -69,7 +70,13 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
             {e.description ? <p>{e.description.slice(0, 2000)}</p> : null}
             {e.venue && !e.venue.adultOnly ? (
               <Link href={`/venues/${e.venue.slug}`}>{e.venue.name}</Link>
-            ) : null}
+            ) : null}{" "}
+            {topicForCategory(e.category) ? (
+              <Link href={thingsToDoHref(e.city.slug, topicForCategory(e.category)!.slug)}>
+                More {topicForCategory(e.category)!.label.toLowerCase()} in {e.city.name}
+              </Link>
+            ) : null}{" "}
+            <Link href={thingsToDoHref(e.city.slug)}>Things to do in {e.city.name} this week</Link>
           </article>
         </>
       );
@@ -118,7 +125,8 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
             </h1>
             <p>
               {c._count.events} upcoming events and {c._count.venues} venues in{" "}
-              {c.name}.
+              {c.name}.{" "}
+              <Link href={thingsToDoHref(c.slug)}>Things to do in {c.name} this week</Link>
             </p>
             {c.events.length ? (
               <>

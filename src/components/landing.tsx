@@ -1,5 +1,6 @@
 "use client";
 // Logged-out landing page: wordmark + tagline on the left, sign-in card on the right (classic social split layout).
+import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CalendarDays, Handshake, Heart, UsersRound } from "lucide-react";
@@ -72,6 +73,14 @@ export default function Landing({ oauthProviders = [] }: { oauthProviders?: { id
           {LEGAL_LINKS.map((l) => (
             <Link key={l.href} href={l.href}>
               {l.label}
+            </Link>
+          ))}
+        </nav>
+        <nav aria-label="Popular cities">
+          <Link href="/things-to-do">Things to do</Link>
+          {POPULAR_CITIES.map(([slug, name]) => (
+            <Link key={slug} href={thingsToDoHref(slug)}>
+              {name}
             </Link>
           ))}
         </nav>
