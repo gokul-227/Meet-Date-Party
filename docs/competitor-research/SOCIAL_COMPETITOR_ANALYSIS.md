@@ -23,7 +23,7 @@ Screenshot evidence lives in `.local/research-evidence/` (git-ignored). This ses
 | Unique features | Real-identity graph; Groups at massive scale with admin tooling; Events tied to the friend graph ("friends going"); Marketplace; Memories. |
 | Features to reproduce (independent) | Three-column shell (left destinations, centre feed, right contextual rail); top bar with search, Create and notifications; feed cards with reactions, comments, share and save; Stories strip; Groups with privacy, join requests, rules, admin queue; Events with Going/Interested and "friends attending"; Marketplace-style card grid for events, venues and creators; Saved collections; overflow menu with hide/report. Do not copy Meta branding, icons or code. |
 | Priority | Critical |
-| Research confidence | Verified (shell IA, 2026-11-27 passive inspection); Partially verified (Groups/Events/Marketplace detail from help centre facebook.com/help); Unverified: exact pixel metrics and feed ranking. Evidence: docs/FACEBOOK_UI_RESEARCH.md; https://www.facebook.com/help/ |
+| Research confidence | Verified (signed-in, 2026-12-04: Home, Groups, Marketplace, Events); Verified (shell IA, 2026-11-27 passive inspection); Partially verified (Groups/Events/Marketplace detail from help centre facebook.com/help); Unverified: exact pixel metrics and feed ranking. Evidence: docs/FACEBOOK_UI_RESEARCH.md; https://www.facebook.com/help/ |
 
 ## Instagram
 
@@ -131,3 +131,18 @@ Screenshot evidence lives in `.local/research-evidence/` (git-ignored). This ses
 4. Use Reddit-style community rules and moderation for Communities.
 5. Use X- and Facebook-style right-rail modules ("Trending", "People you may know").
 6. Location features (Snap Map-like) must be opt-in and aggregate only.
+
+## Signed-in observation (2026-12-04)
+
+Method: owner's signed-in Chrome, chrome-devtools a11y snapshots plus landmark geometry (viewport 1728x857), strictly read-only (navigation links only). Snapshots kept in git-ignored `.local/research-evidence/signed-in/`. Other people's names and content redacted.
+
+### Facebook: Verified (signed-in)
+- **Global top bar (56px, full width)**: logo + "Search Facebook" combobox (left); centre tab nav (Home, Reels, Marketplace, Groups, Gaming); right "Account Controls and Settings" cluster (~184px): Menu grid, Messenger, Notifications with unread count in the accessible label ("Notifications, 5 unread"), Account/profile.
+- **Home**: left "Shortcuts" nav (profile, Meta AI, Friends, Saved, Memories, Feeds, "See more", then "Your shortcuts" listing joined groups, then footer links). Centre: "Create a post" region (avatar + "What's on your mind?" button, then Live video / Photo-video / Feeling-activity), then "Stories" region (Create story tile first, horizontal rail, "Next items" button), then "Feed posts" heading. Post card: author link, relative timestamp link, "Actions for this post" overflow, "Hide post" control, media, then React (long-press menu) / Comment / Share and a reaction summary button ("Haha: 34 people"). Right rail: Birthdays, contacts; floating "New message" button bottom-right.
+- **Groups** (`/groups/feed`): left 360px nav: "Groups" heading + settings cog, "Search groups", Your feed / Discover / Your groups, "Create new group" button, "Groups you've joined" list where each item carries "Last active N minutes ago". Main: "Recent activity" feed of group posts with inline comment threads (reply, react, "View 1 reply") and an inline comment composer (emoji, photo, GIF, sticker, avatar sticker).
+- **Marketplace**: left nav: heading + settings, "Search Marketplace", Browse all / Notifications / Marketplace status / Buying / Selling, "Create new listing", location+radius button ("Within 30 km"), category list, "Buy and sell groups". Main: "Today's picks" grid of listing tiles; accessible label pattern "Title, price, place, listing id".
+- **Events**: 360px left "Event Dashboard" nav (Search events, Discover events, Your events (collapsible), Notifications, Create new event, Categories list of ~22 incl. Parties, Drinks, Dance, Music, Professional Networking). Main (1368px): "Discover events" with filter chips My location / Any date / More.
+- Dating entry: not visible in the web nav for this account (Dating is app-only).
+
+### Instagram / TikTok
+Not observed in this session (time spent on primary tabs); confidence unchanged.
