@@ -7,6 +7,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { absUrl } from "@/lib/seo";
+import { landingSitemapEntries, landingSitemapStats } from "@/lib/sitemap-landing";
 
 export const SITEMAP_CHUNK = 10_000;
 export const SITEMAP_SECTIONS = [
@@ -15,6 +16,7 @@ export const SITEMAP_SECTIONS = [
   "events",
   "venues",
   "communities",
+  "guides",
 ] as const;
 export type SitemapSection = (typeof SITEMAP_SECTIONS)[number];
 
@@ -122,6 +124,8 @@ async function sectionStats(
           _max: { updatedAt: true },
         }),
       );
+    case "guides":
+      return landingSitemapStats();
   }
 }
 
@@ -213,6 +217,8 @@ async function sectionEntries(
         changefreq: "weekly",
         priority: 0.4,
       }));
+    case "guides":
+      return landingSitemapEntries(chunk * SITEMAP_CHUNK, SITEMAP_CHUNK);
   }
 }
 

@@ -2,6 +2,7 @@
 // Discover hub (phase 15): /discover (hub for the selected city), /discover/search?q= (tabbed global search),
 // /cities (featured cities) and /cities/:slug (hub for one city; readable aliases such as /cities/zurich-ch are
 // replaced by the canonical URL the API returns).
+import { thingsToDoHref } from "@/lib/things-to-do";
 import "@/app/discovery-discover.css";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -522,7 +523,8 @@ function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
     <div className="dsc">
       <div className="dsc-city-bar">
         <span>
-          <MapPin size={16} aria-hidden /> {city.name}, {city.country.name} · {city._count.events} events · {city._count.venues} places · {city._count.communities} communities
+          <MapPin size={16} aria-hidden /> {city.name}, {city.country.name} · {city._count.events} events · {city._count.venues} places · {city._count.communities} communities ·{" "}
+          <Link href={thingsToDoHref(city.slug)}>Things to do this week</Link>
         </span>
         <button
           type="button"

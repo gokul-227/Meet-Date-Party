@@ -1,0 +1,208 @@
+/* "Things to do" landing pages. Tokens only (globals.css), so light and dark themes both work. */
+.ttd-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+  color: var(--text-1);
+}
+.ttd-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: var(--topbar-h);
+  padding: 0 var(--space-4);
+  background: var(--surface);
+  box-shadow: var(--shadow-bar);
+}
+.ttd-brand {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  color: var(--brand-text);
+  letter-spacing: -0.01em;
+}
+.ttd-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-8);
+}
+.ttd-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+.ttd-crumbs li + li::before {
+  content: "›";
+  margin-right: var(--space-1);
+}
+.ttd-crumbs a {
+  color: var(--text-2);
+}
+.ttd-crumbs a:hover {
+  color: var(--brand-text);
+}
+.ttd-head {
+  margin-bottom: var(--space-5);
+}
+.ttd-kicker {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  color: var(--brand-text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ttd-head h1 {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(var(--fs-h1), 4vw, 34px);
+  line-height: 1.15;
+}
+.ttd-intro {
+  max-width: 760px;
+  margin: 0 0 var(--space-4);
+  color: var(--text-2);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+.ttd-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ttd-section {
+  margin-bottom: var(--space-7);
+}
+.ttd-section h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-h2);
+}
+.ttd-count {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+  font-size: var(--fs-meta);
+}
+.ttd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ttd-empty {
+  margin-bottom: var(--space-6);
+}
+.ttd-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-3);
+}
+.ttd-linklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ttd-linklist a,
+.ttd-topiclinks a {
+  color: var(--brand-text);
+  font-weight: 600;
+}
+.ttd-linklist a:hover,
+.ttd-topiclinks a:hover,
+.ttd-cities h2 a:hover {
+  text-decoration: underline;
+}
+.ttd-cities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ttd-cities h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-h3);
+}
+.ttd-muted {
+  margin: 0 0 var(--space-2);
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+}
+.ttd-topiclinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--fs-meta);
+}
+.ttd-foot {
+  padding: var(--space-6) var(--space-4);
+  background: var(--surface);
+  border-top: 1px solid var(--divider-soft);
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+.ttd-foot > * {
+  max-width: 1180px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.ttd-foot h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-h3);
+  color: var(--text-1);
+}
+.ttd-foot ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-1) var(--space-3);
+  margin: 0 auto var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.ttd-foot a {
+  color: var(--text-2);
+}
+.ttd-foot a:hover {
+  color: var(--brand-text);
+}
+.ttd-foot__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+@media (max-width: 600px) {
+  .ttd-main {
+    padding: var(--space-4) var(--space-3) var(--space-7);
+  }
+  .ttd-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.ttd-more {
+  margin: var(--space-3) 0 0;
+}
