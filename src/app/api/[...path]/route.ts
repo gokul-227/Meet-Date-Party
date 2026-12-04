@@ -33,11 +33,12 @@ import {
   ownData,
 } from "@/lib/queries";
 import { sendAccountMail, sendLoginCode } from "@/lib/mail";
-import { clientIp, CODE_TTL_MINUTES, consumeCode, issueCode, userForVerifiedEmail } from "@/lib/login-code";
+import { clientIp, CODE_TTL_MINUTES, consumeCode, issueCode, revokeCode, userForVerifiedEmail } from "@/lib/login-code";
 import { storeMedia } from "@/lib/storage";
 import { sandboxEvent } from "@/lib/payments";
 import { readBoundedBody } from "@/lib/request";
 import * as slack from "@/lib/slack";
+import { logServerError } from "@/lib/ops-log";
 import { discoveryDispatch } from "@/lib/discovery/dispatch";
 import {
   adultOptIn,
@@ -266,7 +267,16 @@ async function handler(
         await rateLimit("login-code-email:" + hash(email), 5, 3600);
         const { code, resendIn } = await issueCode(email);
         // Every address gets a code (new addresses sign up), so the answer never reveals whether an account exists.
-        if (code) await sendLoginCode(email, code, CODE_TTL_MINUTES);
+        if (code) {
+          try {
+            await sendLoginCode(email, code, CODE_TTL_MINUTES);
+          } catch (e) {
+            // No cooldown for a code nobody received; report a clear, retryable error.
+            await revokeCode(email, code).catch(() => {});
+            console.error("login code: delivery failed", e instanceof Error ? e.message : e);
+            throw new HttpError(502, "We couldn't send your code right now. Please try again in a moment.");
+          }
+        }
         return NextResponse.json({
           ok: true,
           message: "We sent a 6-digit code to " + email + ".",
@@ -1171,14 +1181,10 @@ async function handler(
           { status: 404 },
         );
     }
-    console.error(
-      "API failure",
-      error instanceof Error ? error.name : "UnknownError",
-    );
-    slack.notifyServerError(new URL(req.url).pathname, error instanceof Error ? error.name : "UnknownError");
+    const requestId = logServerError(req, error);
     return NextResponse.json(
-      { error: "Something went wrong. Please try again." },
-      { status: 500 },
+      { error: "Something went wrong. Please try again.", requestId },
+      { status: 500, headers: { "x-request-id": requestId } },
     );
   }
 }
