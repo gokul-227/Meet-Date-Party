@@ -1,174 +1,17 @@
 "use client";
 /* Authenticated no-store media must bypass image optimization caches. */
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import type {
-  Message,
-  Conversation,
-  Page,
   Post,
   Account,
   Attachment,
   CreatorProfile,
   Administration,
-  ActionResult,
   Act,
 } from "@/lib/types";
-import { api as request } from "@/lib/client";
 import "./account/account.css";
-const api = <T = ActionResult,>(path: string, data?: unknown) =>
-  request<T>(path, data);
-export function Messages({ rows, act }: { rows: Conversation[]; act: Act }) {
-  const params = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-  const id = params.get("conversation") ?? "";
-  const [messages, setMessages] = useState<Message[]>([]),
-    [body, setBody] = useState(""),
-    [attachment, setAttachment] = useState<string | undefined>(),
-    [query, setQuery] = useState(""),
-    [error, setError] = useState(""),
-    [pending, setPending] = useState(false),
-    [cursor, setCursor] = useState<string | null>(null);
-  useEffect(() => {
-    if (!id) return;
-    let live = true;
-    const update = () =>
-      api<Page<Message>>("conversations/" + id)
-        .then((v) => {
-          if (live) {
-            setMessages(v.items);
-            setCursor(v.nextCursor);
-            api("conversations/" + id + "/read", {}).catch(() => {});
-          }
-        })
-        .catch((e) => setError(e.message));
-    update();
-    const t = setInterval(update, 5000);
-    return () => {
-      live = false;
-      clearInterval(t);
-    };
-  }, [id]);
-  return (
-    <section className="panel">
-      <label>
-        Search conversations
-        <input value={query} onChange={(e) => setQuery(e.target.value)} />
-      </label>
-      <div className="chips">
-        {rows
-          .filter((c) =>
-            c.other?.name.toLowerCase().includes(query.toLowerCase()),
-          )
-          .map((c) => (
-            <button
-              key={c.id}
-              onClick={() => {
-                router.replace(
-                  pathname + "?conversation=" + encodeURIComponent(c.id),
-                );
-                act("conversations/" + c.id + "/read", {});
-              }}
-            >
-              {c.other?.name} {c.unread > 0 ? "●" : ""}
-            </button>
-          ))}
-      </div>
-      {cursor && (
-        <button
-          onClick={async () => {
-            const older = await api<Page<Message>>(
-              "conversations/" + id + "?cursor=" + cursor,
-            );
-            setMessages((m) => [...older.items, ...m]);
-            setCursor(older.nextCursor);
-          }}
-        >
-          Earlier messages
-        </button>
-      )}
-      {messages.map((m) => (
-        <div className="bubble" key={m.id}>
-          <b>{m.sender.name}</b>
-          <p>{m.body}</p>
-          {m.media &&
-            (m.media.mime.startsWith("video") ? (
-              <video controls src={"/api/media/" + m.media.id} />
-            ) : (
-              <img alt="Message attachment" src={"/api/media/" + m.media.id} />
-            ))}
-          <small>{new Date(m.createdAt).toLocaleString()}</small>
-        </div>
-      ))}
-      {id && (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setPending(true);
-            try {
-              await api("conversations/" + id + "/messages", {
-                body,
-                mediaId: attachment,
-              });
-              setBody("");
-              setAttachment(undefined);
-              setMessages(
-                (await api<Page<Message>>("conversations/" + id)).items,
-              );
-            } catch (err) {
-              setError((err as Error).message);
-            } finally {
-              setPending(false);
-            }
-          }}
-        >
-          <label>
-            Message
-            <input
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              maxLength={4000}
-            />
-          </label>
-          <label>
-            Attach media
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
-              onChange={async (e) => {
-                try {
-                  if (e.target.files?.[0])
-                    setAttachment(await upload(e.target.files[0], "message"));
-                } catch (err) {
-                  setError((err as Error).message);
-                }
-              }}
-            />
-          </label>
-          {attachment && (
-            <p>
-              Attachment ready{" "}
-              <button type="button" onClick={() => setAttachment(undefined)}>
-                Remove
-              </button>
-            </p>
-          )}
-          <button
-            className="primary"
-            disabled={pending || (!body.trim() && !attachment)}
-          >
-            {pending ? "Sending…" : "Send message"}
-          </button>
-        </form>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {!id && <p>Select a conversation to start connecting.</p>}
-    </section>
-  );
-}
 export function Composer({ act, initial }: { act: Act; initial?: Post }) {
   const [media, setMedia] = useState<string[]>(
       initial?.media?.map((m: Attachment) => m.id) ?? [],
@@ -312,7 +155,7 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
   );
 }
 
-async function upload(file: File, purpose: string) {
+export async function upload(file: File, purpose: string) {
   const f = new FormData();
   f.set("file", file);
   f.set("purpose", purpose);

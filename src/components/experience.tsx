@@ -1,22 +1,20 @@
 "use client";
-/* Private media uses authenticated no-store API URLs; avoid Next image optimization caching. */
-/* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useEffectEvent, useState, useRef } from "react";
 import Link from "next/link";
 import { LEGAL_LINKS } from "@/lib/legal";
-import { Avatar } from "./avatar";
 import { SocialShell } from "./social-shell";
 import { MediaAttachment } from "./media-attachment";
 import { api as request } from "@/lib/client";
 import { oauthErrorMessage } from "@/lib/auth-messages";
-import {
-  Messages,
-  Composer,
-  AdminPanel,
-} from "./workspace-forms";
+import { Composer, AdminPanel } from "./workspace-forms";
 import { useRouter } from "next/navigation";
-import { CreatorExtras } from "./discovery/creator-extras";
+import { CreatorsPage } from "./pages/creators-page";
+import { NotificationsPage } from "./pages/notifications-page";
+import { MessagesPage } from "./pages/messages-page";
+import { ProfilePage } from "./pages/profile-page";
+import { BookmarksPage } from "./pages/bookmarks-page";
+import { timeAgo } from "./pages/time";
 import { AuthPanel, AUTH_ROUTES } from "./account/auth";
 import {
   AccountSkeleton,
@@ -44,8 +42,6 @@ import {
   Bookmark,
   Lock,
   Sparkles,
-  ArrowUpRight,
-  Search,
   Flag,
   Pencil,
   Trash2,
@@ -55,15 +51,6 @@ import {
   CalendarDays,
   Handshake,
 } from "lucide-react";
-/** "5m", "3h", "2d" or a short date, like social feeds. */
-function timeAgo(iso: string) {
-  const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return "Just now";
-  if (s < 3600) return Math.floor(s / 60) + "m";
-  if (s < 86400) return Math.floor(s / 3600) + "h";
-  if (s < 604800) return Math.floor(s / 86400) + "d";
-  return new Date(iso).toLocaleDateString("en", { day: "numeric", month: "short" });
-}
 import type {
   Account,
   Creator,
@@ -110,7 +97,6 @@ export default function Experience({
     [creators, setCreators] = useState<Creator[]>([]),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(true),
-    [q, setQ] = useState(""),
     [notice, setNotice] = useState(""),
     [oauthError, setOauthError] = useState(""),
     [editing, setEditing] = useState<Post | null>(null),
@@ -143,12 +129,19 @@ export default function Experience({
     route === "/creator" ||
     route.startsWith("/creator/") ||
     route.startsWith("/admin");
-  async function load() {
+  // Reset route state while rendering when the route changes, so the loading effect sets no state synchronously
+  // (react-hooks/set-state-in-effect). Initial state already matches a fresh route.
+  const [loadedRoute, setLoadedRoute] = useState(route);
+  if (loadedRoute !== route) {
+    setLoadedRoute(route);
     setBusy(true);
     setError("");
     setData({});
+  }
+  /** Loads the current route's data once the signed-in account (or null) is known. */
+  async function loadFor(u: Account | null) {
     try {
-      const u = await api<Account | null>("me");
+      setOauthError(oauthErrorMessage());
       setMe(u);
       setCreators(await api<Creator[]>("creators"));
       if (route === "/creator/settings" && u?.role === "SUBSCRIBER") return;
@@ -204,11 +197,18 @@ export default function Experience({
       setBusy(false);
     }
   }
+  const loadFailed = (e: unknown) => {
+    setError(String((e as Error).message));
+    setBusy(false);
+  };
+  /** Fetches the account, then the data for the current route. */
+  const load = () => api<Account | null>("me").then(loadFor, loadFailed);
+  // State is only set in promise callbacks, never synchronously in the effect body.
+  const onAccount = useEffectEvent(loadFor);
+  const onAccountError = useEffectEvent(loadFailed);
   useEffect(() => {
-    setQ(new URLSearchParams(location.search).get("q") ?? "");
-    setOauthError(oauthErrorMessage());
-    load();
-  }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
+    api<Account | null>("me").then(onAccount, onAccountError);
+  }, [route]);
   useEffect(() => {
     if (!["/messages", "/creator/messages", "/notifications"].includes(route))
       return;
@@ -231,8 +231,16 @@ export default function Experience({
       clearInterval(timer);
     };
   }, [route]);
+  /** Clears the page and loads it again (Retry, 18+ opt-in). */
+  function reload() {
+    setBusy(true);
+    setError("");
+    setData({});
+    load();
+  }
   async function act(path: string, d: unknown) {
     setBusy(true);
+    setError("");
     try {
       const r = await api(path, d);
       setNotice(
@@ -251,309 +259,11 @@ export default function Experience({
   const creator = data.profile?.creator;
   const dashboard = data.dashboard;
   const postsPage = data.feed ?? data.profile?.posts;
-  return (
-    <SocialShell
-      user={me}
-      activeRoute={route}
-      onLogout={async () => {
-        await api("auth/logout", {});
-        router.push("/login");
-        router.refresh();
-      }}
-    >
-      {dialog && (
-        <div className="modal-backdrop">
-          <dialog
-            ref={modalRef}
-            aria-modal="true"
-            aria-labelledby="dialog-title"
-            onCancel={() => {
-              dialog.resolve(null);
-              setDialog(null);
-            }}
-          >
-            <h2 id="dialog-title">{dialog.label}</h2>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                dialog.resolve(
-                  dialog.confirmOnly
-                    ? "yes"
-                    : String(new FormData(e.currentTarget).get("answer")),
-                );
-                setDialog(null);
-              }}
-            >
-              {!dialog.confirmOnly && (
-                <label>
-                  Response
-                  <input autoFocus required name="answer" />
-                </label>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  dialog.resolve(null);
-                  setDialog(null);
-                }}
-              >
-                Cancel
-              </button>{" "}
-              <button className="primary">Confirm</button>
-            </form>
-          </dialog>
-        </div>
-      )}
-      {!["/home", "/feed"].includes(route) && !accountPage && (
-      <header>
-        <div>
-          <small>MAKE ROOM FOR INSPIRATION</small>
-          <h1>{title}</h1>
-        </div>
-        <Link className="icon" href="/notifications">
-          <Bell size={22} />
-        </Link>
-      </header>
-      )}
-      {me && !me.emailVerified && !auth && (
-        <p className="notice">
-          Verify your email to publish, subscribe, or send messages.{" "}
-          <Link href="/settings">Email settings</Link>
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="notice">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <div role="alert" className="error">
-          {error} <button onClick={load}>Retry</button>
-          {!me && <Link href="/login"> Sign in</Link>}
-        </div>
-      )}
-      {(route === "/creator" || route.startsWith("/creator/")) && <StudioHead route={route} />}
-      {auth && (
-        <AuthPanel
-          route={route}
-          act={act}
-          setError={setError}
-          oauthError={oauthError}
-          oauthProviders={oauthProviders}
-          pendingUsername={pendingUsername}
-        />
-      )}
-      {route === "/" && (
-        <section className="hero">
-          <span className="eyebrow">MORE THAN A FOLLOW</span>
-          <h2>
-            A little closer.
-            <br />A lot more you.
-          </h2>
-          <p>
-            Step inside the creative process. Discover exclusive stories,
-            meaningful conversations, and the people who inspire you. Meet new
-            people and find a connection that feels like you.
-          </p>
-          <Link className="primary" href="/explore">
-            Find your circle <ArrowUpRight size={19} />
-          </Link>
-          <div className="hero-art">
-            ✳
-            <span>
-              Ideas worth sharing.
-              <br />
-              Connections worth keeping.
-            </span>
-          </div>
-        </section>
-      )}
-      {["/", "/explore", "/creators", "/search"].includes(route) && (
-        <>
-          <div className="section-title">
-            <h2>Discover your next favorite</h2>
-            <span>INDEPENDENT MINDS. EXTRAORDINARY WORK.</span>
-          </div>
-          <label className="search">
-            <Search size={19} />
-            <input
-              placeholder="Search creators"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </label>
-          <div className="chips">
-            {[
-              "All creators",
-              "Art & design",
-              "Photography",
-              "Music",
-              "Wellness",
-              "Food",
-            ].map((c) => (
-              <button
-                key={c}
-                onClick={() => setQ(c === "All creators" ? "" : c)}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-          <div className="creator-grid">
-            {creators
-              .filter((c) =>
-                (c.name + " " + c.category)
-                  .toLowerCase()
-                  .includes(q.toLowerCase()),
-              )
-              .map((c, i) => (
-                <Link
-                  className={"creator-card color" + (i % 4)}
-                  href={"/" + c.username}
-                  key={c.id}
-                >
-                  <div className="cover">
-                    <span>✳</span>
-                    <b>{c.category}</b>
-                  </div>
-                  <div className="creator-info">
-                    <Avatar user={c} />
-                    <h3>
-                      {c.name}{" "}
-                      {c.verification === "APPROVED" && (
-                        <span
-                          className="verified"
-                          aria-label="Verified creator"
-                        >
-                          ✦
-                        </span>
-                      )}
-                    </h3>
-                    <small>@{c.username}</small>
-                    <p>{c.bio}</p>
-                    <footer>
-                      <span>
-                        {c.monthlyPriceCents
-                          ? "From $" +
-                            (c.monthlyPriceCents / 100).toFixed(2) +
-                            "/month"
-                          : "Free to follow"}
-                      </span>
-                      <ArrowUpRight size={18} />
-                    </footer>
-                  </div>
-                </Link>
-              ))}
-          </div>
-        </>
-      )}
-      {busy && !["/home", "/feed", "/bookmarks"].includes(route) && !accountPage && <div className="skeleton">Loading…</div>}
-      {busy && accountPage && !auth && !data.dashboard && !data.admin && !data.subscriptions && !(route === "/settings" && me) && !route.startsWith("/creator/posts") && (
-        <AccountSkeleton />
-      )}
-      {creator && (
-        <section className="panel">
-          <div className="profile-cover">
-            {creator.coverId ? (
-              <img alt="Creator cover" src={"/api/media/" + creator.coverId} />
-            ) : (
-              "✳"
-            )}
-          </div>
-          <Avatar user={creator} large />
-          <h2>{creator.name}</h2>
-          <small>@{creator.username}</small>
-          <p>{creator.bio}</p>
-          <p>
-            {creator.followerCount} followers · {creator.postCount} posts
-          </p>
-          <button onClick={() => act("follow", { creatorId: creator.id })}>
-            {creator.following ? "Following" : "Follow"}
-          </button>{" "}
-          <button
-            className="primary"
-            disabled={busy || creator.subscribed || creator.id === me?.id}
-            onClick={async () => {
-              if (
-                !(await ask(
-                  "Start a sandbox subscription? No real money will be charged.",
-                  true,
-                ))
-              )
-                return;
-              const t = await act("subscriptions/checkout", {
-                creatorId: creator.id,
-                idempotencyKey: crypto.randomUUID(),
-              });
-              if (t)
-                await act("subscriptions/confirm", {
-                  transactionId: t.transactionId,
-                });
-            }}
-          >
-            {creator.subscribed
-              ? "Subscribed"
-              : `Subscribe · $${(creator.monthlyPriceCents / 100).toFixed(2)}/mo`}
-          </button>{" "}
-          {creator.subscribed && (
-            <Link href="/subscriptions">Manage subscription</Link>
-          )}
-          <button
-            onClick={async () => {
-              const c = await act("conversations", {
-                recipientId: creator.id,
-              });
-              if (c?.id) router.push("/messages?conversation=" + c.id);
-            }}
-          >
-            Message
-          </button>
-          <div className="chips">
-            <Link href={route.split("/").slice(0, 2).join("/") + "/posts"}>
-              Posts
-            </Link>
-            <Link href={route.split("/").slice(0, 2).join("/") + "/media"}>
-              Media
-            </Link>
-          </div>
-        </section>
-      )}
-      {creator && <CreatorExtras username={creator.username} />}
-      {["/home", "/feed"].includes(route) && me && (
-        <>
-          {route === "/home" && <HomeStories />}
-          <PostPrompt
-            id="composer"
-            user={me}
-            href={me.role === "CREATOR" || me.role === "ADMIN" ? "/creator/posts/new" : "/creator/settings"}
-            actions={[
-              {
-                label: "Photo/video",
-                icon: <ImageIcon size={22} />,
-                color: "#16a34a",
-                href: me.role === "CREATOR" || me.role === "ADMIN" ? "/creator/posts/new" : "/creator/settings",
-              },
-              { label: "Event", icon: <CalendarDays size={22} />, color: "#ea580c", href: "/events/new" },
-              { label: "Go together", icon: <Handshake size={22} />, color: "#e11d48", href: "/go-together/new" },
-            ]}
-          />
-          {route === "/home" && <HomeExtras stories={false} communities={false} />}
-        </>
-      )}
-      {["/home", "/feed", "/bookmarks"].includes(route) && busy && !postsPage && <PostSkeleton count={2} />}
-      {["/home", "/feed", "/bookmarks"].includes(route) && !busy && postsPage && postsPage.items.length === 0 && (
-        <Card>
-          <EmptyState
-            icon={<Sparkles size={28} />}
-            title={route === "/bookmarks" ? "Nothing saved yet" : "Your feed is quiet"}
-            action={{ label: "Discover creators", href: "/explore" }}
-          >
-            {route === "/bookmarks"
-              ? "Save posts to find them here later."
-              : "Follow creators and communities to fill your feed with posts."}
-          </EmptyState>
-        </Card>
-      )}
+  const redesigned =
+    !!creator ||
+    ["/explore", "/creators", "/search", "/notifications", "/messages", "/creator/messages", "/bookmarks"].includes(route);
+  const feed = (
+    <>
       {(postsPage?.items ?? []).map((p) => {
         const mine = me?.id === p.author.id;
         const loadComments = async () => {
@@ -622,7 +332,7 @@ export default function Experience({
                       variant="secondary"
                       onClick={() => {
                         sessionStorage.setItem(ADULT_KEY, "1");
-                        load();
+                        reload();
                       }}
                     >
                       I am 18 or older, show 18+ posts
@@ -750,6 +460,156 @@ export default function Experience({
         </Button>
         </div>
       )}
+    </>
+  );
+  return (
+    <SocialShell
+      user={me}
+      activeRoute={route}
+      onLogout={async () => {
+        await api("auth/logout", {});
+        router.push("/login");
+        router.refresh();
+      }}
+    >
+      {dialog && (
+        <div className="modal-backdrop">
+          <dialog
+            ref={modalRef}
+            aria-modal="true"
+            aria-labelledby="dialog-title"
+            onCancel={() => {
+              dialog.resolve(null);
+              setDialog(null);
+            }}
+          >
+            <h2 id="dialog-title">{dialog.label}</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                dialog.resolve(
+                  dialog.confirmOnly
+                    ? "yes"
+                    : String(new FormData(e.currentTarget).get("answer")),
+                );
+                setDialog(null);
+              }}
+            >
+              {!dialog.confirmOnly && (
+                <label>
+                  Response
+                  <input autoFocus required name="answer" />
+                </label>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  dialog.resolve(null);
+                  setDialog(null);
+                }}
+              >
+                Cancel
+              </button>{" "}
+              <button className="primary">Confirm</button>
+            </form>
+          </dialog>
+        </div>
+      )}
+      {!["/home", "/feed"].includes(route) && !accountPage && !redesigned && (
+      <header>
+        <div>
+          <small>MAKE ROOM FOR INSPIRATION</small>
+          <h1>{title}</h1>
+        </div>
+        <Link className="icon" href="/notifications">
+          <Bell size={22} />
+        </Link>
+      </header>
+      )}
+      {me && !me.emailVerified && !auth && (
+        <p className="notice">
+          Verify your email to publish, subscribe, or send messages.{" "}
+          <Link href="/settings">Email settings</Link>
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="notice">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <div role="alert" className="error">
+          {error} <button onClick={reload}>Retry</button>
+          {!me && <Link href="/login"> Sign in</Link>}
+        </div>
+      )}
+      {(route === "/creator" || route.startsWith("/creator/")) && <StudioHead route={route} />}
+      {auth && (
+        <AuthPanel
+          route={route}
+          act={act}
+          setError={setError}
+          oauthError={oauthError}
+          oauthProviders={oauthProviders}
+          pendingUsername={pendingUsername}
+        />
+      )}
+      {["/explore", "/creators", "/search"].includes(route) && <CreatorsPage creators={creators} loading={busy} />}
+      {busy && !["/home", "/feed", "/bookmarks"].includes(route) && !accountPage && !redesigned && <div className="skeleton">Loading…</div>}
+      {busy && accountPage && !auth && !data.dashboard && !data.admin && !data.subscriptions && !(route === "/settings" && me) && !route.startsWith("/creator/posts") && (
+        <AccountSkeleton />
+      )}
+      {["/home", "/feed"].includes(route) && me && (
+        <>
+          {route === "/home" && <HomeStories />}
+          <PostPrompt
+            id="composer"
+            user={me}
+            href={me.role === "CREATOR" || me.role === "ADMIN" ? "/creator/posts/new" : "/creator/settings"}
+            actions={[
+              {
+                label: "Photo/video",
+                icon: <ImageIcon size={22} />,
+                color: "#16a34a",
+                href: me.role === "CREATOR" || me.role === "ADMIN" ? "/creator/posts/new" : "/creator/settings",
+              },
+              { label: "Event", icon: <CalendarDays size={22} />, color: "#ea580c", href: "/events/new" },
+              { label: "Go together", icon: <Handshake size={22} />, color: "#e11d48", href: "/go-together/new" },
+            ]}
+          />
+          {route === "/home" && <HomeExtras stories={false} communities={false} />}
+        </>
+      )}
+      {["/home", "/feed", "/bookmarks"].includes(route) && busy && !postsPage && <PostSkeleton count={2} />}
+      {["/home", "/feed", "/bookmarks"].includes(route) && !busy && postsPage && postsPage.items.length === 0 && (
+        <Card>
+          <EmptyState
+            icon={<Sparkles size={28} />}
+            title={route === "/bookmarks" ? "Nothing saved yet" : "Your feed is quiet"}
+            action={{ label: "Discover creators", href: "/explore" }}
+          >
+            {route === "/bookmarks"
+              ? "Save posts to find them here later."
+              : "Follow creators and communities to fill your feed with posts."}
+          </EmptyState>
+        </Card>
+      )}
+      {creator ? (
+        <ProfilePage creator={creator} me={me} route={route} busy={busy} act={act} ask={ask}>
+          {!busy && postsPage?.items.length === 0 && (
+            <Card>
+              <EmptyState icon={<Sparkles size={28} />} title="No posts yet">
+                {creator.name} has not posted anything here yet.
+              </EmptyState>
+            </Card>
+          )}
+          {feed}
+        </ProfilePage>
+      ) : route === "/bookmarks" ? (
+        <BookmarksPage count={postsPage?.items.length}>{feed}</BookmarksPage>
+      ) : (
+        feed
+      )}
       {route === "/creator/posts/new" && <Composer act={act} />}{" "}
       {editing && (
         <section className="panel">
@@ -763,45 +623,13 @@ export default function Experience({
         <StudioDashboard route={route} dashboard={dashboard} />
       )}
       {route === "/subscriptions" && !busy && <SubscriptionsPage rows={data.subscriptions} act={act} />}
-      {route === "/notifications" && data.notifications && (
-        <>
-          <button onClick={() => act("notifications/read", {})}>
-            Mark all read
-          </button>
-          {data.notifications.map((n) => (
-            <Link
-              className="panel notification"
-              href={n.href}
-              key={n.id}
-              onClick={() => act("notifications/read", { id: n.id })}
-            >
-              <Bell size={20} />
-              {n.text}
-              {!n.readAt && <span className="dot" />}
-            </Link>
-          ))}
-        </>
-      )}
+      {route === "/notifications" && <NotificationsPage rows={data.notifications} act={act} />}
       {(route === "/messages" || route === "/creator/messages") && (
-        <Messages rows={data.conversations ?? []} act={act} />
+        <MessagesPage rows={data.conversations ?? []} me={me} act={act} loading={busy} />
       )}
       {route.startsWith("/admin") && data.admin && (
         <AdminPanel route={route} data={data.admin} act={act} />
       )}
-      {!busy &&
-        !auth &&
-        (
-          data.notifications ??
-          data.conversations ??
-          postsPage?.items
-        )?.length === 0 && (
-          <section className="empty">
-            <Sparkles />
-            <h2>A fresh start</h2>
-            <p>Your circle is waiting to grow.</p>
-            <Link href="/explore">Discover creators</Link>
-          </section>
-        )}
       <footer className="legal">
         {LEGAL_LINKS.map((l) => (
           <Link key={l.href} href={l.href}>
