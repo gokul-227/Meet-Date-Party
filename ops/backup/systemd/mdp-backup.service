@@ -1,0 +1,13 @@
+[Unit]
+Description=Meet-Date-Party nightly backup (both databases + media)
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/mdp/repo/ops/backup/mdp-backup.sh
+Environment=MDP_BACKUP_ENV=/opt/mdp/backup.env
+Environment=TMPDIR=/var/tmp
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=idle

@@ -17,6 +17,9 @@ COPY --from=build --chown=node:node /app/.next ./.next
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --from=build --chown=node:node /app/scripts ./scripts
+# The aggregation worker (`npm run worker` -> tsx scripts/worker.ts) imports src/lib through the
+# tsconfig "@/*" path alias, so the TypeScript sources ship with the runtime image (tsx is in node_modules).
+COPY --from=build --chown=node:node /app/src ./src
 COPY --from=build --chown=node:node /app/package.json /app/package-lock.json /app/next.config.ts /app/tsconfig.json ./
 COPY --from=build --chown=node:node /app/modules/dating/src/server ./modules/dating/src/server
 COPY --from=build --chown=node:node /app/modules/dating/scripts/migrate.ts ./modules/dating/scripts/migrate.ts
@@ -26,5 +29,6 @@ RUN mkdir -p .local/media modules/dating/.data/media && chown -R node:node .loca
 USER node
 EXPOSE 3100
 VOLUME ["/app/.local/media", "/app/modules/dating/.data/media"]
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/dating/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+# Liveness only (no DB); readiness (/api/health/ready) is checked by compose and Caddy.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["npm", "start"]
