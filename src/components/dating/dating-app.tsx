@@ -55,6 +55,7 @@ import {
 } from "./phase9";
 
 import { SocialShell, type SocialUser } from "../social-shell";
+import { SwipeDeck, type SwipeKind } from "./swipe-deck";
 import { useRouter as useNextRouter } from "next/navigation";
 const SocialContext = createContext<SocialUser | null>(null);
 type Context = {
@@ -395,15 +396,37 @@ function Discover() {
   const { data, error, reload } = useLoad<{ items: Profile[] }>("/discovery");
   const [busy, setBusy] = useState(false),
     [err, setErr] = useState(""),
-    [match, setMatch] = useState<any>(null);
-  const p = data?.items[0];
-  async function act(kind: string, extra: unknown = {}) {
-    if (!p || busy) return;
+    [match, setMatch] = useState<any>(null),
+    [rewound, setRewound] = useState<Profile | null>(null),
+    [lastPass, setLastPass] = useState(false);
+  const items = data?.items || [];
+  const queue = rewound
+    ? [rewound, ...items.filter((x) => x.id !== rewound.id)]
+    : items;
+  async function act(kind: SwipeKind, p: Profile, extra: unknown = {}) {
+    if (busy) return;
     setBusy(true);
     setErr("");
     try {
       const d = await post(`/discovery/${p.id}/${kind}`, extra);
       if (d.matched) setMatch(d);
+      setLastPass(kind === "pass");
+      if (rewound?.id === p.id) setRewound(null);
+      await reload();
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function rewind() {
+    if (busy) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const d = await post("/discovery/rewind");
+      setLastPass(false);
+      if (d.profile) setRewound(d.profile);
       await reload();
     } catch (e: any) {
       setErr(e.message);
@@ -432,59 +455,54 @@ function Discover() {
           </div>
           <ErrorNote error={error || err} />
           {!data && !error ? (
-            <div className="loading">Finding connections…</div>
-          ) : p ? (
+            <div className="loading" role="status">
+              Finding connections…
+            </div>
+          ) : queue.length ? (
             <>
               <Link
                 className="card-link"
-                to={"/people/" + p.id}
-                aria-label={"View " + p.name + " profile"}
+                to={"/people/" + queue[0].id}
+                aria-label={"View " + queue[0].name + " profile"}
               >
                 View full profile <ArrowRight size={14} />
               </Link>
-              <ProfileCard
-                key={p.id}
-                p={p}
-                onReact={(target, comment) =>
-                  act("like", { target, ...(comment ? { comment } : {}) })
-                }
+              <SwipeDeck
+                profiles={queue}
+                busy={busy}
+                canRewind={lastPass}
+                keyboardEnabled={!match}
+                onAction={(kind, p) => act(kind, p)}
+                onRewind={rewind}
+                renderCard={(p) => (
+                  <ProfileCard
+                    p={p}
+                    onReact={(target, comment) =>
+                      act("like", p, {
+                        target,
+                        ...(comment ? { comment } : {}),
+                      })
+                    }
+                  />
+                )}
               />
-              <div className="actions">
-                <button
-                  className="action pass"
-                  aria-label="Pass"
-                  disabled={busy}
-                  onClick={() => act("pass")}
-                >
-                  <X size={29} />
-                </button>
-                <button
-                  className="action super"
-                  aria-label="Enhanced interest"
-                  disabled={busy}
-                  onClick={() => act("interest")}
-                >
-                  <Star size={25} />
-                </button>
-                <button
-                  className="action like"
-                  aria-label="Like"
-                  disabled={busy}
-                  onClick={() => act("like")}
-                >
-                  <Heart size={30} fill="currentColor" />
-                </button>
-              </div>
               <p className="action-hint">
                 Take your time. The right connection is worth it.
               </p>
             </>
           ) : (
-            <Empty
-              title="You're all caught up."
-              text="Try widening your preferences, or come back for new faces."
-              link="/preferences"
-            />
+            <>
+              <Empty
+                title="You're all caught up."
+                text="Try widening your preferences, or come back for new faces."
+                link="/preferences"
+              />
+              {lastPass && (
+                <button className="text-button" onClick={rewind} disabled={busy}>
+                  Rewind your last pass
+                </button>
+              )}
+            </>
           )}
         </section>
         <aside className="discovery-aside">
@@ -520,27 +538,58 @@ function Discover() {
         </aside>
       </div>
       {match && (
-        <div className="modal-backdrop">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="It's a match"
-            className="match-modal"
-          >
-            <Sparkles size={45} />
-            <span className="eyebrow">THE FEELING IS MUTUAL</span>
-            <h2>It&apos;s a connection.</h2>
-            <p>A little hello could be the start of something wonderful.</p>
-            <Link className="button" to={"/messages/" + match.conversationId}>
-              Say hello <MessageCircle size={17} />
-            </Link>
-            <button className="text-button" onClick={() => setMatch(null)}>
-              Keep discovering
-            </button>
-          </div>
-        </div>
+        <MatchModal match={match} onClose={() => setMatch(null)} />
       )}
     </>
+  );
+}
+function MatchModal({ match, onClose }: { match: any; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    ref.current?.querySelector<HTMLElement>("a,button")?.focus();
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+      if (e.key === "Tab" && ref.current) {
+        const f = ref.current.querySelectorAll<HTMLElement>("a,button");
+        const first = f[0],
+          last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      prev?.focus?.();
+    };
+  }, [onClose]);
+  return (
+    <div className="modal-backdrop">
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="match-modal-title"
+        className="match-modal"
+      >
+        <Sparkles size={45} aria-hidden="true" />
+        <span className="eyebrow">THE FEELING IS MUTUAL</span>
+        <h2 id="match-modal-title">It&apos;s a connection.</h2>
+        <p>A little hello could be the start of something wonderful.</p>
+        <Link className="button" to={"/messages/" + match.conversationId}>
+          Say hello <MessageCircle size={17} />
+        </Link>
+        <button className="text-button" onClick={onClose}>
+          Keep discovering
+        </button>
+      </div>
+    </div>
   );
 }
 function Person() {
