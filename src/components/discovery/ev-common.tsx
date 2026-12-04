@@ -1,0 +1,335 @@
+"use client";
+// Shared UI for the events, nightlife and venues modules.
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { CalendarDays, MapPin, Users, Star, ShieldAlert } from "lucide-react";
+import { api } from "@/lib/client";
+import { EVENT_CATEGORIES, VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
+import { encodeQr, qrSvgPath } from "@/lib/discovery/events-qr";
+
+export type Person = { id: string; name: string; username: string; avatarId: string | null };
+export type EventCardT = {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  genres: string[];
+  startsAt: string;
+  endsAt: string | null;
+  timezone: string;
+  city: { slug: string; name: string } | null;
+  venue: { slug: string; name: string; category: string } | null;
+  venueName: string;
+  address: string;
+  isFree: boolean;
+  priceMinCents: number | null;
+  priceMaxCents: number | null;
+  currency: string;
+  imageUrl: string;
+  isAdult: boolean;
+  status: string;
+  visibility: string;
+  recurrence: string;
+  organizer: { slug: string; name: string; verified: boolean } | null;
+  artists: { slug: string; name: string }[];
+  source: { kind: "imported" | "user"; label: string };
+  counts: { going: number; interested: number; waitlist?: number };
+  distanceKm?: number | null;
+  myRsvp?: string | null;
+};
+export type VenueItemT = {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  tags: string[];
+  address: string;
+  lat: number;
+  lng: number;
+  priceLevel: number | null;
+  ratingAvg: number;
+  ratingCount: number;
+  imageUrl: string;
+  adultOnly: boolean;
+  status: string;
+  openNow: boolean | null;
+  neighborhood: string | null;
+  city: { slug: string; name: string };
+  distanceKm: number | null;
+  source: { kind: "imported" | "user"; label: string };
+};
+
+/** Fetch helper with loading / error / reload. Pass null to skip. */
+export function useApi<T>(path: string | null) {
+  const [data, setData] = useState<T | null>(null),
+    [error, setError] = useState(""),
+    [loading, setLoading] = useState(!!path),
+    [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!path) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from browser state / resets before a fetch
+      setLoading(false);
+      return;
+    }
+    let live = true;
+    setLoading(true);
+    setError("");
+    api<T>(path)
+      .then((d) => live && setData(d))
+      .catch((e) => live && setError((e as Error).message || "Something went wrong."))
+      .finally(() => live && setLoading(false));
+    return () => {
+      live = false;
+    };
+  }, [path, tick]);
+  const reload = useCallback(() => setTick((t) => t + 1), []);
+  return { data, error, loading, reload, setData };
+}
+
+/** 18+ opt-in, remembered per browser; only meaningful when signed in (the API also requires a session). */
+export function useAdultPref(signedIn: boolean) {
+  const [on, setOn] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from browser state / resets before a fetch
+  useEffect(() => setOn(signedIn && localStorage.getItem("mdp_adult") === "1"), [signedIn]);
+  const set = (v: boolean) => {
+    localStorage.setItem("mdp_adult", v ? "1" : "0");
+    setOn(v);
+  };
+  return [on && signedIn, set] as const;
+}
+
+export function AdultToggle({ signedIn, on, set }: { signedIn: boolean; on: boolean; set: (v: boolean) => void }) {
+  if (!signedIn)
+    return (
+      <button className="mdp-chip" disabled title="Sign in to show 18+ listings">
+        18+ (sign in to enable)
+      </button>
+    );
+  return (
+    <button className="mdp-chip" aria-pressed={on} onClick={() => set(!on)}>
+      <ShieldAlert size={14} aria-hidden /> Show 18+
+    </button>
+  );
+}
+
+export const categoryLabel = (slug: string) => EVENT_CATEGORIES.find(([s]) => s === slug)?.[1] ?? slug;
+export const venueCategoryLabel = (k: string) => VENUE_CATEGORIES.find(([s]) => s === k)?.[1].replace(/s \(18\+\)$/, " (18+)").replace(/s$/, "") ?? k;
+export const genreLabel = (g: string) => g.replace(/-and-/g, " & ").replace(/-/g, " ");
+
+export function fmtDate(iso: string, tz?: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) {
+  try {
+    return new Intl.DateTimeFormat(undefined, { ...opts, timeZone: tz || undefined }).format(new Date(iso));
+  } catch {
+    return new Date(iso).toLocaleString();
+  }
+}
+export function fmtMoney(cents: number, currency: string) {
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
+  } catch {
+    return `${(cents / 100).toFixed(2)} ${currency}`;
+  }
+}
+export function priceText(e: Pick<EventCardT, "isFree" | "priceMinCents" | "priceMaxCents" | "currency">) {
+  if (e.isFree) return "Free";
+  if (e.priceMinCents == null) return "Price not listed";
+  if (e.priceMaxCents != null && e.priceMaxCents !== e.priceMinCents) return `${fmtMoney(e.priceMinCents, e.currency)}–${fmtMoney(e.priceMaxCents, e.currency)}`;
+  return `From ${fmtMoney(e.priceMinCents, e.currency)}`;
+}
+
+/** Deterministic gradient for items without an image (no invented photos). */
+export function gradientFor(seed: string) {
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const a = h % 360,
+    b = (a + 50 + (h % 80)) % 360;
+  return `linear-gradient(135deg, hsl(${a} 70% 45%), hsl(${b} 75% 35%))`;
+}
+
+export function DateStamp({ iso, tz }: { iso: string; tz?: string }) {
+  return (
+    <span className="ev-stamp" aria-hidden>
+      <small>{fmtDate(iso, tz, { month: "short" })}</small>
+      <b>{fmtDate(iso, tz, { day: "numeric" })}</b>
+    </span>
+  );
+}
+
+export function Media({ src, seed, label, children }: { src?: string; seed: string; label: string; children?: React.ReactNode }) {
+  return (
+    <div className="mdp-tile-media ev-media" style={src ? undefined : { background: gradientFor(seed) }}>
+      {src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span aria-hidden>{label.slice(0, 1).toUpperCase()}</span>}
+      {children}
+    </div>
+  );
+}
+
+export function EventCard({ e, adult }: { e: EventCardT; adult?: boolean }) {
+  return (
+    <Link className="mdp-tile ev-card" href={`/events/${e.slug}${e.isAdult && adult ? "?adult=1" : ""}`}>
+      <Media src={e.imageUrl} seed={e.slug} label={e.title}>
+        <DateStamp iso={e.startsAt} tz={e.timezone} />
+      </Media>
+      <div className="mdp-tile-body">
+        <span className="mdp-kicker">
+          <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone)}</time>
+        </span>
+        <strong>{e.title}</strong>
+        <span className="mdp-muted ev-line">
+          <MapPin size={14} aria-hidden /> {e.venueName || e.city?.name || "Venue to be announced"}
+          {e.distanceKm != null && ` · ${e.distanceKm} km`}
+        </span>
+        <span className="ev-line">
+          <b>{priceText(e)}</b>
+          {e.counts.going + e.counts.interested > 0 && (
+            <span className="mdp-muted">
+              {" "}
+              · <Users size={13} aria-hidden /> {e.counts.going} going · {e.counts.interested} interested
+            </span>
+          )}
+        </span>
+        <span className="ev-badges">
+          <span className="mdp-badge">{categoryLabel(e.category)}</span>
+          {e.isAdult && <span className="mdp-badge mdp-adult">18+</span>}
+          {e.status === "CANCELED" && <span className="mdp-badge ev-canceled">Canceled</span>}
+          {e.status === "PENDING_REVIEW" && <span className="mdp-badge">In review</span>}
+          {e.visibility !== "PUBLIC" && <span className="mdp-badge">{e.visibility === "PRIVATE" ? "Private" : "Unlisted"}</span>}
+          {e.myRsvp && ["GOING", "INTERESTED", "WAITLIST", "PENDING_APPROVAL"].includes(e.myRsvp) && <span className="mdp-badge ev-mine">{rsvpLabel(e.myRsvp)}</span>}
+          <span className="mdp-badge" title={e.source.label}>
+            {e.source.kind === "user" ? "User-submitted" : "Imported"}
+          </span>
+        </span>
+      </div>
+    </Link>
+  );
+}
+
+export const rsvpLabel = (s: string) =>
+  ({ GOING: "Going", INTERESTED: "Interested", WAITLIST: "Waitlisted", PENDING_APPROVAL: "Awaiting approval", DECLINED: "Declined", CANCELED: "Canceled" })[s] ?? s;
+
+export function VenueCard({ v, selected, onSelect, href }: { v: VenueItemT; selected?: boolean; onSelect?: () => void; href?: string }) {
+  return (
+    <article className={"vn-card" + (selected ? " vn-selected" : "")} onMouseEnter={onSelect}>
+      <div className="vn-thumb" style={v.imageUrl ? undefined : { background: gradientFor(v.slug) }}>
+        {v.imageUrl ? <img src={v.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span aria-hidden>{v.name.slice(0, 1)}</span>}
+      </div>
+      <div className="vn-card-body">
+        <Link href={href ?? `/venues/${v.slug}`}>
+          <strong>{v.name}</strong>
+        </Link>
+        <span className="mdp-muted">
+          {venueCategoryLabel(v.category)}
+          {v.priceLevel ? ` · ${"€".repeat(v.priceLevel)}` : ""}
+          {v.neighborhood ? ` · ${v.neighborhood}` : ""}
+          {v.distanceKm != null ? ` · ${v.distanceKm} km` : ""}
+        </span>
+        <span className="ev-line">
+          {v.ratingCount > 0 ? (
+            <>
+              <Star size={14} aria-hidden className="vn-star" /> {v.ratingAvg.toFixed(1)} <span className="mdp-muted">({v.ratingCount})</span>
+            </>
+          ) : (
+            <span className="mdp-muted">No reviews yet</span>
+          )}
+          <OpenBadge open={v.openNow} />
+          {v.adultOnly && <span className="mdp-badge mdp-adult">18+</span>}
+        </span>
+        {v.address && <address className="mdp-muted">{v.address}</address>}
+      </div>
+    </article>
+  );
+}
+
+export function OpenBadge({ open }: { open: boolean | null }) {
+  if (open === null) return <span className="mdp-badge">Hours unknown</span>;
+  return <span className={"mdp-badge " + (open ? "vn-open" : "vn-closed")}>{open ? "Open now" : "Closed now"}</span>;
+}
+
+export function Loading({ label = "Loading" }: { label?: string }) {
+  return (
+    <div aria-busy="true" aria-label={label} className="ev-loading">
+      <div className="mdp-skeleton" />
+      <div className="mdp-skeleton" />
+      <div className="mdp-skeleton" />
+    </div>
+  );
+}
+export function ErrorBox({ error, retry }: { error: string; retry?: () => void }) {
+  return (
+    <div className="mdp-error" role="alert">
+      {error}{" "}
+      {retry && (
+        <button className="mdp-btn" onClick={retry}>
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}
+export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="mdp-empty">
+      <CalendarDays size={32} aria-hidden />
+      <p>
+        <strong>{title}</strong>
+      </p>
+      {children}
+    </div>
+  );
+}
+
+export function NeedSignIn({ what }: { what: string }) {
+  return (
+    <section className="mdp-card mdp-empty">
+      <h1>Sign in required</h1>
+      <p>Please sign in to {what}.</p>
+      <Link className="mdp-btn mdp-primary" href="/login">
+        Sign in
+      </Link>
+    </section>
+  );
+}
+
+export function Avatar({ p, size = 32 }: { p: Pick<Person, "name" | "avatarId">; size?: number }) {
+  return p.avatarId ? (
+    <img className="ev-avatar" src={`/api/media/${p.avatarId}`} alt="" width={size} height={size} />
+  ) : (
+    <span className="ev-avatar" style={{ width: size, height: size, background: gradientFor(p.name) }} aria-hidden>
+      {p.name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+export function QrCode({ text, size = 220, label }: { text: string; size?: number; label: string }) {
+  const svg = useMemo(() => {
+    try {
+      return qrSvgPath(encodeQr(text));
+    } catch {
+      return null;
+    }
+  }, [text]);
+  if (!svg) return <code className="ev-code-big">{text}</code>;
+  return (
+    <svg className="ev-qr" role="img" aria-label={label} width={size} height={size} viewBox={svg.viewBox} shapeRendering="crispEdges">
+      <rect width="100%" height="100%" fill="#fff" />
+      <path d={svg.d} fill="#000" />
+    </svg>
+  );
+}
+
+/** Small form status line. */
+export function Status({ msg }: { msg: { ok?: string; err?: string } }) {
+  if (msg.err)
+    return (
+      <p className="mdp-error" role="alert">
+        {msg.err}
+      </p>
+    );
+  if (msg.ok)
+    return (
+      <p className="ev-ok" role="status">
+        {msg.ok}
+      </p>
+    );
+  return null;
+}
