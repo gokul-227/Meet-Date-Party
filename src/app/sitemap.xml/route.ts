@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const now = new Date();
   try {
-    return new Response(sitemapIndexXml(await sitemapFiles(now), now), {
+    return new Response(sitemapIndexXml(await sitemapFiles(now)), {
       headers: SITEMAP_HEADERS,
     });
   } catch {
@@ -20,7 +20,7 @@ export async function GET() {
       name: `${s}-0`,
       lastmod: null,
     }));
-    return new Response(sitemapIndexXml(files, now), {
+    return new Response(sitemapIndexXml(files), {
       headers: { ...SITEMAP_HEADERS, "cache-control": "no-store" },
     });
   }

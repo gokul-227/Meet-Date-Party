@@ -12,8 +12,12 @@ describe("sitemap", () => {
   it("escapes URLs and emits lastmod", () => {
     const xml = urlsetXml([{ loc: "/events/a&b", lastmod: new Date("2026-12-01T00:00:00Z") }]);
     expect(xml).toContain("/events/a&amp;b</loc><lastmod>2026-12-01T00:00:00.000Z</lastmod>");
-    const idx = sitemapIndexXml([{ name: "events-0", lastmod: null }], new Date("2026-12-02T00:00:00Z"));
+    const idx = sitemapIndexXml([
+      { name: "events-0", lastmod: new Date("2026-12-02T00:00:00Z") },
+      { name: "pages-0", lastmod: null },
+    ]);
     expect(idx).toContain("/sitemaps/sitemap/events-0.xml</loc><lastmod>2026-12-02T00:00:00.000Z");
+    expect(idx).toContain("/sitemaps/sitemap/pages-0.xml</loc></sitemap>");
   });
   it("only lists events that have not ended", () => {
     const now = new Date("2026-12-04T00:00:00Z");

@@ -1,13 +1,14 @@
 // Sitemap data (SEO). The index at /sitemap.xml lists one file per section chunk, served by
 // src/app/sitemaps/sitemap/[file]/route.ts at /sitemaps/sitemap/<section>-<n>.xml. Each chunk holds at most
-// 50,000 URLs (the sitemaps.org limit). Only public, indexable pages are listed: no adult content, no
+// SITEMAP_CHUNK URLs (10,000, well under the sitemaps.org limit of 50,000, so each file stays small and fast on
+// Render free). Only public, indexable pages are listed: no adult content, no
 // private/unlisted/draft events, no events that are over, and only cities with upcoming events or venues
 // (empty city pages are thin content).
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { absUrl } from "@/lib/seo";
 
-export const SITEMAP_CHUNK = 50_000;
+export const SITEMAP_CHUNK = 10_000;
 export const SITEMAP_SECTIONS = [
   "pages",
   "cities",
@@ -129,11 +130,21 @@ export async function sitemapFiles(now = new Date()) {
   const stats = await Promise.all(
     SITEMAP_SECTIONS.map((s) => sectionStats(s, now)),
   );
+  // Finished events are deleted daily, which changes the events and cities files without bumping any
+  // updatedAt, so their lastmod is never older than the start of the current UTC day.
+  const today = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
   return SITEMAP_SECTIONS.flatMap((section, i) => {
-    const chunks = Math.max(1, Math.ceil(stats[i].count / SITEMAP_CHUNK));
+    // Empty sections are left out: Search Console flags empty sitemaps.
+    if (stats[i].count === 0) return [];
+    const chunks = Math.ceil(stats[i].count / SITEMAP_CHUNK);
+    let lastmod = stats[i].lastmod;
+    if (section === "events" || section === "cities")
+      lastmod = lastmod && lastmod > today ? lastmod : today;
     return Array.from({ length: chunks }, (_, n) => ({
       name: `${section}-${n}`,
-      lastmod: stats[i].lastmod,
+      lastmod,
     }));
   });
 }
@@ -234,21 +245,26 @@ export function urlsetXml(entries: Entry[]) {
   );
 }
 
-export function sitemapIndexXml(
-  files: { name: string; lastmod: Date | null }[],
-  fallback: Date,
-) {
+/** Index of sitemap files. A file without a known lastmod (static pages) gets none, rather than "now". */
+export function sitemapIndexXml(files: { name: string; lastmod: Date | null }[]) {
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     files
       .map(
         (f) =>
-          `  <sitemap><loc>${xmlEscape(absUrl(`/sitemaps/sitemap/${f.name}.xml`))}</loc><lastmod>${(f.lastmod ?? fallback).toISOString()}</lastmod></sitemap>`,
+          `  <sitemap><loc>${xmlEscape(absUrl(`/sitemaps/sitemap/${f.name}.xml`))}</loc>${f.lastmod ? `<lastmod>${f.lastmod.toISOString()}</lastmod>` : ""}</sitemap>`,
       )
       .join("\n") +
     "\n</sitemapindex>\n"
   );
 }
+
+/** The entries (relative loc) of one sitemap chunk; used by scripts/indexnow-submit.ts. */
+export const sitemapChunkEntries = (
+  section: SitemapSection,
+  chunk: number,
+  now = new Date(),
+) => sectionEntries(section, chunk, now);
 
 export async function sitemapChunkXml(
   section: SitemapSection,

@@ -1,0 +1,43 @@
+# SEO and search engine indexing
+
+## Sitemaps (Google, Bing and everyone else)
+
+- `/sitemap.xml` is a sitemap index (`src/app/sitemap.xml/route.ts`). It lists one file per section chunk,
+  served at `/sitemaps/sitemap/<section>-<n>.xml` (`src/app/sitemaps/sitemap/[file]/route.ts`).
+- Sections: `pages`, `cities` (cities with upcoming events or venues), `events` (public, non-adult, not yet
+  ended), `venues` (active, non-adult), `communities` (public). Data and rules: `src/lib/sitemap.ts`.
+- Each chunk holds at most 10,000 URLs (`SITEMAP_CHUNK`); a new chunk appears automatically as data grows.
+  Empty sections are left out of the index.
+- `lastmod`: per URL it is the row's `updatedAt`. In the index it is the newest `updatedAt` in the section;
+  for `events` and `cities` it is never older than the start of the current UTC day, because finished events
+  are deleted every day. Static pages have no lastmod.
+- `robots.txt` (`src/app/robots.ts`) points at `/sitemap.xml`.
+- Registered in Google Search Console (`sc-domain:meet-date-party.com`) and Bing Webmaster Tools (imported
+  from Search Console). Both re-read the index on their own; resubmit only after a URL scheme change.
+- Google's Indexing API only supports JobPosting and BroadcastEvent pages. Do not use it for events.
+
+## IndexNow (Bing, Yandex, Seznam, Naver)
+
+- Key: `INDEXNOW_KEY` (32 hex chars) in `.env.production.local` and on Render. The key file is served at
+  `https://meet-date-party.com/<key>.txt` (rewrite in `next.config.ts` to `src/app/indexnow-key/[key]/route.ts`).
+- Library: `src/lib/indexnow.ts`. `submitIndexNow(urls)` posts to `api.indexnow.org` in batches of 10,000,
+  never throws, and returns per-batch status (200/202 accepted, 422 bad key/host, 429 throttled).
+  Helpers `eventUrl(slug)`, `venueUrl(slug)` and `cityUrl(slug)` build absolute URLs.
+- Full resubmission (all sitemap URLs):
+
+  ```sh
+  set -a; . ./.env.production.local; set +a
+  DATABASE_URL="$NEON_URL" APP_URL=https://meet-date-party.com npx tsx scripts/indexnow-submit.ts [--dry-run] [--section events]
+  ```
+
+### Where the scheduled job should call it (not wired yet)
+
+The 2-hourly job (`src/app/api/jobs`, owned by the aggregation/cleanup work) should, at the end of each run:
+
+1. Collect the slugs of events and venues it created or updated in that run, plus the slugs of the cities those
+   rows belong to, and the slugs of events it deleted as finished.
+2. Call `submitIndexNow([...events.map(eventUrl), ...venues.map(venueUrl), ...cities.map(cityUrl)])` once,
+   after the import and cleanup steps (deleted URLs are fine: engines see the 404 and drop them).
+3. Log the returned `submitted` count and any batch with `ok: false` to the existing Slack summary.
+
+Only submit URLs that actually changed; resubmitting unchanged URLs repeatedly can get the key throttled.
