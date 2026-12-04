@@ -24,7 +24,7 @@ button:disabled {
   opacity: 0.6;
 }
 input:disabled {
-  background: #f8f7fb;
+  background: var(--surface-2);
 }
 dialog::backdrop {
   background: #25223880;

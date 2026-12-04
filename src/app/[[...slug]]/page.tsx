@@ -1,4 +1,5 @@
 import Experience from "@/components/experience";
+import Landing from "@/components/landing";
 import DiscoveryExperience from "@/components/discovery/router";
 import AdminConsole from "@/components/admin/console";
 import { viewer, pendingViewer } from "@/lib/security";
@@ -150,12 +151,15 @@ export default async function Page({
     });
     if (!creator) notFound();
   }
-  if (route === "/")
+  if (route === "/") {
+    // Signed-in visitors go straight to their feed; everyone else gets the sign-in landing page.
+    if (await viewer()) redirect("/home");
     return (
       <>
         <SeoSummary segments={[]} />
-        <Experience route={route} />
+        <Landing oauthProviders={enabledProviders()} />
       </>
     );
+  }
   return <Experience route={route} />;
 }

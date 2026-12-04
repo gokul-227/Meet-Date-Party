@@ -1,0 +1,57 @@
+"use client";
+import { useEffect, useRef, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { IconButton } from "./button";
+
+/**
+ * Accessible modal built on <dialog> (focus trap, Escape and backdrop close handled natively).
+ * Render it conditionally or toggle `open`.
+ */
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      className="ui-modal"
+      aria-labelledby="ui-modal-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose();
+      }}
+    >
+      {open && (
+        <>
+          <div className="ui-modal__head">
+            <h2 id="ui-modal-title">{title}</h2>
+            <IconButton label="Close" className="ui-modal__close" onClick={onClose}>
+              <X size={20} />
+            </IconButton>
+          </div>
+          <div className="ui-modal__body">{children}</div>
+          {footer && <div className="ui-modal__foot">{footer}</div>}
+        </>
+      )}
+    </dialog>
+  );
+}
