@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { api } from "@/lib/client";
+import { memberText } from "@/lib/official";
 import { useCity } from "./shell-widgets";
 import { StoriesBar } from "./soc-stories";
 import { ReactionBar } from "./communities";
@@ -60,7 +61,8 @@ export function HomeExtras({ stories = true, communities = true }: { stories?: b
               </div>
             ) : (
               <p className="mdp-muted">
-                No open outings tonight yet. <Link href="/go-together/new">Start one</Link>.
+                No open outings tonight yet. <Link href="/go-together/new">Start one</Link> or see{" "}
+                <Link href={`/things-to-do/${city.slug}/tonight`}>what&apos;s on tonight in {city.name}</Link>.
               </p>
             )}
             {me && (gt.data?.people.length ?? 0) > 0 && (
@@ -100,7 +102,7 @@ export function HomeExtras({ stories = true, communities = true }: { stories?: b
                 <Link className="soc-grow" href={`/communities/${c.slug}`}>
                   <strong>{c.name}</strong>
                   <span className="mdp-muted soc-block">
-                    {label(c.category)} · {c.memberCount} members
+                    {label(c.category)} · {memberText(c.memberCount)}
                   </span>
                 </Link>
               </li>
