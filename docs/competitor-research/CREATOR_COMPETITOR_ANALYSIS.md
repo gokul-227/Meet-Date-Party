@@ -16,7 +16,7 @@ Research date: 2026-12-04. Public pages, help centres and press only. Logged-in 
 | Unique features | PPV inside DMs; very high creator take rate; tolerant content policy (adult). |
 | Features to reproduce | Creator subscription with monthly price and bundles; free-trial links; PPV posts and PPV messages; tips with an optional note; locked media served only after entitlement check (server-side); earnings ledger (gross, fee, net, pending vs available); payout request with minimum threshold and hold period; KYC gate before payouts. |
 | Priority | Critical |
-| Research confidence | Partially verified (shell verified 2026-11-18; fees and bundles from https://onlyfans.com/help and terms; dashboard unverified). |
+| Research confidence | Verified (signed-in fan view, 2026-12-04: Home feed, Collections/Subscriptions, Messages); Partially verified (shell verified 2026-11-18; fees and bundles from https://onlyfans.com/help and terms; dashboard unverified). |
 
 ## Fansly
 
@@ -41,7 +41,7 @@ Research date: 2026-12-04. Public pages, help centres and press only. Logged-in 
 | Unique features | Tier benefit lists; Shop for one-off products; annual memberships. |
 | Features to reproduce | Tier editor (name, price, benefits, limit); tier-gated posts; free membership level; one-off digital products; annual billing option; clear fee breakdown shown to creators. |
 | Priority | High |
-| Research confidence | Partially verified (https://support.patreon.com/hc/en-us/articles/36426991446797 , https://support.patreon.com/hc/en-us/articles/11111747095181-Creator-fees ; TechCrunch 2025-06-16). |
+| Research confidence | Verified (signed-in creator view, 2026-12-04: creator page, Membership setup, Explore, creator nav); Partially verified (https://support.patreon.com/hc/en-us/articles/36426991446797 , https://support.patreon.com/hc/en-us/articles/11111747095181-Creator-fees ; TechCrunch 2025-06-16). |
 
 ## Fanvue
 
@@ -101,3 +101,23 @@ Research date: 2026-12-04. Public pages, help centres and press only. Logged-in 
 - **Payouts:** balance moves from pending to available after a hold period; payout requires KYC, a minimum amount and Stripe Connect.
 - **Content gating:** entitlement checks happen server-side; locked media is never serialized.
 - **Compliance:** 18+ age and ID verification for adult content, with an explicit content-rating flag.
+
+## Signed-in observation (2026-12-04)
+
+Read-only; no tips, subscriptions, messages or posts. Creator handles and names redacted.
+
+### OnlyFans (fan account): Verified (signed-in)
+- **Desktop**: left sticky header/nav 280px (starts at x=208, so the content is centred in a ~1300px container), main 1016px. Nav: Home, Discover, Notifications, Messages (unread count in label "6 Messages"), Collections, Subscriptions, Add card, My profile, More, then a prominent "NEW POST" button.
+- **Home**: inline composer at top (textbox, Add media, Add poll, Add quiz, Format text), "All" feed filter; post card: avatar/handle, relative time, body, media with Play, then React, **SEND TIP** and reaction count. Right rail: "Search posts", SUGGESTIONS carousel of creator cards with "Show only free" toggle + Refresh + "DISCOVER MORE", then EXPIRED SUBSCRIPTIONS.
+- **Collections**: tabs USER LISTS / BOOKMARKS; default lists (Fans, Following, Purchased, Restricted, Blocked) showing "N users • N posts" or "empty"; "Create new list"; sort CUSTOM ORDER. Following view: filter chips **All 6 / Active 5 / Expired 1 / Attention required 1**, a user/post switch, creator cards with copy link, add-to-list, send tip, and a status button ("SUBSCRIBED FOR FREE" / "SUBSCRIBE FREE for 30 days").
+- **Messages**: list header NEWEST FIRST, filter chips **All / Priority 1 / Unread 6**, search, New Message; rows show last-message preview or "Chat is empty".
+- Direct URL `/my/subscriptions/active` returns a branded "Sorry, this page is not available" empty state with a back link.
+- **Mobile (390px)**: left nav becomes a **57px fixed bottom bar**; main is full width.
+- Statements / vault: not available on a fan account (not observed).
+
+### Patreon (creator account, unpublished page): Verified (signed-in)
+- **Desktop**: 72px icon rail "Creator navigation" (Home, Feed, Creator studio, Explore, Chats, Notifications, Create post, Your page, Your creators, Account menu). Creator studio sub-nav: Dashboard, Library, Page manager, Audience, Insights, Payouts, Moderation Hub, Promotions. "Publish page" CTA on the page header.
+- **Creator page**: name heading, tabs Home / Collections / Membership, "page controls", "Customise the home page", onboarding dialog ("More ways to edit your page") and checklist cards ("Tips for your first post", "Mark completed").
+- **Membership (empty state)**: "Build your paid membership" with three value-prop headings (Income you can count on / Start with what you have / Grow your creative business) and a single "Get started" CTA. Tiers not yet created, so the tier selector and checkout were not observable.
+- **Explore**: "Search creators or topics", category chips (All, Pop culture, Comedy, RPGs, True crime, Art tutorials, ...) with carousel arrows, "Popular this week" carousel of creator tiles (cover, name heading, overflow menu).
+- **Mobile (390px)**: rail collapses into a 48px sticky top header; single-column main.

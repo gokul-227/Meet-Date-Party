@@ -33,7 +33,7 @@ Evidence: `.local/research-evidence/tinder-home.jpeg` (tinder.com logged-out, 20
 | Unique features | Swipe mechanic; Passport (change city); group dating (verified marketing module). |
 | Features to reproduce | Card-stack discovery with like/pass/super-like, keyboard support and undo; mutual match then chat unlock; match modal; daily like limits; Boost as paid visibility (later phase); intent chip on cards. |
 | Priority | Critical |
-| Research confidence | Verified (landing IA and modules, https://tinder.com/, screenshot tinder-home.jpeg); Partially verified (in-app via https://www.help.tinder.com/). |
+| Research confidence | Verified (signed-in, 2026-12-04: card stack, Explore, profile/settings, Matches/Messages tabs); Verified (landing IA and modules, https://tinder.com/, screenshot tinder-home.jpeg); Partially verified (in-app via https://www.help.tinder.com/). |
 
 ## Bumble
 
@@ -149,3 +149,14 @@ Evidence: `.local/research-evidence/tinder-home.jpeg` (tinder.com logged-out, 20
 - 18+ age gate at signup.
 - Location shown as fuzzy distance only.
 - Message filters ("Does this bother you?" / "Are you sure?" prompts on Tinder, per help centre).
+
+## Signed-in observation (2026-12-04)
+
+### Tinder web: Verified (signed-in)
+Read-only; no swipes, boosts or purchases. Faces were not captured.
+- **Desktop layout (1728px)**: fixed left `aside` 375px wide: top bar 87px ("Profile Photo You" link, BOOST button, Explore link, Work mode, Safety Toolkit), then tablist **Matches | Messages**, with a "Likes You" tile (blurred, upsell) at the head of the Matches grid. Main area (1353px) centres the **"Card stack" region at 375x667px**.
+- **Card stack controls** (accessible names): REWIND, NOPE, SUPER LIKE, LIKE, plus a "FIRST IMPRESSIONS" (message-before-match) button; a "Keyboard Shortcut" region (dismissible "Hide Keyboard Shortcut") documents arrow-key controls.
+- **Explore**: grid of intent and interest tiles as buttons: Long-term partner, Short-term fun, New friends, Photo Verified, Wants Kids, Child-Free, then interest hubs (Travel, Binge Watchers, Sporty, Date Night, Thrill Seekers, Creatives, Foodies, Nature Lovers, Music Lovers, Self Care, Gamers, Animal Parents). Each opens a themed card stack.
+- **Profile / settings page** (single long scroll in the left panel): tier upsell cards (Platinum, Gold, Plus), Boosts remaining, Go Incognito; ACCOUNT SETTINGS (payment, restore purchases, email, phone, connected accounts, data, promo code); PREMIUM DISCOVERY (paid filters: has bio, interests, looking for, languages, zodiac, education, family plans, communication style, love style, pets, drinking, smoking, workout, social media); DISCOVERY SETTINGS (location, distance with "only show people in this range" switch, Global switch); CONTROL MY VISIBILITY (Standard / Incognito radio); ENABLE DISCOVERY switch; Block Contacts; MESSAGE PREFERENCES (Message Controls); WEB PROFILE username; MESSAGE DATA CONSENT; ACTIVITY STATUS; NOTIFICATIONS; APPEARANCE (system/light/dark).
+- **Error state**: an "Unable to connect" dialog with FAQ link, app-store links and "Remind me again later" appeared on first load: a modal error plus a retry/defer pattern.
+- **Mobile (390px)**: aside disappears; main fills the screen, 48px top bar (absolute) and a 48px **fixed bottom tab bar**.
