@@ -11,6 +11,9 @@ import { normalizeOdhEvent, type OdhEvent } from "@/lib/aggregation/connectors/o
 import { normalizeSgEvent, type SgEvent } from "@/lib/aggregation/connectors/seatgeek";
 import { normalizeDatatourisme } from "@/lib/aggregation/connectors/datatourisme";
 import { mapOsmTags, normalizeOsmElement, overpassQuery } from "@/lib/aggregation/connectors/osm-overpass";
+import { normalizeKulturdaten, type KdEvent } from "@/lib/aggregation/connectors/kulturdaten-berlin";
+import { normalizeMadrid, type MadridEvent } from "@/lib/aggregation/connectors/madrid-agenda";
+import { normalizeLisbon, type LxEvent } from "@/lib/aggregation/connectors/lisbon-agenda";
 import { CONNECTORS, SEED_SOURCES } from "@/lib/aggregation/registry";
 import { normalizedSchema } from "@/lib/aggregation/types";
 
@@ -178,5 +181,47 @@ describe("OSM extended venue groups", () => {
     expect(q).toContain('"amenity"="swingerclub"');
     expect(q).toContain('"amenity"="university"');
     expect(q).not.toContain("shop");
+  });
+});
+
+describe("kulturdaten.berlin", () => {
+  it("joins attraction + location and drops cancelled events", () => {
+    const rows = fx("kulturdaten.json") as KdEvent[];
+    const now = new Date("2026-12-04T00:00:00Z");
+    const e = normalizeKulturdaten(rows[0]!, { citySlug: "berlin-de", now })!;
+    valid(e);
+    expect(e).toMatchObject({ externalId: "E_FIXTURE1", title: "Fixture Jazzkonzert", venueName: "Fixture Bibliothek", isFree: true, externalUrl: "https://www.example.test/jazz", imageUrl: "", lat: null });
+    expect(e.address).toBe("Teststraße 1, 10115 Berlin");
+    expect(e.startsAt.toISOString()).toBe("2027-03-05T18:30:00.000Z");
+    expect(e.endsAt?.toISOString()).toBe("2027-03-05T21:00:00.000Z");
+    expect(e.tags).toContain("music");
+    expect(normalizeKulturdaten(rows[1]!, { citySlug: "berlin-de", now })).toBeNull();
+  });
+});
+
+describe("Madrid agenda", () => {
+  it("normalizes JSON-LD activities in Madrid time and skips past ones", () => {
+    const g = fx("madrid.json")["@graph"] as MadridEvent[];
+    const now = new Date("2026-12-04T00:00:00Z");
+    const e = normalizeMadrid(g[0]!, { citySlug: "madrid-es", now })!;
+    valid(e);
+    expect(e).toMatchObject({ externalId: "900001", category: "concert", isFree: true, lat: 40.4148, venueName: "Centro Cultural Fixture", externalUrl: "https://www.madrid.es/fixture" });
+    expect(e.address).toBe("Calle Principe 25, 28012 Madrid");
+    expect(e.startsAt.toISOString()).toBe("2027-01-27T17:00:00.000Z");
+    expect(normalizeMadrid(g[1]!, { citySlug: "madrid-es", now })).toBeNull();
+  });
+});
+
+describe("Lisbon agenda", () => {
+  it("normalizes AgendaLX records without images by default", () => {
+    const rows = fx("lisbon.json") as LxEvent[];
+    const now = new Date("2026-12-04T00:00:00Z");
+    const e = normalizeLisbon(rows[0]!, { citySlug: "lisbon-pt", now })!;
+    valid(e);
+    expect(e).toMatchObject({ externalId: "70001", title: "Fixture – Teatro no Bairro", category: "theatre", isFree: true, venueName: "Teatro Fixture", imageUrl: "" });
+    expect(e.startsAt.toISOString()).toBe("2027-02-10T21:30:00.000Z");
+    expect(normalizeLisbon(rows[1]!, { citySlug: "lisbon-pt", now })).toBeNull();
+    expect(CONNECTORS["lisbon-agenda"]).toBeDefined();
+    expect(SEED_SOURCES.some((s) => s.key === "ods-openagenda-paris")).toBe(true);
   });
 });
