@@ -1,109 +1,164 @@
 "use client";
 // Shared UI helpers for the social, Go Together and communities modules.
-import Link from "next/link";
+import { LogIn, Sparkles } from "lucide-react";
+import { Button, Card, EmptyState, ListSkeleton } from "@/components/ui";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
 
-export type UserCard = { id: string; name: string; username: string; avatarId: string | null };
+export type UserCard = {
+  id: string;
+  name: string;
+  username: string;
+  avatarId: string | null;
+};
 
 /** GET helper with loading, error and reload. Pass null to skip. */
 export function useApi<T>(path: string | null) {
   const [tick, setTick] = useState(0);
   const key = path ? `${path}#${tick}` : null;
-  const [res, setRes] = useState<{ key: string | null; data: T | null; error: string }>({ key: null, data: null, error: "" });
+  const [res, setRes] = useState<{
+    key: string | null;
+    data: T | null;
+    error: string;
+  }>({ key: null, data: null, error: "" });
   useEffect(() => {
     if (!path || !key) return;
     let live = true;
     api<T>(path)
       .then((d) => live && setRes({ key, data: d, error: "" }))
-      .catch((e: Error) => live && setRes((r) => ({ key, data: r.data, error: e.message || "Something went wrong." })));
+      .catch(
+        (e: Error) =>
+          live &&
+          setRes((r) => ({
+            key,
+            data: r.data,
+            error: e.message || "Something went wrong.",
+          })),
+      );
     return () => {
       live = false;
     };
   }, [path, key]);
   const reload = useCallback(() => setTick((t) => t + 1), []);
-  const setData = useCallback((data: T | null) => setRes((r) => ({ ...r, data })), []);
+  const setData = useCallback(
+    (data: T | null) => setRes((r) => ({ ...r, data })),
+    [],
+  );
   const loading = !!key && res.key !== key;
   // Keep showing previous data while reloading the same resource; drop it when the path changes.
   const samePath = res.key?.split("#")[0] === path;
-  return { data: samePath ? res.data : null, error: loading ? "" : res.error, loading: loading && !(samePath && res.data), reload, setData };
+  return {
+    data: samePath ? res.data : null,
+    error: loading ? "" : res.error,
+    loading: loading && !(samePath && res.data),
+    reload,
+    setData,
+  };
 }
 
 /** Runs a POST action with busy + error state. */
 export function useAction() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const run = useCallback(async <T,>(path: string, data: unknown = {}): Promise<T | null> => {
-    setBusy(true);
-    setError("");
-    try {
-      return await api<T>(path, data);
-    } catch (e) {
-      setError((e as Error).message || "Something went wrong.");
-      return null;
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const run = useCallback(
+    async <T,>(path: string, data: unknown = {}): Promise<T | null> => {
+      setBusy(true);
+      setError("");
+      try {
+        return await api<T>(path, data);
+      } catch (e) {
+        setError((e as Error).message || "Something went wrong.");
+        return null;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [],
+  );
   return { busy, error, run, setError };
 }
 
 export function Skeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="soc-skel" aria-busy="true" aria-label="Loading">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="mdp-skeleton" style={{ minHeight: 72 }} />
-      ))}
+    <div className="soc-skel">
+      <ListSkeleton rows={rows} />
     </div>
   );
 }
-export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => void }) {
+export function ErrorBox({
+  error,
+  onRetry,
+}: {
+  error: string;
+  onRetry?: () => void;
+}) {
   if (!error) return null;
   return (
-    <div className="mdp-error" role="alert">
-      {error}{" "}
+    <div className="soc-error" role="alert">
+      <span>{error}</span>
       {onRetry && (
-        <button type="button" className="soc-link" onClick={onRetry}>
+        <Button size="sm" variant="secondary" onClick={onRetry}>
           Try again
-        </button>
+        </Button>
       )}
     </div>
   );
 }
-export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+export function Empty({
+  title,
+  children,
+}: {
+  title: string;
+  children?: React.ReactNode;
+}) {
   return (
-    <div className="mdp-empty">
-      <strong>{title}</strong>
-      {children && <div>{children}</div>}
-    </div>
+    <EmptyState icon={<Sparkles size={28} aria-hidden="true" />} title={title}>
+      {children}
+    </EmptyState>
   );
 }
 export function SignInPrompt({ what }: { what: string }) {
   return (
-    <div className="mdp-card mdp-empty">
-      <strong>Sign in to {what}.</strong>
-      <div style={{ marginTop: 10 }}>
-        <Link className="mdp-btn mdp-primary" href="/login">
+    <Card className="soc-signin">
+      <EmptyState
+        icon={<LogIn size={28} aria-hidden="true" />}
+        title={`Sign in to ${what}.`}
+      />
+      <div className="soc-actions soc-actions-center">
+        <Button variant="primary" href="/login">
           Sign in
-        </Link>{" "}
-        <Link className="mdp-btn" href="/register">
+        </Button>
+        <Button variant="secondary" href="/register">
           Create account
-        </Link>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }
 
 export const when = (d: string | Date) =>
-  new Date(d).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  new Date(d).toLocaleString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 export const ago = (d: string | Date) => {
-  const s = Math.max(1, Math.round((Date.now() - new Date(d).getTime()) / 1000));
+  const s = Math.max(
+    1,
+    Math.round((Date.now() - new Date(d).getTime()) / 1000),
+  );
   if (s < 60) return `${s}s`;
   if (s < 3600) return `${Math.round(s / 60)}m`;
   if (s < 86400) return `${Math.round(s / 3600)}h`;
   return `${Math.round(s / 86400)}d`;
 };
-export const label = (s: string) => s.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+export const label = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .replace(/^./, (c) => c.toUpperCase());
 
 export const OUTING_KIND_LABELS: Record<string, string> = {
   EVENT_COMPANION: "Event buddy",
@@ -115,18 +170,27 @@ export const OUTING_KIND_LABELS: Record<string, string> = {
 };
 
 /** Toggles a SavedItem. Initial state is unknown until the first click (the list lives at /saved). */
-export function SaveButton({ targetType, targetId }: { targetType: "EVENT" | "VENUE" | "COMMUNITY" | "OUTING"; targetId: string }) {
+export function SaveButton({
+  targetType,
+  targetId,
+}: {
+  targetType: "EVENT" | "VENUE" | "COMMUNITY" | "OUTING";
+  targetId: string;
+}) {
   const [saved, setSaved] = useState<boolean | null>(null);
   const act = useAction();
   return (
     <>
       <button
         type="button"
-        className="mdp-btn"
+        className={`mdp-btn soc-save${saved ? " soc-save-on" : ""}`}
         aria-pressed={!!saved}
         disabled={act.busy}
         onClick={async () => {
-          const r = await act.run<{ saved: boolean }>("saved/toggle", { targetType, targetId });
+          const r = await act.run<{ saved: boolean }>("saved/toggle", {
+            targetType,
+            targetId,
+          });
           if (r) setSaved(r.saved);
         }}
       >
