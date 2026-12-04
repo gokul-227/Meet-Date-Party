@@ -1,6 +1,8 @@
 "use client";
 // Shared UI for the events, nightlife and venues modules.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePrefetched } from "./prefetch";
+import { RemoteImg } from "@/components/remote-img";
 import Link from "next/link";
 import { CalendarDays, MapPin, Users, Star, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/client";
@@ -62,14 +64,21 @@ export type VenueItemT = {
 
 /** Fetch helper with loading / error / reload. Pass null to skip. */
 export function useApi<T>(path: string | null) {
-  const [data, setData] = useState<T | null>(null),
+  // A server-prefetched payload for this path renders on the first pass; the mount fetch is then skipped.
+  const seed = usePrefetched<T>(path);
+  const seeded = useRef(seed !== undefined ? path : null);
+  const [data, setData] = useState<T | null>(seed ?? null),
     [error, setError] = useState(""),
-    [loading, setLoading] = useState(!!path),
+    [loading, setLoading] = useState(!!path && seed === undefined),
     [tick, setTick] = useState(0);
   useEffect(() => {
     if (!path) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from browser state / resets before a fetch
       setLoading(false);
+      return;
+    }
+    if (seeded.current === path && tick === 0) {
+      seeded.current = null;
       return;
     }
     let live = true;
@@ -159,7 +168,7 @@ export function DateStamp({ iso, tz }: { iso: string; tz?: string }) {
 export function Media({ src, seed, label, children }: { src?: string; seed: string; label: string; children?: React.ReactNode }) {
   return (
     <div className="mdp-tile-media ev-media" style={src ? undefined : { background: gradientFor(seed) }}>
-      {src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(ev) => { ev.currentTarget.style.visibility = "hidden"; }} /> : <span aria-hidden>{label.slice(0, 1).toUpperCase()}</span>}
+      {src ? <RemoteImg src={src} width={640} height={360} sizes="(max-width: 600px) 100vw, 360px" /> : <span aria-hidden>{label.slice(0, 1).toUpperCase()}</span>}
       {children}
     </div>
   );
@@ -212,7 +221,7 @@ export function VenueCard({ v, selected, onSelect, href }: { v: VenueItemT; sele
   return (
     <article className={"vn-card" + (selected ? " vn-selected" : "")} onMouseEnter={onSelect}>
       <div className="vn-thumb" style={v.imageUrl ? undefined : { background: gradientFor(v.slug) }}>
-        {v.imageUrl ? <img src={v.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(ev) => { ev.currentTarget.style.visibility = "hidden"; }} /> : <span aria-hidden>{v.name.slice(0, 1)}</span>}
+        {v.imageUrl ? <RemoteImg src={v.imageUrl} width={80} height={80} sizes="80px" /> : <span aria-hidden>{v.name.slice(0, 1)}</span>}
       </div>
       <div className="vn-card-body">
         <Link href={href ?? `/venues/${v.slug}`}>

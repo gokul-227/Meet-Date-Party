@@ -1,0 +1,27 @@
+# Meet-Date-Party
+
+> Discover events, nightlife, venues, communities, creators and people to go out with, anywhere in the world. Public listings (events, places, cities, communities) are open to read without an account; RSVPs, dating, messaging and Go Together need sign-in.
+
+Event listings are imported from open data sources (with attribution on each event) and submitted by organizers. Adult (18+) listings are hidden unless a signed-in adult opts in.
+
+## Key pages
+
+- [Events](https://meet-date-party.com/events): upcoming events, filterable by date, category, genre and price
+- [Discover](https://meet-date-party.com/discover): hub of trending events, places and communities for a city
+- [Cities](https://meet-date-party.com/cities): city pages, for example [Berlin](https://meet-date-party.com/cities/berlin-de)
+- [Places](https://meet-date-party.com/venues): venues and bars with opening hours and reviews
+- [Nightlife](https://meet-date-party.com/nightlife): clubs, bars and tonight's parties
+- [Communities](https://meet-date-party.com/communities): interest groups and their events
+- [Organizers](https://meet-date-party.com/organizers) and [Artists](https://meet-date-party.com/artists)
+
+## Machine-readable
+
+- [Sitemap](https://meet-date-party.com/sitemap.xml)
+- [Robots](https://meet-date-party.com/robots.txt)
+- Event, venue and city pages include schema.org JSON-LD (Event, Place, City).
+
+## Optional
+
+- [About](https://meet-date-party.com/about)
+- [Terms](https://meet-date-party.com/terms)
+- [Privacy](https://meet-date-party.com/privacy)

@@ -2,8 +2,9 @@
 // Shared UI helpers for the social, Go Together and communities modules.
 import { LogIn, Sparkles } from "lucide-react";
 import { Button, Card, EmptyState, ListSkeleton } from "@/components/ui";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
+import { usePrefetched } from "./prefetch";
 
 export type UserCard = {
   id: string;
@@ -16,13 +17,20 @@ export type UserCard = {
 export function useApi<T>(path: string | null) {
   const [tick, setTick] = useState(0);
   const key = path ? `${path}#${tick}` : null;
+  // A server-prefetched payload for this path renders on the first pass; the mount fetch is then skipped.
+  const seed = usePrefetched<T>(path);
+  const seeded = useRef(seed !== undefined && path ? `${path}#0` : null);
   const [res, setRes] = useState<{
     key: string | null;
     data: T | null;
     error: string;
-  }>({ key: null, data: null, error: "" });
+  }>(() => (seed !== undefined && path ? { key: `${path}#0`, data: seed, error: "" } : { key: null, data: null, error: "" }));
   useEffect(() => {
     if (!path || !key) return;
+    if (seeded.current === key) {
+      seeded.current = null;
+      return;
+    }
     let live = true;
     api<T>(path)
       .then((d) => live && setRes({ key, data: d, error: "" }))

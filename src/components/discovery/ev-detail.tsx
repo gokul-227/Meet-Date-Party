@@ -1,9 +1,11 @@
 "use client";
 // /events/:slug: hero, 4-field meta grid, tickets/RSVP module, Go Out Together block, lineup, details, related.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, ExternalLink, Share2, Ticket, Users, Handshake, Settings, ScanLine, Repeat, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/client";
+import { usePrefetched, usePrefetchSearch } from "./prefetch";
+import { RemoteImg } from "@/components/remote-img";
 import type { ModuleProps } from "./router";
 import { Avatar, ErrorBox, EventCard, Loading, QrCode, Status, categoryLabel, fmtDate, genreLabel, gradientFor, priceText, rsvpLabel, useAdultPref, type EventCardT, type Person } from "./ev-common";
 
@@ -34,13 +36,20 @@ type Detail = EventCardT & {
 export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
   const [adult, setAdult] = useAdultPref(!!me);
   const [invite, setInvite] = useState<string | null>(null);
-  const [e, setE] = useState<Detail | null>(null),
+  const search = usePrefetchSearch();
+  const urlAdult = new URLSearchParams(search).get("adult") === "1";
+  // Server-prefetched detail (and same-venue events) for the first render; see prefetch.tsx.
+  const firstPath = `events/${encodeURIComponent(slug)}${urlAdult ? "?adult=1" : ""}`;
+  const seed = usePrefetched<Detail>(firstPath);
+  const seedRelated = usePrefetched<{ items: EventCardT[] }>(seed?.venue ? `events?venue=${seed.venue.slug}&limit=5` : null);
+  const seeded = useRef(seed ? firstPath : null);
+  const [e, setE] = useState<Detail | null>(seed ?? null),
     [error, setError] = useState(""),
-    [loading, setLoading] = useState(true),
+    [loading, setLoading] = useState(!seed),
     [tick, setTick] = useState(0),
     [busy, setBusy] = useState(false),
     [msg, setMsg] = useState<{ ok?: string; err?: string }>({}),
-    [related, setRelated] = useState<EventCardT[]>([]);
+    [related, setRelated] = useState<EventCardT[]>(() => (seed && seedRelated ? seedRelated.items.filter((x) => x.id !== seed.id).slice(0, 4) : []));
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -50,19 +59,22 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
   const qs = () => {
     const p = new URLSearchParams();
     if (invite) p.set("invite", invite);
-    if (adult || (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("adult") === "1")) p.set("adult", "1");
+    if (adult || urlAdult) p.set("adult", "1");
     return p.toString() ? "?" + p : "";
   };
   useEffect(() => {
+    const path = `events/${encodeURIComponent(slug)}${qs()}`;
+    if (seeded.current === path && tick === 0) {
+      seeded.current = null;
+      return;
+    }
     let live = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from browser state / resets before a fetch
     setLoading(true);
     setError("");
-    api<Detail>(`events/${encodeURIComponent(slug)}${qs()}`)
+    api<Detail>(path)
       .then((d) => {
         if (!live) return;
         setE(d);
-        document.title = `${d.title} · Events`;
         if (d.venue) api<{ items: EventCardT[] }>(`events?venue=${d.venue.slug}&limit=5`).then((r) => live && setRelated(r.items.filter((x) => x.id !== d.id).slice(0, 4))).catch(() => {});
       })
       .catch((x) => live && setError((x as Error).message))
@@ -132,7 +144,8 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
 
   return (
     <article className="ev-detail" itemScope itemType="https://schema.org/Event">
-      <header className="ev-hero" style={{ backgroundImage: e.imageUrl ? `linear-gradient(#000a, #000d), url("${e.imageUrl}")` : `linear-gradient(#0006, #000b), ${gradientFor(e.slug)}` }}>
+      <header className={"ev-hero" + (e.imageUrl ? " has-img" : "")} style={e.imageUrl ? undefined : { backgroundImage: `linear-gradient(#0006, #000b), ${gradientFor(e.slug)}` }}>
+        {e.imageUrl && <RemoteImg className="ev-hero-img" src={e.imageUrl} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />}
         <nav className="ev-crumb" aria-label="Breadcrumb">
           <Link href="/events">‹ Events</Link>
           {e.city && <span> · {e.city.name}</span>}

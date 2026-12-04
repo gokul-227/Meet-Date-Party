@@ -15,7 +15,7 @@
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-chip { min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--surface-3); color: var(--text-1); font-size: var(--fs-meta); font-weight: 600; white-space: nowrap; }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-chip:hover { background: var(--divider); }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-chip[aria-pressed="true"], :is(.ev-page, .vn-page, .nl-wrap) .mdp-chip.mdp-on { background: var(--brand-soft); color: var(--brand-soft-text); }
-:is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap) .mdp-badge { border-radius: var(--radius-pill); padding: 2px 8px; font-size: var(--fs-small); font-weight: 600; background: var(--surface-3); color: var(--text-2); }
+:is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap) .mdp-badge { border-radius: var(--radius-pill); padding: 2px 8px; font-size: var(--fs-small); font-weight: 600; background: var(--surface-2); color: var(--text-2); }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap) .mdp-badge.mdp-adult { background: var(--danger-soft); color: var(--danger); }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap) .mdp-kicker { color: var(--brand-text); font-size: var(--fs-small); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap) .mdp-muted { color: var(--text-2); }
@@ -142,6 +142,11 @@
 
 /* ---- Event detail ---- */
 .ev-detail { padding-bottom: 72px; }
+/* Hero image: a real <img> (next/image, preloaded as the LCP element) under a dark scrim, instead of a CSS background. */
+:is(.ev-hero, .vn-hero).has-img { position: relative; isolation: isolate; overflow: hidden; background: #000; }
+:is(.ev-hero, .vn-hero).has-img::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#000a, #000d); }
+.vn-hero.has-img::before { background: linear-gradient(#0000, #000c); }
+:is(.ev-hero, .vn-hero) .ev-hero-img { z-index: -2; object-fit: cover; }
 .ev-hero { border-radius: var(--radius-card); color: #fff; padding: var(--space-6); min-height: 300px; display: flex; flex-direction: column; justify-content: end; gap: var(--space-2); background-size: cover; background-position: center; box-shadow: var(--shadow-card); }
 .ev-hero h1 { margin: 0; font-size: clamp(28px, 4.5vw, 44px); line-height: 1.1; letter-spacing: -.01em; text-shadow: 0 1px 12px rgb(0 0 0 / .35); }
 .ev-hero .mdp-badge, .vn-hero .mdp-badge { background: rgb(255 255 255 / .18); color: #fff; backdrop-filter: blur(6px); }
@@ -339,6 +344,8 @@
   .vn-collapsed { grid-template-columns: 1fr; }
   .vn-collapsed .vn-panel { visibility: visible; padding: var(--space-3); }
   .ev-stickybar { display: flex; position: fixed; left: 0; right: 0; bottom: var(--mdp-bottom-bar-h, 0px); z-index: 40; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface); box-shadow: var(--shadow-bar); }
+  /* Room for the sticky RSVP bar (about 72px) plus the shell bottom tab bar, so the last content stays visible. */
+  .ev-detail { padding-bottom: calc(88px + var(--mdp-bottom-bar-h, 0px) + env(safe-area-inset-bottom, 0px)); }
   .ev-cal-d { min-height: 64px; }
   .ev-cal-e { font-size: 10px; }
   .ev-table { display: block; overflow-x: auto; }
