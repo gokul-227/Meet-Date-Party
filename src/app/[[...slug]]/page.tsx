@@ -10,6 +10,8 @@ import type { Metadata } from "next";
 import { SeoSummary } from "@/components/seo-summary";
 import { discoveryMetadata, MISSING, NOINDEX } from "@/lib/seo";
 import { prefetchDiscovery } from "@/lib/discovery/prefetch-server";
+import { Welcome } from "@/components/onboarding/welcome";
+import { LandingLive } from "@/components/onboarding/landing-live";
 export const dynamic = "force-dynamic";
 const publicRoutes = new Set([
   "/",
@@ -60,7 +62,7 @@ const adminModules = new Set([
   "imports", "duplicates", "moderation", "age", "payments", "payouts", "analytics", "seo", "geo", "categories",
   "config", "audit",
 ]);
-const noindexRoutes = new Set(["/login", "/register", "/verify-email"]);
+const noindexRoutes = new Set(["/login", "/register", "/verify-email", "/welcome"]);
 // Per-route metadata (SEO): real titles for public discovery pages, noindex for private, auth and admin pages.
 export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const segments = (await params).slug ?? [];
@@ -127,6 +129,14 @@ export default async function Page({
     if (pending.ageConfirmedAt) redirect("/home");
     return <Experience route={route} pendingUsername={pending.username} />;
   }
+  if (route === "/welcome") {
+    // First-run onboarding (city, interests, opt-ins) after sign-up; also reachable later from Home.
+    const user = await viewer();
+    if (!user) redirect("/login?next=/welcome");
+    const next = (await searchParams).next;
+    const target = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/home";
+    return <Welcome name={user.name} next={target} />;
+  }
   if (route === "/login" || route === "/register") {
     // Already signed in: skip the sign-in form and continue to the requested page.
     if (await viewer()) {
@@ -176,7 +186,9 @@ export default async function Page({
     return (
       <>
         <SeoSummary segments={[]} />
-        <Landing oauthProviders={enabledProviders()} />
+        <Landing oauthProviders={enabledProviders()}>
+          <LandingLive />
+        </Landing>
       </>
     );
   }

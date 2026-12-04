@@ -1,5 +1,6 @@
 "use client";
 
+import { HomeForYou } from "@/components/onboarding/home-for-you";
 import { useEffect, useEffectEvent, useState, useRef } from "react";
 import Link from "next/link";
 import { LEGAL_LINKS } from "@/lib/legal";
@@ -563,6 +564,7 @@ export default function Experience({
       {["/home", "/feed"].includes(route) && me && (
         <>
           {route === "/home" && <HomeStories />}
+          {route === "/home" && <HomeForYou />}
           <PostPrompt
             id="composer"
             user={me}
@@ -587,12 +589,12 @@ export default function Experience({
         <Card>
           <EmptyState
             icon={<Sparkles size={28} />}
-            title={route === "/bookmarks" ? "Nothing saved yet" : "Your feed is quiet"}
-            action={{ label: "Discover creators", href: "/explore" }}
+            title={route === "/bookmarks" ? "Nothing saved yet" : "No posts in your feed yet"}
+            action={route === "/bookmarks" ? { label: "Browse events", href: "/events" } : { label: "Join a community", href: "/communities" }}
           >
             {route === "/bookmarks"
-              ? "Save posts to find them here later."
-              : "Follow creators and communities to fill your feed with posts."}
+              ? "Save posts to find them here later, or browse what's on this week."
+              : "Join a community in your city to see posts here. Meanwhile, check what's happening near you above."}
           </EmptyState>
         </Card>
       )}

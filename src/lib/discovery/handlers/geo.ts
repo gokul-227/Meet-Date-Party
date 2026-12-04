@@ -90,6 +90,13 @@ export const geoHandler: Handler = async (ctx) => {
       const order = new Map(rows.map((r, i) => [r.id, i]));
       return ok(cities.sort((x, y) => order.get(x.id)! - order.get(y.id)!).map(({ id: _id, ...c }) => c));
     }
+    if (a === "suggest") {
+      // Starting city for onboarding and the landing page: visitor-location headers, then the browser time zone.
+      const { suggestCity, liveCities } = await import("@/lib/city-suggest");
+      const best = await suggestCity({ headers: ctx.req.headers, tz: q(ctx, "tz", 60), stored: q(ctx, "stored", 120) });
+      const popular = (await liveCities()).slice(0, qInt(ctx, "limit", 12, 1, 30));
+      return ok({ suggested: best, popular });
+    }
     if (a === "resolve") {
       const slug = await resolveCitySlug(q(ctx, "slug", 120) ?? "");
       if (!slug) throw new HttpError(404, "City not found.");

@@ -134,7 +134,8 @@ export function AuthPanel({
         onError={setError}
         submit={async (v) => {
           await request("auth/oauth/complete", v);
-          done(oauthNext());
+          // New accounts get the short onboarding (city, interests, opt-ins) before their first Home.
+          done(`/welcome?next=${encodeURIComponent(oauthNext())}`);
         }}
       />
     ) : (
