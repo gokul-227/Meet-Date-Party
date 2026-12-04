@@ -47,6 +47,8 @@ Only submit URLs that actually changed; resubmitting unchanged URLs repeatedly c
 - Event pages emit one `Event` node plus a `WebPage` (attribution) and a `BreadcrumbList` (`src/lib/seo.ts`).
   The `WebPage` references the Event only through `mainEntity`; adding `about` too made Google report the same
   Event twice. Events without a listing photo use the dynamic card `/og/event/<slug>` as `image`.
+- JSON-LD is the only structured data. Do not add microdata (`itemScope`/`itemProp`) to the event or venue
+  components: Google merged it into a second, incomplete Event item.
 - Remaining non-critical warnings: `organizer` and `performer` (optional; we do not invent them).
 
 ## Status log
