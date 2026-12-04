@@ -876,7 +876,7 @@ try {
         id: "evt_synthetic_" + randomUUID(),
         type: "customer.created",
         livemode: false,
-        data: { object: {} },
+        data: { object: { metadata: { app: "meet-date-party" } } },
       });
       assert.equal(
         (
@@ -909,7 +909,7 @@ try {
         id: "evt_live_" + randomUUID(),
         type: "customer.created",
         livemode: true,
-        data: { object: {} },
+        data: { object: { metadata: { app: "meet-date-party" } } },
       });
       assert.equal(
         (
@@ -1043,7 +1043,7 @@ try {
           deliveries++;
           return {
             id: "sub_controlled_test",
-            metadata: { userId: d.id, plan: "premium" },
+            metadata: { app: "meet-date-party", userId: d.id, plan: "premium" },
             status,
             items: {
               data: [
@@ -1062,7 +1062,12 @@ try {
         id,
         type: "customer.subscription.updated",
         livemode: false,
-        data: { object: { id: "sub_controlled_test" } },
+        data: {
+          object: {
+            id: "sub_controlled_test",
+            metadata: { app: "meet-date-party" },
+          },
+        },
       });
       return billingApp.inject({
         method: "POST",

@@ -1,11 +1,28 @@
 import Stripe from "stripe";
 export type PaidPlan = "plus" | "premium";
+export type BillingMode = "live" | "sandbox";
+/**
+ * The Stripe account is shared with another product. Every Stripe object this
+ * app creates carries metadata.app=APP_TAG, and the webhook ignores (200, no
+ * side effects) every event whose object is not tagged with it.
+ */
+export const APP_TAG = "meet-date-party";
+/** Event types the webhook acts on; the setup script subscribes to exactly these. */
+export const BILLING_EVENT_TYPES = [
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+] as const;
+export const PLAN_LOOKUP_KEYS: Record<PaidPlan, string> = {
+  plus: "mdp_dating_plus_monthly",
+  premium: "mdp_dating_premium_monthly",
+};
 export interface CheckoutCustomer {
   id: string;
   email: string;
 }
 export interface BillingProvider {
-  readonly name: "stripe-sandbox";
+  readonly name: "stripe-sandbox" | "stripe-live";
   checkout(
     customer: CheckoutCustomer,
     plan: PaidPlan,
@@ -17,35 +34,63 @@ export interface BillingProvider {
 export class BillingUnavailableError extends Error {
   statusCode = 503;
   constructor() {
-    super("Sandbox billing is not configured");
+    super("Billing is not configured");
   }
 }
-/** Sandbox is deliberately enforced in the adapter, not just in its callers. */
-export class StripeSandboxProvider implements BillingProvider {
-  readonly name = "stripe-sandbox" as const;
+/** PAYMENT_MODE=live enables real charges; anything else is sandbox. */
+export function billingMode(env: Record<string, string | undefined> = process.env): BillingMode {
+  return env.PAYMENT_MODE === "live" ? "live" : "sandbox";
+}
+/** The key must match the mode, so a test key can never run live or vice versa. */
+export function keyMatchesMode(key: string, mode: BillingMode) {
+  return mode === "live"
+    ? /^(sk|rk)_live_/.test(key)
+    : /^(sk|rk)_test_/.test(key);
+}
+/** True only when the event's object is tagged metadata.app=meet-date-party. */
+export function isAppEvent(event: Pick<Stripe.Event, "data">) {
+  const object = event?.data?.object as
+    | { metadata?: Record<string, string> | null }
+    | undefined;
+  return object?.metadata?.app === APP_TAG;
+}
+/** Success/cancel URLs come from APP_URL (falls back to the dating origin). */
+export function checkoutUrls(
+  origin: string,
+  env: Record<string, string | undefined> = process.env,
+) {
+  const base = (env.APP_URL || origin).replace(/\/+$/, "");
+  const prefix = env.UNIFIED_DATABASE_URL ? "/dating" : "";
+  return {
+    success_url: `${base}${prefix}/checkout?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${base}${prefix}/plans`,
+  };
+}
+/** Mode is enforced in the adapter, not just in its callers. */
+export class StripeBillingProvider implements BillingProvider {
+  readonly name: "stripe-sandbox" | "stripe-live";
   private stripe: Stripe;
   constructor(
     key: string,
     private webhookSecret: string | undefined,
     private prices: Record<PaidPlan, string | undefined>,
+    readonly mode: BillingMode = "sandbox",
   ) {
-    if (!key.startsWith("sk_test_")) throw new BillingUnavailableError();
+    if (!keyMatchesMode(key, mode)) throw new BillingUnavailableError();
+    this.name = mode === "live" ? "stripe-live" : "stripe-sandbox";
     this.stripe = new Stripe(key);
   }
   async checkout(customer: CheckoutCustomer, plan: PaidPlan, origin: string) {
     const price = this.prices[plan];
     if (!price) throw new BillingUnavailableError();
+    const metadata = { app: APP_TAG, userId: customer.id, plan };
     const session = await this.stripe.checkout.sessions.create({
       mode: "subscription",
       line_items: [{ price, quantity: 1 }],
       client_reference_id: customer.id,
-      subscription_data: { metadata: { userId: customer.id, plan } },
-      success_url:
-        origin +
-        (process.env.UNIFIED_DATABASE_URL ? "/dating" : "") +
-        "/checkout?session_id={CHECKOUT_SESSION_ID}",
-      cancel_url:
-        origin + (process.env.UNIFIED_DATABASE_URL ? "/dating" : "") + "/plans",
+      metadata,
+      subscription_data: { metadata },
+      ...checkoutUrls(origin),
       customer_email: customer.email,
     });
     return { url: session.url };
@@ -62,13 +107,16 @@ export class StripeSandboxProvider implements BillingProvider {
     return this.stripe.subscriptions.retrieve(providerId);
   }
 }
+/** @deprecated kept for existing imports; use StripeBillingProvider. */
+export const StripeSandboxProvider = StripeBillingProvider;
 export function billingProvider(): BillingProvider {
-  return new StripeSandboxProvider(
+  return new StripeBillingProvider(
     process.env.STRIPE_SECRET_KEY || "",
     process.env.STRIPE_WEBHOOK_SECRET,
     {
       plus: process.env.STRIPE_PLUS_PRICE,
       premium: process.env.STRIPE_PREMIUM_PRICE,
     },
+    billingMode(),
   );
 }
