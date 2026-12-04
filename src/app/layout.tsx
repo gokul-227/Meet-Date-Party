@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { siteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 import "./states.css";
@@ -9,6 +9,8 @@ import "./discovery-events.css";
 import "./discovery-social.css";
 import "./discovery-admin.css";
 import "./discovery-data.css";
+import "@/components/ui/ui.css";
+import { THEME_SCRIPT } from "@/components/ui/theme-script";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "Meet-Date-Party — Discover places, events, people and experiences", template: `%s | ${SITE_NAME}` },
@@ -19,9 +21,19 @@ export const metadata: Metadata = {
   twitter: { card: "summary", title: SITE_NAME, description: SITE_DESCRIPTION },
   robots: { index: true, follow: true },
 };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#242526" },
+  ],
+};
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Applies the saved light/dark choice before first paint (see components/ui/theme.tsx). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

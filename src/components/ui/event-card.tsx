@@ -1,0 +1,90 @@
+/* Event covers come from many external hosts (imports); plain img avoids remotePatterns config. */
+/* eslint-disable @next/next/no-img-element */
+import Link from "next/link";
+import { Check, Star } from "lucide-react";
+import { Button } from "./button";
+import { Card } from "./card";
+
+export type EventCardData = {
+  href: string;
+  title: string;
+  startsAt: string;
+  timezone?: string;
+  imageUrl?: string | null;
+  venue?: string | null;
+  city?: string | null;
+  interested?: number;
+  going?: number;
+};
+
+/**
+ * Event tile: cover image with date badge, date line, title, venue, counts and Interested / Going buttons.
+ * RSVP buttons show when `onRsvp` is passed; `rsvp` is the viewer's current status.
+ */
+export function EventCard({
+  event,
+  rsvp,
+  onRsvp,
+  busy,
+}: {
+  event: EventCardData;
+  rsvp?: string | null;
+  onRsvp?: (status: "INTERESTED" | "GOING" | "NONE") => void;
+  busy?: boolean;
+}) {
+  const d = new Date(event.startsAt);
+  const tz = event.timezone;
+  const month = d.toLocaleDateString("en", { month: "short", timeZone: tz });
+  const day = d.toLocaleDateString("en", { day: "numeric", timeZone: tz });
+  const when = d.toLocaleString("en", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
+  const where = [event.venue, event.city].filter(Boolean).join(" · ");
+  const counts = [
+    event.interested ? `${event.interested} interested` : "",
+    event.going ? `${event.going} going` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <Card as="article" className="ui-event">
+      <Link className="ui-event__cover" href={event.href} tabIndex={-1} aria-hidden="true">
+        {event.imageUrl ? <img src={event.imageUrl} alt="" loading="lazy" /> : null}
+        <span className="ui-event__date">
+          <b>{month}</b>
+          <span>{day}</span>
+        </span>
+      </Link>
+      <div className="ui-event__body">
+        <span className="ui-event__when">{when}</span>
+        <Link className="ui-event__title" href={event.href}>
+          {event.title}
+        </Link>
+        {where && <span className="ui-event__venue">{where}</span>}
+        {counts && <span className="ui-event__stats">{counts}</span>}
+      </div>
+      {onRsvp && (
+        <div className="ui-event__actions">
+          <Button
+            variant={rsvp === "INTERESTED" ? "soft" : "secondary"}
+            size="sm"
+            aria-pressed={rsvp === "INTERESTED"}
+            disabled={busy}
+            icon={<Star size={16} fill={rsvp === "INTERESTED" ? "currentColor" : "none"} />}
+            onClick={() => onRsvp(rsvp === "INTERESTED" ? "NONE" : "INTERESTED")}
+          >
+            Interested
+          </Button>
+          <Button
+            variant={rsvp === "GOING" ? "primary" : "secondary"}
+            size="sm"
+            aria-pressed={rsvp === "GOING"}
+            disabled={busy}
+            icon={<Check size={16} />}
+            onClick={() => onRsvp(rsvp === "GOING" ? "NONE" : "GOING")}
+          >
+            Going
+          </Button>
+        </div>
+      )}
+    </Card>
+  );
+}
