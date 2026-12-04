@@ -191,6 +191,31 @@ export const ODS_PRESETS: Record<string, { config: OdsConfig; license: string; l
   },
 };
 
+/** Public OpenAgenda export on public.opendatasoft.com (all agendas, ~20k upcoming rows), one city per source. */
+const OA_PUBLIC_MAPPING: OdsMapping = { ...OPENAGENDA_MAPPING, url: "canonicalurl" };
+const OA_CITIES: [key: string, city: string, slug: string, label: string, tz?: string][] = [
+  ["ods-openagenda-paris", "Paris", "paris-fr", "Paris"],
+  ["ods-openagenda-marseille", "Marseille", "marseille-fr", "Marseille"],
+  ["ods-openagenda-lyon", "Lyon", "lyon-fr", "Lyon"],
+  ["ods-openagenda-lille", "Lille", "lille-fr", "Lille"],
+  ["ods-openagenda-rennes", "Rennes", "rennes-fr", "Rennes"],
+  ["ods-openagenda-strasbourg", "Strasbourg", "strasbourg-fr", "Strasbourg"],
+  ["ods-openagenda-geneva", "Genève", "geneva-ch", "Geneva", "Europe/Zurich"],
+];
+for (const [key, city, slug, label, tz] of OA_CITIES) {
+  ODS_PRESETS[key] = {
+    name: `OpenAgenda public events – ${label} (Opendatasoft)`,
+    license: "Licence Ouverte v1.0 (Etalab)",
+    licenseUrl: "https://www.etalab.gouv.fr/wp-content/uploads/2014/05/Licence_Ouverte.pdf",
+    attribution: "OpenAgenda – Événements publics (public.opendatasoft.com/explore/dataset/evenements-publics-openagenda), Licence Ouverte",
+    config: configSchema.parse({
+      baseUrl: "https://public.opendatasoft.com", dataset: "evenements-publics-openagenda",
+      where: `location_city = "${city}" and lastdate_end >= now()`, orderBy: "firstdate_begin asc",
+      timezone: tz ?? "Europe/Paris", citySlug: slug, maxRecords: 3000, mapping: OA_PUBLIC_MAPPING,
+    }),
+  };
+}
+
 export const opendatasoftEvents: Connector = {
   id: "opendatasoft-events",
   name: "Opendatasoft events dataset (generic)",

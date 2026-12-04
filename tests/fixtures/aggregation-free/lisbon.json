@@ -1,0 +1,4 @@
+[
+ {"id":70001,"title":{"rendered":"Fixture &#8211; Teatro no Bairro"},"subtitle":"estreia","subject":"teatro","string_times":"21h30","description":["Uma peça <a href=\"https://example.test\">de teste</a>..."],"venue":{"teatro-fixture":{"id":1,"slug":"teatro-fixture","name":"Teatro Fixture"}},"categories_name_list":{"teatro":{"id":2,"slug":"teatro","name":"teatro"}},"tags_name_list":[],"link":"https://www.agendalx.pt/events/event/fixture/","featured_media_large":"https://example.test/img.jpg","StartDate":"2027-02-10","LastDate":"2027-02-12","price_cat":"free"},
+ {"id":70002,"title":{"rendered":"Antigo"},"StartDate":"2020-01-01","LastDate":"2020-01-02","price_cat":"unknown"}
+]

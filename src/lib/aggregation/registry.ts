@@ -14,11 +14,15 @@ import { barcelonaAgenda } from "./connectors/barcelona-agenda";
 import { datatourisme } from "./connectors/datatourisme";
 import { seatgeek } from "./connectors/seatgeek";
 import { openDataHubEvents } from "./connectors/opendatahub";
+import { kulturdatenBerlin } from "./connectors/kulturdaten-berlin";
+import { madridAgenda } from "./connectors/madrid-agenda";
+import { lisbonAgenda } from "./connectors/lisbon-agenda";
 
 export const CONNECTORS: Record<string, Connector> = Object.fromEntries(
   [
     geonamesCities, osmOverpass, wikidataCities, ticketmaster, icalFeed, parisQueFaire, nycParksEvents,
     opendatasoftEvents, linkedEvents, barcelonaAgenda, datatourisme, seatgeek, openDataHubEvents,
+    kulturdatenBerlin, madridAgenda, lisbonAgenda,
   ].map((c) => [c.id, c]),
 );
 export const getConnector = (id: string) => CONNECTORS[id] ?? null;
@@ -48,6 +52,9 @@ export const SEED_SOURCES: { key: string; connector: string; enabled: boolean; s
   { key: "linked-events-helsinki", connector: "linked-events", enabled: false, syncIntervalMinutes: 12 * 60 },
   { key: "barcelona-agenda", connector: "barcelona-agenda", enabled: false, syncIntervalMinutes: 24 * 60 },
   { key: "opendatahub-events", connector: "opendatahub-events", enabled: false, syncIntervalMinutes: 24 * 60 },
+  { key: "kulturdaten-berlin", connector: "kulturdaten-berlin", enabled: false, syncIntervalMinutes: 24 * 60 },
+  { key: "madrid-agenda", connector: "madrid-agenda", enabled: false, syncIntervalMinutes: 24 * 60 },
+  { key: "lisbon-agenda", connector: "lisbon-agenda", enabled: false, syncIntervalMinutes: 24 * 60 },
   // Key-based: stay disabled until the owner stores a key (and, for DATAtourisme, a flux id).
   { key: "datatourisme", connector: "datatourisme", enabled: false, syncIntervalMinutes: 24 * 60 },
   { key: "seatgeek", connector: "seatgeek", enabled: false, syncIntervalMinutes: 12 * 60 },
