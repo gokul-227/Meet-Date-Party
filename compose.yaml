@@ -1,12 +1,15 @@
 # Fresh staging deployment only. Existing local databases are never imported/reset by this file.
 services:
   social-db:
-    image: postgres:18-alpine
+    # PostGIS is required by the discovery schema (amd64 image; on arm64 use imresamu/postgis:18-3.6).
+    image: ${SOCIAL_DB_IMAGE:-postgis/postgis:18-3.7}
     environment:
       POSTGRES_USER: social
       POSTGRES_PASSWORD: ${SOCIAL_DB_PASSWORD:?Set SOCIAL_DB_PASSWORD}
       POSTGRES_DB: social
-    volumes: [social-db:/var/lib/postgresql]
+    volumes:
+      - social-db:/var/lib/postgresql
+      - ./ops/deploy/postgres/01-extensions.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
     healthcheck:
       test: [CMD-SHELL, pg_isready -U social -d social]
       interval: 3s
@@ -53,6 +56,8 @@ services:
       PHOTO_MODERATION_URL: ${PHOTO_MODERATION_URL:-}
       PHOTO_MODERATION_TOKEN: ${PHOTO_MODERATION_TOKEN:-}
       PRODUCTION_SAFETY_APPROVED: "false"
+      ADMIN_HOST: ${ADMIN_HOST:-}
+      DATA_SOURCE_SECRET: ${DATA_SOURCE_SECRET:?Set DATA_SOURCE_SECRET}
     volumes:
       - social-media:/app/.local/media
       - dating-media:/app/modules/dating/.data/media
@@ -60,6 +65,22 @@ services:
       social-db: {condition: service_healthy}
       dating-db: {condition: service_healthy}
     command: [sh, -c, npm run db:migrate && npm start]
+  worker:
+    image: meet-date-party:local
+    command: [npm, run, worker]
+    environment:
+      DATABASE_URL: postgres://social:${SOCIAL_DB_PASSWORD}@social-db:5432/social
+      APP_URL: ${APP_URL}
+      DATA_SOURCE_SECRET: ${DATA_SOURCE_SECRET}
+      WORKER_INTERVAL_SECONDS: ${WORKER_INTERVAL_SECONDS:-300}
+      PAYMENT_MODE: sandbox
+      MAIL_MODE: smtp
+      SMTP_URL: ${SMTP_URL:-}
+    healthcheck:
+      disable: true
+    depends_on:
+      app: {condition: service_started}
+    restart: unless-stopped
 volumes:
   social-db:
   dating-db:
