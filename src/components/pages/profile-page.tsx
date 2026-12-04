@@ -1,0 +1,210 @@
+"use client";
+/* Profile covers are authenticated no-store media; skip next/image caching. */
+/* eslint-disable @next/next/no-img-element */
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import {
+  BadgeCheck,
+  Briefcase,
+  CalendarDays,
+  Globe,
+  Image as ImageIcon,
+  MapPin,
+  MessageCircle,
+  Star,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
+import type { Account, Act, Creator } from "@/lib/types";
+import { Avatar, Button, Card, CardTitle, EmptyState, Tabs } from "../ui";
+import { CreatorExtras } from "../discovery/creator-extras";
+import "./pages.css";
+
+type Ask = (label: string, confirmOnly?: boolean) => Promise<string | null>;
+const price = (c: Creator) => (c.monthlyPriceCents ? "$" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free");
+
+/**
+ * /:username, /:username/posts, /:username/media. Cover, overlapping avatar, name, stats and actions,
+ * then tabs; Posts and Photos are routes (the feed is passed in as children), About and Events are local views.
+ * The cover header is local to this page (pg-cover in pages.css) until a shared CoverHeader primitive lands.
+ */
+export function ProfilePage({
+  creator,
+  me,
+  route,
+  busy,
+  act,
+  ask,
+  children,
+}: {
+  creator: Creator;
+  me: Account | null;
+  route: string;
+  busy: boolean;
+  act: Act;
+  ask: Ask;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  const base = "/" + creator.username;
+  const routed = route.endsWith("/media") ? "photos" : "posts";
+  const [view, setView] = useState(routed);
+  const self = creator.id === me?.id;
+  const subscribe = async () => {
+    if (!me) return router.push("/login?next=" + encodeURIComponent(base));
+    if (!(await ask("Start a sandbox subscription? No real money will be charged.", true))) return;
+    const t = await act("subscriptions/checkout", { creatorId: creator.id, idempotencyKey: crypto.randomUUID() });
+    if (t) await act("subscriptions/confirm", { transactionId: t.transactionId });
+  };
+  const message = async () => {
+    if (!me) return router.push("/login?next=" + encodeURIComponent(base));
+    const c = await act("conversations", { recipientId: creator.id });
+    if (c?.id) router.push("/messages?conversation=" + c.id);
+  };
+  const about = (
+    <ul className="pg-intro__facts">
+      <li>
+        <Briefcase size={20} aria-hidden="true" />
+        <span>
+          Creates <b>{creator.category}</b>
+        </span>
+      </li>
+      {creator.location && (
+        <li>
+          <MapPin size={20} aria-hidden="true" />
+          <span>
+            Lives in <b>{creator.location}</b>
+          </span>
+        </li>
+      )}
+      {creator.website && (
+        <li>
+          <Globe size={20} aria-hidden="true" />
+          <a href={creator.website} target="_blank" rel="noopener noreferrer nofollow">
+            {creator.website.replace(/^https?:\/\//, "")}
+          </a>
+        </li>
+      )}
+      <li>
+        <Star size={20} aria-hidden="true" />
+        <span>
+          Subscription <b>{price(creator)}</b>
+        </span>
+      </li>
+    </ul>
+  );
+  return (
+    <div className="pg-profile">
+      <Card className="pg-cover">
+        <div className="pg-cover__image">
+          {creator.coverId ? <img alt="" src={"/api/media/" + creator.coverId} /> : null}
+        </div>
+        <div className="pg-cover__bar">
+          <Avatar user={creator} size={168} className="pg-cover__avatar" />
+          <div className="pg-cover__who">
+            <h1>
+              {creator.name}
+              {creator.verification === "APPROVED" && <BadgeCheck size={22} aria-label="Verified creator" />}
+            </h1>
+            <p className="pg-cover__handle">@{creator.username}</p>
+            <p className="pg-cover__stats">
+              <b>{creator.followerCount}</b> followers <span aria-hidden="true">·</span> <b>{creator.postCount}</b> posts
+            </p>
+          </div>
+          {!self && (
+            <div className="pg-cover__actions">
+              <Button
+                variant={creator.following ? "secondary" : "primary"}
+                icon={creator.following ? <UserCheck size={18} /> : <UserPlus size={18} />}
+                disabled={busy}
+                aria-pressed={creator.following}
+                onClick={() => (me ? act("follow", { creatorId: creator.id }) : router.push("/login?next=" + base))}
+              >
+                {creator.following ? "Following" : "Follow"}
+              </Button>
+              <Button variant="secondary" icon={<MessageCircle size={18} />} disabled={busy} onClick={message}>
+                Message
+              </Button>
+              {creator.subscribed ? (
+                <Button variant="soft" icon={<Star size={18} />} href="/subscriptions">
+                  Subscribed
+                </Button>
+              ) : (
+                <Button variant="soft" icon={<Star size={18} />} disabled={busy} onClick={subscribe}>
+                  Subscribe · {price(creator)}
+                </Button>
+              )}
+            </div>
+          )}
+          {self && (
+            <div className="pg-cover__actions">
+              <Button variant="secondary" href="/creator/settings">
+                Edit profile
+              </Button>
+              <Button variant="primary" href="/creator/posts/new">
+                Create post
+              </Button>
+            </div>
+          )}
+        </div>
+        <div className="pg-cover__tabs">
+          <Tabs
+            label="Profile sections"
+            value={view}
+            onChange={(v) => {
+              setView(v);
+              if (v === "posts" && routed !== "posts") router.push(base);
+              if (v === "photos" && routed !== "photos") router.push(base + "/media");
+            }}
+            items={[
+              { id: "posts", label: "Posts" },
+              { id: "about", label: "About" },
+              { id: "photos", label: "Photos" },
+              { id: "events", label: "Events" },
+            ]}
+          />
+        </div>
+      </Card>
+      {view === "about" ? (
+        <Card pad className="pg-about">
+          <CardTitle>About</CardTitle>
+          {creator.bio && <p className="pg-intro__bio">{creator.bio}</p>}
+          {about}
+        </Card>
+      ) : view === "events" ? (
+        <Card>
+          <EmptyState
+            icon={<CalendarDays size={28} />}
+            title="No upcoming events"
+            action={{ label: "Browse events", href: "/events" }}
+          >
+            {creator.name} has not shared any events yet.
+          </EmptyState>
+        </Card>
+      ) : (
+        <div className="pg-profile__cols">
+          <aside className="pg-profile__side">
+            <Card pad>
+              <CardTitle>Intro</CardTitle>
+              {creator.bio && <p className="pg-intro__bio">{creator.bio}</p>}
+              {about}
+            </Card>
+            <div className="pg-profile__extras">
+              <CreatorExtras username={creator.username} />
+            </div>
+          </aside>
+          <div className="pg-profile__feed">
+            {view === "photos" && (
+              <Card pad className="pg-feed-label">
+                <ImageIcon size={18} aria-hidden="true" /> Posts with photos and videos
+                <Link href={base}>All posts</Link>
+              </Card>
+            )}
+            {children}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
