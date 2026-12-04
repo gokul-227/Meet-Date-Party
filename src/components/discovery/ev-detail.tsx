@@ -144,7 +144,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
   };
 
   return (
-    <article className="ev-detail" itemScope itemType="https://schema.org/Event">
+    <article className="ev-detail">
       <header className={"ev-hero" + (e.imageUrl ? " has-img" : "")} style={e.imageUrl ? undefined : { backgroundImage: `linear-gradient(#0006, #000b), ${gradientFor(e.slug)}` }}>
         {e.imageUrl && <RemoteImg className="ev-hero-img" src={e.imageUrl} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />}
         <nav className="ev-crumb" aria-label="Breadcrumb">
@@ -174,7 +174,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
             {e.source.label}
           </span>
         </p>
-        <h1 itemProp="name">{e.title}</h1>
+        <h1>{e.title}</h1>
         {e.recurrenceText && (
           <p className="ev-recur">
             <Repeat size={14} aria-hidden /> {e.recurrenceText}
@@ -185,21 +185,21 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
       <dl className="ev-meta">
         <div>
           <dt>Venue</dt>
-          <dd itemProp="location" itemScope itemType="https://schema.org/Place">
+          <dd>
             {e.venue ? (
-              <Link href={`/venues/${e.venue.slug}`} itemProp="name">
+              <Link href={`/venues/${e.venue.slug}`}>
                 {e.venue.name}
               </Link>
             ) : (
-              <span itemProp="name">{e.venueName || "To be announced"}</span>
+              <span>{e.venueName || "To be announced"}</span>
             )}
-            <address itemProp="address">{e.venue?.address || e.address || e.city?.name}</address>
+            <address>{e.venue?.address || e.address || e.city?.name}</address>
           </dd>
         </div>
         <div>
           <dt>Date</dt>
           <dd>
-            <time dateTime={e.startsAt} itemProp="startDate">
+            <time dateTime={e.startsAt}>
               {fmtDate(e.startsAt, e.timezone, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
             </time>
             <span className="mdp-muted">
@@ -208,7 +208,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               {e.endsAt && (
                 <>
                   {" – "}
-                  <time dateTime={e.endsAt} itemProp="endDate">
+                  <time dateTime={e.endsAt}>
                     {fmtDate(e.endsAt, e.timezone, { hour: "2-digit", minute: "2-digit" })}
                   </time>
                 </>
@@ -352,8 +352,8 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               <h2 id="lineup-h">Line-up</h2>
               <ul className="ev-lineup-list">
                 {e.artists.map((a) => (
-                  <li key={a.slug} itemProp="performer" itemScope itemType="https://schema.org/PerformingGroup">
-                    <Link href={`/artists/${a.slug}`} itemProp="name">
+                  <li key={a.slug}>
+                    <Link href={`/artists/${a.slug}`}>
                       {a.name}
                     </Link>
                   </li>
@@ -373,7 +373,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
                 ))}
               </p>
             )}
-            {e.description ? <div className="ev-desc" itemProp="description">{e.description}</div> : <p className="mdp-muted">No description provided.</p>}
+            {e.description ? <div className="ev-desc">{e.description}</div> : <p className="mdp-muted">No description provided.</p>}
             {e.tags.length > 0 && <p className="mdp-muted">Tags: {e.tags.join(", ")}</p>}
             {e.requireApproval && <p className="mdp-muted">The host approves each guest.</p>}
             {e.isAdult && <p className="mdp-muted">Minimum age: 18.</p>}

@@ -279,13 +279,13 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
     } catch {}
   };
   return (
-    <article className={"vn-detail" + (night ? " nl-theme" : "")} itemScope itemType="https://schema.org/LocalBusiness">
+    <article className={"vn-detail" + (night ? " nl-theme" : "")}>
       <header className={"vn-hero" + (v.imageUrl ? " has-img" : "")} style={v.imageUrl ? undefined : { background: gradientFor(v.slug) }}>
         {v.imageUrl && <RemoteImg className="ev-hero-img" src={v.imageUrl} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />}
         <nav className="ev-crumb" aria-label="Breadcrumb">
           <Link href={night ? "/nightlife" : "/venues"}>‹ {night ? "Nightlife" : "Places"}</Link> · {v.city.name}
         </nav>
-        <h1 itemProp="name">{v.name}</h1>
+        <h1>{v.name}</h1>
         <p className="ev-badges">
           <span className="mdp-badge">{venueCategoryLabel(v.category)}</span>
           <OpenBadge open={v.openNow} />
@@ -340,7 +340,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
               <ul>
                 <li>
                   <MapPin size={16} aria-hidden />
-                  <address itemProp="address">{v.address || "Address not listed"}</address>
+                  <address>{v.address || "Address not listed"}</address>
                   {v.address && (
                     <button className="vn-icon" aria-label="Copy address" onClick={() => copy(v.address)}>
                       <Copy size={14} />
@@ -350,7 +350,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
                 <li>
                   <Globe size={16} aria-hidden />
                   {v.website ? (
-                    <a href={v.website} target="_blank" rel="noopener noreferrer nofollow" itemProp="url">
+                    <a href={v.website} target="_blank" rel="noopener noreferrer nofollow">
                       {v.website.replace(/^https?:\/\//, "")}
                     </a>
                   ) : (
@@ -360,7 +360,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
                 <li>
                   <Phone size={16} aria-hidden />
                   {v.phone ? (
-                    <a href={`tel:${v.phone.replace(/\s/g, "")}`} itemProp="telephone">
+                    <a href={`tel:${v.phone.replace(/\s/g, "")}`}>
                       {v.phone}
                     </a>
                   ) : (
@@ -389,7 +389,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
                 </li>
                 {v.priceLevel && <li>Price level: {"€".repeat(v.priceLevel)} of €€€€</li>}
               </ul>
-              {v.description && <p itemProp="description">{v.description}</p>}
+              {v.description && <p>{v.description}</p>}
               {v.tags.length > 0 && <p className="mdp-muted">{v.tags.join(" · ")}</p>}
             </section>
             {v.events.length > 0 && (
