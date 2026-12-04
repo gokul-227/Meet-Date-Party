@@ -15,7 +15,9 @@ export type Classification = { category: EventCategory; tags: string[]; isAdult:
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 // Adult content: explicit terms only (word-bounded so "Sussex", "Essex" or "sextet" never match).
-const ADULT = /\b(erotic\w*|erotique|erotico|erotica|eroottinen|fetish\w*|fetisch\w*|bdsm|kink\w*|swinger\w*|libertin\w*|sex ?party|sexparty|strip ?club|striptease|stripper\w*|xxx|porn\w*|nsfw|adults? only|nur fur erwachsene|reserve aux adultes|solo adultos|playparty|play party)\b|(^|\s)18\s?\+/;
+const ADULT = /\b(erotic\w*|erotique|erotico|erotica|eroottinen|fetish\w*|fetisch\w*|bdsm|kinky (party|night)|swinger\w*|libertin\w*|sex ?party|sexparty|strip ?club|striptease|stripper\w*|xxx|porn\w*|nsfw|adults? only|nur fur erwachsene|reserve aux adultes|solo adultos|playparty|play party)\b/;
+/** "18+" / K18 age limits (alcohol licences, gigs) are tagged but are not adult content. */
+const AGE18 = /(^|[\s(])(18\s?\+|k-?18|ab 18|des 18 ans|\+18)(?=$|[\s),.])/;
 const LGBTQ = /\b(lgbt\w*|lgtb\w*|lgbtiq\w*|queer\w*|pride|gay|lesbi\w*|bisexual\w*|trans(gender)?|drag ?(queen|king|show|brunch)|sateenkaari\w*|csd|christopher street day)\b/;
 
 type Rule = { category: EventCategory; re: RegExp; tag?: string };
@@ -63,7 +65,9 @@ export function classifyEvent(input: ClassifyInput, fallback: EventCategory = "o
   const primary = `${title} | ${cats}`;
   const tags = new Set<string>();
 
-  const isAdult = ADULT.test(primary) || ADULT.test(desc.slice(0, 600));
+  // Title + source categories only: descriptions mention ages/venues too loosely to gate on.
+  const isAdult = ADULT.test(primary);
+  if (AGE18.test(primary) || AGE18.test(desc.slice(0, 600))) tags.add("age:18+");
   const lgbtq = LGBTQ.test(primary);
   if (lgbtq) tags.add("lgbtq");
   for (const [tag, re] of TAG_RULES) if (re.test(primary)) tags.add(tag);

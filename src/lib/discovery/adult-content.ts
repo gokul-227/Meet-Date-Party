@@ -1,6 +1,6 @@
 // 18+ (explicit) creator posts (owner rule, 2026-12-04):
 //   1. Explicit posts are ALLOWED, but they can NEVER be monetized: no pay-per-view price, no membership tier,
-//      no subscribers-only visibility, and no tips attached to them. The server rejects every such combination.
+//      subscribers-only visibility IS allowed (owner decision 2026-12-04), no tips attached to them. The server rejects every such combination.
 //   2. Explicit content is age-gated: body and media are returned only to a signed-in viewer (every account is
 //      18+ by registration) who opted in for this request (?adult=1). Author and admins always see their posts.
 // The Post table has no `explicit` column yet (requested in docs/program/schema-requests.md), so the flag is
@@ -33,7 +33,6 @@ export function assertNotMonetizable(explicit: boolean, m: Monetization) {
   if (!explicit) return;
   if (m.ppvPriceCents && m.ppvPriceCents > 0) throw new HttpError(400, "18+ posts cannot have a pay-per-view price.");
   if (m.tierId) throw new HttpError(400, "18+ posts cannot be gated behind a membership tier.");
-  if (m.visibility && m.visibility !== "PUBLIC") throw new HttpError(400, "18+ posts cannot be subscribers-only. They are free for signed-in adults who opt in.");
   if (m.tip) throw new HttpError(400, "18+ posts cannot receive tips.");
 }
 
