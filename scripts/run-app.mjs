@@ -34,6 +34,20 @@ function run(command, args, cwd, env) {
   children.push(child);
   return child;
 }
+if (production) {
+  // Hosts like Render free have no pre-deploy hook: apply the shared-DB migrations at boot.
+  const prismaMigrate = run(
+    process.execPath,
+    [path.join(root, "node_modules/prisma/build/index.js"), "migrate", "deploy"],
+    root,
+    base,
+  );
+  await new Promise((resolve, reject) =>
+    prismaMigrate.once("exit", (code) =>
+      code === 0 ? resolve() : reject(new Error("Prisma migrate deploy failed")),
+    ),
+  );
+}
 const migration = run(
   process.execPath,
   [path.join(root, "node_modules/tsx/dist/cli.mjs"), "scripts/migrate.ts"],
