@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/admin", "/api/", "/dating", "/creator/", "/home", "/feed", "/explore", "/search", "/messages", "/notifications",
         "/subscriptions", "/bookmarks", "/settings", "/saved", "/chats", "/go-together", "/outings", "/groups", "/networking",
-        "/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/*/manage", "/*/edit", "/*/new",
+        "/login", "/register", "/verify-email", "/*/manage", "/*/edit", "/*/new",
         "/*/check-in",
       ],
     },

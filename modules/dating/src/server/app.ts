@@ -1,4 +1,4 @@
-import {unifiedEnabled,unifiedUser,unifiedBootstrap,enrollUnified,linkUnified,sharedPasswordValid,sharedEligibleIds} from "./unified.ts";
+import {unifiedEnabled,unifiedUser,unifiedBootstrap,enrollUnified,linkUnified,sharedEligibleIds} from "./unified.ts";
 import Fastify, { type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
@@ -1454,11 +1454,13 @@ export async function buildApp(
   route("DELETE", "/account", async (r: FastifyRequest, reply: any, u: any) => {
     const d = z
       .object({
-        password: z.string().max(128),
+        password: z.string().max(128).optional(),
         confirmation: z.literal("DELETE"),
       })
       .parse(body(r));
-    if (!(unifiedEnabled()?await sharedPasswordValid(r,d.password):passwordValid(d.password, u.password_hash)))
+    // Unified (shared Meet-Date-Party) accounts are passwordless: the shared session plus the typed
+    // "DELETE" confirmation is the re-confirmation. Legacy standalone dating accounts still confirm a password.
+    if (!unifiedEnabled() && !passwordValid(d.password ?? "", u.password_hash))
       fail(403, "Password is incorrect");
     await transaction(async (q) => {
       await q(

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import {
   assert,
@@ -33,7 +32,8 @@ import {
   thread,
   ownData,
 } from "@/lib/queries";
-import { sendAccountMail } from "@/lib/mail";
+import { sendAccountMail, sendLoginCode } from "@/lib/mail";
+import { clientIp, CODE_TTL_MINUTES, consumeCode, issueCode, userForVerifiedEmail } from "@/lib/login-code";
 import { storeMedia } from "@/lib/storage";
 import { sandboxEvent } from "@/lib/payments";
 import { readBoundedBody } from "@/lib/request";
@@ -96,14 +96,6 @@ const username = z
         "health",
       ].includes(v),
     "That username is reserved.",
-  );
-const password = z
-  .string()
-  .min(12)
-  .max(72)
-  .refine(
-    (v) => Buffer.byteLength(v, "utf8") <= 72,
-    "Password must be at most 72 UTF-8 bytes.",
   );
 const id = z.string().min(1).max(100);
 async function json(req: Request) {
@@ -266,94 +258,54 @@ async function handler(
       }
     }
     if (req.method === "POST") {
-      if (route === "auth/register") {
-        const data = z
-          .object({
-            email: z
-              .email()
-              .max(254)
-              .transform((v) => v.toLowerCase()),
-            username,
-            name: z.string().min(2).max(70),
-            password,
-            ageConfirmed: z.literal(true),
-            termsAccepted: z.literal(true),
-          })
+      if (route === "auth/code/request") {
+        const { email } = z
+          .object({ email: z.email().max(254).transform((v) => v.trim().toLowerCase()) })
           .parse(await json(req));
-        await rateLimit("register", 20, 3600);
-        await rateLimit("register:" + hash(data.email), 3, 3600);
-        const user = await db.user.create({
-          data: {
-            email: data.email,
-            username: data.username,
-            name: data.name,
-            passwordHash: await bcrypt.hash(data.password, 12),
-            ageConfirmedAt: new Date(),
-            subscriber: { create: {} },
-            settings: { create: {} },
-          },
+        await rateLimit("login-code-ip:" + hash(clientIp(req)), 30, 3600);
+        await rateLimit("login-code-email:" + hash(email), 8, 3600);
+        const { code, resendIn } = await issueCode(email);
+        // Every address gets a code (new addresses sign up), so the answer never reveals whether an account exists.
+        if (code) await sendLoginCode(email, code, CODE_TTL_MINUTES);
+        return NextResponse.json({
+          ok: true,
+          message: "We sent a 6-digit code to " + email + ".",
+          resendIn,
+          expiresIn: CODE_TTL_MINUTES * 60,
         });
-        await createSession(user.id);
-        slack.notifySignup(user.username, user.email);
-        let emailDelivery: "sent" | "pending" = "sent";
-        try {
-          await sendAccountMail(user.id, user.email, "verify");
-        } catch {
-          emailDelivery = "pending";
-        }
-        await audit(user.id, "account.register", user.id);
-        return NextResponse.json(
-          { ...publicUser(user), emailDelivery },
-          { status: 201 },
-        );
       }
-      if (route === "auth/login") {
+      if (route === "auth/code/verify") {
         const data = z
           .object({
-            email: z.email().transform((v) => v.toLowerCase()),
-            password: z
-              .string()
-              .max(72)
-              .refine((v) => Buffer.byteLength(v, "utf8") <= 72),
+            email: z.email().max(254).transform((v) => v.trim().toLowerCase()),
+            code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code."),
           })
           .parse(await json(req));
-        await rateLimit("login", 200, 900);
-        await rateLimit("login:" + hash(data.email), 12, 900);
-        const user = await db.user.findUnique({ where: { email: data.email } });
-        const valid = await bcrypt.compare(
-          data.password,
-          user?.passwordHash ??
-            "$2b$12$f5vRLv4J7hncZ7tWe5M7Ze7TYfTltyj15KoK5XvPnj2Zg3ri.ZdKq",
-        );
-        assert(
-          valid && user?.passwordHash && !user.suspended,
-          401,
-          "Invalid email or password.",
-        );
-        await createSession(user.id);
-        await audit(user.id, "account.login", user.id);
-        return NextResponse.json(publicUser(user));
+        await rateLimit("login-verify-ip:" + hash(clientIp(req)), 60, 900);
+        await rateLimit("login-verify-email:" + hash(data.email), 20, 900);
+        await consumeCode(data.email, data.code);
+        const { user, created } = await userForVerifiedEmail(data.email);
+        await createSession(user.id); // rotates any previous session cookie
+        if (created) slack.notifySignup(user.username, user.email);
+        await audit(user.id, created ? "account.register.code" : "account.login.code", user.id);
+        return NextResponse.json({
+          ...publicUser(user),
+          next: user.ageConfirmedAt ? null : "/complete-profile",
+        });
       }
+      if (
+        route === "auth/login" ||
+        route === "auth/register" ||
+        route === "auth/forgot" ||
+        route === "auth/reset"
+      )
+        throw new HttpError(
+          410,
+          "Passwords are no longer used. Sign in with a one-time email code at /login (POST /api/auth/code/request).",
+        );
       if (route === "auth/logout") {
         await logout();
         return NextResponse.json({ ok: true });
-      }
-      if (route === "auth/forgot") {
-        const { email } = z
-          .object({ email: z.email().transform((v) => v.toLowerCase()) })
-          .parse(await json(req));
-        await rateLimit("recovery", 30, 3600);
-        await rateLimit("recovery:" + hash(email), 3, 3600);
-        const user = await db.user.findUnique({ where: { email } });
-        // Same answer whether or not the account exists or mail delivery fails (no account enumeration).
-        if (user)
-          await sendAccountMail(user.id, user.email, "reset").catch((e) =>
-            console.error("auth/forgot: mail delivery failed", e instanceof Error ? e.message : e),
-          );
-        return NextResponse.json({
-          message:
-            "If the account exists, recovery instructions have been sent.",
-        });
       }
       if (route === "auth/resend") {
         const user = await requireUser();
@@ -362,21 +314,12 @@ async function handler(
           await sendAccountMail(user.id, user.email, "verify");
         return NextResponse.json({ ok: true });
       }
-      if (route === "auth/reset" || route === "auth/verify") {
+      if (route === "auth/verify") {
         await rateLimit("account-token", 30, 60);
         const data = z
-          .object({
-            token: z.string().length(64),
-            password: password.optional(),
-          })
+          .object({ token: z.string().length(64) })
           .parse(await json(req));
-        const purpose = route.endsWith("reset") ? "reset" : "verify";
-        if (purpose === "reset")
-          assert(data.password, 400, "A new password is required.");
-        const passwordHash =
-          purpose === "reset" && data.password
-            ? await bcrypt.hash(data.password, 12)
-            : undefined;
+        const purpose = "verify";
         await db.$transaction(async (tx) => {
           const t = await tx.accountToken.findUnique({
             where: { tokenHash: hash(data.token) },
@@ -393,18 +336,8 @@ async function handler(
           assert(used.count === 1, 400, "This link has already been used.");
           await tx.user.update({
             where: { id: t.userId },
-            data:
-              purpose === "reset"
-                ? { passwordHash }
-                : { emailVerifiedAt: new Date() },
+            data: { emailVerifiedAt: new Date() },
           });
-          if (purpose === "reset") {
-            await tx.session.deleteMany({ where: { userId: t.userId } });
-            await tx.accountToken.updateMany({
-              where: { userId: t.userId, purpose: "reset", usedAt: null },
-              data: { usedAt: new Date() },
-            });
-          }
           await tx.auditLog.create({
             data: {
               actorId: t.userId,
@@ -453,46 +386,11 @@ async function handler(
       }
       const user = await requireUser();
       await rateLimit("user:" + user.id, 100);
-      if (route === "auth/password") {
-        await verifiedUser();
-        await rateLimit("password-change:" + user.id, 10, 3600);
-        const data = z
-          .object({
-            currentPassword: z
-              .string()
-              .max(72)
-              .refine((v) => Buffer.byteLength(v, "utf8") <= 72),
-            newPassword: password,
-          })
-          .parse(await json(req));
-        assert(
-          user.passwordHash &&
-            (await bcrypt.compare(data.currentPassword, user.passwordHash)),
-          401,
-          "Your current password is incorrect.",
+      if (route === "auth/password")
+        throw new HttpError(
+          410,
+          "Passwords are no longer used. You sign in with a one-time email code.",
         );
-        const passwordHash = await bcrypt.hash(data.newPassword, 12);
-        await db.$transaction([
-          db.user.update({ where: { id: user.id }, data: { passwordHash } }),
-          db.session.deleteMany({ where: { userId: user.id } }),
-          db.accountToken.updateMany({
-            where: { userId: user.id, purpose: "reset", usedAt: null },
-            data: { usedAt: new Date() },
-          }),
-          db.auditLog.create({
-            data: {
-              actorId: user.id,
-              action: "account.password.change",
-              targetId: user.id,
-            },
-          }),
-        ]);
-        await createSession(user.id);
-        return NextResponse.json({
-          ok: true,
-          message: "Password updated. Other sessions have been signed out.",
-        });
-      }
       if (route === "settings") {
         const data = z
           .object({

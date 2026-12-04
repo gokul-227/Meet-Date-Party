@@ -5,10 +5,8 @@ import {
   type APIResponse,
 } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
+import { codeLogin, signUpWithCode } from "./code-login";
 const origin = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
-const password = "FollowersOnly!2026";
 async function checked(response: APIResponse, status = 200) {
   expect(response.status(), await response.text()).toBe(status);
   return response.json();
@@ -24,41 +22,10 @@ async function post(
     status,
   );
 }
-async function localToken(userId: string, purpose: "verify" | "reset") {
-  const dir = path.join(process.cwd(), ".local", "mail");
-  let text = "";
-  await expect
-    .poll(async () => {
-      const files = (await readdir(dir))
-        .filter((f) => f.endsWith(`-${purpose}-${userId}.txt`))
-        .sort();
-      if (!files.length) return "";
-      text = await readFile(path.join(dir, files.at(-1)!), "utf8");
-      return text;
-    })
-    .toContain("?token=");
-  const match = text.match(/\?token=([a-f0-9]{64})/);
-  expect(match).not.toBeNull();
-  return match![1];
-}
 async function signup(ctx: APIRequestContext, label: string, suffix: string) {
   const username = `qa_${label}_${suffix}`;
   const email = `${username}@example.test`;
-  const user = await post(
-    ctx,
-    "auth/register",
-    {
-      email,
-      username,
-      name: `QA ${label}`,
-      password,
-      ageConfirmed: true,
-      termsAccepted: true,
-    },
-    201,
-  );
-  const verifyToken = await localToken(user.id, "verify");
-  await post(ctx, "auth/verify", { token: verifyToken });
+  const user = await signUpWithCode(ctx, email, username);
   return { ...user, email, username };
 }
 test("real database creator/subscriber lifecycle and authorization boundaries", async ({
@@ -83,7 +50,7 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
       expect((await guest.get("/api/" + route)).status()).toBe(401);
     expect(
       (
-        await guest.post("/api/auth/register", {
+        await guest.post("/api/auth/code/request", {
           data: {},
           headers: { origin: "https://attacker.example" },
         })
@@ -91,12 +58,22 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
     ).toBe(403);
     expect(
       (
-        await guest.post("/api/auth/register", {
-          data: { email: "invalid", password: "short", ageConfirmed: false },
+        await guest.post("/api/auth/code/request", {
+          data: { email: "invalid" },
           headers: { origin },
         })
       ).status(),
     ).toBe(400);
+    // Password endpoints are gone.
+    for (const route of ["auth/login", "auth/register", "auth/forgot", "auth/reset"])
+      expect(
+        (
+          await guest.post("/api/" + route, {
+            data: { email: "someone@example.test", password: "FollowersOnly!2026" },
+            headers: { origin },
+          })
+        ).status(),
+      ).toBe(410);
     const c = await signup(creator, "creator", suffix);
     fixtureCreatorId = c.id;
     const f = await signup(fan, "fan", suffix);
@@ -406,37 +383,26 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
     expect(
       afterDelete.items.some((p: { id: string }) => p.id === publicPost.id),
     ).toBe(false);
-    await post(fan, "auth/forgot", { email: f.email });
-    const recoveryToken = await localToken(f.id, "reset");
-    const newPassword = "NewFollowersOnly!2026";
-    await post(guest, "auth/reset", {
-      token: recoveryToken,
-      password: newPassword,
-    });
+    // Code sign-in: wrong code is refused, the account is matched by email, logout ends the session.
+    await post(fan, "auth/logout", {});
     expect(await checked(await fan.get("/api/me"))).toBeNull();
     expect(
       (
-        await guest.post("/api/auth/reset", {
+        await fan.post("/api/auth/code/verify", {
           headers: { origin },
-          data: { token: recoveryToken, password: newPassword },
+          data: { email: f.email, code: "000000" },
         })
       ).status(),
     ).toBe(400);
+    const back = await codeLogin(fan, f.email);
+    expect(back.id).toBe(f.id);
+    expect(back.next).toBeNull();
     expect(
-      (
-        await fan.post("/api/auth/login", {
-          headers: { origin },
-          data: { email: f.email, password },
-        })
-      ).status(),
-    ).toBe(401);
-    await post(fan, "auth/login", { email: f.email, password: newPassword });
+      (await fan.post("/api/auth/password", { headers: { origin }, data: {} })).status(),
+    ).toBe(410);
     await post(fan, "auth/logout", {});
     expect(await checked(await fan.get("/api/me"))).toBeNull();
-    await post(admin, "auth/login", {
-      email: "admin@followersonly.test",
-      password,
-    });
+    await codeLogin(admin, "admin@followersonly.test");
     await post(creator, "creator/verification", {});
     await post(admin, "admin/action", {
       action: "approve",
@@ -505,10 +471,7 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
     if (fixtureCreatorId) {
       const current = await admin.get("/api/me");
       if (!(await current.json()))
-        await admin.post("/api/auth/login", {
-          data: { email: "admin@followersonly.test", password },
-          headers: { origin },
-        });
+        await codeLogin(admin, "admin@followersonly.test");
       await admin.post("/api/admin/action", {
         data: {
           action: "suspend",

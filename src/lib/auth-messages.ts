@@ -3,7 +3,7 @@ export const OAUTH_ERRORS: Record<string, string> = {
   oauth_cancelled: "Sign-in was cancelled.",
   oauth_suspended: "This account is suspended.",
   oauth_email_unverified:
-    "An account with this email already exists. Sign in with your password first; the provider did not verify this email.",
+    "An account with this email already exists. Sign in with an email code first; the provider did not verify this email.",
   oauth_email_missing: "Your provider did not share an email address.",
   oauth_rate_limited: "Too many requests. Try again later.",
   oauth_unavailable: "That sign-in option is not available.",
