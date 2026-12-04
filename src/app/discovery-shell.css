@@ -1,0 +1,57 @@
+/* Shared discovery design primitives (architect-owned). Module CSS lives in discovery-<agent>.css. */
+:root {
+  --mdp-blue: #1877f2;
+  --mdp-pink: #e4405f;
+  --mdp-night: #0f0f17;
+  --mdp-ink: #1c1e21;
+  --mdp-muted: #65676b;
+  --mdp-line: #dadde1;
+  --mdp-panel: #fff;
+  --mdp-canvas: #f0f2f5;
+  --mdp-radius: 12px;
+  --mdp-shadow: 0 1px 2px #0000001a;
+}
+.mdp-city { position: relative; }
+.mdp-city-trigger { display: flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; background: var(--mdp-canvas); padding: 9px 12px; font-weight: 600; color: var(--mdp-ink); cursor: pointer; white-space: nowrap; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.mdp-city-pop { position: absolute; top: 46px; left: 0; z-index: 60; width: 300px; background: #fff; border-radius: var(--mdp-radius); box-shadow: 0 12px 28px #0003; padding: 10px; }
+.mdp-city-pop input { width: 100%; padding: 9px 12px; border-radius: 999px; border: 1px solid var(--mdp-line); }
+.mdp-city-pop ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 320px; overflow: auto; }
+.mdp-city-pop li button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 9px 8px; border: 0; background: none; border-radius: 8px; text-align: left; cursor: pointer; }
+.mdp-city-pop li button:hover, .mdp-city-pop li button[aria-selected="true"] { background: var(--mdp-canvas); }
+.mdp-city-pop small { margin-left: auto; color: var(--mdp-muted); }
+.mdp-create { position: relative; }
+.mdp-create-menu { position: absolute; right: 0; top: 48px; z-index: 60; background: #fff; border-radius: var(--mdp-radius); box-shadow: 0 12px 28px #0003; padding: 8px; min-width: 230px; display: grid; }
+.mdp-create-menu a { display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 8px; color: var(--mdp-ink); text-decoration: none; font-weight: 600; }
+.mdp-create-menu a:hover { background: var(--mdp-canvas); }
+.mdp-muted { color: var(--mdp-muted); }
+
+/* Generic building blocks for modules */
+.mdp-card { background: var(--mdp-panel); border-radius: var(--mdp-radius); box-shadow: var(--mdp-shadow); padding: 16px; margin-bottom: 16px; }
+.mdp-page-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
+.mdp-page-head h1 { margin: 0; font-size: 26px; }
+.mdp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.mdp-chip { border: 1px solid var(--mdp-line); background: #fff; border-radius: 999px; padding: 7px 12px; font-weight: 600; cursor: pointer; color: var(--mdp-ink); text-decoration: none; font-size: 14px; }
+.mdp-chip[aria-pressed="true"], .mdp-chip.mdp-on { background: #e7f0fd; border-color: var(--mdp-blue); color: var(--mdp-blue); }
+.mdp-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.mdp-tile { background: #fff; border-radius: var(--mdp-radius); box-shadow: var(--mdp-shadow); overflow: hidden; display: flex; flex-direction: column; color: var(--mdp-ink); text-decoration: none; }
+.mdp-tile:hover { box-shadow: 0 4px 14px #0002; }
+.mdp-tile-media { aspect-ratio: 16 / 9; background: linear-gradient(135deg, #1877f2, #9b51e0 55%, #e4405f); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 22px; }
+.mdp-tile-media img { width: 100%; height: 100%; object-fit: cover; }
+.mdp-tile-body { padding: 12px; display: grid; gap: 4px; }
+.mdp-tile-body strong { font-size: 16px; }
+.mdp-kicker { color: var(--mdp-pink); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .02em; }
+.mdp-badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; padding: 2px 7px; font-size: 12px; font-weight: 700; background: var(--mdp-canvas); color: var(--mdp-muted); }
+.mdp-badge.mdp-adult { background: #fde8ec; color: #b4173a; }
+.mdp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer; background: var(--mdp-canvas); color: var(--mdp-ink); text-decoration: none; }
+.mdp-btn.mdp-primary { background: var(--mdp-blue); color: #fff; }
+.mdp-btn:disabled { opacity: .55; cursor: not-allowed; }
+.mdp-form { display: grid; gap: 12px; }
+.mdp-form label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+.mdp-form input, .mdp-form select, .mdp-form textarea { padding: 10px 12px; border: 1px solid var(--mdp-line); border-radius: 8px; font: inherit; }
+.mdp-empty { text-align: center; padding: 36px 16px; color: var(--mdp-muted); }
+.mdp-error { background: #fdecea; color: #8a1c13; border-radius: 8px; padding: 10px 12px; }
+.mdp-attribution { font-size: 12px; color: var(--mdp-muted); }
+.mdp-skeleton-page, .mdp-skeleton { min-height: 180px; border-radius: var(--mdp-radius); background: linear-gradient(90deg, #e9ebee 25%, #f5f6f7 50%, #e9ebee 75%); background-size: 200% 100%; animation: mdp-shimmer 1.2s infinite; }
+@keyframes mdp-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .mdp-skeleton-page, .mdp-skeleton { animation: none; } }
+@media (max-width: 900px) { .mdp-city-trigger span { display: none; } }

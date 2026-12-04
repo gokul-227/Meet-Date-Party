@@ -1,0 +1,58 @@
+// Discovery-platform API dispatcher (ADR-003). Called first by src/app/api/[...path]/route.ts inside its
+// error handling, so HttpError/ZodError/Prisma errors map to the same JSON responses as the legacy API.
+import { viewer } from "@/lib/security";
+import type { Ctx, Handler } from "./http";
+import { geoHandler } from "./handlers/geo";
+import { eventsHandler } from "./handlers/events";
+import { venuesHandler } from "./handlers/venues";
+import { outingsHandler } from "./handlers/outings";
+import { communitiesHandler } from "./handlers/communities";
+import { socialHandler } from "./handlers/social";
+import { searchHandler } from "./handlers/search";
+import { creatorHandler } from "./handlers/creator";
+import { adminHandler } from "./handlers/admin";
+import { sourcesHandler } from "./handlers/sources";
+
+// First path segment -> handler. Segments not listed fall through to the legacy dispatcher.
+const owners: Record<string, Handler> = {
+  geo: geoHandler,
+  cities: geoHandler,
+  health: geoHandler,
+  events: eventsHandler,
+  organizers: eventsHandler,
+  artists: eventsHandler,
+  tickets: eventsHandler,
+  venues: venuesHandler,
+  outings: outingsHandler,
+  "go-together": outingsHandler,
+  communities: communitiesHandler,
+  stories: socialHandler,
+  social: socialHandler,
+  profile: socialHandler, // only "profile/me/*" (legacy profile/<username> falls through when null)
+  blocks: socialHandler,
+  saved: socialHandler,
+  chats: socialHandler,
+  search: searchHandler,
+  discover: searchHandler,
+  recommendations: searchHandler,
+  creator: creatorHandler, // only new creator routes (tiers, ppv, tips); legacy creator/* falls through
+  tiers: creatorHandler,
+  tips: creatorHandler,
+  ppv: creatorHandler,
+  "admin-v2": adminHandler,
+  "admin-sources": sourcesHandler,
+};
+
+export async function discoveryDispatch(req: Request, path: string[]): Promise<Response | null> {
+  const handler = owners[path[0] ?? ""];
+  if (!handler) return null;
+  const ctx: Ctx = {
+    req,
+    method: req.method === "GET" ? "GET" : "POST",
+    path,
+    route: path.join("/"),
+    url: new URL(req.url),
+    user: await viewer(),
+  };
+  return handler(ctx);
+}

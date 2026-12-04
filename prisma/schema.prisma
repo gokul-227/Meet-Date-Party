@@ -1,10 +1,12 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis, pg_trgm]
 }
 
 enum Role {
@@ -46,40 +48,62 @@ enum ReportStatus {
 }
 
 model User {
-  id              String                    @id @default(cuid())
-  email           String                    @unique
-  username        String                    @unique
-  name            String
-  passwordHash    String
-  role            Role                      @default(SUBSCRIBER)
-  emailVerifiedAt DateTime?
-  ageConfirmedAt  DateTime
-  suspended       Boolean                   @default(false)
-  avatarId        String?
-  avatar          Media?                    @relation("UserAvatar", fields: [avatarId], references: [id], onDelete: SetNull)
-  createdAt       DateTime                  @default(now())
-  updatedAt       DateTime                  @updatedAt
-  creator         CreatorProfile?
-  subscriber      SubscriberProfile?
-  settings        UserSettings?
-  sessions        Session[]
-  tokens          AccountToken[]
-  posts           Post[]
-  comments        Comment[]
-  likes           Like[]
-  bookmarks       Bookmark[]
-  subscriptions   Subscription[]            @relation("Subscriber")
-  audience        Subscription[]            @relation("Creator")
-  sentMessages    Message[]
-  participants    ConversationParticipant[]
-  notifications   Notification[]
-  media           Media[]
-  payments        PaymentTransaction[]
-  payouts         Payout[]
-  reports         Report[]
-  audits          AuditLog[]
-  follows         Follow[]                  @relation("Follower")
-  followers       Follow[]                  @relation("Followed")
+  id               String                    @id @default(cuid())
+  email            String                    @unique
+  username         String                    @unique
+  name             String
+  passwordHash     String
+  role             Role                      @default(SUBSCRIBER)
+  emailVerifiedAt  DateTime?
+  ageConfirmedAt   DateTime
+  suspended        Boolean                   @default(false)
+  avatarId         String?
+  avatar           Media?                    @relation("UserAvatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+  creator          CreatorProfile?
+  subscriber       SubscriberProfile?
+  settings         UserSettings?
+  sessions         Session[]
+  tokens           AccountToken[]
+  posts            Post[]
+  comments         Comment[]
+  likes            Like[]
+  bookmarks        Bookmark[]
+  subscriptions    Subscription[]            @relation("Subscriber")
+  audience         Subscription[]            @relation("Creator")
+  sentMessages     Message[]
+  participants     ConversationParticipant[]
+  notifications    Notification[]
+  media            Media[]
+  payments         PaymentTransaction[]
+  payouts          Payout[]
+  reports          Report[]
+  audits           AuditLog[]
+  follows          Follow[]                  @relation("Follower")
+  followers        Follow[]                  @relation("Followed")
+  profile          UserProfile?
+  organizers       Organizer[]
+  eventsCreated    Event[]                   @relation("EventCreator")
+  rsvps            EventRsvp[]
+  venueReviews     VenueReview[]
+  venuesClaimed    Venue[]                   @relation("VenueClaimer")
+  outingsHosted    Outing[]                  @relation("OutingHost")
+  outingMembers    OutingMember[]
+  communitiesOwned Community[]               @relation("CommunityOwner")
+  communityMembers CommunityMember[]
+  stories          Story[]
+  storyViews       StoryView[]
+  savedItems       SavedItem[]
+  tiers            MembershipTier[]
+  purchases        PostPurchase[]
+  tipsSent         Tip[]                     @relation("TipSender")
+  tipsReceived     Tip[]                     @relation("TipRecipient")
+  importJobs       ImportJob[]
+  ageChecks        AgeVerification[]
+  blocksMade       UserBlock[]               @relation("Blocker")
+  blocksReceived   UserBlock[]               @relation("Blocked")
+  eventInvites     EventInvite[]
 }
 
 model CreatorProfile {
@@ -147,17 +171,28 @@ model AccountToken {
 }
 
 model Post {
-  id               String      @id @default(cuid())
+  id               String          @id @default(cuid())
   authorId         String
-  author           User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author           User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
   body             String
   preview          String
-  visibility       Visibility  @default(PUBLIC)
-  published        Boolean     @default(true)
-  removed          Boolean     @default(false)
+  visibility       Visibility      @default(PUBLIC)
+  published        Boolean         @default(true)
+  removed          Boolean         @default(false)
   consentConfirmed Boolean
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
+  ppvPriceCents    Int?
+  tierId           String?
+  tier             MembershipTier? @relation(fields: [tierId], references: [id], onDelete: SetNull)
+  communityId      String?
+  community        Community?      @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  eventId          String?
+  event            Event?          @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  sharedPostId     String?
+  sharedPost       Post?           @relation("PostShare", fields: [sharedPostId], references: [id], onDelete: SetNull)
+  shares           Post[]          @relation("PostShare")
+  purchases        PostPurchase[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
   media            PostMedia[]
   likes            Like[]
   comments         Comment[]
@@ -166,6 +201,7 @@ model Post {
 
   @@index([authorId, createdAt])
   @@index([published, removed, createdAt])
+  @@index([communityId, createdAt])
 }
 
 model Media {
@@ -181,6 +217,7 @@ model Media {
   updatedAt        DateTime         @updatedAt
   posts            PostMedia[]
   messages         Message[]
+  stories          Story[]
   avatars          User[]           @relation("UserAvatar")
   covers           CreatorProfile[] @relation("CreatorCover")
 
@@ -216,6 +253,7 @@ model Comment {
 
 model Like {
   id        String   @id @default(cuid())
+  kind      String   @default("LIKE")
   postId    String
   post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   userId    String
@@ -313,7 +351,11 @@ model Payout {
 
 model Conversation {
   id           String                    @id @default(cuid())
-  pairKey      String                    @unique
+  pairKey      String?                   @unique
+  kind         String                    @default("DIRECT")
+  title        String                    @default("")
+  contextType  String?
+  contextId    String?
   participants ConversationParticipant[]
   messages     Message[]
   createdAt    DateTime                  @default(now())
@@ -366,6 +408,8 @@ model Notification {
 
 model Report {
   id         String       @id @default(cuid())
+  targetType String       @default("POST")
+  targetId   String?
   reporterId String
   reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Restrict)
   postId     String?
@@ -396,5 +440,674 @@ model RateLimit {
   key       String   @id
   count     Int      @default(1)
   expiresAt DateTime
+  updatedAt DateTime @updatedAt
+}
+
+// ───────────────────────── Discovery platform (Phase 2 architecture, ADR-002..ADR-008) ─────────────────────────
+// Geography. Coordinates are stored twice: plain lat/lng for portability and a PostGIS geography column
+// (maintained by a trigger, see migration 20261204_discovery_foundation) for indexed radius search.
+
+model Country {
+  code       String   @id // ISO 3166-1 alpha-2
+  iso3       String?  @unique
+  name       String
+  continent  String?
+  currency   String?
+  wikidataId String?
+  geonamesId Int?     @unique
+  regions    Region[]
+  cities     City[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Region {
+  id          String   @id @default(cuid())
+  countryCode String
+  country     Country  @relation(fields: [countryCode], references: [code], onDelete: Cascade)
+  code        String // GeoNames admin1 code
+  name        String
+  cities      City[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([countryCode, code])
+}
+
+model City {
+  id            String                                @id @default(cuid())
+  slug          String                                @unique
+  name          String
+  asciiName     String
+  countryCode   String
+  country       Country                               @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+  regionId      String?
+  region        Region?                               @relation(fields: [regionId], references: [id], onDelete: SetNull)
+  lat           Float
+  lng           Float
+  geog          Unsupported("geography(Point,4326)")?
+  timezone      String
+  population    Int                                   @default(0)
+  geonamesId    Int?                                  @unique
+  wikidataId    String?
+  featured      Boolean                               @default(false)
+  sourceKey     String?
+  neighborhoods Neighborhood[]
+  venues        Venue[]
+  events        Event[]
+  outings       Outing[]
+  communities   Community[]
+  organizers    Organizer[]
+  profiles      UserProfile[]
+  createdAt     DateTime                              @default(now())
+  updatedAt     DateTime                              @updatedAt
+
+  @@index([countryCode, population])
+  @@index([featured])
+}
+
+model Neighborhood {
+  id        String   @id @default(cuid())
+  cityId    String
+  city      City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  name      String
+  lat       Float
+  lng       Float
+  sourceKey String?
+  venues    Venue[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([cityId, name])
+}
+
+// Social profile shared by every module. Location is city-level only: exact user locations are never stored.
+model UserProfile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio              String   @default("")
+  headline         String   @default("")
+  company          String   @default("")
+  profession       String   @default("")
+  homeCityId       String?
+  homeCity         City?    @relation(fields: [homeCityId], references: [id], onDelete: SetNull)
+  interests        String[] @default([])
+  musicGenres      String[] @default([])
+  intents          String[] @default([]) // FRIENDS, EVENT_COMPANION, DATING, NETWORKING, TRAVEL
+  languages        String[] @default([])
+  showInGoTogether Boolean  @default(false) // opt-in: appear in "Find someone to go with"
+  showAttendance   Boolean  @default(false) // opt-in default for showing RSVPs to others
+  openToNetworking Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model UserBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+enum VenueCategory {
+  RESTAURANT
+  BAR
+  PUB
+  NIGHTCLUB
+  LOUNGE
+  ROOFTOP_BAR
+  BEACH_CLUB
+  STRIP_CLUB
+  ADULT_VENUE
+  MUSIC_VENUE
+  CONCERT_HALL
+  CAFE
+  COWORKING
+  STARTUP_HUB
+  HOTEL
+  EVENT_SPACE
+  OTHER
+}
+
+enum ListingStatus {
+  PENDING_REVIEW
+  ACTIVE
+  HIDDEN
+  REJECTED
+}
+
+model Venue {
+  id             String                                @id @default(cuid())
+  slug           String                                @unique
+  name           String
+  category       VenueCategory
+  tags           String[]                              @default([])
+  description    String                                @default("")
+  cityId         String
+  city           City                                  @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  neighborhoodId String?
+  neighborhood   Neighborhood?                         @relation(fields: [neighborhoodId], references: [id], onDelete: SetNull)
+  address        String                                @default("")
+  lat            Float
+  lng            Float
+  geog           Unsupported("geography(Point,4326)")?
+  website        String                                @default("")
+  phone          String                                @default("")
+  openingHours   String                                @default("") // OSM opening_hours syntax, rendered as-is
+  priceLevel     Int? // 1-4
+  adultOnly      Boolean                               @default(false)
+  imageUrl       String                                @default("")
+  status         ListingStatus                         @default(ACTIVE)
+  claimedById    String?
+  claimedBy      User?                                 @relation("VenueClaimer", fields: [claimedById], references: [id], onDelete: SetNull)
+  sourceKey      String? // DataSource.key that created it; null for user submissions
+  attribution    String                                @default("")
+  ratingAvg      Float                                 @default(0)
+  ratingCount    Int                                   @default(0)
+  events         Event[]
+  reviews        VenueReview[]
+  outings        Outing[]
+  createdAt      DateTime                              @default(now())
+  updatedAt      DateTime                              @updatedAt
+
+  @@index([cityId, category, status])
+  @@index([status, ratingAvg])
+}
+
+model VenueReview {
+  id        String   @id @default(cuid())
+  venueId   String
+  venue     Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  body      String   @default("")
+  removed   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([venueId, userId])
+}
+
+model Organizer {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  bio       String   @default("")
+  website   String   @default("")
+  ownerId   String?
+  owner     User?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  cityId    String?
+  city      City?    @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  verified  Boolean  @default(false)
+  sourceKey String?
+  events    Event[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Artist {
+  id        String        @id @default(cuid())
+  slug      String        @unique
+  name      String
+  genres    String[]      @default([])
+  bio       String        @default("")
+  sourceKey String?
+  events    EventArtist[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+enum EventVisibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+
+enum EventStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  CANCELED
+  REJECTED
+}
+
+model Event {
+  id              String                                @id @default(cuid())
+  slug            String                                @unique
+  title           String
+  description     String                                @default("")
+  category        String // see src/lib/discovery/taxonomy.ts EVENT_CATEGORIES
+  genres          String[]                              @default([])
+  tags            String[]                              @default([])
+  startsAt        DateTime
+  endsAt          DateTime?
+  timezone        String
+  cityId          String
+  city            City                                  @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  venueId         String?
+  venue           Venue?                                @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  venueName       String                                @default("")
+  address         String                                @default("")
+  lat             Float?
+  lng             Float?
+  geog            Unsupported("geography(Point,4326)")?
+  priceMinCents   Int?
+  priceMaxCents   Int?
+  currency        String                                @default("EUR")
+  isFree          Boolean                               @default(false)
+  ticketUrl       String                                @default("")
+  imageUrl        String                                @default("")
+  capacity        Int?
+  waitlist        Boolean                               @default(false)
+  requireApproval Boolean                               @default(false)
+  isAdult         Boolean                               @default(false)
+  recurrence      String                                @default("") // RFC 5545 RRULE, informational
+  visibility      EventVisibility                       @default(PUBLIC)
+  status          EventStatus                           @default(PUBLISHED)
+  inviteToken     String?                               @unique // private events: link access token (hashed)
+  organizerId     String?
+  organizer       Organizer?                            @relation(fields: [organizerId], references: [id], onDelete: SetNull)
+  communityId     String?
+  community       Community?                            @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  createdById     String?
+  createdBy       User?                                 @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  sourceKey       String?
+  externalUrl     String                                @default("")
+  attribution     String                                @default("")
+  rsvps           EventRsvp[]
+  invites         EventInvite[]
+  artists         EventArtist[]
+  outings         Outing[]
+  posts           Post[]
+  createdAt       DateTime                              @default(now())
+  updatedAt       DateTime                              @updatedAt
+
+  @@index([cityId, startsAt, status])
+  @@index([category, startsAt])
+  @@index([status, visibility, startsAt])
+}
+
+model EventArtist {
+  id       String @id @default(cuid())
+  eventId  String
+  event    Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  artistId String
+  artist   Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, artistId])
+}
+
+enum RsvpStatus {
+  INTERESTED
+  GOING
+  WAITLIST
+  PENDING_APPROVAL
+  DECLINED
+  CANCELED
+}
+
+model EventRsvp {
+  id                String     @id @default(cuid())
+  eventId           String
+  event             Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status            RsvpStatus
+  showAttendance    Boolean    @default(false)
+  lookingForCompany Boolean    @default(false)
+  ticketCode        String     @unique
+  checkedInAt       DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@unique([eventId, userId])
+  @@index([eventId, status])
+  @@index([userId, status])
+}
+
+model EventInvite {
+  id         String    @id @default(cuid())
+  eventId    String
+  event      Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy  String
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([eventId, userId])
+}
+
+// ── Go Out Together / Find Someone to Go With (PART 10) ──
+enum OutingKind {
+  EVENT_COMPANION
+  GROUP_OUTING
+  DATE
+  SOCIAL
+  NETWORKING
+  TRAVEL
+}
+
+enum OutingStatus {
+  OPEN
+  FULL
+  CLOSED
+  CANCELED
+}
+
+enum OutingMemberStatus {
+  REQUESTED
+  INVITED
+  ACCEPTED
+  DECLINED
+  LEFT
+  REMOVED
+}
+
+model Outing {
+  id             String         @id @default(cuid())
+  hostId         String
+  host           User           @relation("OutingHost", fields: [hostId], references: [id], onDelete: Cascade)
+  kind           OutingKind
+  title          String
+  description    String         @default("")
+  cityId         String
+  city           City           @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  eventId        String?
+  event          Event?         @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  venueId        String?
+  venue          Venue?         @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  startsAt       DateTime
+  maxSize        Int            @default(4)
+  status         OutingStatus   @default(OPEN)
+  visibility     String         @default("PUBLIC") // PUBLIC | INVITE_ONLY
+  conversationId String?        @unique
+  members        OutingMember[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([cityId, status, startsAt])
+  @@index([eventId, status])
+}
+
+model OutingMember {
+  id        String             @id @default(cuid())
+  outingId  String
+  outing    Outing             @relation(fields: [outingId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    OutingMemberStatus
+  message   String             @default("")
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@unique([outingId, userId])
+  @@index([userId, status])
+}
+
+// ── Communities, groups and professional networks ──
+model Community {
+  id             String            @id @default(cuid())
+  slug           String            @unique
+  name           String
+  description    String            @default("")
+  category       String // SOCIAL, STARTUP, AI, DEVELOPER, CORPORATE, NIGHTLIFE, MUSIC, TRAVEL, DATING, FOOD, SPORTS, ARTS, OTHER
+  kind           String            @default("GROUP") // GROUP | COMMUNITY | PROFESSIONAL
+  visibility     String            @default("PUBLIC") // PUBLIC | PRIVATE
+  cityId         String?
+  city           City?             @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  ownerId        String
+  owner          User              @relation("CommunityOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  conversationId String?           @unique
+  memberCount    Int               @default(0)
+  removed        Boolean           @default(false)
+  members        CommunityMember[]
+  posts          Post[]
+  events         Event[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([category, cityId])
+}
+
+model CommunityMember {
+  id          String    @id @default(cuid())
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        String    @default("MEMBER") // OWNER | ADMIN | MEMBER
+  status      String    @default("ACTIVE") // ACTIVE | PENDING | BANNED
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([communityId, userId])
+  @@index([userId, status])
+}
+
+// ── Social content ──
+model Story {
+  id         String      @id @default(cuid())
+  authorId   String
+  author     User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  mediaId    String?
+  media      Media?      @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  text       String      @default("")
+  background String      @default("#1877f2")
+  expiresAt  DateTime
+  views      StoryView[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([authorId, expiresAt])
+  @@index([expiresAt])
+}
+
+model StoryView {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([storyId, userId])
+}
+
+model SavedItem {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targetType String // EVENT | VENUE | COMMUNITY | OUTING
+  targetId   String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, targetType, targetId])
+  @@index([userId, createdAt])
+}
+
+// ── Creator monetization extensions (tiers, pay-per-view, tips) ──
+model MembershipTier {
+  id         String   @id @default(cuid())
+  creatorId  String
+  creator    User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  name       String
+  priceCents Int
+  currency   String   @default("USD")
+  benefits   String   @default("")
+  position   Int      @default(0)
+  active     Boolean  @default(true)
+  posts      Post[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([creatorId, active])
+}
+
+model PostPurchase {
+  id          String            @id @default(cuid())
+  postId      String
+  post        Post              @relation(fields: [postId], references: [id], onDelete: Restrict)
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  amountCents Int
+  currency    String            @default("USD")
+  status      TransactionStatus @default(PENDING)
+  provider    String            @default("sandbox")
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@unique([postId, userId])
+}
+
+model Tip {
+  id          String            @id @default(cuid())
+  senderId    String
+  sender      User              @relation("TipSender", fields: [senderId], references: [id], onDelete: Restrict)
+  recipientId String
+  recipient   User              @relation("TipRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+  amountCents Int
+  currency    String            @default("USD")
+  note        String            @default("")
+  status      TransactionStatus @default(PENDING)
+  provider    String            @default("sandbox")
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([recipientId, createdAt])
+}
+
+// ── Global data aggregation (PART 6.5) ──
+model DataSource {
+  id                  String         @id @default(cuid())
+  key                 String         @unique // e.g. osm-overpass, ticketmaster, ical:<slug>
+  name                String
+  connector           String // registered connector id in src/lib/aggregation/connectors
+  entity              String // VENUE | EVENT | GEO
+  enabled             Boolean        @default(false)
+  config              Json           @default("{}")
+  apiKeyCiphertext    String? // AES-256-GCM with DATA_SOURCE_SECRET; never returned to clients
+  license             String         @default("")
+  licenseUrl          String         @default("")
+  attribution         String         @default("")
+  commercialUse       String         @default("UNVERIFIED") // ALLOWED | RESTRICTED | UNVERIFIED
+  syncIntervalMinutes Int            @default(1440)
+  lastSyncAt          DateTime?
+  lastStatus          String         @default("NEVER")
+  nextSyncAt          DateTime?
+  jobs                ImportJob[]
+  records             SourceRecord[]
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+}
+
+model ImportJob {
+  id            String        @id @default(cuid())
+  sourceId      String
+  source        DataSource    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  status        String        @default("QUEUED") // QUEUED | RUNNING | SUCCEEDED | PARTIAL | FAILED
+  params        Json          @default("{}")
+  triggeredById String?
+  triggeredBy   User?         @relation(fields: [triggeredById], references: [id], onDelete: SetNull)
+  fetched       Int           @default(0)
+  created       Int           @default(0)
+  updated       Int           @default(0)
+  unchanged     Int           @default(0)
+  duplicates    Int           @default(0)
+  failed        Int           @default(0)
+  error         String        @default("")
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  errors        ImportError[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([sourceId, createdAt])
+  @@index([status, createdAt])
+}
+
+model ImportError {
+  id         String    @id @default(cuid())
+  jobId      String
+  job        ImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  externalId String    @default("")
+  message    String
+  createdAt  DateTime  @default(now())
+
+  @@index([jobId])
+}
+
+model SourceRecord {
+  id          String     @id @default(cuid())
+  sourceId    String
+  source      DataSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  externalId  String
+  entityType  String // VENUE | EVENT | CITY
+  entityId    String
+  contentHash String
+  lastSeenAt  DateTime   @default(now())
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([sourceId, externalId])
+  @@index([entityType, entityId])
+}
+
+model DuplicateCandidate {
+  id          String   @id @default(cuid())
+  entityType  String // VENUE | EVENT
+  primaryId   String
+  duplicateId String
+  score       Float
+  reason      String   @default("")
+  status      String   @default("OPEN") // OPEN | MERGED | DISMISSED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([entityType, primaryId, duplicateId])
+  @@index([status, createdAt])
+}
+
+// ── Trust & safety and platform configuration ──
+model AgeVerification {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  method     String // SELF_DECLARED | DOCUMENT_REVIEW | PROVIDER
+  status     String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  note       String   @default("")
+  reviewedBy String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  kind      String // EVENT | VENUE | COMMUNITY | GENRE
+  slug      String
+  label     String
+  enabled   Boolean  @default(true)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([kind, slug])
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?
   updatedAt DateTime @updatedAt
 }

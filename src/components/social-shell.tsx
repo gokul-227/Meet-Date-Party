@@ -11,7 +11,6 @@ import {
   Bookmark,
   Users,
   Settings,
-  Plus,
   Heart,
   Search,
   Menu,
@@ -23,7 +22,15 @@ import {
   Sparkles,
   ArrowUpRight,
   Image as ImageIcon,
+  CalendarDays,
+  Music2,
+  MapPin,
+  UsersRound,
+  Star,
+  Clapperboard,
+  Handshake,
 } from "lucide-react";
+import { CitySelector, CreateMenu } from "./discovery/shell-widgets";
 import { Avatar } from "./avatar";
 import { api } from "@/lib/client";
 
@@ -43,13 +50,19 @@ export type SocialShellProps = {
 };
 const destinations = [
   ["Home", "/home", Home],
-  ["Explore creators", "/explore", Compass],
+  ["Discover", "/discover", Compass],
   ["Dating", "/dating/discover", Heart],
-  ["Your matches", "/dating/matches", Users],
-  ["Creator messages", "/messages", MessageCircle],
-  ["Dating messages", "/dating/messages", MessageCircle],
-  ["Subscriptions", "/subscriptions", Users],
-  ["Saved posts", "/bookmarks", Bookmark],
+  ["Find Someone to Go With", "/go-together", Handshake],
+  ["Events", "/events", CalendarDays],
+  ["Nightlife", "/nightlife", Music2],
+  ["Venues", "/venues", MapPin],
+  ["Communities", "/communities", UsersRound],
+  ["Creators", "/explore", Star],
+  ["Videos", "/videos", Clapperboard],
+  ["Messages", "/messages", MessageCircle],
+  ["Saved", "/saved", Bookmark],
+  ["Groups", "/groups", Users],
+  ["Settings", "/settings", Settings],
 ] as const;
 export function SocialShell({
   user,
@@ -80,7 +93,12 @@ export function SocialShell({
   const menuLink = (label: string, href: string, Icon: typeof Home) => (
     <Link
       key={href}
-      className={"mdp-nav-link" + (activeRoute === href ? " mdp-selected" : "")}
+      className={
+        "mdp-nav-link" +
+        (activeRoute === href || (href !== "/home" && activeRoute.startsWith(href + "/"))
+          ? " mdp-selected"
+          : "")
+      }
       href={href}
       aria-current={activeRoute === href ? "page" : undefined}
     >
@@ -128,25 +146,24 @@ export function SocialShell({
             <input
               aria-label="Search Meet-Date-Party"
               name="q"
-              placeholder="Search creators & communities"
+              placeholder="Search events, places, people, communities"
             />
           </form>
+          <CitySelector />
         </div>
         <nav className="mdp-top-navigation" aria-label="Primary navigation">
           {[
             ["Home", "/home", Home],
-            ["Explore creators", "/explore", Compass],
+            ["Events", "/events", CalendarDays],
+            ["Nightlife", "/nightlife", Music2],
             ["Dating", "/dating/discover", Heart],
-            [
-              "Creator studio",
-              isCreator ? "/creator/dashboard" : "/creator/settings",
-              PanelTop,
-            ],
+            ["Videos", "/videos", Clapperboard],
           ].map(([name, href, Icon]) => {
             const I = Icon as typeof Home;
             const selected =
               activeRoute === href ||
-              (name === "Dating" && activeRoute.startsWith("/dating"));
+              (name === "Dating" && activeRoute.startsWith("/dating")) ||
+              (href !== "/home" && activeRoute.startsWith((href as string) + "/"));
             return (
               <Link
                 key={name as string}
@@ -161,17 +178,11 @@ export function SocialShell({
           })}
         </nav>
         <div className="mdp-top-actions">
-          <Link
-            className="mdp-round mdp-compose-shortcut"
-            href={isCreator ? "/creator/posts/new" : "/creator/settings"}
-            aria-label={isCreator ? "Create a post" : "Become a creator"}
-          >
-            <Plus size={22} />
-          </Link>
+          <CreateMenu isCreator={isCreator} signedIn={!!user} />
           <Link
             className="mdp-round"
             href="/messages"
-            aria-label="Creator messages"
+            aria-label="Messages"
           >
             <MessageCircle size={21} />
           </Link>
@@ -280,7 +291,7 @@ export function SocialShell({
             {menuLink("Safety center", "/dating/safety", ShieldCheck)}
             {user?.role === "ADMIN" && (
               <>
-                {menuLink("Community administration", "/admin", ShieldCheck)}
+                {menuLink("Administration", "/admin", ShieldCheck)}
                 {menuLink(
                   "Dating administration",
                   "/dating/admin",
@@ -346,7 +357,8 @@ export function SocialShell({
       <nav className="mdp-mobile-nav mobile-nav" aria-label="Mobile navigation">
         {[
           ["Home", "/home", Home],
-          ["Explore", "/explore", Compass],
+          ["Events", "/events", CalendarDays],
+          ["Go Together", "/go-together", Handshake],
           ["Dating", "/dating/discover", Heart],
           ["Messages", "/messages", MessageCircle],
         ].map(([name, href, Icon]) => {
