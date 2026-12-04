@@ -1,4 +1,5 @@
 // Shared DB helpers for the events and venues handlers (blocks, admin notifications, card shaping).
+import { notifyAdminQueue } from "@/lib/slack";
 import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
 
@@ -18,6 +19,7 @@ export async function isBlockedPair(a: string | undefined | null, b: string | un
 }
 
 export async function notifyAdmins(type: string, text: string, href: string) {
+  notifyAdminQueue(type, text, href);
   const admins = await db.user.findMany({ where: { role: "ADMIN", suspended: false }, select: { id: true }, take: 50 });
   if (admins.length) await db.notification.createMany({ data: admins.map((a) => ({ userId: a.id, type, text: text.slice(0, 300), href })) });
 }
