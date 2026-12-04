@@ -103,6 +103,6 @@ still uses its old markup, so it still needs a page-level restyle.
 | `/go-together/*`, `/outings/*` | `discovery/go-together.tsx` | themed |
 | `/communities/*`, `/groups/*`, `/networking/*` | `discovery/communities.tsx` | themed |
 | `/videos`, `/saved`, `/chats` | `discovery/social.tsx`, `soc-*.tsx` | themed |
-| `/dating/*` | `app/dating/[[...slug]]/page.tsx` -> `components/dating/*` (`dating.css`) | themed |
+| `/dating/*` | `app/dating/[[...slug]]/page.tsx` -> `components/dating/*` (`dating.css`) | done |
 | `/about`, `/terms`, `/privacy`, `/impressum`, `/contact` | `app/(legal)/*` | themed |
 | 404 / errors / loading | `app/not-found.tsx`, `error.tsx`, `global-error.tsx`, `loading.tsx` (`states.css`) | themed |
