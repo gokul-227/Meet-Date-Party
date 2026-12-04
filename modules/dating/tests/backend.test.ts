@@ -487,6 +487,21 @@ try {
       409,
     );
   });
+  await test("rewind restores the most recent pass only once", async () => {
+    const r = await req("POST", "/discovery/rewind", {}, a.cookie);
+    assert.equal(r.statusCode, 200);
+    assert.equal(r.json().rewound, d.id);
+    assert.equal(r.json().profile?.id, d.id);
+    assert.equal(
+      (await req("POST", "/discovery/rewind", {}, a.cookie)).statusCode,
+      404,
+    );
+    assert.equal(
+      (await req("POST", "/discovery/" + d.id + "/pass", {}, a.cookie))
+        .statusCode,
+      200,
+    );
+  });
   await test("blocking ends communication, hides media and creates audit evidence", async () => {
     assert.equal(
       (await req("POST", "/users/" + b.id + "/block", {}, a.cookie)).statusCode,

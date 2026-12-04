@@ -1,0 +1,134 @@
+.dating-app .swipe-deck .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.dating-app .swipe-stack {
+  display: grid;
+  position: relative;
+}
+.dating-app .swipe-card {
+  grid-area: 1 / 1;
+  position: relative;
+  min-width: 0;
+  transition: transform 0.22s ease, opacity 0.22s ease;
+  will-change: transform;
+}
+.dating-app .swipe-card.top {
+  z-index: 3;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+.dating-app .swipe-card.top:active {
+  cursor: grabbing;
+}
+.dating-app .swipe-card.top img {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.dating-app .swipe-card.behind {
+  pointer-events: none;
+  overflow: hidden;
+}
+.dating-app .swipe-card.depth-1 {
+  z-index: 2;
+  transform: scale(0.96) translateY(10px);
+  opacity: 0.85;
+}
+.dating-app .swipe-card.depth-2 {
+  z-index: 1;
+  transform: scale(0.92) translateY(20px);
+  opacity: 0.6;
+}
+.dating-app .swipe-card.leaving-like {
+  transform: translateX(140%) rotate(15deg);
+  opacity: 0;
+}
+.dating-app .swipe-card.leaving-pass {
+  transform: translateX(-140%) rotate(-15deg);
+  opacity: 0;
+}
+.dating-app .swipe-card.leaving-interest {
+  transform: translateY(-140%);
+  opacity: 0;
+}
+.dating-app .swipe-stamp {
+  position: absolute;
+  top: 28px;
+  z-index: 4;
+  padding: 4px 12px;
+  border: 3px solid currentColor;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 26px;
+  letter-spacing: 2px;
+  background: #ffffffcc;
+  pointer-events: none;
+  opacity: 0;
+}
+.dating-app .swipe-stamp.like {
+  left: 22px;
+  color: #1f8a5b;
+  transform: rotate(-14deg);
+}
+.dating-app .swipe-stamp.nope {
+  right: 22px;
+  color: #c2334d;
+  transform: rotate(14deg);
+}
+.dating-app .swipe-stamp.super {
+  left: 50%;
+  top: auto;
+  bottom: 40%;
+  color: #2b62c9;
+  transform: translateX(-50%);
+}
+.dating-app .action.rewind {
+  height: 44px;
+  width: 44px;
+  color: #b07a14;
+}
+.dating-app .action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.dating-app .action:focus-visible,
+.dating-app .swipe-hint button:focus-visible {
+  outline: 3px solid var(--rose, #e46076);
+  outline-offset: 3px;
+}
+.dating-app .swipe-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: #68615d;
+  flex-wrap: wrap;
+}
+.dating-app .swipe-hint kbd {
+  border: 1px solid #ddd6d0;
+  border-radius: 4px;
+  padding: 0 5px;
+  background: #fff;
+  font-family: inherit;
+}
+@media (max-width: 520px) {
+  .dating-app .swipe-deck .actions {
+    gap: 14px;
+  }
+  /* Keyboard hint is irrelevant on touch-sized screens. */
+  .dating-app .swipe-hint {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dating-app .swipe-card {
+    transition: none;
+  }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -33,6 +33,40 @@ import {
 import { CitySelector, CreateMenu } from "./discovery/shell-widgets";
 import { Avatar } from "./avatar";
 import { api } from "@/lib/client";
+import "./social-shell-mobile.css";
+
+type Unread = { messages: number; notifications: number };
+/** Polls the unread-counts API while signed in; refreshes on focus. */
+function useUnread(signedIn: boolean): Unread {
+  const [counts, setCounts] = useState<Unread>({ messages: 0, notifications: 0 });
+  useEffect(() => {
+    if (!signedIn) return;
+    let alive = true;
+    const load = () =>
+      api<Unread>("unread-counts")
+        .then((c) => alive && setCounts(c))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, 60000);
+    window.addEventListener("focus", load);
+    return () => {
+      alive = false;
+      clearInterval(t);
+      window.removeEventListener("focus", load);
+    };
+  }, [signedIn]);
+  return counts;
+}
+const badgeText = (n: number) => (n > 99 ? "99+" : String(n));
+const withCount = (label: string, n: number) =>
+  n > 0 ? `${label}, ${n} unread` : label;
+function Badge({ n }: { n: number }) {
+  return n > 0 ? (
+    <span className="mdp-unread-badge" aria-hidden="true">
+      {badgeText(n)}
+    </span>
+  ) : null;
+}
 
 export type SocialUser = {
   id: string;
@@ -75,6 +109,9 @@ export function SocialShell({
   const [mobileOpen, setMobileOpen] = useState(false),
     [accountOpen, setAccountOpen] = useState(false),
     [error, setError] = useState("");
+  const unread = useUnread(!!user);
+  const countFor = (href: string) =>
+    href === "/messages" ? unread.messages : href === "/notifications" ? unread.notifications : 0;
   async function logout() {
     try {
       if (onLogout) await onLogout();
@@ -101,9 +138,11 @@ export function SocialShell({
       }
       href={href}
       aria-current={activeRoute === href ? "page" : undefined}
+      aria-label={countFor(href) ? withCount(label, countFor(href)) : undefined}
     >
-      <span className="mdp-nav-icon">
+      <span className="mdp-nav-icon mdp-badge-host">
         <Icon size={22} />
+        <Badge n={countFor(href)} />
       </span>
       <span>{label}</span>
     </Link>
@@ -180,18 +219,20 @@ export function SocialShell({
         <div className="mdp-top-actions">
           <CreateMenu isCreator={isCreator} signedIn={!!user} />
           <Link
-            className="mdp-round"
+            className="mdp-round mdp-badge-host"
             href="/messages"
-            aria-label="Messages"
+            aria-label={withCount("Messages", unread.messages)}
           >
             <MessageCircle size={21} />
+            <Badge n={unread.messages} />
           </Link>
           <Link
-            className="mdp-round"
+            className="mdp-round mdp-badge-host"
             href="/notifications"
-            aria-label="Notifications"
+            aria-label={withCount("Notifications", unread.notifications)}
           >
             <Bell size={21} />
+            <Badge n={unread.notifications} />
           </Link>
           {user ? (
             <button
@@ -367,10 +408,18 @@ export function SocialShell({
             <Link
               href={href as string}
               key={name as string}
-              aria-label={name as string}
-              className={activeRoute === href ? "mdp-selected" : ""}
+              aria-label={withCount(name as string, countFor(href as string))}
+              aria-current={activeRoute === href ? "page" : undefined}
+              className={
+                "mdp-badge-host" +
+                (activeRoute === href || activeRoute.startsWith((href as string) + "/") ||
+                (name === "Dating" && activeRoute.startsWith("/dating"))
+                  ? " mdp-selected"
+                  : "")
+              }
             >
               <I size={21} />
+              <Badge n={countFor(href as string)} />
               <span>{name as string}</span>
             </Link>
           );

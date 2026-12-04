@@ -51,6 +51,10 @@ describe("classifyEvent", () => {
     expect(c("Soirée libertine").isAdult).toBe(true);
     expect(c("Sussex jazz sextet").isAdult).toBe(false);
     expect(c("Essex county fair").isAdult).toBe(false);
+    expect(c("Concert: Opus Kink").isAdult).toBe(false);
+    const gig = c("Club gig (18+)");
+    expect(gig.isAdult).toBe(false);
+    expect(gig.tags).toContain("age:18+");
     expect(c("Something unknown").category).toBe("other");
   });
 });

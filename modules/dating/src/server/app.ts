@@ -886,6 +886,23 @@ export async function buildApp(
     if (!ids.length) fail(404, "Profile unavailable");
     return (await profiles(query, ids, u.id))[0];
   });
+  // Rewind: undo the caller's most recent pass (within 24h) so the profile reappears.
+  route("POST", "/discovery/rewind", async (_r: FastifyRequest, _p: any, u: any) => {
+    const row = (
+      await query(
+        "DELETE FROM passes WHERE (actor_id,target_id)=(SELECT actor_id,target_id FROM passes WHERE actor_id=$1 AND created_at>now()-interval '24 hours' ORDER BY created_at DESC LIMIT 1) RETURNING target_id",
+        [u.id],
+      )
+    ).rows[0];
+    if (!row) fail(404, "Nothing to rewind");
+    const eligibleNow = (await eligible(query, u.id, row.target_id)).length > 0;
+    return {
+      rewound: row.target_id,
+      profile: eligibleNow
+        ? (await profiles(query, [row.target_id], u.id))[0]
+        : null,
+    };
+  });
   for (const action of ["like", "pass", "interest"])
     route(
       "POST",
