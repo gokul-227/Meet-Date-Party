@@ -160,7 +160,7 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
       <PageHead
         icon={<CreditCard size={24} />}
         title="Subscriptions"
-        sub="Creators you support. Sandbox billing: no real money is moved."
+        sub="Creators you support. Payments are processed securely by Stripe; cancel any time."
       />
       {!rows ? null : rows.length === 0 ? (
         <Card>

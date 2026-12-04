@@ -42,7 +42,7 @@ export default function DiscoveryExperience({ route, search = "", initial }: { r
   else body = <DiscoverModule {...props} />;
   return (
     <PrefetchProvider value={{ search, data: initial?.data ?? {} }}>
-      <SocialShell user={me} activeRoute={route}>
+      <SocialShell user={me} activeRoute={route} authPending={!ready}>
         {body}
       </SocialShell>
     </PrefetchProvider>

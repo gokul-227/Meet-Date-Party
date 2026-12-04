@@ -344,18 +344,23 @@ const LISTINGS: Record<string, [string, string]> = {
   ],
 };
 
+// Returned when a detail URL names an entity that does not exist (e.g. a past event the cleanup job deleted).
+export const MISSING = Symbol("missing");
+// Second segments that are app pages, not entity slugs (/events/tickets, /venues/favorites ...).
+const NON_ENTITY = new Set(["new", "tickets", "calendar", "favorites"]);
+
 /** Metadata for a public discovery route, or null when the route is not one of ours. */
 export async function discoveryMetadata(
   segments: string[],
-): Promise<Metadata | null> {
+): Promise<Metadata | typeof MISSING | null> {
   const [head, slug, extra] = segments;
   const path = "/" + segments.join("/");
   if (!slug && LISTINGS[head])
     return pageMeta(LISTINGS[head][0], LISTINGS[head][1], path);
-  if (!slug || extra) return null;
+  if (!slug || extra || NON_ENTITY.has(slug)) return null;
   if (head === "events") {
     const e = await loadEvent(slug);
-    if (!e) return null;
+    if (!e) return MISSING;
     if (!isIndexableEvent(e))
       return { title: e.isAdult ? "Event" : e.title, ...NOINDEX };
     const place = e.venue?.name || e.venueName;
@@ -375,7 +380,7 @@ export async function discoveryMetadata(
   }
   if (head === "venues") {
     const v = await loadVenue(slug);
-    if (!v) return null;
+    if (!v) return MISSING;
     if (v.adultOnly || v.status !== "ACTIVE")
       return { title: v.adultOnly ? "Venue" : v.name, ...NOINDEX };
     const title = `${v.name} — ${humanize(v.category)} in ${v.city.name}`;
@@ -394,7 +399,7 @@ export async function discoveryMetadata(
   }
   if (head === "cities") {
     const c = await loadCity(slug);
-    if (!c) return null;
+    if (!c) return MISSING;
     const title = `Things to do in ${c.name}, ${c.country.name}: events, nightlife and venues`;
     const desc = clip(
       `${c._count.events} upcoming events and ${c._count.venues} venues in ${c.name}. Discover parties, concerts, meetups and places to go — and find someone to go with.`,
@@ -414,7 +419,7 @@ export async function discoveryMetadata(
   }
   if (head === "communities") {
     const m = await loadCommunity(slug);
-    if (!m) return null;
+    if (!m) return MISSING;
     if (m.removed || m.visibility !== "PUBLIC")
       return { title: "Community", ...NOINDEX };
     const desc = clip(

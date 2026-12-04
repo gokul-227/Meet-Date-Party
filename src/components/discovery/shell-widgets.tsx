@@ -111,7 +111,7 @@ export function CreateMenu({ isCreator, signedIn }: { isCreator: boolean; signed
       </Link>
     );
   const items: [string, string, typeof Plus][] = [
-    ["Post", isCreator ? "/creator/posts/new" : "/home#composer", PenSquare],
+    ["Post", isCreator ? "/creator/posts/new" : "/creator/settings", PenSquare],
     ["Story", "/home#stories", Clock3],
     ["Event", "/events/new", CalendarPlus],
     ["Outing (go together)", "/go-together/new", Handshake],

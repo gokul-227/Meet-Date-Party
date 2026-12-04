@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { redirect, notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { SeoSummary } from "@/components/seo-summary";
-import { discoveryMetadata, NOINDEX } from "@/lib/seo";
+import { discoveryMetadata, MISSING, NOINDEX } from "@/lib/seo";
 import { prefetchDiscovery } from "@/lib/discovery/prefetch-server";
 export const dynamic = "force-dynamic";
 const publicRoutes = new Set([
@@ -76,11 +76,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug?: st
   )
     return NOINDEX;
   if (discoveryPublic.has(segments[0])) {
+    let meta: Awaited<ReturnType<typeof discoveryMetadata>>;
     try {
-      return (await discoveryMetadata(segments)) ?? { alternates: { canonical: route } };
+      meta = await discoveryMetadata(segments);
     } catch {
       return { alternates: { canonical: route } };
     }
+    // Unknown or deleted entity: a real 404 (not a soft 404) so search engines drop the URL.
+    if (meta === MISSING) notFound();
+    return meta ?? { alternates: { canonical: route } };
   }
   return { alternates: { canonical: route } };
 }

@@ -116,7 +116,9 @@ export function ShellRightRail({ user }: { user: SocialUser | null }) {
             </Link>
           ))
         ) : (
-          <p className="mdp-rail-empty">Your conversations will show up here.</p>
+          <p className="mdp-rail-empty">
+            No one to suggest yet. <Link href="/communities">Join a community</Link> to meet people.
+          </p>
         )}
       </RailSection>
     </>

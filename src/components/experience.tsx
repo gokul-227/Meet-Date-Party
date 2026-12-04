@@ -465,6 +465,7 @@ export default function Experience({
   return (
     <SocialShell
       user={me}
+      authPending={busy && !me}
       activeRoute={route}
       onLogout={async () => {
         await api("auth/logout", {});
@@ -565,6 +566,7 @@ export default function Experience({
           <PostPrompt
             id="composer"
             user={me}
+            prompt={me.role === "CREATOR" || me.role === "ADMIN" ? undefined : "Want to share posts and photos? Become a creator"}
             href={me.role === "CREATOR" || me.role === "ADMIN" ? "/creator/posts/new" : "/creator/settings"}
             actions={[
               {

@@ -2,6 +2,9 @@
 import type { MetadataRoute } from "next";
 import { absUrl } from "@/lib/seo";
 
+// Rendered per request so the Sitemap line uses the runtime APP_URL, not the build-time fallback (localhost).
+export const dynamic = "force-dynamic";
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
