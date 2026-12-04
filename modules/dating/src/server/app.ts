@@ -20,6 +20,20 @@ import {
   type BillingProvider,
 } from "./billing.ts";
 import { photoModerator } from "./moderation.ts";
+import {
+  intentionSchema,
+  promptsSchema,
+  rankByIntent,
+  coarseDistance,
+  canSendMessage,
+  matchState,
+  canExtend,
+  REPORT_CATEGORIES,
+  PROMPTS,
+  INTENTIONS,
+  GENDER_IDENTITIES,
+  ORIENTATIONS,
+} from "./features.ts";
 import { query, transaction } from "./db.ts";
 import {
   hash,
@@ -162,7 +176,7 @@ export async function profiles(
   if (!ids.length) return [];
   const rows = (
     await q(
-      `SELECT p.user_id AS id,p.name,p.bio,p.gender,p.city,p.interests,p.attributes,p.verified,p.hide_distance,p.latitude,p.longitude,p.location_consent,extract(year FROM age(u.dob))::int AS age,COALESCE((SELECT json_agg(json_build_object('id',f.id,'url','/api/v1/media/'||f.id) ORDER BY f.position,f.created_at) FROM profile_photos f WHERE f.user_id=u.id AND f.moderation_status='approved'),'[]') AS photos FROM profiles p JOIN users u ON u.id=p.user_id WHERE u.id=ANY($1::uuid[]) AND u.status='active'`,
+      `SELECT p.user_id AS id,p.name,p.bio,p.gender,p.gender_identity,p.pronouns,p.intention,p.prompts,p.orientation,p.orientation_visible,p.city,p.interests,p.attributes,p.verified,p.hide_distance,p.latitude,p.longitude,p.location_consent,extract(year FROM age(u.dob))::int AS age,COALESCE((SELECT json_agg(json_build_object('id',f.id,'url','/api/v1/media/'||f.id) ORDER BY f.position,f.created_at) FROM profile_photos f WHERE f.user_id=u.id AND f.moderation_status='approved'),'[]') AS photos FROM profiles p JOIN users u ON u.id=p.user_id WHERE u.id=ANY($1::uuid[]) AND u.status='active'`,
       [ids],
     )
   ).rows;
@@ -175,14 +189,17 @@ export async function profiles(
       p.location_consent &&
       mine.latitude !== null &&
       p.latitude !== null
-        ? Math.round(
-            distance(mine.latitude, mine.longitude, p.latitude, p.longitude),
-          )
+        ? distance(mine.latitude, mine.longitude, p.latitude, p.longitude)
         : null;
     delete p.latitude;
     delete p.longitude;
     delete p.location_consent;
-    return { ...p, distance: p.hide_distance ? null : km };
+    // Orientation is private unless the member chose to show it.
+    if (!p.orientation_visible) delete p.orientation;
+    delete p.orientation_visible;
+    if (!p.pronouns) delete p.pronouns;
+    // City-level only: distances are bucketed, never exact.
+    return { ...p, distance: p.hide_distance ? null : coarseDistance(km) };
   });
 }
 export async function eligible(q: typeof query, user: string, target?: string) {
@@ -222,6 +239,80 @@ export async function eligible(q: typeof query, user: string, target?: string) {
           Math.min(mine.distance_km, p.distance_km),
     )
     .map((p) => p.user_id as string));
+}
+const PROMPT_TEXT = PROMPTS;
+/**
+ * Comments left on a prompt or photo become opening messages when the match is
+ * created, in like order, as long as the message-first rule allows the sender.
+ */
+async function insertOpeners(
+  q: typeof query,
+  cid: string,
+  firstLiker: string,
+  secondLiker: string,
+) {
+  const likes = (
+    await q(
+      "SELECT l.actor_id,l.target_kind,l.target_ref,l.comment,p.prompts FROM likes l JOIN profiles p ON p.user_id=l.target_id WHERE ((l.actor_id=$1 AND l.target_id=$2) OR (l.actor_id=$2 AND l.target_id=$1)) AND l.comment IS NOT NULL ORDER BY l.created_at",
+      [firstLiker, secondLiker],
+    )
+  ).rows;
+  for (const l of likes) {
+    if (!(await messageAllowed(q, cid, l.actor_id))) continue;
+    const prompt =
+      l.target_kind === "prompt"
+        ? (l.prompts || []).find((x: any) => x.id === l.target_ref)
+        : null;
+    const context = prompt
+      ? `Re: "${PROMPT_TEXT[prompt.id] || "prompt"}" (${String(prompt.answer).slice(0, 80)})`
+      : "Re: your photo";
+    await q(
+      "INSERT INTO messages(conversation_id,sender_id,body,client_id) VALUES($1,$2,$3,$4)",
+      [cid, l.actor_id, `${context}\n${l.comment}`.slice(0, 2000), randomUUID()],
+    );
+  }
+}
+async function conversationState(q: typeof query, cid: string) {
+  const row = (
+    await q(
+      `SELECT m.*,(SELECT count(*)::int FROM messages WHERE conversation_id=$1) AS message_count,pa.message_first AS a_first,pb.message_first AS b_first FROM conversations c JOIN matches m ON m.id=c.match_id JOIN profiles pa ON pa.user_id=m.user_a JOIN profiles pb ON pb.user_id=m.user_b WHERE c.id=$1`,
+      [cid],
+    )
+  ).rows[0];
+  return row;
+}
+async function messageAllowed(q: typeof query, cid: string, sender: string) {
+  const m = await conversationState(q, cid);
+  if (!m || matchState(m, m.message_count) === "expired") return false;
+  const senderIsA = m.user_a === sender;
+  return canSendMessage({
+    sender,
+    firstLiker: m.first_liker,
+    senderMessageFirst: senderIsA ? m.a_first : m.b_first,
+    peerMessageFirst: senderIsA ? m.b_first : m.a_first,
+    messageCount: m.message_count,
+  });
+}
+function describeMatch(m: any, viewer: string) {
+  const state = matchState(m, m.message_count);
+  const viewerIsA = m.user_a === viewer;
+  const mine = viewerIsA ? m.a_first : m.b_first,
+    theirs = viewerIsA ? m.b_first : m.a_first;
+  return {
+    state,
+    expires_at: state === "pending" ? m.expires_at : null,
+    can_extend: canExtend(m, m.message_count),
+    can_message:
+      state !== "expired" &&
+      canSendMessage({
+        sender: viewer,
+        firstLiker: m.first_liker,
+        senderMessageFirst: mine,
+        peerMessageFirst: theirs,
+        messageCount: m.message_count,
+      }),
+    message_first_rule: Boolean(mine && theirs) && m.message_count === 0,
+  };
 }
 export async function buildApp(
   options: { billingProvider?: () => BillingProvider } = {},
@@ -506,6 +597,13 @@ export async function buildApp(
       name: z.string().trim().min(1).max(60).optional(),
       bio: z.string().trim().max(500).optional(),
       gender: z.enum(["woman", "man", "nonbinary"]).optional(),
+      gender_identity: z.string().trim().max(40).nullable().optional(),
+      pronouns: z.string().trim().max(30).nullable().optional(),
+      orientation: z.string().trim().max(40).nullable().optional(),
+      orientation_visible: z.boolean().optional(),
+      intention: intentionSchema.nullable().optional(),
+      prompts: promptsSchema.optional(),
+      message_first: z.boolean().optional(),
       city: z.string().trim().max(80).optional(),
       latitude: z.number().min(-90).max(90).nullable().optional(),
       longitude: z.number().min(-180).max(180).nullable().optional(),
@@ -534,9 +632,14 @@ export async function buildApp(
         await q(
           `UPDATE profiles SET ${k}=$1,updated_at=now() WHERE user_id=$2`,
           [
-            k === "attributes" || k === "notification_preferences"
+            k === "attributes" ||
+            k === "notification_preferences" ||
+            k === "prompts"
               ? JSON.stringify(v)
-              : v,
+              : v === "" &&
+                  ["gender_identity", "pronouns", "orientation"].includes(k)
+                ? null
+                : v,
             u.id,
           ],
         );
@@ -583,12 +686,22 @@ export async function buildApp(
             .array(z.enum(["woman", "man", "nonbinary"]))
             .min(1)
             .max(3),
+          intentions: z.array(intentionSchema).max(6).optional(),
+          only_matching_intentions: z.boolean().optional(),
         })
         .refine((d) => d.min_age <= d.max_age)
         .parse(body(r));
       await query(
-        "UPDATE discovery_preferences SET min_age=$1,max_age=$2,distance_km=$3,genders=$4 WHERE user_id=$5",
-        [d.min_age, d.max_age, d.distance_km, d.genders, u.id],
+        "UPDATE discovery_preferences SET min_age=$1,max_age=$2,distance_km=$3,genders=$4,intentions=COALESCE($6,intentions),only_matching_intentions=COALESCE($7,only_matching_intentions) WHERE user_id=$5",
+        [
+          d.min_age,
+          d.max_age,
+          d.distance_km,
+          d.genders,
+          u.id,
+          d.intentions ? [...new Set(d.intentions)] : null,
+          d.only_matching_intentions ?? null,
+        ],
       );
       return { ok: true };
     },
@@ -733,14 +846,41 @@ export async function buildApp(
         [u.id],
       )
     ).rows.map((x) => x.target_id);
+    const unseen = ids.filter((x) => !seen.includes(x));
+    const pref = (
+      await query(
+        "SELECT p.intention,d.intentions,d.only_matching_intentions FROM profiles p JOIN discovery_preferences d ON d.user_id=p.user_id WHERE p.user_id=$1",
+        [u.id],
+      )
+    ).rows[0];
+    const intents = (
+      await query(
+        "SELECT user_id AS id,intention FROM profiles WHERE user_id=ANY($1::uuid[])",
+        [unseen],
+      )
+    ).rows;
+    const ranked = rankByIntent(
+      pref?.intention || null,
+      unseen.map((x) => ({
+        id: x,
+        intention: intents.find((i) => i.id === x)?.intention || null,
+      })),
+      {
+        onlyMatching: pref?.only_matching_intentions,
+        wanted: pref?.intentions,
+      },
+    ).map((x) => x.id);
     return {
-      items: await profiles(
-        query,
-        ids.filter((x) => !seen.includes(x)).slice(offset, offset + limit),
-        u.id,
-      ),
+      items: await profiles(query, ranked.slice(offset, offset + limit), u.id),
     };
   });
+  route("GET", "/options", async () => ({
+    intentions: INTENTIONS,
+    prompts: Object.entries(PROMPTS).map(([id, text]) => ({ id, text })),
+    genderIdentities: GENDER_IDENTITIES,
+    orientations: ORIENTATIONS,
+    reportCategories: REPORT_CATEGORIES,
+  }));
   route("GET", "/discovery/:id", async (r: FastifyRequest, _p: any, u: any) => {
     const ids = await eligible(query, u.id, id(r));
     if (!ids.length) fail(404, "Profile unavailable");
@@ -752,6 +892,23 @@ export async function buildApp(
       "/discovery/:id/" + action,
       async (r: FastifyRequest, _p: any, u: any) => {
         const target = id(r);
+        const extra = z
+          .object({
+            target: z
+              .object({
+                kind: z.enum(["prompt", "photo"]),
+                ref: z.string().max(60),
+              })
+              .strict()
+              .optional(),
+            comment: z.string().trim().min(1).max(300).optional(),
+          })
+          .strict()
+          .parse(body(r) || {});
+        if (action === "pass" && (extra.target || extra.comment))
+          fail(400, "Passes cannot carry a comment");
+        if (extra.comment && !extra.target)
+          fail(400, "Choose a prompt or photo to comment on");
         if (action === "interest" && (await plan(u.id)) === "free")
           fail(403, "Enhanced interest requires Pairly Plus");
         const result = await transaction(async (q) => {
@@ -767,6 +924,25 @@ export async function buildApp(
             ).rowCount
           )
             fail(409, "You have already responded to this profile");
+          if (extra.target) {
+            const t = extra.target;
+            const ok =
+              t.kind === "prompt"
+                ? (
+                    await q(
+                      "SELECT 1 FROM profiles WHERE user_id=$1 AND prompts @> $2::jsonb",
+                      [target, JSON.stringify([{ id: t.ref }])],
+                    )
+                  ).rowCount
+                : uuid.safeParse(t.ref).success &&
+                  (
+                    await q(
+                      "SELECT 1 FROM profile_photos WHERE id=$1 AND user_id=$2 AND moderation_status='approved'",
+                      [t.ref, target],
+                    )
+                  ).rowCount;
+            if (!ok) fail(400, "That prompt or photo is not on this profile");
+          }
           if (action === "pass") {
             await q("INSERT INTO passes(actor_id,target_id) VALUES($1,$2)", [
               u.id,
@@ -775,10 +951,24 @@ export async function buildApp(
             return { matched: false };
           }
           await q(
-            "INSERT INTO likes(actor_id,target_id,kind) VALUES($1,$2,$3)",
-            [u.id, target, action],
+            "INSERT INTO likes(actor_id,target_id,kind,target_kind,target_ref,comment) VALUES($1,$2,$3,$4,$5,$6)",
+            [
+              u.id,
+              target,
+              action,
+              extra.target?.kind ?? null,
+              extra.target?.ref ?? null,
+              extra.comment ?? null,
+            ],
           );
-          await notify(q, target, "like", "Someone liked your profile");
+          await notify(
+            q,
+            target,
+            "like",
+            extra.comment
+              ? "Someone commented on your profile"
+              : "Someone liked your profile",
+          );
           if (
             (
               await q(
@@ -789,7 +979,7 @@ export async function buildApp(
           ) {
             const m = (
               await q(
-                "INSERT INTO matches(user_a,user_b) VALUES(least($1::uuid,$2::uuid),greatest($1::uuid,$2::uuid)) RETURNING id",
+                "INSERT INTO matches(user_a,user_b,first_liker) VALUES(least($1::uuid,$2::uuid),greatest($1::uuid,$2::uuid),$2) RETURNING id",
                 [u.id, target],
               )
             ).rows[0];
@@ -799,6 +989,7 @@ export async function buildApp(
                 [m.id],
               )
             ).rows[0];
+            await insertOpeners(q, c.id, target, u.id);
             for (const who of [u.id, target])
               await notify(
                 q,
@@ -853,7 +1044,7 @@ export async function buildApp(
     const [limit, offset] = page(r);
     const rows = (
       await query(
-        `SELECT m.*,c.id conversation_id,CASE WHEN m.user_a=$1 THEN m.user_b ELSE m.user_a END peer_id,(SELECT count(*)::int FROM messages msg WHERE msg.conversation_id=c.id AND msg.sender_id<>$1 AND NOT EXISTS(SELECT 1 FROM message_receipts mr WHERE mr.message_id=msg.id AND mr.user_id=$1 AND mr.read_at IS NOT NULL)) unread FROM matches m JOIN conversations c ON c.match_id=m.id WHERE $1 IN(m.user_a,m.user_b) AND m.status='active' ORDER BY m.created_at DESC LIMIT $2 OFFSET $3`,
+        `SELECT m.*,c.id conversation_id,(SELECT count(*)::int FROM messages mc WHERE mc.conversation_id=c.id) message_count,(SELECT message_first FROM profiles WHERE user_id=m.user_a) a_first,(SELECT message_first FROM profiles WHERE user_id=m.user_b) b_first,CASE WHEN m.user_a=$1 THEN m.user_b ELSE m.user_a END peer_id,(SELECT count(*)::int FROM messages msg WHERE msg.conversation_id=c.id AND msg.sender_id<>$1 AND NOT EXISTS(SELECT 1 FROM message_receipts mr WHERE mr.message_id=msg.id AND mr.user_id=$1 AND mr.read_at IS NOT NULL)) unread FROM matches m JOIN conversations c ON c.match_id=m.id WHERE $1 IN(m.user_a,m.user_b) AND m.status='active' ORDER BY m.created_at DESC LIMIT $2 OFFSET $3`,
         [u.id, limit, offset],
       )
     ).rows;
@@ -865,24 +1056,67 @@ export async function buildApp(
     return {
       items: rows
         .filter((x) => ps.some((p) => p.id === x.peer_id))
-        .map((x) => ({ ...x, profile: ps.find((p) => p.id === x.peer_id) })),
+        .map((x) => {
+          const { a_first: _a, b_first: _b, ...rest } = x;
+          return {
+            ...rest,
+            ...describeMatch(x, u.id),
+            profile: ps.find((p) => p.id === x.peer_id),
+          };
+        }),
     };
   });
   route("GET", "/matches/:id", async (r: FastifyRequest, _p: any, u: any) => {
     const m = (
       await query(
-        "SELECT m.*,c.id conversation_id FROM matches m JOIN conversations c ON c.match_id=m.id WHERE m.id=$1 AND $2 IN(m.user_a,m.user_b) AND m.status='active'",
+        "SELECT m.*,c.id conversation_id,(SELECT count(*)::int FROM messages mc WHERE mc.conversation_id=c.id) message_count,(SELECT message_first FROM profiles WHERE user_id=m.user_a) a_first,(SELECT message_first FROM profiles WHERE user_id=m.user_b) b_first FROM matches m JOIN conversations c ON c.match_id=m.id WHERE m.id=$1 AND $2 IN(m.user_a,m.user_b) AND m.status='active'",
         [id(r), u.id],
       )
     ).rows[0];
     if (!m) fail(404, "Match unavailable");
+    const { a_first: _a, b_first: _b, ...rest } = m;
     return {
-      ...m,
+      ...rest,
+      ...describeMatch(m, u.id),
       profile: (
         await profiles(query, [m.user_a === u.id ? m.user_b : m.user_a], u.id)
       )[0],
     };
   });
+  route(
+    "POST",
+    "/matches/:id/extend",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      const result = await transaction(async (q) => {
+        const m = (
+          await q(
+            `SELECT m.*,c.id cid,(SELECT count(*)::int FROM messages WHERE conversation_id=c.id) message_count FROM matches m JOIN conversations c ON c.match_id=m.id WHERE m.id=$1 AND $2 IN(m.user_a,m.user_b) AND m.status='active' FOR UPDATE OF m`,
+            [id(r), u.id],
+          )
+        ).rows[0];
+        if (!m) fail(404, "Match unavailable");
+        if (m.extended) fail(409, "This match has already been extended once");
+        if (!canExtend(m, m.message_count))
+          fail(
+            409,
+            matchState(m, m.message_count) === "expired"
+              ? "This match has expired"
+              : "This match does not need extending",
+          );
+        const updated = (
+          await q(
+            "UPDATE matches SET expires_at=expires_at+interval '72 hours',extended=true WHERE id=$1 RETURNING expires_at",
+            [m.id],
+          )
+        ).rows[0];
+        await audit(q, u.id, "match.extend", m.id);
+        return { m, expires_at: updated.expires_at };
+      });
+      for (const who of [result.m.user_a, result.m.user_b])
+        emit(who, { type: "refresh" });
+      return { ok: true, expires_at: result.expires_at };
+    },
+  );
   route(
     "DELETE",
     "/matches/:id",
@@ -958,6 +1192,21 @@ export async function buildApp(
         const first = await member(q, cid, u.id);
         await pairlock(q, first.user_a, first.user_b);
         const m = await member(q, cid, u.id);
+        const replay = (
+          await q(
+            "SELECT 1 FROM messages WHERE sender_id=$1 AND client_id=$2 AND conversation_id=$3",
+            [u.id, d.clientId, cid],
+          )
+        ).rowCount;
+        if (!replay && !(await messageAllowed(q, cid, u.id))) {
+          const st = await conversationState(q, cid);
+          if (matchState(st, st.message_count) === "expired")
+            fail(410, "This match expired before anyone said hello");
+          fail(
+            403,
+            "You both chose \"I message first\": the person who liked first sends the opening message",
+          );
+        }
         const msg = (
           await q(
             "INSERT INTO messages(conversation_id,sender_id,body,client_id) VALUES($1,$2,$3,$4) ON CONFLICT(sender_id,client_id) DO NOTHING RETURNING *",
@@ -1050,14 +1299,113 @@ export async function buildApp(
       const target = id(r);
       if (target === u.id) fail(400, "Cannot report yourself");
       const d = z
-        .object({ reason: z.string().trim().min(5).max(1500) })
+        .object({
+          reason: z.string().trim().min(5).max(1500),
+          category: z.enum(REPORT_CATEGORIES).default("other"),
+        })
         .parse(body(r));
       await query(
-        "INSERT INTO reports(reporter_id,target_id,reason) VALUES($1,$2,$3)",
-        [u.id, target, d.reason],
+        "INSERT INTO reports(reporter_id,target_id,reason,category) VALUES($1,$2,$3,$4)",
+        [u.id, target, d.reason, d.category],
       );
       reply.code(201);
       return { message: "Report submitted to our moderation team" };
+    },
+  );
+  route("GET", "/verification", async (_r: any, _p: any, u: any) => ({
+    verified: Boolean(
+      (await query("SELECT verified FROM profiles WHERE user_id=$1", [u.id]))
+        .rows[0]?.verified,
+    ),
+    latest:
+      (
+        await query(
+          "SELECT id,status,created_at,reviewed_at FROM verification_records WHERE user_id=$1 AND kind='photo' ORDER BY created_at DESC LIMIT 1",
+          [u.id],
+        )
+      ).rows[0] || null,
+  }));
+  route(
+    "POST",
+    "/verification/photo",
+    async (r: FastifyRequest, reply: any, u: any) => {
+      const d = z.object({ photoId: uuid }).parse(body(r));
+      const rec = await transaction(async (q) => {
+        await q("SELECT 1 FROM profiles WHERE user_id=$1 FOR UPDATE", [u.id]);
+        if (
+          (await q("SELECT verified FROM profiles WHERE user_id=$1", [u.id]))
+            .rows[0]?.verified
+        )
+          fail(409, "Your profile is already verified");
+        if (
+          !(
+            await q(
+              "SELECT 1 FROM profile_photos WHERE id=$1 AND user_id=$2 AND moderation_status='approved'",
+              [d.photoId, u.id],
+            )
+          ).rowCount
+        )
+          fail(400, "Choose one of your approved photos");
+        if (
+          (
+            await q(
+              "SELECT 1 FROM verification_records WHERE user_id=$1 AND kind='photo' AND status='pending'",
+              [u.id],
+            )
+          ).rowCount
+        )
+          fail(409, "A verification request is already pending");
+        const rec = (
+          await q(
+            "INSERT INTO verification_records(user_id,kind,status,photo_id) VALUES($1,'photo','pending',$2) RETURNING id,status,created_at",
+            [u.id, d.photoId],
+          )
+        ).rows[0];
+        await audit(q, u.id, "verification.request", rec.id);
+        return rec;
+      });
+      reply.code(201);
+      return rec;
+    },
+  );
+  route(
+    "PATCH",
+    "/admin/verifications/:id",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      if (u.role !== "admin") fail(403, "Administrator access required");
+      const d = z
+        .object({
+          status: z.enum(["verified", "rejected"]),
+          reason: z.string().trim().min(5).max(500),
+        })
+        .parse(body(r));
+      await transaction(async (q) => {
+        const rec = (
+          await q(
+            "UPDATE verification_records SET status=$1,reviewed_by=$2,reviewed_at=now() WHERE id=$3 AND status='pending' RETURNING user_id",
+            [d.status, u.id, id(r)],
+          )
+        ).rows[0];
+        if (!rec) fail(404, "Verification request unavailable");
+        await q("UPDATE profiles SET verified=$1 WHERE user_id=$2", [
+          d.status === "verified",
+          rec.user_id,
+        ]);
+        await q(
+          "INSERT INTO moderation_actions(admin_id,target_id,action,reason) VALUES($1,$2,$3,$4)",
+          [u.id, rec.user_id, "verification." + d.status, d.reason],
+        );
+        await audit(q, u.id, "verification." + d.status, id(r));
+        await notify(
+          q,
+          rec.user_id,
+          "account",
+          d.status === "verified"
+            ? "Your photo verification was approved"
+            : "Your photo verification was not approved. You can try again.",
+        );
+      });
+      return { ok: true };
     },
   );
   route("GET", "/notifications", async (r: FastifyRequest, _p: any, u: any) => {
@@ -1246,6 +1594,11 @@ export async function buildApp(
         ).rows,
         reports: (
           await query("SELECT * FROM reports ORDER BY created_at DESC LIMIT 50")
+        ).rows,
+        pendingVerifications: (
+          await query(
+            "SELECT v.id,v.user_id,v.photo_id,v.created_at,p.name FROM verification_records v JOIN profiles p ON p.user_id=v.user_id WHERE v.kind='photo' AND v.status='pending' ORDER BY v.created_at LIMIT 50",
+          )
         ).rows,
         audit: (
           await query("SELECT * FROM audit_events ORDER BY id DESC LIMIT 50")

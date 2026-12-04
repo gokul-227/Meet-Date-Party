@@ -9,6 +9,15 @@ import Stripe from "stripe";
 import { createServer } from "node:http";
 import { PhotoModerationProvider } from "../src/server/moderation.ts";
 import {
+  intentRank,
+  rankByIntent,
+  promptsSchema,
+  canSendMessage,
+  matchState,
+  canExtend,
+  coarseDistance,
+} from "../src/server/features.ts";
+import {
   passwordHash,
   passwordValid,
   age,
@@ -29,6 +38,7 @@ process.env.DATABASE_URL = scoped.toString();
 const { pool, query } = await import("../src/server/db.ts");
 const { buildApp } = await import("../src/server/app.ts");
 await query(await readFile("migrations/001_initial.sql", "utf8"));
+await query(await readFile("migrations/003_intentions_prompts_safety.sql", "utf8"));
 const app = await buildApp();
 const sockets: WebSocket[] = [];
 const origin = "http://127.0.0.1:5179";
@@ -1079,6 +1089,257 @@ try {
       if (price === undefined) delete process.env.STRIPE_PREMIUM_PRICE;
       else process.env.STRIPE_PREMIUM_PRICE = price;
     }
+  });
+  await test("phase 9 rules: intent ranking, prompt validation, message-first, expiry and distance buckets", () => {
+    assert.equal(intentRank("long_term", "long_term"), 0);
+    assert.equal(intentRank("long_term", "long_term_open_short"), 1);
+    assert.equal(intentRank("long_term", "short_term_fun"), 2);
+    assert.equal(intentRank("new_friends", "event_companion"), 1);
+    assert.equal(intentRank(null, "short_term_fun"), 1);
+    const cands = [
+      { id: "x", intention: "short_term_fun" as const },
+      { id: "y", intention: "long_term_open_short" as const },
+      { id: "z", intention: "long_term" as const },
+      { id: "n", intention: null },
+    ];
+    assert.deepEqual(rankByIntent("long_term", cands).map((c) => c.id), ["z", "y", "n", "x"]);
+    assert.deepEqual(
+      rankByIntent("long_term", cands, { onlyMatching: true }).map((c) => c.id),
+      ["z", "y"],
+    );
+    assert.deepEqual(
+      rankByIntent("long_term", cands, { wanted: ["short_term_fun"] }).map((c) => c.id),
+      ["x"],
+    );
+    assert.ok(promptsSchema.safeParse([{ id: "fun_fact", answer: "I juggle" }]).success);
+    assert.ok(!promptsSchema.safeParse([{ id: "made_up", answer: "x" }]).success);
+    assert.ok(!promptsSchema.safeParse([{ id: "fun_fact", answer: " " }]).success);
+    assert.ok(
+      !promptsSchema.safeParse([
+        { id: "fun_fact", answer: "a" },
+        { id: "fun_fact", answer: "b" },
+      ]).success,
+    );
+    assert.ok(
+      !promptsSchema.safeParse(
+        ["fun_fact", "hot_take", "first_date", "comfort_food"].map((id) => ({ id, answer: "a" })),
+      ).success,
+    );
+    const base = { firstLiker: "a", messageCount: 0 };
+    assert.ok(canSendMessage({ ...base, sender: "b", senderMessageFirst: true, peerMessageFirst: false }));
+    assert.ok(canSendMessage({ ...base, sender: "b", senderMessageFirst: false, peerMessageFirst: false }));
+    assert.ok(!canSendMessage({ ...base, sender: "b", senderMessageFirst: true, peerMessageFirst: true }));
+    assert.ok(canSendMessage({ ...base, sender: "a", senderMessageFirst: true, peerMessageFirst: true }));
+    assert.ok(canSendMessage({ ...base, messageCount: 1, sender: "b", senderMessageFirst: true, peerMessageFirst: true }));
+    const now = new Date("2026-01-10T00:00:00Z");
+    const fresh = { expires_at: new Date("2026-01-11T00:00:00Z"), extended: false };
+    const old = { expires_at: new Date("2026-01-09T00:00:00Z"), extended: false };
+    assert.equal(matchState(fresh, 0, now), "pending");
+    assert.equal(matchState(old, 0, now), "expired");
+    assert.equal(matchState(old, 2, now), "active");
+    assert.equal(matchState({ expires_at: null }, 0, now), "active");
+    assert.ok(canExtend(fresh, 0, now));
+    assert.ok(!canExtend({ ...fresh, extended: true }, 0, now));
+    assert.ok(!canExtend(old, 0, now));
+    assert.equal(coarseDistance(0.3), 5);
+    assert.equal(coarseDistance(12.4), 10);
+    assert.equal(coarseDistance(13), 15);
+    assert.equal(coarseDistance(null), null);
+  });
+  const e9 = await create("phase9-e"),
+    f9 = await create("phase9-f"),
+    g9 = await create("phase9-g");
+  await complete(e9, "Echo");
+  await complete(f9, "Foxtrot");
+  await complete(g9, "Golf");
+  for (const x of [a, b, c, d])
+    await req("PATCH", "/profile/me", { visible: false }, x.cookie);
+  await test("profiles store intentions, inclusive identity and validated prompts; orientation and coordinates stay private", async () => {
+    let r = await req(
+      "PATCH",
+      "/profile/me",
+      {
+        intention: "long_term",
+        gender_identity: "Genderqueer",
+        pronouns: "they/them",
+        orientation: "Queer",
+        prompts: [{ id: "fun_fact", answer: "I can name every moon of Mars." }],
+        latitude: 52.5212,
+        longitude: 13.4101,
+      },
+      f9.cookie,
+    );
+    assert.equal(r.statusCode, 200, r.body);
+    assert.equal(
+      (await req("PATCH", "/profile/me", { prompts: [{ id: "nope", answer: "x" }] }, f9.cookie)).statusCode,
+      400,
+    );
+    assert.equal((await req("PATCH", "/profile/me", { intention: "casual" }, f9.cookie)).statusCode, 400);
+    await req("PATCH", "/profile/me", { intention: "long_term" }, e9.cookie);
+    await req("PATCH", "/profile/me", { intention: "short_term_fun" }, g9.cookie);
+    const ours = (x: any[]) => x.filter((p: any) => [f9.id, g9.id].includes(p.id));
+    const items = ours((await req("GET", "/discovery", undefined, e9.cookie)).json().items);
+    assert.deepEqual(items.map((p: any) => p.id), [f9.id, g9.id], "exact intention ranks first");
+    const fp = items[0];
+    assert.equal(fp.intention, "long_term");
+    assert.equal(fp.pronouns, "they/them");
+    assert.equal(fp.gender_identity, "Genderqueer");
+    assert.equal(fp.prompts[0].id, "fun_fact");
+    assert.ok(!("orientation" in fp), "orientation is private by default");
+    assert.ok(!("latitude" in fp) && !("longitude" in fp));
+    assert.equal(fp.distance % 5, 0, "distance is bucketed to 5 km");
+    assert.equal(fp.distance, 5);
+    await req("PATCH", "/profile/me", { orientation_visible: true }, f9.cookie);
+    assert.equal(
+      (await req("GET", "/discovery/" + f9.id, undefined, e9.cookie)).json().orientation,
+      "Queer",
+    );
+    r = await req(
+      "PATCH",
+      "/profile/preferences",
+      { min_age: 18, max_age: 60, distance_km: 100, genders: ["nonbinary"], only_matching_intentions: true },
+      e9.cookie,
+    );
+    assert.equal(r.statusCode, 200, r.body);
+    assert.deepEqual(
+      ours((await req("GET", "/discovery", undefined, e9.cookie)).json().items).map((p: any) => p.id),
+      [f9.id],
+      "incompatible intentions excluded only when chosen",
+    );
+    await req(
+      "PATCH",
+      "/profile/preferences",
+      { min_age: 18, max_age: 60, distance_km: 100, genders: ["nonbinary"], only_matching_intentions: false },
+      e9.cookie,
+    );
+    const options = (await req("GET", "/options", undefined, e9.cookie)).json();
+    assert.ok(options.prompts.length >= 10 && options.intentions.includes("event_companion"));
+  });
+  await test("prompt comments are validated and become the opening message on match; message-first and expiry rules apply", async () => {
+    assert.equal(
+      (await req("POST", "/discovery/" + f9.id + "/like", { target: { kind: "prompt", ref: "hot_take" }, comment: "Hi" }, e9.cookie)).statusCode,
+      400,
+      "cannot comment on a prompt the profile does not have",
+    );
+    assert.equal(
+      (await req("POST", "/discovery/" + f9.id + "/like", { comment: "Hi" }, e9.cookie)).statusCode,
+      400,
+    );
+    await req("PATCH", "/profile/me", { message_first: true }, e9.cookie);
+    await req("PATCH", "/profile/me", { message_first: true }, f9.cookie);
+    let r = await req(
+      "POST",
+      "/discovery/" + e9.id + "/like",
+      { target: { kind: "photo", ref: e9.photo } },
+      f9.cookie,
+    );
+    assert.equal(r.statusCode, 200, r.body);
+    r = await req(
+      "POST",
+      "/discovery/" + f9.id + "/like",
+      { target: { kind: "prompt", ref: "fun_fact" }, comment: "Deimos or Phobos?" },
+      e9.cookie,
+    );
+    assert.equal(r.statusCode, 200, r.body);
+    assert.ok(r.json().matched);
+    const cid = r.json().conversationId,
+      mid = r.json().matchId;
+    let m = (await req("GET", "/matches/" + mid, undefined, e9.cookie)).json();
+    assert.equal(m.state, "pending");
+    assert.equal(m.message_first_rule, true);
+    assert.equal(m.can_message, false, "second liker waits when both chose I message first");
+    assert.equal(
+      (await req("GET", "/conversations/" + cid + "/messages", undefined, e9.cookie)).json().items.length,
+      0,
+      "a comment from the second liker is held back by the message-first rule",
+    );
+    assert.equal(
+      (await req("POST", "/conversations/" + cid + "/messages", { body: "Hello", clientId: randomUUID() }, e9.cookie)).statusCode,
+      403,
+    );
+    assert.equal(
+      (await req("POST", "/matches/" + mid + "/extend", {}, e9.cookie)).statusCode,
+      200,
+    );
+    assert.equal(
+      (await req("POST", "/matches/" + mid + "/extend", {}, f9.cookie)).statusCode,
+      409,
+      "extend is one-time",
+    );
+    await query("UPDATE matches SET expires_at=now()-interval '1 minute' WHERE id=$1", [mid]);
+    m = (await req("GET", "/matches/" + mid, undefined, f9.cookie)).json();
+    assert.equal(m.state, "expired");
+    assert.equal(m.can_message, false);
+    assert.equal(
+      (await req("POST", "/conversations/" + cid + "/messages", { body: "Hello", clientId: randomUUID() }, f9.cookie)).statusCode,
+      410,
+    );
+    await query("UPDATE matches SET expires_at=now()+interval '1 hour' WHERE id=$1", [mid]);
+    assert.equal(
+      (await req("POST", "/conversations/" + cid + "/messages", { body: "Hello first", clientId: randomUUID() }, f9.cookie)).statusCode,
+      201,
+    );
+    assert.equal(
+      (await req("POST", "/conversations/" + cid + "/messages", { body: "Hi back", clientId: randomUUID() }, e9.cookie)).statusCode,
+      201,
+    );
+    await query("UPDATE matches SET expires_at=now()-interval '1 minute' WHERE id=$1", [mid]);
+    m = (await req("GET", "/matches/" + mid, undefined, e9.cookie)).json();
+    assert.equal(m.state, "active", "a conversation that started never expires");
+    const list = (await req("GET", "/matches", undefined, e9.cookie)).json().items;
+    assert.ok(!("a_first" in list[0]) && "state" in list[0]);
+  });
+  await test("a single message-first user does not restrict the other, and comments open the conversation", async () => {
+    await req("PATCH", "/profile/me", { message_first: false }, e9.cookie);
+    await req("PATCH", "/profile/me", { prompts: [{ id: "first_date", answer: "Night market" }] }, g9.cookie);
+    let r = await req("POST", "/discovery/" + g9.id + "/like", { target: { kind: "prompt", ref: "first_date" }, comment: "Which one?" }, e9.cookie);
+    assert.equal(r.statusCode, 200, r.body);
+    r = await req("POST", "/discovery/" + e9.id + "/like", {}, g9.cookie);
+    assert.ok(r.json().matched);
+    const msgs = (await req("GET", "/conversations/" + r.json().conversationId + "/messages", undefined, g9.cookie)).json().items;
+    assert.equal(msgs.length, 1);
+    assert.equal(msgs[0].sender_id, e9.id);
+    assert.match(msgs[0].body, /My ideal first date[\s\S]*Which one\?/);
+    const m = (await req("GET", "/matches/" + r.json().matchId, undefined, g9.cookie)).json();
+    assert.equal(m.state, "active");
+    assert.equal(m.can_message, true);
+  });
+  await test("report categories are validated and photo verification is reviewed by admins", async () => {
+    assert.equal(
+      (await req("POST", "/users/" + g9.id + "/report", { reason: "Synthetic concern", category: "bogus" }, e9.cookie)).statusCode,
+      400,
+    );
+    assert.equal(
+      (await req("POST", "/users/" + g9.id + "/report", { reason: "Synthetic concern", category: "harassment" }, e9.cookie)).statusCode,
+      201,
+    );
+    assert.equal(
+      (await req("POST", "/verification/photo", { photoId: f9.photo }, e9.cookie)).statusCode,
+      400,
+      "only your own approved photo",
+    );
+    let r = await req("POST", "/verification/photo", { photoId: e9.photo }, e9.cookie);
+    assert.equal(r.statusCode, 201, r.body);
+    const vid = r.json().id;
+    assert.equal((await req("POST", "/verification/photo", { photoId: e9.photo }, e9.cookie)).statusCode, 409);
+    assert.equal((await req("GET", "/verification", undefined, e9.cookie)).json().latest.status, "pending");
+    assert.equal(
+      (await req("PATCH", "/admin/verifications/" + vid, { status: "verified", reason: "Matches photo" }, f9.cookie)).statusCode,
+      403,
+    );
+    await query("UPDATE users SET role='admin' WHERE id=$1", [g9.id]);
+    const ov = (await req("GET", "/admin/overview", undefined, g9.cookie)).json();
+    assert.ok(ov.pendingVerifications.some((v: any) => v.id === vid));
+    assert.ok(ov.reports.some((x: any) => x.category === "harassment"));
+    r = await req("PATCH", "/admin/verifications/" + vid, { status: "verified", reason: "Matches photo" }, g9.cookie);
+    assert.equal(r.statusCode, 200, r.body);
+    const v = (await req("GET", "/verification", undefined, e9.cookie)).json();
+    assert.equal(v.verified, true);
+    assert.equal(v.latest.status, "verified");
+    assert.ok(
+      (await query("SELECT 1 FROM audit_events WHERE action='verification.verified' AND target_id=$1", [vid])).rowCount,
+    );
+    await query("UPDATE users SET role='user' WHERE id=$1", [g9.id]);
   });
   await test("logout revokes its session", async () => {
     assert.equal(

@@ -2075,3 +2075,20 @@
 .dating-skip-link:focus {
   top: 10px;
 }
+
+/* Phase 9: intentions, prompts, match status, safety tools */
+.dating-app .dating-extras { display: grid; gap: 10px; margin-top: 12px; }
+.dating-app .dating-identity { color: var(--muted, #65676b); font-size: 0.92rem; margin: 0; }
+.dating-app .dating-prompt { border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 12px; padding: 10px 12px; background: rgba(255, 255, 255, 0.6); }
+.dating-app .dating-prompt p { margin: 4px 0; white-space: pre-line; }
+.dating-app .dating-react { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.dating-app .dating-react label { flex: 1 1 220px; }
+.dating-app .dating-react-open { display: inline-flex; gap: 6px; align-items: center; }
+.dating-app .dating-match-status { border-radius: 10px; background: #fff7e6; border: 1px solid #f3d48a; padding: 8px 12px; margin: 8px 0; }
+.dating-app .dating-match-status p { margin: 2px 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.dating-app .dating-identity-fields, .dating-app .dating-prompts-editor { display: grid; gap: 10px; }
+.dating-app .dating-tips ul { padding-left: 18px; display: grid; gap: 6px; }
+.dating-app .notification img { border-radius: 8px; object-fit: cover; }
+@media (max-width: 480px) {
+  .dating-app .dating-react { flex-direction: column; align-items: stretch; }
+}
