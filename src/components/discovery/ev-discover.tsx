@@ -1,0 +1,364 @@
+"use client";
+// /events: city listing. City header, sticky control bar (feed tabs + filter pills with counts), result count,
+// popular rail, day-grouped rows with "Load more" (layout per UI_UX_REFERENCE_LIBRARY_B S1-S3, original design).
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { CalendarPlus, Ticket, CalendarDays, Search, LayoutGrid, List } from "lucide-react";
+import { api } from "@/lib/client";
+import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/lib/discovery/taxonomy";
+import type { ModuleProps } from "./router";
+import { useCity } from "./shell-widgets";
+import { AdultToggle, Empty, ErrorBox, EventCard, Loading, genreLabel, useAdultPref, type EventCardT } from "./ev-common";
+import { DayGroupedList } from "./ev-list";
+import { FilterSheet } from "./ev-filter-sheet";
+
+export const PRESETS: [string, string][] = [
+  ["upcoming", "Any date"],
+  ["today", "Today"],
+  ["tonight", "Tonight"],
+  ["weekend", "This weekend"],
+  ["this-week", "Next 7 days"],
+  ["custom", "Pick dates"],
+];
+const TABS: [string, string][] = [
+  ["all", "All"],
+  ["popular", "Popular"],
+  ["free", "Free"],
+  ["near", "Near centre"],
+];
+type F = { q: string; preset: string; category: string[]; genre: string[]; free: boolean; priceMax: string; sort: string; radiusKm: string; from: string; to: string };
+type Sheet = null | "date" | "genre" | "category" | "more";
+
+export function EventsDiscover({ me }: ModuleProps) {
+  const city = useCity();
+  const [adult, setAdult] = useAdultPref(!!me);
+  const [f, setF] = useState<F>(() => {
+    const p = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
+    const list = (k: string) => (p.get(k) ?? "").split(",").filter(Boolean);
+    return { q: p.get("q") ?? "", preset: p.get("preset") ?? "upcoming", category: list("category"), genre: list("genre"), free: p.get("free") === "1", priceMax: p.get("priceMax") ?? "", sort: p.get("sort") ?? "date", radiusKm: p.get("radiusKm") ?? "", from: p.get("from") ?? "", to: p.get("to") ?? "" };
+  });
+  const [qInput, setQInput] = useState(f.q),
+    [view, setView] = useState<"rows" | "grid">("rows"),
+    [sheet, setSheet] = useState<Sheet>(null);
+  const [items, setItems] = useState<EventCardT[]>([]),
+    [popular, setPopular] = useState<EventCardT[]>([]),
+    [total, setTotal] = useState<number | null>(null),
+    [cursor, setCursor] = useState<string | null>(null),
+    [loading, setLoading] = useState(true),
+    [more, setMore] = useState(false),
+    [error, setError] = useState(""),
+    [tick, setTick] = useState(0),
+    [facets, setFacets] = useState<{ category: Record<string, number>; genre: Record<string, number> } | null>(null);
+
+  const build = useCallback(
+    (x: F) => {
+      const p = new URLSearchParams();
+      if (city) p.set("city", city.slug);
+      if (x.q) p.set("q", x.q);
+      p.set("preset", x.preset);
+      if (x.preset === "custom") {
+        if (x.from) p.set("from", x.from);
+        if (x.to) p.set("to", x.to);
+      }
+      if (x.category.length) p.set("category", x.category.join(","));
+      if (x.genre.length) p.set("genre", x.genre.join(","));
+      if (x.free) p.set("free", "1");
+      if (x.priceMax) p.set("priceMax", x.priceMax);
+      if (x.sort !== "date") p.set("sort", x.sort);
+      if (x.sort === "distance" && x.radiusKm) p.set("radiusKm", x.radiusKm);
+      if (adult) p.set("adult", "1");
+      return p.toString();
+    },
+    [city, adult],
+  );
+  const query = useMemo(() => build(f), [build, f]);
+
+  useEffect(() => {
+    let live = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from browser state / resets before a fetch
+    setLoading(true);
+    setError("");
+    const visible = new URLSearchParams(query);
+    visible.delete("city");
+    visible.delete("adult");
+    if (visible.get("preset") === "upcoming") visible.delete("preset");
+    window.history.replaceState(null, "", "/events" + (visible.toString() ? "?" + visible : ""));
+    api<{ items: EventCardT[]; nextCursor: string | null; total: number | null }>("events?" + query)
+      .then((r) => {
+        if (!live) return;
+        setItems(r.items);
+        setCursor(r.nextCursor);
+        setTotal(r.total);
+      })
+      .catch((e) => live && setError((e as Error).message))
+      .finally(() => live && setLoading(false));
+    api<{ category: Record<string, number>; genre: Record<string, number> }>("events/facets?" + query)
+      .then((r) => live && setFacets(r))
+      .catch(() => live && setFacets(null));
+    return () => {
+      live = false;
+    };
+  }, [query, tick]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from browser state / resets before a fetch
+    if (!city) return setPopular([]);
+    api<{ items: EventCardT[] }>(`events?city=${city.slug}&sort=popularity&limit=4${adult ? "&adult=1" : ""}`)
+      .then((r) => setPopular(r.items.filter((e) => e.counts.going + e.counts.interested > 0)))
+      .catch(() => setPopular([]));
+  }, [city, adult]);
+
+  const countFor = useCallback(
+    (patch: Partial<F>) => api<{ total: number | null }>("events?limit=1&" + build({ ...f, ...patch })).then((r) => r.total ?? 0),
+    [build, f],
+  );
+
+  const loadMore = async () => {
+    if (!cursor) return;
+    setMore(true);
+    try {
+      const r = await api<{ items: EventCardT[]; nextCursor: string | null }>(`events?${query}&cursor=${encodeURIComponent(cursor)}`);
+      setItems((x) => [...x, ...r.items]);
+      setCursor(r.nextCursor);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setMore(false);
+    }
+  };
+  const set = (patch: Partial<F>) => setF((x) => ({ ...x, ...patch }));
+  const tab = f.sort === "popularity" ? "popular" : f.sort === "distance" ? "near" : f.free ? "free" : "all";
+  const selectTab = (t: string) => set({ sort: t === "popular" ? "popularity" : t === "near" ? "distance" : "date", free: t === "free" });
+  const reset = () => setF({ q: "", preset: "upcoming", category: [], genre: [], free: false, priceMax: "", sort: "date", radiusKm: "", from: "", to: "" });
+  const dateLabel = PRESETS.find(([k]) => k === f.preset)?.[1] ?? "Date";
+  const moreCount = (f.priceMax ? 1 : 0) + (f.radiusKm ? 1 : 0);
+
+  return (
+    <div className="ev-page">
+      <header className="ev-cityhead">
+        <span className="ev-citybadge" aria-hidden>
+          {(city?.name ?? "W").slice(0, 1)}
+        </span>
+        <div>
+          <p className="mdp-kicker">Events</p>
+          <h1>{city ? city.name : "Worldwide"}</h1>
+        </div>
+        <nav className="ev-actions" aria-label="Event shortcuts">
+          <Link className="mdp-btn mdp-primary" href={me ? "/events/new" : "/login"}>
+            <CalendarPlus size={16} aria-hidden /> Submit event
+          </Link>
+          <Link className="mdp-btn" href={me ? "/events/tickets" : "/login"}>
+            <Ticket size={16} aria-hidden /> My tickets
+          </Link>
+          <Link className="mdp-btn" href={me ? "/events/calendar" : "/login"}>
+            <CalendarDays size={16} aria-hidden /> Calendar
+          </Link>
+        </nav>
+      </header>
+
+      <div className="ev-bar" role="toolbar" aria-label="Listing controls">
+        <div className="ev-tabs" role="tablist" aria-label="Feeds">
+          {TABS.map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={tab === k} disabled={k === "near" && !city} title={k === "near" && !city ? "Choose a city first" : undefined} onClick={() => selectTab(k)}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <div className="ev-pills">
+          <button className={"ev-pill" + (f.preset !== "upcoming" ? " ev-pill-on" : "")} onClick={() => setSheet("date")} aria-haspopup="dialog">
+            {f.preset !== "upcoming" ? dateLabel : "Date"}
+          </button>
+          <button className={"ev-pill" + (f.genre.length ? " ev-pill-on" : "")} onClick={() => setSheet("genre")} aria-haspopup="dialog">
+            Genre{f.genre.length ? ` · ${f.genre.length}` : ""}
+          </button>
+          <button className={"ev-pill" + (f.category.length ? " ev-pill-on" : "")} onClick={() => setSheet("category")} aria-haspopup="dialog">
+            Type{f.category.length ? ` · ${f.category.length}` : ""}
+          </button>
+          <button className={"ev-pill" + (moreCount ? " ev-pill-on" : "")} onClick={() => setSheet("more")} aria-haspopup="dialog">
+            More{moreCount ? ` · ${moreCount}` : ""}
+          </button>
+        </div>
+      </div>
+
+      <div className="ev-subbar">
+        <form
+          className="ev-search"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            set({ q: qInput.trim() });
+          }}
+        >
+          <Search size={16} aria-hidden />
+          <input aria-label="Search events" placeholder="Search events, venues, tags" value={qInput} onChange={(e) => setQInput(e.target.value)} maxLength={100} />
+        </form>
+        <AdultToggle signedIn={!!me} on={adult} set={setAdult} />
+        <div className="ev-viewtoggle" role="group" aria-label="View">
+          <button aria-pressed={view === "rows"} aria-label="List view" onClick={() => setView("rows")}>
+            <List size={16} />
+          </button>
+          <button aria-pressed={view === "grid"} aria-label="Grid view" onClick={() => setView("grid")}>
+            <LayoutGrid size={16} />
+          </button>
+        </div>
+      </div>
+      <p className="ev-count" aria-live="polite">
+        {loading ? "Counting…" : total !== null ? `${total.toLocaleString()} event${total === 1 ? "" : "s"}${city ? "" : " worldwide (choose a city in the top bar for local listings)"}` : ""}
+      </p>
+
+      {popular.length > 0 && tab === "all" && !f.q && (
+        <section className="ev-rail" aria-label="Popular">
+          <div className="ev-railhead">
+            <h2>Popular in {city?.name}</h2>
+          </div>
+          <div className="ev-railtrack">
+            {popular.map((e) => (
+              <EventCard key={e.id} e={e} adult={adult} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {error && <ErrorBox error={error} retry={() => setTick((t) => t + 1)} />}
+      {loading ? (
+        <Loading label="Loading events" />
+      ) : items.length === 0 && !error ? (
+        <Empty title="No events match these filters">
+          <p>Events appear when organizers publish them or administrators import them from attributed open data sources.</p>
+          <p className="ev-actions ev-center">
+            <button className="mdp-btn" onClick={reset}>
+              Reset filters
+            </button>
+            {f.preset !== "upcoming" && (
+              <button className="mdp-btn" onClick={() => set({ preset: "upcoming" })}>
+                Expand the date range
+              </button>
+            )}
+            <Link className="mdp-btn mdp-primary" href={me ? "/events/new" : "/login"}>
+              Create an event
+            </Link>
+          </p>
+        </Empty>
+      ) : view === "rows" ? (
+        <DayGroupedList items={items} signedIn={!!me} adult={adult} />
+      ) : (
+        <div className="mdp-grid">
+          {items.map((e) => (
+            <EventCard key={e.id} e={e} adult={adult} />
+          ))}
+        </div>
+      )}
+      {cursor && !loading && (
+        <div className="ev-more">
+          <button className="mdp-btn" onClick={loadMore} disabled={more}>
+            {more ? "Loading…" : "Load more"}
+          </button>
+        </div>
+      )}
+
+      {sheet === "genre" && (
+        <FilterSheet
+          title="Genres"
+          options={MUSIC_GENRES.map((g) => ({ value: g, label: genreLabel(g), count: facets?.genre[g] ?? 0 }))}
+          selected={f.genre}
+          onApply={(genre) => set({ genre })}
+          onClose={() => setSheet(null)}
+          countFor={(genre) => countFor({ genre })}
+        />
+      )}
+      {sheet === "category" && (
+        <FilterSheet
+          title="Event types"
+          options={EVENT_CATEGORIES.map(([v, l]) => ({ value: v, label: l, count: facets?.category[v] ?? 0 }))}
+          selected={f.category}
+          onApply={(category) => set({ category })}
+          onClose={() => setSheet(null)}
+          countFor={(category) => countFor({ category })}
+        />
+      )}
+      {sheet === "date" && <DateSheet f={f} onApply={(p) => set(p)} onClose={() => setSheet(null)} countFor={countFor} />}
+      {sheet === "more" && (
+        <FilterSheet title="More filters" options={[]} selected={[]} onApply={() => {}} onClose={() => setSheet(null)}>
+          <div className="mdp-form">
+            <label>
+              Maximum price (in the event&apos;s currency)
+              <input type="number" min={0} inputMode="decimal" placeholder="Any" value={f.priceMax} onChange={(e) => set({ priceMax: e.target.value })} />
+            </label>
+            <label className="ev-check">
+              <input type="checkbox" checked={f.free} onChange={(e) => set({ free: e.target.checked })} /> Free events only
+            </label>
+            <label>
+              Distance from the city centre (applies to the Near centre feed)
+              <select value={f.radiusKm} disabled={!city} onChange={(e) => set({ radiusKm: e.target.value, sort: "distance" })}>
+                <option value="">50 km</option>
+                {[2, 5, 10, 25].map((k) => (
+                  <option key={k} value={k}>
+                    {k} km
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </FilterSheet>
+      )}
+    </div>
+  );
+}
+
+function DateSheet({ f, onApply, onClose, countFor }: { f: F; onApply: (p: Partial<F>) => void; onClose: () => void; countFor: (p: Partial<F>) => Promise<number> }) {
+  const [d, setD] = useState({ preset: f.preset, from: f.from, to: f.to });
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    const t = setTimeout(() => countFor(d).then((x) => live && setN(x)).catch(() => {}), 250);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [d, countFor]);
+  return (
+    <div className="fs-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="fs-panel" role="dialog" aria-modal="true" aria-label="Date">
+        <header className="fs-head">
+          <small>Date</small>
+          <button className="fs-x" aria-label="Close" onClick={onClose}>
+            ×
+          </button>
+        </header>
+        <div className="mdp-chips" role="group" aria-label="Date presets">
+          {PRESETS.map(([k, l]) => (
+            <button key={k} className="mdp-chip" aria-pressed={d.preset === k} onClick={() => setD({ ...d, preset: k })}>
+              {l}
+            </button>
+          ))}
+        </div>
+        {d.preset === "custom" && (
+          <div className="mdp-form">
+            <label>
+              From
+              <input type="date" value={d.from} onChange={(e) => setD({ ...d, from: e.target.value })} />
+            </label>
+            <label>
+              To
+              <input type="date" value={d.to} min={d.from || undefined} onChange={(e) => setD({ ...d, to: e.target.value })} />
+            </label>
+          </div>
+        )}
+        <footer className="fs-foot">
+          <button className="mdp-btn" disabled={d.preset === "upcoming"} onClick={() => setD({ preset: "upcoming", from: "", to: "" })}>
+            Reset
+          </button>
+          <button
+            className="mdp-btn mdp-primary"
+            onClick={() => {
+              onApply(d);
+              onClose();
+            }}
+          >
+            {n === null ? "Show results" : `Show ${n} result${n === 1 ? "" : "s"}`}
+          </button>
+        </footer>
+      </div>
+    </div>
+  );
+}

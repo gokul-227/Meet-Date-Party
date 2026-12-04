@@ -1,5 +1,196 @@
 "use client";
+// /nightlife: dark city guide (RA-inspired layout, original design). /nightlife/clubs reuses the venue search,
+// /nightlife/clubs/:slug reuses the venue page with nightlife styling.
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { MUSIC_GENRES, NIGHTLIFE_VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
-export function NightlifeModule({ route }: ModuleProps) {
-  return <section className="mdp-card"><h1>{route}</h1><p>This module is being built.</p></section>;
+import { useCity } from "./shell-widgets";
+import { AdultToggle, Empty, ErrorBox, EventCard, Loading, OpenBadge, genreLabel, gradientFor, useAdultPref, useApi, venueCategoryLabel, type EventCardT } from "./ev-common";
+import { DayGroupedList } from "./ev-list";
+import { VenueDetail, VenueSearch } from "./venues";
+import { isOpenAt } from "@/lib/discovery/venues-hours";
+
+type Guide = {
+  city: { slug: string; name: string; timezone: string } | null;
+  events: EventCardT[];
+  popular: EventCardT[];
+  clubs: { slug: string; name: string; category: string; address: string; imageUrl: string; ratingAvg: number; ratingCount: number; openingHours: string; upcomingEvents: number }[];
+  artists: { slug: string; name: string; genres: string[]; gigs: number }[];
+  promoters: { slug: string; name: string; verified: boolean; events: number }[];
+};
+const TABS: [string, string][] = [
+  ["tonight", "Tonight"],
+  ["weekend", "This weekend"],
+  ["upcoming", "Upcoming"],
+];
+
+export function NightlifeModule(props: ModuleProps) {
+  const [, a, b] = props.segments;
+  if (a === "clubs" && b)
+    return (
+      <div className="nl-theme nl-wrap">
+        <VenueDetail {...props} slug={b} night />
+      </div>
+    );
+  if (a === "clubs")
+    return (
+      <div className="nl-theme nl-wrap">
+        <VenueSearch {...props} presetCategories={[...NIGHTLIFE_VENUE_CATEGORIES]} title="Clubs & bars" />
+      </div>
+    );
+  return <NightlifeGuide {...props} />;
+}
+
+function NightlifeGuide({ me }: ModuleProps) {
+  const city = useCity();
+  const [adult, setAdult] = useAdultPref(!!me);
+  const [tab, setTab] = useState("tonight"),
+    [genre, setGenre] = useState("");
+  useEffect(() => {
+    const g = new URLSearchParams(window.location.search).get("genre");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from browser state / resets before a fetch
+    if (g && MUSIC_GENRES.includes(g)) setGenre(g);
+  }, []);
+  const { data, error, loading, reload } = useApi<Guide>(city ? `events/nightlife-guide?city=${city.slug}&preset=${tab}${genre ? `&genre=${genre}` : ""}${adult ? "&adult=1" : ""}` : null);
+  return (
+    <div className="nl-theme nl-wrap">
+      <header className="nl-head">
+        <p className="nl-kicker">Nightlife guide</p>
+        <h1>{city ? city.name : "Choose a city"}</h1>
+        <p className="nl-sub">Club nights, live music and line-ups. Listings come from organizers and attributed open data imports.</p>
+      </header>
+      <div className="ev-bar nl-bar">
+        <div className="ev-tabs" role="tablist" aria-label="When">
+          {TABS.map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+              {l}
+            </button>
+          ))}
+        </div>
+        <div className="ev-pills">
+          <Link className="ev-pill" href="/nightlife/clubs">
+            All clubs
+          </Link>
+          <AdultToggle signedIn={!!me} on={adult} set={setAdult} />
+        </div>
+      </div>
+      <div className="mdp-chips nl-genres" role="group" aria-label="Genres">
+        <button className="mdp-chip" aria-pressed={!genre} onClick={() => setGenre("")}>
+          All genres
+        </button>
+        {MUSIC_GENRES.map((g) => (
+          <button key={g} className="mdp-chip" aria-pressed={genre === g} onClick={() => setGenre(genre === g ? "" : g)}>
+            {genreLabel(g)}
+          </button>
+        ))}
+      </div>
+      {!city ? (
+        <Empty title="Pick a city">
+          <p>Use the city selector in the top bar to open its nightlife guide.</p>
+        </Empty>
+      ) : error ? (
+        <ErrorBox error={error} retry={reload} />
+      ) : loading && !data ? (
+        <Loading label="Loading nightlife guide" />
+      ) : data ? (
+        <div className="nl-grid">
+          <div className="nl-main">
+            {data.popular.length > 0 && (
+              <section aria-labelledby="pop-h">
+                <h2 id="pop-h" className="nl-h">
+                  Popular
+                </h2>
+                <div className="ev-railtrack">
+                  {data.popular.map((e) => (
+                    <EventCard key={e.id} e={e} adult={adult} />
+                  ))}
+                </div>
+              </section>
+            )}
+            <section aria-labelledby="ev-h">
+              <h2 id="ev-h" className="nl-h">
+                {TABS.find(([k]) => k === tab)?.[1]}
+                {genre ? ` · ${genreLabel(genre)}` : ""} <small>({data.events.length})</small>
+              </h2>
+              {data.events.length ? (
+                <DayGroupedList items={data.events} signedIn={!!me} adult={adult} />
+              ) : (
+                <Empty title="Nothing listed for this selection">
+                  <p>
+                    Promoters can <Link href={me ? "/events/new" : "/login"}>submit a night</Link>; imports from open sources appear automatically.
+                  </p>
+                </Empty>
+              )}
+            </section>
+          </div>
+          <aside className="nl-side">
+            <section aria-labelledby="clubs-h">
+              <h2 id="clubs-h" className="nl-h">
+                Clubs & bars
+              </h2>
+              {data.clubs.length ? (
+                <ul className="nl-list">
+                  {data.clubs.map((c) => (
+                    <li key={c.slug}>
+                      <span className="nl-dot" style={{ background: gradientFor(c.slug) }} aria-hidden />
+                      <div>
+                        <Link href={`/nightlife/clubs/${c.slug}`}>{c.name}</Link>
+                        <small>
+                          {venueCategoryLabel(c.category)} · {c.upcomingEvents} upcoming
+                        </small>
+                      </div>
+                      <OpenBadge open={isOpenAt(c.openingHours, new Date(), data.city!.timezone)} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="nl-sub">No clubs listed in this city yet.</p>
+              )}
+            </section>
+            <section aria-labelledby="art-h">
+              <h2 id="art-h" className="nl-h">
+                Artists playing
+              </h2>
+              {data.artists.length ? (
+                <ul className="nl-list">
+                  {data.artists.map((a) => (
+                    <li key={a.slug}>
+                      <div>
+                        <Link href={`/artists/${a.slug}`}>{a.name}</Link>
+                        <small>
+                          {a.gigs} {a.gigs === 1 ? "date" : "dates"}
+                        </small>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="nl-sub">Line-ups appear when events list artists.</p>
+              )}
+            </section>
+            <section aria-labelledby="pro-h">
+              <h2 id="pro-h" className="nl-h">
+                Promoters
+              </h2>
+              {data.promoters.length ? (
+                <ul className="nl-list">
+                  {data.promoters.map((p) => (
+                    <li key={p.slug}>
+                      <div>
+                        <Link href={`/organizers/${p.slug}`}>{p.name}</Link>
+                        <small>{p.events} events</small>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="nl-sub">No promoters in this selection.</p>
+              )}
+            </section>
+          </aside>
+        </div>
+      ) : null}
+    </div>
+  );
 }

@@ -1,0 +1,450 @@
+"use client";
+// Organizer tools: /events/:slug/manage, /events/:slug/check-in, /organizers/:slug/dashboard.
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { api } from "@/lib/client";
+import type { ModuleProps } from "./router";
+import { Avatar, Empty, ErrorBox, Loading, NeedSignIn, Status, fmtDate, rsvpLabel, useApi, type EventCardT, type Person } from "./ev-common";
+import { EventForm, formFromEvent, toPayload } from "./ev-form";
+
+type ManageData = {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  event: any;
+  rsvps: { id: string; status: string; checkedInAt: string | null; createdAt: string; user: Person }[];
+  invites: { id: string; acceptedAt: string | null; createdAt: string; user: Person }[];
+  stats: { counts: Record<string, number>; checkedIn: number; capacity: number | null; fillRate: number | null; daily: Record<string, number> };
+};
+
+export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
+  const { data, error, loading, reload } = useApi<ManageData>(me ? `events/${encodeURIComponent(slug)}/manage` : null);
+  const [tab, setTab] = useState<"overview" | "guests" | "invites" | "edit">("overview");
+  const [msg, setMsg] = useState<{ ok?: string; err?: string }>({}),
+    [busy, setBusy] = useState(false),
+    [usernames, setUsernames] = useState(""),
+    [link, setLink] = useState("");
+  if (!me) return <NeedSignIn what="manage events" />;
+  if (loading && !data) return <Loading label="Loading event tools" />;
+  if (error || !data) return <ErrorBox error={error || "Not available."} retry={reload} />;
+  const e = data.event;
+  const act = async (fn: () => Promise<string>) => {
+    setBusy(true);
+    setMsg({});
+    try {
+      setMsg({ ok: await fn() });
+      reload();
+    } catch (x) {
+      setMsg({ err: (x as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const c = data.stats.counts;
+  const maxDaily = Math.max(1, ...Object.values(data.stats.daily));
+  return (
+    <div className="ev-page">
+      <header className="mdp-page-head">
+        <div>
+          <p className="mdp-kicker">Manage event</p>
+          <h1>{e.title}</h1>
+          <p className="mdp-muted">
+            <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone)}</time> · {e.status.replace("_", " ").toLowerCase()} · {e.visibility.toLowerCase()}
+          </p>
+        </div>
+        <nav className="ev-actions">
+          <Link className="mdp-btn" href={`/events/${e.slug}`}>
+            View page
+          </Link>
+          <Link className="mdp-btn mdp-primary" href={`/events/${e.slug}/check-in`}>
+            Check-in
+          </Link>
+        </nav>
+      </header>
+      <div className="ev-tabs ev-tabs-light" role="tablist">
+        {(["overview", "guests", "invites", "edit"] as const).map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+            {t[0].toUpperCase() + t.slice(1)}
+            {t === "guests" && c.PENDING_APPROVAL ? ` (${c.PENDING_APPROVAL} pending)` : ""}
+          </button>
+        ))}
+      </div>
+      <Status msg={msg} />
+
+      {tab === "overview" && (
+        <>
+          <div className="ev-stats">
+            {[
+              ["Going", c.GOING ?? 0],
+              ["Interested", c.INTERESTED ?? 0],
+              ["Waitlist", c.WAITLIST ?? 0],
+              ["Pending", c.PENDING_APPROVAL ?? 0],
+              ["Checked in", data.stats.checkedIn],
+              ["Capacity", data.stats.capacity ?? "Unlimited"],
+              ["Fill rate", data.stats.fillRate != null ? `${data.stats.fillRate}%` : "n/a"],
+            ].map(([l, n]) => (
+              <div className="mdp-card" key={l as string}>
+                <small className="mdp-muted">{l}</small>
+                <b>{n}</b>
+              </div>
+            ))}
+          </div>
+          <section className="mdp-card">
+            <h2>RSVPs in the last 14 days</h2>
+            <div className="ev-bars" role="img" aria-label={Object.entries(data.stats.daily).map(([d, n]) => `${d}: ${n}`).join(", ")}>
+              {Object.entries(data.stats.daily).map(([d, n]) => (
+                <span key={d} title={`${d}: ${n}`} style={{ height: `${(n / maxDaily) * 100}%` }} />
+              ))}
+            </div>
+          </section>
+          {e.status !== "CANCELED" && (
+            <section className="mdp-card">
+              <h2>Cancel event</h2>
+              <p className="mdp-muted">Everyone who RSVPed is notified. This cannot be undone.</p>
+              <button className="mdp-btn ev-danger" disabled={busy} onClick={() => confirm("Cancel this event and notify guests?") && act(async () => (await api(`events/${e.id}/cancel`, {}), "Event canceled."))}>
+                Cancel event
+              </button>
+            </section>
+          )}
+        </>
+      )}
+
+      {tab === "guests" && (
+        <section className="mdp-card">
+          <h2>Registrations</h2>
+          {data.rsvps.length === 0 ? (
+            <Empty title="No registrations yet">
+              <p>Guests appear here when they RSVP as going, join the waitlist or request to join.</p>
+            </Empty>
+          ) : (
+            <table className="ev-table">
+              <thead>
+                <tr>
+                  <th scope="col">Guest</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Checked in</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.rsvps.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      <Avatar p={r.user} size={24} /> {r.user.name} <small className="mdp-muted">@{r.user.username}</small>
+                    </td>
+                    <td>{rsvpLabel(r.status)}</td>
+                    <td>{r.checkedInAt ? fmtDate(r.checkedInAt) : "No"}</td>
+                    <td className="ev-actions">
+                      {(r.status === "PENDING_APPROVAL" || r.status === "DECLINED") && (
+                        <button className="mdp-btn mdp-primary" disabled={busy} onClick={() => act(async () => `Approved: ${rsvpLabel((await api<{ status: string }>(`events/${e.id}/rsvps/${r.id}/approve`, {})).status)}.`)}>
+                          Approve
+                        </button>
+                      )}
+                      {r.status !== "DECLINED" && (
+                        <button className="mdp-btn" disabled={busy} onClick={() => act(async () => (await api(`events/${e.id}/rsvps/${r.id}/decline`, {}), "Declined."))}>
+                          Decline
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
+
+      {tab === "invites" && (
+        <section className="mdp-card">
+          <h2>Invite people</h2>
+          <form
+            className="mdp-form"
+            onSubmit={(x) => {
+              x.preventDefault();
+              act(async () => {
+                const r = await api<{ invited: number; notFound: string[] }>(`events/${e.id}/invite`, { usernames: usernames.split(/[\s,]+/).map((u) => u.replace(/^@/, "")).filter(Boolean) });
+                setUsernames("");
+                return `Invited ${r.invited}.${r.notFound.length ? ` Not found or unavailable: ${r.notFound.join(", ")}.` : ""}`;
+              });
+            }}
+          >
+            <label>
+              Usernames (comma or space separated)
+              <input value={usernames} onChange={(x) => setUsernames(x.target.value)} placeholder="@friend, @colleague" required />
+            </label>
+            <button className="mdp-btn mdp-primary" disabled={busy}>
+              Send invites
+            </button>
+          </form>
+          {e.visibility !== "PUBLIC" ? (
+            <>
+              <h3>Invite link</h3>
+              <p className="mdp-muted">Links are stored hashed, so we can only show a new one. Generating a link disables the previous one.</p>
+              <button className="mdp-btn" disabled={busy} onClick={() => act(async () => (setLink(window.location.origin + (await api<{ inviteUrl: string }>(`events/${e.id}/invite-link`, {})).inviteUrl), "New invite link created."))}>
+                Generate new invite link
+              </button>
+              {link && (
+                <p>
+                  <code className="ev-code">{link}</code>{" "}
+                  <button className="mdp-btn" onClick={() => navigator.clipboard.writeText(link).then(() => setMsg({ ok: "Copied." }))}>
+                    Copy
+                  </button>
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="mdp-muted">Public events can be shared with their normal link.</p>
+          )}
+          <h3>Invited ({data.invites.length})</h3>
+          <ul className="ev-people">
+            {data.invites.map((i) => (
+              <li key={i.id}>
+                <Avatar p={i.user} size={24} /> {i.user.name} <small className="mdp-muted">@{i.user.username}</small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {tab === "edit" && (
+        <section className="mdp-card">
+          <h2>Edit event</h2>
+          {e.status === "CANCELED" ? (
+            <p className="mdp-muted">Canceled events cannot be edited.</p>
+          ) : (
+            <EventForm
+              cityLocked
+              initial={formFromEvent(e)}
+              submitLabel="Save changes"
+              onSubmit={async (v) => {
+                const r = await api<{ status: string; inviteUrl: string | null }>(`events/${e.id}/update`, toPayload(v));
+                if (r.inviteUrl) setLink(window.location.origin + r.inviteUrl);
+                setMsg({ ok: r.status === "PENDING_REVIEW" ? "Saved. The changes need moderator review before the event is visible again." : "Saved." });
+                reload();
+              }}
+            />
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+type BarcodeDetectorT = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };
+
+export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
+  const { data, error, loading } = useApi<ManageData>(me ? `events/${encodeURIComponent(slug)}/manage` : null);
+  const [code, setCode] = useState(""),
+    [log, setLog] = useState<{ ok: boolean; text: string; at: Date }[]>([]),
+    [scanning, setScanning] = useState(false),
+    [canScan, setCanScan] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+  const stream = useRef<MediaStream | null>(null);
+  useEffect(() => setCanScan(typeof window !== "undefined" && "BarcodeDetector" in window && !!navigator.mediaDevices), []);
+  useEffect(() => () => stream.current?.getTracks().forEach((t) => t.stop()), []);
+  if (!me) return <NeedSignIn what="check in guests" />;
+  if (loading) return <Loading label="Loading" />;
+  if (error || !data) return <ErrorBox error={error || "Not available."} />;
+  const e = data.event;
+  const submit = async (raw: string) => {
+    if (!raw.trim()) return;
+    try {
+      const r = await api<{ attendee: Person; ticketCode: string }>(`events/${e.id}/check-in`, { code: raw });
+      setLog((l) => [{ ok: true, text: `✓ ${r.attendee.name} (${r.ticketCode})`, at: new Date() }, ...l].slice(0, 30));
+    } catch (x) {
+      setLog((l) => [{ ok: false, text: `✗ ${(x as Error).message}`, at: new Date() }, ...l].slice(0, 30));
+    }
+    setCode("");
+  };
+  const startScan = async () => {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      stream.current = s;
+      setScanning(true);
+      const v = video.current!;
+      v.srcObject = s;
+      await v.play();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const detector: BarcodeDetectorT = new (window as any).BarcodeDetector({ formats: ["qr_code"] });
+      let last = "";
+      const loop = async () => {
+        if (!stream.current) return;
+        try {
+          const found = await detector.detect(v);
+          const val = found[0]?.rawValue;
+          if (val && val !== last) {
+            last = val;
+            await submit(val);
+          }
+        } catch {}
+        setTimeout(loop, 400);
+      };
+      loop();
+    } catch (x) {
+      setLog((l) => [{ ok: false, text: `Camera unavailable: ${(x as Error).message}`, at: new Date() }, ...l]);
+    }
+  };
+  const stopScan = () => {
+    stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+    setScanning(false);
+  };
+  return (
+    <section className="mdp-card ev-checkin">
+      <p className="mdp-kicker">Check-in</p>
+      <h1>{e.title}</h1>
+      <p className="mdp-muted">
+        {data.stats.checkedIn} checked in of {data.stats.counts.GOING ?? 0} going
+      </p>
+      <form
+        className="ev-search"
+        onSubmit={(x) => {
+          x.preventDefault();
+          submit(code);
+        }}
+      >
+        <input autoFocus aria-label="Ticket code" placeholder="MDP-XXXX-XXXX-XXXX" value={code} onChange={(x) => setCode(x.target.value)} autoCapitalize="characters" />
+        <button className="mdp-btn mdp-primary">Check in</button>
+      </form>
+      <div className="ev-actions">
+        {canScan ? (
+          scanning ? (
+            <button className="mdp-btn" onClick={stopScan}>
+              Stop camera
+            </button>
+          ) : (
+            <button className="mdp-btn" onClick={startScan}>
+              Scan QR with camera
+            </button>
+          )
+        ) : (
+          <button className="mdp-btn" disabled title="This browser has no built-in QR scanner (BarcodeDetector). Type the code instead.">
+            Camera scanning not supported in this browser
+          </button>
+        )}
+      </div>
+      <video ref={video} className="ev-video" hidden={!scanning} muted playsInline aria-label="Camera preview" />
+      <ul className="ev-log" aria-live="polite">
+        {log.map((l, i) => (
+          <li key={i} className={l.ok ? "ev-ok" : "mdp-error"}>
+            {l.text} <small>{l.at.toLocaleTimeString()}</small>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+type Dash = {
+  organizer: { slug: string; name: string; bio: string; website: string; verified: boolean };
+  events: (EventCardT & { capacity: number | null; stats: Record<string, number> })[];
+  totals: Record<string, number>;
+};
+export function OrganizerDashboard({ slug, me }: ModuleProps & { slug: string }) {
+  const { data, error, loading, reload } = useApi<Dash>(me ? `organizers/${encodeURIComponent(slug)}/dashboard` : null);
+  const [edit, setEdit] = useState<{ name: string; bio: string; website: string } | null>(null),
+    [msg, setMsg] = useState<{ ok?: string; err?: string }>({});
+  if (!me) return <NeedSignIn what="open the organizer dashboard" />;
+  if (loading && !data) return <Loading label="Loading dashboard" />;
+  if (error || !data) return <ErrorBox error={error || "Not available."} retry={reload} />;
+  return (
+    <div className="ev-page">
+      <header className="mdp-page-head">
+        <div>
+          <p className="mdp-kicker">Organizer dashboard</p>
+          <h1>{data.organizer.name}</h1>
+        </div>
+        <nav className="ev-actions">
+          <Link className="mdp-btn" href={`/organizers/${data.organizer.slug}`}>
+            Public page
+          </Link>
+          <button className="mdp-btn" onClick={() => setEdit(edit ? null : { name: data.organizer.name, bio: data.organizer.bio, website: data.organizer.website })}>
+            Edit profile
+          </button>
+          <Link className="mdp-btn mdp-primary" href="/events/new">
+            New event
+          </Link>
+        </nav>
+      </header>
+      {edit && (
+        <form
+          className="mdp-card mdp-form"
+          onSubmit={async (x) => {
+            x.preventDefault();
+            try {
+              await api(`organizers/${data.organizer.slug}/update`, edit);
+              setMsg({ ok: "Saved." });
+              setEdit(null);
+              reload();
+            } catch (y) {
+              setMsg({ err: (y as Error).message });
+            }
+          }}
+        >
+          <label>
+            Name
+            <input required minLength={2} maxLength={100} value={edit.name} onChange={(x) => setEdit({ ...edit, name: x.target.value })} />
+          </label>
+          <label>
+            Bio
+            <textarea maxLength={2000} value={edit.bio} onChange={(x) => setEdit({ ...edit, bio: x.target.value })} />
+          </label>
+          <label>
+            Website
+            <input type="url" value={edit.website} onChange={(x) => setEdit({ ...edit, website: x.target.value })} />
+          </label>
+          <button className="mdp-btn mdp-primary">Save</button>
+        </form>
+      )}
+      <Status msg={msg} />
+      <div className="ev-stats">
+        {Object.entries({ Events: data.totals.events, Upcoming: data.totals.upcoming, Going: data.totals.going, Interested: data.totals.interested, Waitlist: data.totals.waitlist, Pending: data.totals.pending, "Checked in": data.totals.checkedIn }).map(([l, n]) => (
+          <div className="mdp-card" key={l}>
+            <small className="mdp-muted">{l}</small>
+            <b>{n}</b>
+          </div>
+        ))}
+      </div>
+      <section className="mdp-card">
+        <h2>Events</h2>
+        {data.events.length === 0 ? (
+          <Empty title="No events yet">
+            <p>
+              Events you publish as this organizer appear here. <Link href="/events/new">Create one</Link>.
+            </p>
+          </Empty>
+        ) : (
+          <table className="ev-table">
+            <thead>
+              <tr>
+                <th scope="col">Event</th>
+                <th scope="col">Date</th>
+                <th scope="col">Status</th>
+                <th scope="col">Going</th>
+                <th scope="col">Waitlist</th>
+                <th scope="col">Checked in</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.events.map((e) => (
+                <tr key={e.id}>
+                  <td>
+                    <Link href={`/events/${e.slug}/manage`}>{e.title}</Link>
+                  </td>
+                  <td>
+                    <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone)}</time>
+                  </td>
+                  <td>{e.status.replace("_", " ").toLowerCase()}</td>
+                  <td>
+                    {e.stats.GOING ?? 0}
+                    {e.capacity ? ` / ${e.capacity}` : ""}
+                  </td>
+                  <td>{e.stats.WAITLIST ?? 0}</td>
+                  <td>{e.stats.checkedIn ?? 0}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -25,6 +25,8 @@ export function writeCity(c: CityChoice) {
 export function useCity() {
   const [city, setCity] = useState<CityChoice | null>(null);
   useEffect(() => {
+    // Read client-only storage after hydration (SSR has no localStorage).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCity(readCity());
     const on = (e: Event) => setCity((e as CustomEvent<CityChoice>).detail);
     window.addEventListener("mdp:city", on);

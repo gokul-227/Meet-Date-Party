@@ -1,0 +1,277 @@
+"use client";
+// Stories: bar (self + followed users), composer (text or photo/video), and a full-screen viewer with progress
+// bars and keyboard navigation. Stories expire after 24 hours.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Avatar } from "@/components/avatar";
+import { api } from "@/lib/client";
+import { ErrorBox, type UserCard, ago, useAction, useApi } from "./soc-ui";
+
+type Story = { id: string; text: string; background: string; hasMedia: boolean; mime: string | null; expiresAt: string; createdAt: string; seen: boolean };
+type Group = { author: UserCard; stories: Story[]; unseen: number; isMe: boolean };
+const BACKGROUNDS = ["#1877f2", "#e4405f", "#9b51e0", "#0f0f17", "#16a34a", "#f59e0b"];
+const DURATION = 5000;
+
+export function StoriesBar({ me }: { me: UserCard | { id: string; name: string; avatarId?: string | null } | null }) {
+  const { data, error, reload } = useApi<{ items: Group[] }>(me ? "stories" : null);
+  const [open, setOpen] = useState<number | null>(null);
+  const [composing, setComposing] = useState(false);
+  if (!me) return null;
+  const groups = data?.items ?? [];
+  const mine = groups.find((g) => g.isMe);
+  return (
+    <section className="soc-stories" aria-label="Stories">
+      <button type="button" className="soc-story-tile soc-story-new" onClick={() => setComposing(true)}>
+        <span className="soc-story-plus" aria-hidden="true">
+          +
+        </span>
+        <span>Create story</span>
+      </button>
+      {groups.map((g, i) => (
+        <button type="button" key={g.author.id} className={"soc-story-tile" + (g.unseen ? " soc-unseen" : "")} onClick={() => setOpen(i)} aria-label={`${g.isMe ? "Your story" : g.author.name}${g.unseen ? `, ${g.unseen} new` : ""}`}>
+          <span className="soc-story-preview" style={{ background: g.stories.at(-1)?.background }} aria-hidden="true">
+            {g.stories.at(-1)?.text.slice(0, 40)}
+          </span>
+          <span className="soc-story-avatar">
+            <Avatar user={g.author} />
+          </span>
+          <span className="soc-story-name">{g.isMe ? "Your story" : g.author.name}</span>
+        </button>
+      ))}
+      {!error && groups.length === 0 && !mine && <p className="mdp-muted soc-story-empty">Stories from you and people you follow appear here for 24 hours.</p>}
+      {error && <ErrorBox error={error} onRetry={reload} />}
+      {composing && (
+        <StoryComposer
+          onClose={(posted) => {
+            setComposing(false);
+            if (posted) reload();
+          }}
+        />
+      )}
+      {open !== null && groups[open] && (
+        <StoryViewer
+          groups={groups}
+          start={open}
+          onClose={() => {
+            setOpen(null);
+            reload();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function StoryComposer({ onClose }: { onClose: (posted: boolean) => void }) {
+  const [text, setText] = useState(""),
+    [bg, setBg] = useState(BACKGROUNDS[0]),
+    [file, setFile] = useState<File | null>(null),
+    [uploading, setUploading] = useState(false),
+    [upErr, setUpErr] = useState("");
+  const act = useAction();
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    dialog.current?.querySelector<HTMLElement>("textarea")?.focus();
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(false);
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setUpErr("");
+    let mediaId: string | null = null;
+    if (file) {
+      setUploading(true);
+      try {
+        const fd = new FormData();
+        fd.set("file", file);
+        fd.set("purpose", "message"); // "post" uploads are creator-only in the legacy route; stories use "message"
+        const r = await fetch("/api/uploads", { method: "POST", body: fd });
+        const v = await r.json();
+        if (!r.ok) throw Error(v.error);
+        mediaId = v.id;
+      } catch (err) {
+        setUpErr((err as Error).message || "Upload failed.");
+        setUploading(false);
+        return;
+      }
+      setUploading(false);
+    }
+    if (await act.run("stories", { text, background: bg, mediaId })) onClose(true);
+  }
+  return (
+    <div className="soc-modal" role="dialog" aria-modal="true" aria-labelledby="story-new-h" ref={dialog}>
+      <form className="soc-modal-card mdp-form" onSubmit={submit}>
+        <h2 id="story-new-h">Create a story</h2>
+        <div className="soc-story-compose" style={{ background: bg }}>
+          <label className="soc-sr" htmlFor="story-text">
+            Story text
+          </label>
+          <textarea id="story-text" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder="Start typing" />
+        </div>
+        <div className="soc-row" role="group" aria-label="Background colour">
+          {BACKGROUNDS.map((c) => (
+            <button key={c} type="button" className="soc-swatch" style={{ background: c }} aria-pressed={bg === c} aria-label={`Background ${c}`} onClick={() => setBg(c)} />
+          ))}
+        </div>
+        <label>
+          Photo or video (optional, up to 10 MB)
+          <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        </label>
+        <p className="mdp-muted soc-small">Visible to your followers for 24 hours. Only share content you have the right and consent to share.</p>
+        <ErrorBox error={upErr || act.error} />
+        <div className="soc-row">
+          <button type="button" className="mdp-btn" onClick={() => onClose(false)}>
+            Cancel
+          </button>
+          <button className="mdp-btn mdp-primary" disabled={act.busy || uploading || (!text.trim() && !file)}>
+            {uploading ? "Uploading…" : act.busy ? "Sharing…" : "Share story"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: number; onClose: () => void }) {
+  const [gi, setGi] = useState(start),
+    [si, setSi] = useState(() => Math.max(0, groups[start].stories.findIndex((s) => !s.seen))),
+    [progress, setProgress] = useState(0),
+    [paused, setPaused] = useState(false),
+    [viewers, setViewers] = useState<{ user: UserCard; at: string }[] | null>(null);
+  const g = groups[gi];
+  const s = g?.stories[si];
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const next = useCallback(() => {
+    setViewers(null);
+    setProgress(0);
+    if (si + 1 < g.stories.length) setSi(si + 1);
+    else if (gi + 1 < groups.length) {
+      setGi(gi + 1);
+      setSi(0);
+    } else onClose();
+  }, [si, gi, g, groups.length, onClose]);
+  const prev = useCallback(() => {
+    setViewers(null);
+    setProgress(0);
+    if (si > 0) setSi(si - 1);
+    else if (gi > 0) {
+      setGi(gi - 1);
+      setSi(groups[gi - 1].stories.length - 1);
+    }
+  }, [si, gi, groups]);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+  }, []);
+  useEffect(() => {
+    if (s && !g.isMe) api(`stories/${s.id}/view`, {}).catch(() => {});
+  }, [s, g]);
+  useEffect(() => {
+    if (paused || !s || (s.hasMedia && s.mime?.startsWith("video/"))) return;
+    const t0 = Date.now() - progress * DURATION;
+    const t = setInterval(() => {
+      const p = (Date.now() - t0) / DURATION;
+      if (p >= 1) next();
+      else setProgress(p);
+    }, 50);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paused, s, next]);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowRight") next();
+      else if (e.key === "ArrowLeft") prev();
+      else if (e.key === " ") {
+        e.preventDefault();
+        setPaused((p) => !p);
+      }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [next, prev, onClose]);
+
+  if (!s) return null;
+  return (
+    <div className="soc-modal soc-viewer" role="dialog" aria-modal="true" aria-label={`Story by ${g.author.name}`}>
+      <div className="soc-viewer-card" style={{ background: s.background }}>
+        <div className="soc-bars" aria-hidden="true">
+          {g.stories.map((x, i) => (
+            <span key={x.id}>
+              <i style={{ width: `${i < si ? 100 : i === si ? progress * 100 : 0}%` }} />
+            </span>
+          ))}
+        </div>
+        <header className="soc-viewer-head">
+          <Avatar user={g.author} />
+          <strong>{g.isMe ? "Your story" : g.author.name}</strong>
+          <span>{ago(s.createdAt)}</span>
+          <button type="button" className="soc-icon" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play" : "Pause"}>
+            {paused ? "▶" : "❚❚"}
+          </button>
+          <button ref={closeRef} type="button" className="soc-icon" onClick={onClose} aria-label="Close stories">
+            ✕
+          </button>
+        </header>
+        <div className="soc-viewer-body">
+          {s.hasMedia &&
+            (s.mime?.startsWith("video/") ? (
+              <video src={`/api/stories/${s.id}/media`} autoPlay playsInline muted={false} onEnded={next} controls />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`/api/stories/${s.id}/media`} alt={s.text || "Story image"} />
+            ))}
+          {s.text && <p className="soc-viewer-text">{s.text}</p>}
+        </div>
+        <button type="button" className="soc-nav soc-nav-prev" onClick={prev} aria-label="Previous story">
+          ‹
+        </button>
+        <button type="button" className="soc-nav soc-nav-next" onClick={next} aria-label="Next story">
+          ›
+        </button>
+        {g.isMe && (
+          <footer className="soc-viewer-foot">
+            {viewers === null ? (
+              <button
+                type="button"
+                className="mdp-btn"
+                onClick={async () => {
+                  setPaused(true);
+                  try {
+                    setViewers((await api<{ items: { user: UserCard; at: string }[] }>(`stories/${s.id}/viewers`)).items);
+                  } catch {
+                    setViewers([]);
+                  }
+                }}
+              >
+                Seen by…
+              </button>
+            ) : (
+              <div className="soc-viewers">
+                <strong>{viewers.length} viewer{viewers.length === 1 ? "" : "s"}</strong>
+                {viewers.map((v) => (
+                  <div key={v.user.id} className="soc-row">
+                    <Avatar user={v.user} /> {v.user.name} <span className="mdp-muted">{ago(v.at)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <button
+              type="button"
+              className="mdp-btn soc-danger"
+              onClick={async () => {
+                if (confirm("Delete this story?")) {
+                  await api(`stories/${s.id}/delete`, {}).catch(() => {});
+                  onClose();
+                }
+              }}
+            >
+              Delete
+            </button>
+          </footer>
+        )}
+      </div>
+    </div>
+  );
+}

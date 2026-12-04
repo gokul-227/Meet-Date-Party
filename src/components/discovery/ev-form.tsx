@@ -1,0 +1,409 @@
+"use client";
+// Event create/edit form (/events/new and the Edit tab on /events/:slug/manage).
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { api } from "@/lib/client";
+import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/lib/discovery/taxonomy";
+import { describeRrule, validRrule } from "@/lib/discovery/events-rules";
+import type { ModuleProps } from "./router";
+import { useCity, type CityChoice } from "./shell-widgets";
+import { NeedSignIn, Status, genreLabel, type VenueItemT } from "./ev-common";
+
+export type EventFormValue = {
+  title: string;
+  description: string;
+  category: string;
+  genres: string[];
+  tags: string;
+  start: string; // datetime-local in the browser's zone
+  end: string;
+  city: string;
+  cityName: string;
+  venueId: string;
+  venueName: string;
+  address: string;
+  isFree: boolean;
+  priceMin: string;
+  priceMax: string;
+  currency: string;
+  ticketUrl: string;
+  imageUrl: string;
+  capacity: string;
+  waitlist: boolean;
+  requireApproval: boolean;
+  isAdult: boolean;
+  recurrence: string;
+  visibility: "PUBLIC" | "UNLISTED" | "PRIVATE";
+  organizerId: string;
+  newOrganizer: string;
+  artists: string;
+};
+
+const toLocal = (iso: string | null | undefined) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+export const emptyForm = (city: CityChoice | null): EventFormValue => ({
+  title: "",
+  description: "",
+  category: "social",
+  genres: [],
+  tags: "",
+  start: "",
+  end: "",
+  city: city?.slug ?? "",
+  cityName: city?.name ?? "",
+  venueId: "",
+  venueName: "",
+  address: "",
+  isFree: true,
+  priceMin: "",
+  priceMax: "",
+  currency: "EUR",
+  ticketUrl: "",
+  imageUrl: "",
+  capacity: "",
+  waitlist: true,
+  requireApproval: false,
+  isAdult: false,
+  recurrence: "",
+  visibility: "PUBLIC",
+  organizerId: "",
+  newOrganizer: "",
+  artists: "",
+});
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function formFromEvent(e: any): EventFormValue {
+  return {
+    ...emptyForm(null),
+    title: e.title,
+    description: e.description,
+    category: e.category,
+    genres: e.genres,
+    tags: e.tags.join(", "),
+    start: toLocal(e.startsAt),
+    end: toLocal(e.endsAt),
+    city: e.city?.slug ?? "",
+    cityName: e.city?.name ?? "",
+    venueId: e.venueId ?? "",
+    venueName: e.venueName,
+    address: e.address,
+    isFree: e.isFree,
+    priceMin: e.priceMinCents != null ? String(e.priceMinCents / 100) : "",
+    priceMax: e.priceMaxCents != null ? String(e.priceMaxCents / 100) : "",
+    currency: e.currency,
+    ticketUrl: e.ticketUrl,
+    imageUrl: e.imageUrl,
+    capacity: e.capacity != null ? String(e.capacity) : "",
+    waitlist: e.waitlist,
+    requireApproval: e.requireApproval,
+    isAdult: e.isAdult,
+    recurrence: e.recurrence,
+    visibility: e.visibility,
+    organizerId: e.organizerId ?? "",
+    artists: (e.artists as string[]).join(", "),
+  };
+}
+
+export function toPayload(v: EventFormValue) {
+  const cents = (s: string) => (s.trim() === "" ? null : Math.round(Number(s) * 100));
+  return {
+    title: v.title,
+    description: v.description,
+    category: v.category,
+    genres: v.genres,
+    tags: v.tags.split(",").map((t) => t.trim()).filter(Boolean),
+    startsAt: v.start ? new Date(v.start).toISOString() : "",
+    endsAt: v.end ? new Date(v.end).toISOString() : null,
+    city: v.city,
+    venueId: v.venueId || null,
+    venueName: v.venueName,
+    address: v.address,
+    isFree: v.isFree,
+    priceMinCents: v.isFree ? null : cents(v.priceMin),
+    priceMaxCents: v.isFree ? null : cents(v.priceMax),
+    currency: v.currency.toUpperCase(),
+    ticketUrl: v.ticketUrl,
+    imageUrl: v.imageUrl,
+    capacity: v.capacity ? Number(v.capacity) : null,
+    waitlist: v.waitlist,
+    requireApproval: v.requireApproval,
+    isAdult: v.isAdult,
+    recurrence: v.recurrence,
+    visibility: v.visibility,
+    organizerId: v.organizerId && v.organizerId !== "__new" ? v.organizerId : null,
+    newOrganizer: v.organizerId === "__new" && v.newOrganizer.trim() ? { name: v.newOrganizer.trim() } : null,
+    artists: v.artists.split(",").map((a) => a.trim()).filter(Boolean),
+  };
+}
+
+export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { initial: EventFormValue; submitLabel: string; onSubmit: (v: EventFormValue) => Promise<void>; cityLocked?: boolean }) {
+  const [v, setV] = useState(initial),
+    [busy, setBusy] = useState(false),
+    [msg, setMsg] = useState<{ ok?: string; err?: string }>({}),
+    [venues, setVenues] = useState<VenueItemT[]>([]),
+    [venueQ, setVenueQ] = useState(""),
+    [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
+  const set = (p: Partial<EventFormValue>) => setV((x) => ({ ...x, ...p }));
+  useEffect(() => {
+    api<{ id: string; name: string }[]>("organizers?mine=1").then(setOrgs).catch(() => setOrgs([]));
+  }, []);
+  useEffect(() => {
+    if (!v.city) return;
+    const t = setTimeout(() => {
+      api<{ items: VenueItemT[] }>(`venues?city=${encodeURIComponent(v.city)}&limit=20&sort=name${venueQ ? "&q=" + encodeURIComponent(venueQ) : ""}`)
+        .then((r) => setVenues(r.items))
+        .catch(() => setVenues([]));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [v.city, venueQ]);
+  const rr = v.recurrence.trim().toUpperCase();
+  const rrOk = validRrule(rr);
+  return (
+    <form
+      className="mdp-form ev-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setMsg({});
+        try {
+          await onSubmit({ ...v, recurrence: rr });
+        } catch (x) {
+          setMsg({ err: (x as Error).message });
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <fieldset>
+        <legend>Basics</legend>
+        <label>
+          Title
+          <input required minLength={3} maxLength={140} value={v.title} onChange={(e) => set({ title: e.target.value })} />
+        </label>
+        <label>
+          Category
+          <select value={v.category} onChange={(e) => set({ category: e.target.value })}>
+            {EVENT_CATEGORIES.map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div role="group" aria-label="Music genres (up to 8)">
+          <span className="ev-label">Music genres (optional, up to 8)</span>
+          <div className="mdp-chips">
+            {MUSIC_GENRES.map((g) => (
+              <button
+                type="button"
+                key={g}
+                className="mdp-chip"
+                aria-pressed={v.genres.includes(g)}
+                disabled={!v.genres.includes(g) && v.genres.length >= 8}
+                onClick={() => set({ genres: v.genres.includes(g) ? v.genres.filter((x) => x !== g) : [...v.genres, g] })}
+              >
+                {genreLabel(g)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label>
+          Description
+          <textarea rows={6} maxLength={8000} value={v.description} onChange={(e) => set({ description: e.target.value })} />
+        </label>
+        <label>
+          Line-up (artist names, comma-separated)
+          <input maxLength={2000} value={v.artists} onChange={(e) => set({ artists: e.target.value })} placeholder="e.g. DJ Example, Live Band" />
+        </label>
+        <label>
+          Tags (comma-separated)
+          <input maxLength={400} value={v.tags} onChange={(e) => set({ tags: e.target.value })} />
+        </label>
+        <label>
+          Cover image URL (https, optional)
+          <input type="url" maxLength={2000} value={v.imageUrl} onChange={(e) => set({ imageUrl: e.target.value })} />
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>When</legend>
+        <div className="ev-row">
+          <label>
+            Starts
+            <input type="datetime-local" required value={v.start} onChange={(e) => set({ start: e.target.value })} />
+          </label>
+          <label>
+            Ends (optional)
+            <input type="datetime-local" min={v.start || undefined} value={v.end} onChange={(e) => set({ end: e.target.value })} />
+          </label>
+        </div>
+        <label>
+          Repeats (optional RRULE)
+          <input value={v.recurrence} onChange={(e) => set({ recurrence: e.target.value })} placeholder="FREQ=WEEKLY;BYDAY=FR" aria-invalid={!rrOk} aria-describedby="rr-help" />
+        </label>
+        <small id="rr-help" className={rrOk ? "mdp-muted" : "mdp-error"}>
+          {rr ? (rrOk ? describeRrule(rr) : "Use a rule such as FREQ=WEEKLY;BYDAY=FR or FREQ=MONTHLY;BYDAY=-1SA.") : "Shown on the event page and in calendar files. Dates are not expanded into separate events."}
+        </small>
+        <small className="mdp-muted">Times use your device&apos;s time zone and are shown to guests in the city&apos;s zone.</small>
+      </fieldset>
+
+      <fieldset>
+        <legend>Where</legend>
+        <p className="mdp-muted">
+          City: <b>{v.cityName || "none selected"}</b>
+          {!cityLocked && " (change it with the city selector in the top bar)"}
+        </p>
+        <label>
+          Find a venue in this city
+          <input value={venueQ} onChange={(e) => setVenueQ(e.target.value)} placeholder="Search venues" disabled={!v.city} />
+        </label>
+        <label>
+          Venue
+          <select value={v.venueId} onChange={(e) => set({ venueId: e.target.value })} disabled={!v.city}>
+            <option value="">Not listed (type the place below)</option>
+            {venues.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!v.venueId && (
+          <>
+            <label>
+              Place name
+              <input maxLength={140} value={v.venueName} onChange={(e) => set({ venueName: e.target.value })} />
+            </label>
+            <label>
+              Address
+              <input maxLength={300} value={v.address} onChange={(e) => set({ address: e.target.value })} />
+            </label>
+            <small className="mdp-muted">
+              Missing venue? <Link href="/venues/new">Submit it</Link> for review.
+            </small>
+          </>
+        )}
+      </fieldset>
+
+      <fieldset>
+        <legend>Tickets & capacity</legend>
+        <label className="ev-check">
+          <input type="checkbox" checked={v.isFree} onChange={(e) => set({ isFree: e.target.checked })} /> Free event
+        </label>
+        {!v.isFree && (
+          <div className="ev-row">
+            <label>
+              Price from
+              <input type="number" min={0} step="0.01" value={v.priceMin} onChange={(e) => set({ priceMin: e.target.value })} />
+            </label>
+            <label>
+              Price up to
+              <input type="number" min={0} step="0.01" value={v.priceMax} onChange={(e) => set({ priceMax: e.target.value })} />
+            </label>
+            <label>
+              Currency
+              <input maxLength={3} pattern="[A-Za-z]{3}" value={v.currency} onChange={(e) => set({ currency: e.target.value })} />
+            </label>
+          </div>
+        )}
+        <label>
+          External ticket link (optional)
+          <input type="url" maxLength={2000} value={v.ticketUrl} onChange={(e) => set({ ticketUrl: e.target.value })} placeholder="https://" />
+        </label>
+        <small className="mdp-muted">Payments are not taken on Meet-Date-Party: link to your ticket provider, or use free RSVPs with QR tickets.</small>
+        <div className="ev-row">
+          <label>
+            Capacity (optional)
+            <input type="number" min={1} value={v.capacity} onChange={(e) => set({ capacity: e.target.value })} />
+          </label>
+          <label className="ev-check">
+            <input type="checkbox" checked={v.waitlist} onChange={(e) => set({ waitlist: e.target.checked })} /> Waitlist when full
+          </label>
+          <label className="ev-check">
+            <input type="checkbox" checked={v.requireApproval} onChange={(e) => set({ requireApproval: e.target.checked })} /> Approve each guest
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Audience</legend>
+        <label>
+          Visibility
+          <select value={v.visibility} onChange={(e) => set({ visibility: e.target.value as EventFormValue["visibility"] })}>
+            <option value="PUBLIC">Public: listed in discovery and search</option>
+            <option value="UNLISTED">Unlisted: anyone with the invite link</option>
+            <option value="PRIVATE">Private: invited guests and invite-link holders only</option>
+          </select>
+        </label>
+        <label className="ev-check">
+          <input type="checkbox" checked={v.isAdult} onChange={(e) => set({ isAdult: e.target.checked })} /> 18+ content (reviewed by moderators before it goes live)
+        </label>
+        {v.category === "private-party" && v.visibility === "PUBLIC" && <p className="mdp-muted">Public private-party listings are reviewed by moderators before they go live.</p>}
+        <label>
+          Publish as
+          <select value={v.organizerId} onChange={(e) => set({ organizerId: e.target.value })}>
+            <option value="">Myself (no organizer profile)</option>
+            {orgs.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+            <option value="__new">+ Create a new organizer profile</option>
+          </select>
+        </label>
+        {v.organizerId === "__new" && (
+          <label>
+            Organizer name
+            <input required minLength={2} maxLength={100} value={v.newOrganizer} onChange={(e) => set({ newOrganizer: e.target.value })} />
+          </label>
+        )}
+      </fieldset>
+      <Status msg={msg} />
+      <button className="mdp-btn mdp-primary" type="submit" disabled={busy || !v.city || !rrOk}>
+        {busy ? "Saving…" : submitLabel}
+      </button>
+      {!v.city && <small className="mdp-muted">Choose a city in the top bar first.</small>}
+    </form>
+  );
+}
+
+export function EventCreate({ me }: ModuleProps) {
+  const city = useCity();
+  const [done, setDone] = useState<{ slug: string; status: string; inviteUrl: string | null } | null>(null);
+  if (!me) return <NeedSignIn what="create an event" />;
+  if (done)
+    return (
+      <section className="mdp-card">
+        <h1>{done.status === "PENDING_REVIEW" ? "Submitted for review" : "Your event is live"}</h1>
+        {done.status === "PENDING_REVIEW" && <p>A moderator reviews 18+ and public private-party events. We will notify you when it is approved.</p>}
+        {done.inviteUrl && (
+          <p>
+            Invite link (shown once; you can generate a new one on the manage page):
+            <br />
+            <code className="ev-code">{window.location.origin + done.inviteUrl}</code>
+          </p>
+        )}
+        <p className="ev-actions">
+          <Link className="mdp-btn mdp-primary" href={`/events/${done.slug}`}>
+            View event
+          </Link>
+          <Link className="mdp-btn" href={`/events/${done.slug}/manage`}>
+            Manage
+          </Link>
+        </p>
+      </section>
+    );
+  return (
+    <section className="mdp-card">
+      <h1>Create an event</h1>
+      <EventForm
+        key={city?.slug ?? "none"}
+        initial={emptyForm(city)}
+        submitLabel="Publish event"
+        onSubmit={async (v) => setDone(await api("events", toPayload(v)))}
+      />
+    </section>
+  );
+}
