@@ -6,6 +6,7 @@ import { slugify } from "@/lib/discovery/http";
 import { idsNear } from "@/lib/discovery/geo";
 import { classifyChange, contentHash, type Change } from "./hash";
 import { checkEventDuplicates, checkVenueDuplicates } from "./dedupe";
+import { linkEventVenue, newLinkCtx, type LinkCtx } from "./venue-link";
 import type { Normalized, NormalizedCity, NormalizedEvent, NormalizedVenue } from "./types";
 
 type CityRef = { id: string; slug: string; timezone: string; countryCode: string };
@@ -15,6 +16,8 @@ export type PersistCtx = {
   attribution: string;
   cityCache: Map<string, CityRef | null>;
   defaultCity?: CityRef | null;
+  /** Venue matcher state (per-city venue index); created lazily. */
+  link?: LinkCtx;
 };
 export type PersistResult = { change: Change; entityId: string; duplicates: number };
 
@@ -106,6 +109,16 @@ async function persistEvent(ctx: PersistCtx, e: NormalizedEvent): Promise<Persis
   }
   const city = await resolveCity(ctx, e.citySlug, e.lat, e.lng);
   if (!city) throw new Error("No city within 50 km and no valid city hint.");
+  ctx.link ??= newLinkCtx({ sourceKey: ctx.sourceKey, attribution: ctx.attribution, sourceId: ctx.sourceId });
+  const linked = await linkEventVenue(ctx.link, city.id, {
+    venueName: e.venueName,
+    address: e.address,
+    lat: e.lat,
+    lng: e.lng,
+    sourceVenueId: e.venueExternalId,
+    category: e.category,
+  });
+  const venueId = linked.kind === "unlinked" ? null : linked.venueId;
   const data = {
     title: e.title,
     description: e.description,
@@ -116,6 +129,8 @@ async function persistEvent(ctx: PersistCtx, e: NormalizedEvent): Promise<Persis
     endsAt: e.endsAt,
     timezone: e.timezone || city.timezone,
     cityId: city.id,
+    // Only set when matched, so a re-import never clears a venue an admin linked by hand.
+    ...(venueId ? { venueId } : {}),
     venueName: e.venueName,
     address: e.address,
     lat: e.lat,
@@ -141,7 +156,7 @@ async function persistEvent(ctx: PersistCtx, e: NormalizedEvent): Promise<Persis
   }
   await saveRecord(ctx, e.externalId, "EVENT", id, hash);
   if (change === "created")
-    duplicates = await checkEventDuplicates({ id, title: e.title, startsAt: e.startsAt, cityId: city.id, venueId: null, sourceKey: ctx.sourceKey });
+    duplicates = await checkEventDuplicates({ id, title: e.title, startsAt: e.startsAt, cityId: city.id, venueId, sourceKey: ctx.sourceKey });
   return { change, entityId: id, duplicates };
 }
 
