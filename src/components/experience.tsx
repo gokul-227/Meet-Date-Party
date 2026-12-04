@@ -4,6 +4,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
+import { LEGAL_LINKS } from "@/lib/legal";
 import { Avatar } from "./avatar";
 import { SocialShell } from "./social-shell";
 import { MediaAttachment } from "./media-attachment";
@@ -1064,23 +1065,6 @@ export default function Experience({
       {route.startsWith("/admin") && data.admin && (
         <AdminPanel route={route} data={data.admin} act={act} />
       )}
-      {["/about", "/privacy", "/terms"].includes(route) && (
-        <section className="panel">
-          <h2>{title}</h2>
-          <p>
-            Meet-Date-Party connects independent creators with their
-            communities. This local development platform uses sandbox payments
-            only. All accounts must be 18 or older. Creators must own the rights
-            and consent for everything they publish.
-          </p>
-          <p>
-            Your private content is protected by account and subscription
-            authorization. You can report content through each post. Contact the
-            platform operator for privacy, moderation and account requests.
-            Production legal policies require operator review before launch.
-          </p>
-        </section>
-      )}
       {!busy &&
         !auth &&
         (
@@ -1097,10 +1081,12 @@ export default function Experience({
           </section>
         )}
       <footer className="legal">
-        <Link href="/about">About</Link>
-        <Link href="/terms">Terms</Link>
-        <Link href="/privacy">Privacy</Link>
-        <span>© Meet-Date-Party · Sandbox environment</span>
+        {LEGAL_LINKS.map((l) => (
+          <Link key={l.href} href={l.href}>
+            {l.label}
+          </Link>
+        ))}
+        <span>© Meet-Date-Party</span>
       </footer>
     </SocialShell>
   );

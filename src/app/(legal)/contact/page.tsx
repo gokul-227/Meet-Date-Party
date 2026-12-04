@@ -1,0 +1,26 @@
+import Link from "next/link";
+import { CONTACT_EMAIL } from "@/lib/legal";
+
+export const metadata = { title: "Contact", alternates: { canonical: "/contact" } };
+
+export default function ContactPage() {
+  return (
+    <article>
+      <h1>Contact</h1>
+      <p>
+        The fastest way to reach us is email: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We usually reply
+        within a few working days.
+      </p>
+      <h2>Please include</h2>
+      <ul>
+        <li>Account and privacy requests: the email address of your account (never send your password).</li>
+        <li>Reports about content or a person: a link to the profile, post or event. You can also use the report button on the content itself, which is faster.</li>
+        <li>Copyright or legal notices: what is affected, where it appears, and your contact details.</li>
+      </ul>
+      <p>
+        In an emergency, contact your local emergency services first. See also our <Link href="/privacy">Privacy Policy</Link>{" "}
+        and <Link href="/terms">Terms of Service</Link>.
+      </p>
+    </article>
+  );
+}

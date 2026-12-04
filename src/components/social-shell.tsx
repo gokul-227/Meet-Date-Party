@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { LEGAL_LINKS } from "@/lib/legal";
 import { useRouter } from "next/navigation";
 import {
   Home,
@@ -342,11 +343,12 @@ export function SocialShell({
             )}
           </div>
           <footer className="mdp-sidebar-footer">
-            <Link href="/privacy">Privacy</Link>
-            <span>·</span>
-            <Link href="/terms">Terms</Link>
-            <span>·</span>
-            <Link href="/about">About</Link>
+            {LEGAL_LINKS.map((l, i) => (
+              <span key={l.href}>
+                {i > 0 && " · "}
+                <Link href={l.href}>{l.label}</Link>
+              </span>
+            ))}
             <p>Meet-Date-Party © {new Date().getFullYear()}</p>
           </footer>
         </aside>

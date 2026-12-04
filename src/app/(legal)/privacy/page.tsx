@@ -1,0 +1,97 @@
+import Link from "next/link";
+import { CONTACT_EMAIL } from "@/lib/legal";
+
+export const metadata = { title: "Privacy Policy", alternates: { canonical: "/privacy" } };
+
+const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
+
+export default function PrivacyPage() {
+  return (
+    <article>
+      <h1>Privacy Policy</h1>
+      <p className="updated">Last updated: 4 December 2026</p>
+      <p>
+        This policy explains which personal data Meet-Date-Party (&quot;we&quot;) processes when you use
+        meet-date-party.com, why, on which legal basis under the EU General Data Protection Regulation (GDPR), who
+        helps us, and what rights you have. For all privacy questions contact us at {mail}.
+      </p>
+
+      <h2>1. Controller and contact</h2>
+      <p>The controller is the operator of Meet-Date-Party, reachable at {mail}. See also the <Link href="/impressum">legal notice</Link>.</p>
+
+      <h2>2. Data we process and why</h2>
+      <table>
+        <thead>
+          <tr><th>Data</th><th>Purpose</th><th>Legal basis (GDPR)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Account data: email, username, display name, password (stored only as a secure hash), confirmation that you are 18+</td><td>Create and secure your account, sign-in, email verification and password reset</td><td>Art. 6(1)(b) contract</td></tr>
+          <tr><td>Sign-in with Google: your Google account email and name</td><td>Sign in without a password, only if you choose it</td><td>Art. 6(1)(b) contract</td></tr>
+          <tr><td>Profile and content: photos, bio, posts, comments, messages, events, communities, RSVPs</td><td>Provide the features you use and show your content to the audience you choose</td><td>Art. 6(1)(b) contract</td></tr>
+          <tr><td>Dating profile details you choose to share (for example gender, interests, preferences, which may reveal your sexual orientation)</td><td>Suggest matches and show your dating profile to other members</td><td>Art. 9(2)(a) explicit consent, which you give by filling in these fields and can withdraw by deleting them or your dating profile</td></tr>
+          <tr><td>Location: the city you select and, only if you allow it in your browser, your approximate device location</td><td>Show nearby events, venues and people; your exact location is never shown to other members</td><td>Art. 6(1)(b) contract; device location only with your consent, Art. 6(1)(a)</td></tr>
+          <tr><td>Payment data: purchases, subscriptions, tips and payouts (card data is handled by Stripe, we never see full card numbers)</td><td>Process payments, refunds, creator payouts, accounting</td><td>Art. 6(1)(b) contract; Art. 6(1)(c) legal obligations (tax and bookkeeping)</td></tr>
+          <tr><td>Creator verification data</td><td>Confirm that creators are adults and own the rights to their content</td><td>Art. 6(1)(c) legal obligation and Art. 6(1)(f) legitimate interest in a safe platform</td></tr>
+          <tr><td>Safety data: reports, blocks, moderation decisions, audit logs</td><td>Prevent abuse, fraud and illegal content, enforce our Terms</td><td>Art. 6(1)(f) legitimate interest; Art. 6(1)(c) legal obligations (for example the EU Digital Services Act)</td></tr>
+          <tr><td>Technical data: IP address, device and browser information, request logs</td><td>Operate the service, security, rate limiting, error analysis</td><td>Art. 6(1)(f) legitimate interest</td></tr>
+        </tbody>
+      </table>
+      <p>We do not sell your data and we do not use advertising or tracking cookies.</p>
+
+      <h2>3. Cookies and local storage</h2>
+      <p>
+        We only use storage that is strictly necessary for the service, so no consent banner is needed: a session cookie
+        that keeps you signed in, a short-lived security cookie during Google sign-in, and a preference cookie and local
+        storage entry that remember the city you selected and your content preferences. We do not use analytics,
+        advertising or third-party tracking cookies.
+      </p>
+
+      <h2>4. Processors and recipients</h2>
+      <p>We use these service providers, bound by data processing agreements:</p>
+      <ul>
+        <li><strong>Render</strong> (hosting of the application, region Frankfurt, Germany).</li>
+        <li><strong>Neon</strong> (database hosting, region EU, Frankfurt).</li>
+        <li><strong>Backblaze B2</strong> (storage of uploaded photos and media, EU region).</li>
+        <li><strong>Resend</strong> (sending account emails such as verification and password reset, EU region, Ireland).</li>
+        <li><strong>Stripe</strong> (payment processing; Stripe is also an independent controller for some payment data, see stripe.com/privacy).</li>
+        <li><strong>Cloudflare</strong> (network delivery and protection against attacks).</li>
+        <li><strong>Google</strong> (only if you choose Sign in with Google).</li>
+      </ul>
+      <p>
+        Event and venue listings are partly imported from public sources such as OpenStreetMap and municipal open-data
+        services; map tiles may be loaded from OpenStreetMap servers, which then receive your IP address. Event images
+        can be loaded directly from the organizer&apos;s or source&apos;s website. Some providers are based in the USA; where
+        data leaves the EU we rely on the EU-US Data Privacy Framework or the EU Standard Contractual Clauses.
+      </p>
+      <p>Other members see only what you publish, in line with your visibility settings. We disclose data to authorities only where the law requires it.</p>
+
+      <h2>5. Retention</h2>
+      <ul>
+        <li>Account and profile data: as long as your account exists. When you delete your account, we delete or anonymize it within 30 days.</li>
+        <li>Messages and content: until you or the other party delete them, or your account is deleted.</li>
+        <li>Verification and password reset links: expire after 24 hours and 1 hour.</li>
+        <li>Server and security logs: up to 30 days, longer only to investigate a specific incident.</li>
+        <li>Reports and moderation records: up to 12 months after the case is closed, longer if needed for legal claims.</li>
+        <li>Payment and invoice records: as required by tax and commercial law (up to 10 years).</li>
+      </ul>
+
+      <h2>6. Your rights</h2>
+      <p>
+        You have the right to access your data, to rectification, erasure, restriction of processing, data portability
+        and to object to processing based on legitimate interests (Art. 15-21 GDPR). You can withdraw consent at any time
+        with effect for the future. Many changes can be made directly in your settings; for everything else write to {mail}.
+        You also have the right to lodge a complaint with a data protection supervisory authority, in particular in the EU
+        member state where you live.
+      </p>
+
+      <h2>7. Age</h2>
+      <p>Meet-Date-Party is only for people aged 18 or over. We delete accounts that we find belong to minors.</p>
+
+      <h2>8. Security</h2>
+      <p>Connections are encrypted (HTTPS), passwords are stored as salted hashes, and access to personal data is limited to what is needed to run the service.</p>
+
+      <h2>9. Changes</h2>
+      <p>We will update this policy when our service changes and tell you about important changes by email or in the app.</p>
+    </article>
+  );
+}
