@@ -21,7 +21,8 @@ inline script in `app/layout.tsx` and by the toggle in the account menu; stored 
 | Shape | `--radius-sm` 6, `--radius-card` 8, `--radius-lg` 12, `--radius-pill` 999, `--shadow-card`, `--shadow-pop`, `--shadow-bar` |
 | Space | `--space-1`..`--space-8` = 4, 8, 12, 16, 20, 24, 32, 40px |
 | Type | `--font` (system-ui stack), `--fs-body` 15, `--fs-meta` 13, `--fs-small` 12, `--fs-h3` 17, `--fs-h2` 20, `--fs-h1` 24 |
-| Shell | `--topbar-h` 56, `--sidebar-w`, `--rail-w`, `--feed-w` 680 |
+| Shell | `--topbar-h` 56, `--sidebar-w`, `--rail-w`, `--feed-w` 680, `--mdp-bottom-bar-h` (0, or the bottom tab bar height under 900px) |
+| Success fill | `--success-solid`, `--success-solid-hover`, `--on-success` (filled success buttons) |
 
 Old variable names (`--mdp-blue`, `--mdp-ink`, `--rose`, `--violet`, `--muted`, ...) are aliases of these tokens so
 legacy CSS follows the theme. Prefer the new names in new code. Rule of thumb: text uses `--brand-text`, filled
@@ -42,6 +43,10 @@ buttons use `--brand`.
   tabs give way to the bottom tab bar; under 600px feed cards go edge to edge and the city picker moves into the menu.
 - Top-bar tabs: Home `/home`, Events `/events`, Discover places `/discover` (also active for venues, nightlife,
   cities), Dating `/dating/*`, Go Together `/go-together`, Communities `/communities` (also groups, networking).
+- Fixed bottom bars on phones (sticky RSVP/CTA bars) must use `bottom: var(--mdp-bottom-bar-h)` so they sit above the
+  shell's bottom tab bar instead of under it.
+- Global input/textarea/select base rules use `:where()` (zero specificity), so a page's own class selector always
+  wins. Style page inputs with a class, never with `!important`.
 - Do not render your own page-level top bar or bottom nav. Put a page title in a `Card` or a `<header>` as the first
   child of the page (`.mdp-main > header` is styled).
 
@@ -54,13 +59,15 @@ Styles: `src/components/ui/ui.css` (loaded once in `app/layout.tsx`). Class pref
 | `Card` (`pad`, `as`) / `CardTitle` (`action={{label, href}}`) / `CardHeader` (avatar, name, meta, `menu`) | Every content block sits in a card. |
 | `Button` variants `primary`, `secondary` (grey), `soft` (rose tint), `ghost`, `success`, `icon`; sizes `sm`, `md`, `lg`; `block`; `icon={<Icon/>}`; `href` renders a link | One primary button per area. Icon-only buttons need `aria-label` (or use `IconButton label=...`). |
 | `Pill` / `Chip` (`active` sets `aria-pressed`, `href`), `PillRow`, `Badge` (`brand`, `danger`) | Filters, tags, counts. |
-| `Tabs` (`items`, `value`, `onChange`, `label`; items with `href` render route tabs) | Section tabs with the rose underline. |
+| `Tabs` (`items`, `value`, `onChange`, `label`, `capitalize`; items with `href` render route tabs) | Section tabs with the rose underline. |
 | `Avatar` (`user`, `size`, `online`, `ring`, `labelled`) | Initials fallback, green online dot. Decorative unless `labelled`. |
 | `Composer` (`user`, `href` or `onOpen`, `actions`) | "What's on your mind?" box. |
 | `FeedPost` (`author`, `authorHref`, `meta`, `text`, `media`, counts, `liked`, `onLike`, `onComment`, `onShare`, `menu`, children) and `shareLink(url)` | Any post-like item (posts, community posts, reviews). |
 | `EventCard` (`event`, `rsvp`, `onRsvp`) | Event grids: cover with date badge, title, venue, Interested/Going. Use inside a CSS grid. |
 | `Skeleton`, `PostSkeleton`, `ListSkeleton` | Loading states (never plain "Loading..." text). |
-| `EmptyState` (`icon`, `title`, `action`) | Empty lists and zero results. |
+| `EmptyState` (`icon`, `title`, children, `action`, `actions` node slot, `headingLevel` 2-4) | Empty lists and zero results. Body is a `div`, so children may contain paragraphs and links. |
+| `CoverHeader` (`coverUrl`, `avatar` user or node, `avatarShape` `round`/`square`, `title`, `meta`, `actions`, `tabs`, `headingLevel`) | Profile, group, venue, organiser and event headers: cover, overlapping avatar, actions, optional `<Tabs/>` row. |
+| `FormField` (`label`, `hint`, `error`, `required`, render-prop child gets `id`/aria props) / `FormCheckbox` (`label`, `hint`, input props) | Labelled form controls with hint and error wiring; checkbox rows. |
 | `Modal` (`open`, `onClose`, `title`, `footer`) | Native `<dialog>`: focus trap, Escape and backdrop close. |
 | `Dropdown` (`trigger`, `items`) | Overflow and option menus; arrow keys, Escape and outside click close. |
 | `ThemeToggle` / `useTheme` | System / Light / Dark control. |
@@ -92,17 +99,19 @@ still uses its old markup, so it still needs a page-level restyle.
 | `/:username`, `/:username/posts`, `/:username/media` | `experience.tsx` profile + `discovery/creator-extras.tsx` | themed (posts done) |
 | `/notifications` | `experience.tsx` | themed |
 | `/messages`, `/creator/messages` | `experience.tsx` + `workspace-forms.tsx` | themed |
-| `/subscriptions`, `/settings` | `experience.tsx` + `workspace-forms.tsx` | themed |
-| `/creator/dashboard`, `/creator/posts`, `/creator/posts/new`, `/creator/subscribers`, `/creator/earnings`, `/creator/analytics`, `/creator/settings` | `experience.tsx` + `workspace-forms.tsx` | themed |
-| `/admin`, `/admin/users`, `/admin/creators`, `/admin/reports`, `/admin/content`, `/admin/transactions` | `experience.tsx` (`AdminPanel`) | themed |
-| `/admin/<module>` (dating, events, sources, imports, moderation, ...) | `components/admin/console.tsx` | themed |
-| `/discover`, `/discover/search`, `/cities/*` | `discovery/discover.tsx` | themed |
-| `/events`, `/events/*`, `/organizers/*`, `/artists/*` | `discovery/events.tsx`, `ev-*.tsx` | themed |
-| `/nightlife/*` | `discovery/nightlife.tsx` | themed |
-| `/venues/*` | `discovery/venues.tsx`, `map.tsx` | themed |
-| `/go-together/*`, `/outings/*` | `discovery/go-together.tsx` | themed |
-| `/communities/*`, `/groups/*`, `/networking/*` | `discovery/communities.tsx` | themed |
-| `/videos`, `/saved`, `/chats` | `discovery/social.tsx`, `soc-*.tsx` | themed |
+| `/subscriptions`, `/settings` | `experience.tsx` + `workspace-forms.tsx` | done |
+| `/creator/dashboard`, `/creator/posts`, `/creator/posts/new`, `/creator/subscribers`, `/creator/earnings`, `/creator/analytics`, `/creator/settings` | `experience.tsx` + `workspace-forms.tsx` | done |
+| `/admin`, `/admin/users`, `/admin/creators`, `/admin/reports`, `/admin/content`, `/admin/transactions` | `experience.tsx` (`AdminPanel`) | done |
+| `/admin/<module>` (dating, events, sources, imports, moderation, ...) | `components/admin/console.tsx` | done |
+| `/discover`, `/discover/search`, `/cities/*` | `discovery/discover.tsx` | done |
+| `/events`, `/events/*`, `/organizers/*`, `/artists/*` | `discovery/events.tsx`, `ev-*.tsx` | done |
+| `/nightlife/*` | `discovery/nightlife.tsx` | done |
+| `/venues/*` | `discovery/venues.tsx`, `map.tsx` | done |
+| `/go-together/*`, `/outings/*` | `discovery/go-together.tsx` | done |
+| `/communities/*`, `/groups/*`, `/networking/*` | `discovery/communities.tsx` | done |
+| `/videos`, `/saved`, `/chats` | `discovery/social.tsx`, `soc-*.tsx` | done |
 | `/dating/*` | `app/dating/[[...slug]]/page.tsx` -> `components/dating/*` (`dating.css`) | done |
 | `/about`, `/terms`, `/privacy`, `/impressum`, `/contact` | `app/(legal)/*` | themed |
 | 404 / errors / loading | `app/not-found.tsx`, `error.tsx`, `global-error.tsx`, `loading.tsx` (`states.css`) | themed |
+
+Module side nav (`discovery/soc-nav.tsx` `ModuleLayout`): item `icon` takes a lucide element (`<Compass size={20} />`), not an emoji.

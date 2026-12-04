@@ -13,17 +13,21 @@ export function Tabs({
   value,
   onChange,
   label,
+  capitalize = false,
 }: {
   items: TabItem[];
   value: string;
   onChange?: (id: string) => void;
   label: string;
+  /** Title-case lower-case labels (e.g. raw category ids) with CSS. */
+  capitalize?: boolean;
 }) {
+  const cls = capitalize ? "ui-tabs ui-tabs--capitalize" : "ui-tabs";
   const ref = useRef<HTMLDivElement>(null);
   const routed = items.every((i) => i.href);
   if (routed)
     return (
-      <nav className="ui-tabs" aria-label={label}>
+      <nav className={cls} aria-label={label}>
         {items.map((t) => (
           <Link
             key={t.id}
@@ -46,7 +50,7 @@ export function Tabs({
     ref.current?.querySelector<HTMLButtonElement>(`[data-tab="${next.id}"]`)?.focus();
   };
   return (
-    <div className="ui-tabs" role="tablist" aria-label={label} ref={ref} onKeyDown={onKey}>
+    <div className={cls} role="tablist" aria-label={label} ref={ref} onKeyDown={onKey}>
       {items.map((t) => (
         <button
           key={t.id}
