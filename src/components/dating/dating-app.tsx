@@ -2333,42 +2333,6 @@ function Enrollment({ onDone }: { onDone: () => void }) {
           {busy ? "Connecting…" : "Create dating profile"}
         </button>
       </form>
-      <details>
-        <summary>Already have a Pairly dating account?</summary>
-        <p>
-          Link it securely using your existing dating credentials. Your
-          profiles, matches and conversations will stay together. Matching email
-          addresses alone never links accounts.
-        </p>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setBusy(true);
-            setError("");
-            try {
-              await post(
-                "/unified/link",
-                Object.fromEntries(new FormData(e.currentTarget)),
-              );
-              onDone();
-            } catch (e: any) {
-              setError(e.message);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <label>
-            Dating account email
-            <input type="email" name="email" required />
-          </label>
-          <label>
-            Dating account password
-            <input type="password" name="password" required />
-          </label>
-          <button disabled={busy}>Link existing dating account</button>
-        </form>
-      </details>
       {error && (
         <p className="dating-error" role="alert">
           {error}

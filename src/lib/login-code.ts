@@ -111,7 +111,6 @@ export async function userForVerifiedEmail(email: string) {
       email,
       username,
       name: username,
-      passwordHash: null,
       ageConfirmedAt: null,
       emailVerifiedAt: new Date(),
       subscriber: { create: {} },

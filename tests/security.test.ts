@@ -104,7 +104,6 @@ describe("request privacy and CSRF", () => {
       role: "SUBSCRIBER",
       avatarId: null,
       emailVerifiedAt: new Date(),
-      passwordHash: "secret",
       email: "private@example.test",
     } as unknown as User;
     const safe = publicUser(user);
