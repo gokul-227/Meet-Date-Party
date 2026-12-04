@@ -31,7 +31,7 @@ export type TmEvent = {
   classifications?: TmClassification[];
   priceRanges?: { min?: number; max?: number; currency?: string }[];
   images?: { url?: string; width?: number; ratio?: string }[];
-  _embedded?: { venues?: { name?: string; address?: { line1?: string }; city?: { name?: string }; postalCode?: string; location?: { latitude?: string; longitude?: string }; timezone?: string }[] };
+  _embedded?: { venues?: { id?: string; name?: string; address?: { line1?: string }; city?: { name?: string }; postalCode?: string; location?: { latitude?: string; longitude?: string }; timezone?: string }[] };
 };
 
 const GENRE_MAP: Record<string, string> = {
@@ -101,6 +101,7 @@ export function normalizeTmEvent(ev: TmEvent, citySlug?: string): NormalizedEven
     endsAt: end && !Number.isNaN(end.getTime()) ? end : null,
     timezone: tz && validZone(tz) ? tz : undefined,
     venueName: cleanText(venue?.name, 300),
+    ...(venue?.id ? { venueExternalId: cleanText(venue.id, 200) } : {}),
     address: cleanText([venue?.address?.line1, [venue?.postalCode, venue?.city?.name].filter(Boolean).join(" ")].filter(Boolean).join(", "), 400),
     lat: hasGeo ? lat : null,
     lng: hasGeo ? lng : null,
