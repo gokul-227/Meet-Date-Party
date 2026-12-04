@@ -9,7 +9,7 @@ import { oauthErrorMessage, oauthNext } from "@/lib/auth-messages";
 import { CodeSignIn } from "./account/code-sign-in";
 import { ThemeToggle } from "./ui/theme";
 
-export default function Landing({ oauthProviders = [] }: { oauthProviders?: { id: string; label: string }[] }) {
+export default function Landing({ oauthProviders = [], children }: { oauthProviders?: { id: string; label: string }[]; children?: React.ReactNode }) {
   const [error, setError] = useState(""),
     [next, setNext] = useState("/home");
   useEffect(() => {
@@ -65,6 +65,7 @@ export default function Landing({ oauthProviders = [] }: { oauthProviders?: { id
           </p>
         </section>
       </main>
+      {children}
       <footer className="mdp-landing__footer">
         <nav aria-label="Legal">
           <Link href="/discover">Discover</Link>

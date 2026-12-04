@@ -1,0 +1,170 @@
+"use client";
+// First-run onboarding after sign-up: pick a city (suggested from location headers / time zone), interests (the
+// "things to do" topics) and optional dating / go-together opt-ins, then continue to a personalised Home.
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Check, Heart, Handshake, MapPin, Search } from "lucide-react";
+import { api } from "@/lib/client";
+import { TOPICS } from "@/lib/things-to-do";
+import { readCity, writeCity, type CityChoice } from "@/components/discovery/shell-widgets";
+import { Button } from "@/components/ui";
+import "./onboarding.css";
+
+type LiveCity = CityChoice & { week?: number };
+const STEPS = ["Your city", "Your interests", "How you want to meet"];
+
+export function Welcome({ name, next }: { name: string; next: string }) {
+  const router = useRouter();
+  const [step, setStep] = useState(0),
+    [city, setCity] = useState<LiveCity | null>(null),
+    [popular, setPopular] = useState<LiveCity[]>([]),
+    [query, setQuery] = useState(""),
+    [results, setResults] = useState<LiveCity[]>([]),
+    [interests, setInterests] = useState<string[]>([]),
+    [dating, setDating] = useState(false),
+    [companion, setCompanion] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+
+  useEffect(() => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const stored = readCity()?.slug ?? "";
+    api<{ suggested: LiveCity; popular: LiveCity[] }>(`cities/suggest?tz=${encodeURIComponent(tz)}&stored=${encodeURIComponent(stored)}&limit=12`)
+      .then((r) => {
+        setCity((c) => c ?? r.suggested);
+        setPopular(r.popular);
+      })
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (query.trim().length < 2) return;
+    let live = true;
+    const t = setTimeout(() => {
+      api<LiveCity[]>(`cities?q=${encodeURIComponent(query.trim())}&limit=8`)
+        .then((r) => live && setResults(r))
+        .catch(() => {});
+    }, 200);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [query]);
+
+  const toggle = (slug: string) => setInterests((xs) => (xs.includes(slug) ? xs.filter((x) => x !== slug) : [...xs, slug]));
+  async function finish() {
+    setBusy(true);
+    setError("");
+    try {
+      const intents = [...(dating ? ["DATING"] : []), ...(companion ? ["EVENT_COMPANION", "FRIENDS"] : ["FRIENDS"])];
+      await api("profile/me", { homeCitySlug: city?.slug ?? null, interests, intents, ...(companion ? { showInGoTogether: true } : {}) });
+      if (city) writeCity({ slug: city.slug, name: city.name, countryCode: city.countryCode, lat: city.lat, lng: city.lng, timezone: city.timezone });
+      router.push(next);
+      router.refresh();
+    } catch (e) {
+      setError((e as Error).message || "Could not save. Try again.");
+      setBusy(false);
+    }
+  }
+  const shown = query.trim().length >= 2 ? results : popular;
+
+  return (
+    <main className="ob" id="main-content">
+      <div className="ob-card">
+        <p className="ob-step" aria-live="polite">
+          Step {step + 1} of {STEPS.length} · {STEPS[step]}
+        </p>
+        <div className="ob-progress" aria-hidden="true">
+          {STEPS.map((s, i) => (
+            <span key={s} className={i <= step ? "is-on" : ""} />
+          ))}
+        </div>
+        {step === 0 && (
+          <section aria-labelledby="ob-h">
+            <h1 id="ob-h">Welcome{name ? `, ${name.split(" ")[0]}` : ""}! Where do you go out?</h1>
+            <p className="ob-lede">We use your city to show events, places and communities near you. Only the city is saved, never your exact location.</p>
+            {city && (
+              <p className="ob-picked">
+                <MapPin size={18} aria-hidden="true" /> <strong>{city.name}</strong>
+                {city.week ? <span className="ob-muted"> · {city.week} events this week</span> : null}
+              </p>
+            )}
+            <label className="ob-search">
+              <Search size={18} aria-hidden="true" />
+              <span className="sr-only">Search for a city</span>
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search another city" autoComplete="off" />
+            </label>
+            <div className="ob-chips" role="group" aria-label={query.trim().length >= 2 ? "Matching cities" : "Popular cities"}>
+              {shown.map((c) => (
+                <button key={c.slug} type="button" className="ob-chip" aria-pressed={city?.slug === c.slug} onClick={() => setCity(c)}>
+                  {city?.slug === c.slug && <Check size={16} aria-hidden="true" />}
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        {step === 1 && (
+          <section aria-labelledby="ob-h">
+            <h1 id="ob-h">What are you into?</h1>
+            <p className="ob-lede">Pick a few. We use them to put the right events at the top of your Home.</p>
+            <div className="ob-chips" role="group" aria-label="Interests">
+              {TOPICS.map((t) => (
+                <button key={t.slug} type="button" className="ob-chip" aria-pressed={interests.includes(t.slug)} onClick={() => toggle(t.slug)}>
+                  {interests.includes(t.slug) && <Check size={16} aria-hidden="true" />}
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        {step === 2 && (
+          <section aria-labelledby="ob-h">
+            <h1 id="ob-h">How do you want to meet people?</h1>
+            <p className="ob-lede">Both are optional and you can change them any time in Settings.</p>
+            <label className="ob-opt">
+              <input type="checkbox" checked={companion} onChange={(e) => setCompanion(e.target.checked)} />
+              <Handshake size={22} aria-hidden="true" />
+              <span>
+                <strong>Find people to go with</strong>
+                <span className="ob-muted">Show me in Go Together so others in my city can invite me to events.</span>
+              </span>
+            </label>
+            <label className="ob-opt">
+              <input type="checkbox" checked={dating} onChange={(e) => setDating(e.target.checked)} />
+              <Heart size={22} aria-hidden="true" />
+              <span>
+                <strong>I&apos;m open to dating</strong>
+                <span className="ob-muted">Highlight singles events. You set up a separate dating profile only if you want one.</span>
+              </span>
+            </label>
+          </section>
+        )}
+        {error && (
+          <p role="alert" className="ob-error">
+            {error}
+          </p>
+        )}
+        <div className="ob-actions">
+          {step > 0 ? (
+            <Button variant="ghost" onClick={() => setStep(step - 1)}>
+              Back
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={() => router.push(next)}>
+              Skip for now
+            </Button>
+          )}
+          {step < STEPS.length - 1 ? (
+            <Button variant="primary" size="lg" onClick={() => setStep(step + 1)} disabled={step === 0 && !city}>
+              Continue
+            </Button>
+          ) : (
+            <Button variant="primary" size="lg" onClick={finish} disabled={busy}>
+              {busy ? "Saving…" : "Show my Home"}
+            </Button>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}
