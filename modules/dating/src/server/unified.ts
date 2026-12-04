@@ -29,7 +29,7 @@ export type UnifiedIdentity = {
   name: string;
   role: string;
   emailVerifiedAt: Date | null;
-  passwordHash: string;
+  passwordHash: string | null;
 };
 export async function sharedIdentity(
   r: FastifyRequest,
@@ -38,7 +38,7 @@ export async function sharedIdentity(
   if (!sid) reject(401, "Please sign in to Meet-Date-Party");
   const user = (
     await social().query(
-      `SELECT u.id,u.email,u.name,u.role,u."emailVerifiedAt",u."passwordHash" FROM "Session" s JOIN "User" u ON u.id=s."userId" WHERE s."tokenHash"=$1 AND s."expiresAt">now() AND NOT u.suspended`,
+      `SELECT u.id,u.email,u.name,u.role,u."emailVerifiedAt",u."passwordHash" FROM "Session" s JOIN "User" u ON u.id=s."userId" WHERE s."tokenHash"=$1 AND s."expiresAt">now() AND NOT u.suspended AND u."ageConfirmedAt" IS NOT NULL`,
       [hash(sid)],
     )
   ).rows[0];
@@ -199,6 +199,8 @@ export async function linkUnified(
 }
 export async function sharedPasswordValid(r: FastifyRequest, password: string) {
   const identity = await sharedIdentity(r);
+  // Passwordless (Google/Microsoft) accounts have no password to re-confirm.
+  if (!identity.passwordHash) return false;
   return bcrypt.compare(password, identity.passwordHash);
 }
 /** Hide/suspend accounts at the shared authority even before their next visit. */

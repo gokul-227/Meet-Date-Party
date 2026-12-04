@@ -52,10 +52,10 @@ model User {
   email            String                    @unique
   username         String                    @unique
   name             String
-  passwordHash     String
+  passwordHash     String?
   role             Role                      @default(SUBSCRIBER)
   emailVerifiedAt  DateTime?
-  ageConfirmedAt   DateTime
+  ageConfirmedAt   DateTime?
   suspended        Boolean                   @default(false)
   avatarId         String?
   avatar           Media?                    @relation("UserAvatar", fields: [avatarId], references: [id], onDelete: SetNull)
@@ -65,6 +65,7 @@ model User {
   subscriber       SubscriberProfile?
   settings         UserSettings?
   sessions         Session[]
+  oauthAccounts    OAuthAccount[]
   tokens           AccountToken[]
   posts            Post[]
   comments         Comment[]
@@ -154,6 +155,20 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+model OAuthAccount {
+  id                String   @id @default(cuid())
+  provider          String
+  providerAccountId String
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email             String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
 model AccountToken {

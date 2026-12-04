@@ -54,13 +54,42 @@ type RouteData = {
 };
 const api = <T = ActResult,>(path: string, data?: unknown) =>
   request<T>(path, data);
+const OAUTH_ERRORS: Record<string, string> = {
+  oauth_cancelled: "Sign-in was cancelled.",
+  oauth_suspended: "This account is suspended.",
+  oauth_email_unverified:
+    "An account with this email already exists. Sign in with your password first; the provider did not verify this email.",
+  oauth_email_missing: "Your provider did not share an email address.",
+  oauth_rate_limited: "Too many requests. Try again later.",
+  oauth_unavailable: "That sign-in option is not available.",
+};
+const oauthNext = () => {
+  if (typeof window === "undefined") return "/home";
+  const n = new URLSearchParams(location.search).get("next");
+  return n && /^\/(?![/\\])/.test(n) ? n : "/home";
+};
+const oauthErrorMessage = () => {
+  if (typeof window === "undefined") return "";
+  const e = new URLSearchParams(location.search).get("error");
+  return e?.startsWith("oauth_")
+    ? (OAUTH_ERRORS[e] ?? "Sign-in with that provider failed. Please try again.")
+    : "";
+};
 // 18+ age gate: the opt-in lasts for this browser tab only and is sent as ?adult=1 on feed requests.
 const ADULT_KEY = "mdp_adult_optin";
 const adultOn = () =>
   typeof window !== "undefined" && sessionStorage.getItem(ADULT_KEY) === "1";
 const withAdult = (path: string) =>
   adultOn() ? path + (path.includes("?") ? "&" : "?") + "adult=1" : path;
-export default function Experience({ route }: { route: string }) {
+export default function Experience({
+  route,
+  oauthProviders = [],
+  pendingUsername,
+}: {
+  route: string;
+  oauthProviders?: { id: string; label: string }[];
+  pendingUsername?: string;
+}) {
   const router = useRouter();
   const [me, setMe] = useState<Account | null>(null),
     [data, setData] = useState<RouteData>({}),
@@ -69,6 +98,7 @@ export default function Experience({ route }: { route: string }) {
     [busy, setBusy] = useState(true),
     [q, setQ] = useState(""),
     [notice, setNotice] = useState(""),
+    [oauthError, setOauthError] = useState(""),
     [editing, setEditing] = useState<Post | null>(null),
     [comments, setComments] = useState<Record<string, Comment[]>>({});
   const title =
@@ -96,6 +126,7 @@ export default function Experience({ route }: { route: string }) {
     "/forgot-password",
     "/reset-password",
     "/verify-email",
+    "/complete-profile",
   ].includes(route);
   async function load() {
     setBusy(true);
@@ -160,6 +191,7 @@ export default function Experience({ route }: { route: string }) {
   }
   useEffect(() => {
     setQ(new URLSearchParams(location.search).get("q") ?? "");
+    setOauthError(oauthErrorMessage());
     load();
   }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -242,7 +274,7 @@ export default function Experience({ route }: { route: string }) {
             />
           </label>
         ))}
-        {route === "/register" && (
+        {(route === "/register" || route === "/complete-profile") && (
           <>
             <label>
               <input type="checkbox" name="ageConfirmed" required /> I am 18 or
@@ -260,6 +292,8 @@ export default function Experience({ route }: { route: string }) {
             ? "Sign in"
             : route === "/register"
               ? "Create account"
+              : route === "/complete-profile"
+                ? "Finish sign-up"
               : "Save & continue"}
         </button>
       </form>
@@ -389,6 +423,11 @@ export default function Experience({ route }: { route: string }) {
         <section className="panel auth">
           <span className="eyebrow">WELCOME TO YOUR CIRCLE</span>
           <h2>{title}</h2>
+          {oauthError && (
+            <p role="alert" className="error">
+              {oauthError}
+            </p>
+          )}
           {route === "/login" ? (
             form(["email", "password"], async (v) => {
               await api("auth/login", v);
@@ -401,6 +440,22 @@ export default function Experience({ route }: { route: string }) {
               router.push("/home");
               router.refresh();
             })
+          ) : route === "/complete-profile" ? (
+            <>
+              <p>
+                One last step: confirm you are 18 or older, accept the terms and
+                pick your username.
+              </p>
+              {form(
+                ["username"],
+                async (v) => {
+                  await api("auth/oauth/complete", v);
+                  router.push(oauthNext());
+                  router.refresh();
+                },
+                { username: pendingUsername ?? "" },
+              )}
+            </>
           ) : route === "/forgot-password" ? (
             form(["email"], (v) => act("auth/forgot", v))
           ) : route === "/reset-password" ? (
@@ -422,6 +477,21 @@ export default function Experience({ route }: { route: string }) {
               Verify email
             </button>
           )}
+          {(route === "/login" || route === "/register") &&
+            oauthProviders.length > 0 && (
+              <div className="oauth-buttons">
+                <p className="oauth-divider">or</p>
+                {oauthProviders.map((p) => (
+                  <a
+                    key={p.id}
+                    className="oauth-button"
+                    href={`/api/auth/oauth/${p.id}/start?next=${encodeURIComponent(oauthNext())}`}
+                  >
+                    Continue with {p.label}
+                  </a>
+                ))}
+              </div>
+            )}
           <p>
             <Link href="/register">Create account</Link> ·{" "}
             <Link href="/login">Sign in</Link> ·{" "}
