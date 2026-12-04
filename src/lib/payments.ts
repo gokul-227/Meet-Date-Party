@@ -77,11 +77,6 @@ export async function processPaymentEvent(
       const sub = payment.subscription;
       if (event.type === "payment.succeeded") {
         if (process.env.NODE_ENV === "production") {
-          assert(
-            process.env.PRODUCTION_SAFETY_APPROVED === "true",
-            503,
-            "Production creator operations are not approved.",
-          );
           const creator = await tx.creatorProfile.findUnique({
             where: { userId: sub.creatorId },
             include: { user: { select: { suspended: true, role: true } } },

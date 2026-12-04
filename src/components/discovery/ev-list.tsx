@@ -53,7 +53,7 @@ export function EventRow({ e, signedIn, adult }: { e: EventCardT; signedIn: bool
   return (
     <article className="ev-row-item">
       <Link href={href} className="ev-row-thumb" style={e.imageUrl ? undefined : { background: gradientFor(e.slug) }} tabIndex={-1} aria-hidden>
-        {e.imageUrl ? <img src={e.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span>{e.title.slice(0, 1)}</span>}
+        {e.imageUrl ? <img src={e.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(ev) => { ev.currentTarget.style.visibility = "hidden"; }} /> : <span>{e.title.slice(0, 1)}</span>}
       </Link>
       <div className="ev-row-main">
         <div className="ev-row-top">

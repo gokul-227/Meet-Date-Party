@@ -158,7 +158,7 @@ export function DateStamp({ iso, tz }: { iso: string; tz?: string }) {
 export function Media({ src, seed, label, children }: { src?: string; seed: string; label: string; children?: React.ReactNode }) {
   return (
     <div className="mdp-tile-media ev-media" style={src ? undefined : { background: gradientFor(seed) }}>
-      {src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span aria-hidden>{label.slice(0, 1).toUpperCase()}</span>}
+      {src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(ev) => { ev.currentTarget.style.visibility = "hidden"; }} /> : <span aria-hidden>{label.slice(0, 1).toUpperCase()}</span>}
       {children}
     </div>
   );
@@ -211,7 +211,7 @@ export function VenueCard({ v, selected, onSelect, href }: { v: VenueItemT; sele
   return (
     <article className={"vn-card" + (selected ? " vn-selected" : "")} onMouseEnter={onSelect}>
       <div className="vn-thumb" style={v.imageUrl ? undefined : { background: gradientFor(v.slug) }}>
-        {v.imageUrl ? <img src={v.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span aria-hidden>{v.name.slice(0, 1)}</span>}
+        {v.imageUrl ? <img src={v.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(ev) => { ev.currentTarget.style.visibility = "hidden"; }} /> : <span aria-hidden>{v.name.slice(0, 1)}</span>}
       </div>
       <div className="vn-card-body">
         <Link href={href ?? `/venues/${v.slug}`}>
