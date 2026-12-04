@@ -1,5 +1,6 @@
-// OpenStreetMap venues for ONE city per run via the public Overpass API (dev only, one request per run).
-// Production must use a self-hosted Geofabrik extract + osm2pgsql (see docs/data-sources/CONNECTOR_GUIDE.md).
+// OpenStreetMap venues for ONE city per run via the public Overpass API. With tileKm > 0 the city radius is
+// split into bbox tiles queried sequentially (5 s apart) to stay within Overpass limits. Upsert key: osm type/id.
+// Large-scale production use should move to a self-hosted Geofabrik extract (docs/data-sources/CONNECTOR_GUIDE.md).
 import { z } from "zod";
 import { fetchJson, requireArray } from "../http";
 import { cleanText, httpOrEmpty } from "../text";
@@ -39,6 +40,8 @@ export const OSM_EXTRA_GROUPS = {
   COWORKING: ['["office"="coworking"]', '["amenity"="coworking_space"]', '["leisure"="hackerspace"]'],
   CAMPUS: ['["amenity"="university"]', '["amenity"="college"]'],
   FESTIVAL_GROUNDS: ['["leisure"="festival_grounds"]', '["landuse"="festival_grounds"]'],
+  PARKS: ['["leisure"="park"]'],
+  MUSEUMS: ['["tourism"="museum"]', '["tourism"="gallery"]', '["amenity"="arts_centre"]'],
 } as const;
 export type OsmExtraGroup = keyof typeof OSM_EXTRA_GROUPS;
 export const OSM_EXTRA_GROUP_KEYS = Object.keys(OSM_EXTRA_GROUPS) as OsmExtraGroup[];
@@ -94,6 +97,9 @@ export function mapOsmTags(t: OsmTags): { category: VenueCategoryValue; adultOnl
   if (t.leisure === "hackerspace") return { category: "STARTUP_HUB", adultOnly: false, extraTags: ["hackerspace", "tech"] };
   if (t.leisure === "dance") return { category: "NIGHTCLUB", adultOnly: false, extraTags: ["dance-hall"] };
   if (t.leisure === "festival_grounds" || t.landuse === "festival_grounds") return { category: "EVENT_SPACE", adultOnly: false, extraTags: ["festival-grounds"] };
+  if (t.tourism === "museum") return { category: "EVENT_SPACE", adultOnly: false, extraTags: ["museum"] };
+  if (t.tourism === "gallery") return { category: "EVENT_SPACE", adultOnly: false, extraTags: ["gallery", "art"] };
+  if (t.leisure === "park") return { category: "OTHER", adultOnly: false, extraTags: ["park", "outdoors"] };
   if (t.office === "coworking") return { category: "COWORKING", adultOnly: false };
   if (t.tourism === "hotel") return { category: "HOTEL", adultOnly: false };
   return null;
@@ -149,7 +155,9 @@ export function normalizeOsmElement(el: OsmEl, citySlug?: string): NormalizedVen
 
 const configSchema = z.object({
   citySlug: z.string().min(1).max(120),
-  radiusKm: z.number().min(0.5).max(15).default(5),
+  radiusKm: z.number().min(0.5).max(30).default(5),
+  /** Square tile edge for chunked queries (keeps each Overpass request small); 0 = one radius query. */
+  tileKm: z.number().min(0).max(30).default(0),
   categories: z.array(z.enum(OSM_CATEGORIES as [VenueCategoryValue, ...VenueCategoryValue[]])).min(1).default(["BAR", "PUB", "NIGHTCLUB", "CAFE", "RESTAURANT"]),
   /** Opt-in extra venue groups (theatres, cinemas, campuses, festival grounds, hackerspaces, 18+ venues). */
   extraGroups: z.array(z.enum(OSM_EXTRA_GROUP_KEYS as [OsmExtraGroup, ...OsmExtraGroup[]])).default([]),
@@ -158,40 +166,77 @@ const configSchema = z.object({
   endpoint: z.enum([OVERPASS_URL, "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"]).default(OVERPASS_URL),
 });
 
+function selectorsFor(categories: VenueCategoryValue[], extraGroups: OsmExtraGroup[]) {
+  return [...new Set([...categories.flatMap((c) => OSM_SELECTORS[c] ?? []), ...extraGroups.flatMap((g) => OSM_EXTRA_GROUPS[g])])];
+}
+
 export function overpassQuery(lat: number, lng: number, radiusM: number, categories: VenueCategoryValue[], timeout: number, extraGroups: OsmExtraGroup[] = []) {
-  const selectors = new Set([...categories.flatMap((c) => OSM_SELECTORS[c] ?? []), ...extraGroups.flatMap((g) => OSM_EXTRA_GROUPS[g])]);
-  const parts = [...selectors].map((sel) => `nwr${sel}["name"](around:${Math.round(radiusM)},${lat},${lng});`);
+  const parts = selectorsFor(categories, extraGroups).map((sel) => `nwr${sel}["name"](around:${Math.round(radiusM)},${lat},${lng});`);
   return `[out:json][timeout:${timeout}];(${parts.join("")});out center tags;`;
+}
+
+export type Bbox = { s: number; w: number; n: number; e: number };
+export function overpassBboxQuery(b: Bbox, categories: VenueCategoryValue[], timeout: number, extraGroups: OsmExtraGroup[] = []) {
+  const bb = [b.s, b.w, b.n, b.e].map((x) => x.toFixed(5)).join(",");
+  const parts = selectorsFor(categories, extraGroups).map((sel) => `nwr${sel}["name"](${bb});`);
+  return `[out:json][timeout:${timeout}];(${parts.join("")});out center tags;`;
+}
+
+/** Square tiles (edge tileKm) covering the circle of radiusKm around a point; tiles fully outside the circle are dropped. */
+export function radiusTiles(lat: number, lng: number, radiusKm: number, tileKm: number): Bbox[] {
+  const dLat = 1 / 110.574, dLng = 1 / (111.32 * Math.max(0.05, Math.cos((lat * Math.PI) / 180)));
+  const n = Math.max(1, Math.ceil((2 * radiusKm) / tileKm));
+  const edge = (2 * radiusKm) / n;
+  const out: Bbox[] = [];
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < n; j++) {
+      const y0 = -radiusKm + i * edge, y1 = y0 + edge, x0 = -radiusKm + j * edge, x1 = x0 + edge;
+      const ny = Math.max(y0, Math.min(0, y1)), nx = Math.max(x0, Math.min(0, x1)); // nearest point to centre
+      if (nx * nx + ny * ny > radiusKm * radiusKm) continue;
+      out.push({ s: lat + y0 * dLat, n: lat + y1 * dLat, w: lng + x0 * dLng, e: lng + x1 * dLng });
+    }
+  return out;
 }
 
 export const osmOverpass: Connector = {
   id: "osm-overpass",
   name: "OpenStreetMap venues (Overpass, one city per run)",
   entity: "VENUE",
-  description: "Bars, pubs, clubs, cafés, restaurants, music venues, hotels, coworking; opt-in theatres, cinemas, campuses, festival grounds, hackerspaces and 18+ venues.",
+  description: "Bars, pubs, clubs, cafés, restaurants, music venues, hotels, coworking; opt-in theatres, cinemas, parks, museums, galleries, campuses, festival grounds, hackerspaces and 18+ venues.",
   defaultConfig: { citySlug: "berlin-de", radiusKm: 5, categories: ["BAR", "PUB", "NIGHTCLUB", "CAFE", "RESTAURANT"], timeoutSeconds: 120 },
   configSchema,
   license: "ODbL 1.0",
   licenseUrl: "https://www.openstreetmap.org/copyright",
-  attribution: "© OpenStreetMap contributors, ODbL",
+  attribution: "© OpenStreetMap contributors (ODbL)",
   commercialUse: "ALLOWED",
   needsApiKey: false,
   cityConfigKey: "citySlug",
   async *fetch(ctx) {
     const cfg = configSchema.parse(ctx.config);
     if (!ctx.city) throw new Error(`City "${cfg.citySlug}" not found; import GeoNames cities first.`);
-    const query = overpassQuery(ctx.city.lat, ctx.city.lng, cfg.radiusKm * 1000, cfg.categories, cfg.timeoutSeconds, cfg.extraGroups);
-    const data = await fetchJson<{ elements?: unknown }>(cfg.endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: "data=" + encodeURIComponent(query),
-      timeoutMs: (cfg.timeoutSeconds + 30) * 1000,
-      retries: 1,
-      signal: ctx.signal,
-      label: "Overpass API",
-    });
-    const els = requireArray(data.elements, "elements");
-    for (let i = 0; i < els.length; i += 500) yield els.slice(i, i + 500);
+    const queries = cfg.tileKm > 0
+      ? radiusTiles(ctx.city.lat, ctx.city.lng, cfg.radiusKm, cfg.tileKm).map((b) => overpassBboxQuery(b, cfg.categories, cfg.timeoutSeconds, cfg.extraGroups))
+      : [overpassQuery(ctx.city.lat, ctx.city.lng, cfg.radiusKm * 1000, cfg.categories, cfg.timeoutSeconds, cfg.extraGroups)];
+    const seen = new Set<string>(); // ways/relations crossing tile edges come back once per tile
+    for (const query of queries) {
+      const data = await fetchJson<{ elements?: unknown }>(cfg.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "data=" + encodeURIComponent(query),
+        timeoutMs: (cfg.timeoutSeconds + 30) * 1000,
+        retries: 3,
+        minIntervalMs: 5000, // public instance etiquette: sequential requests with a pause
+        signal: ctx.signal,
+        label: "Overpass API",
+      });
+      const els = requireArray(data.elements, "elements").filter((e) => {
+        const k = `${(e as OsmEl).type}/${(e as OsmEl).id}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      for (let i = 0; i < els.length; i += 500) yield els.slice(i, i + 500);
+    }
   },
   normalize(raw, ctx) {
     return normalizeOsmElement(raw as OsmEl, ctx.city?.slug ?? (ctx.config.citySlug as string));
