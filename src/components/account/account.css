@@ -123,6 +123,11 @@
   color: var(--brand-text);
   font-weight: 600;
 }
+.acc-auth__links .acc-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
 .acc-check a:hover,
 .acc-link:hover {
   text-decoration: underline;

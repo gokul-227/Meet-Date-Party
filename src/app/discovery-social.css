@@ -43,8 +43,8 @@
 .soc-page form label:not(.soc-check) { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-meta); color: var(--text-2); }
 .soc-fieldset { border: 1px solid var(--divider-soft); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-2); margin: 0; background: var(--surface-2); }
 .soc-fieldset legend { font-weight: 700; padding: 0 var(--space-1); color: var(--text-1); }
-.soc-page .soc-check, .soc-check { display: flex; align-items: flex-start; gap: var(--space-2); font-weight: 500; color: var(--text-1); font-size: var(--fs-body); cursor: pointer; }
-.soc-check input { margin: 3px 0 0; accent-color: var(--brand); }
+.soc-page .soc-check, .soc-check { display: flex; align-items: flex-start; gap: var(--space-2); font-weight: 500; color: var(--text-1); font-size: var(--fs-body); cursor: pointer; min-height: 40px; padding-top: 8px; }
+.soc-check input { margin: 3px 0 0; accent-color: var(--brand); width: 18px; height: 18px; flex: none; }
 
 /* Hero header card (community, outing) */
 .soc-hero { padding: 0; overflow: hidden; }
@@ -192,7 +192,7 @@
 .soc-module-nav .soc-module-search input { width: 100%; padding: 10px 16px; border-radius: var(--radius-pill); border: 0; background: var(--surface-2); color: var(--text-1); margin-bottom: var(--space-3); font: inherit; }
 .soc-module-create { width: 100%; margin-top: var(--space-3); background: var(--brand-soft) !important; color: var(--brand-soft-text) !important; }
 .soc-module-create:hover { filter: brightness(.97); }
-.soc-module-cats li a { font-weight: 500; padding: 6px var(--space-2); }
+.soc-module-cats li a { font-weight: 500; padding: 6px var(--space-2); min-height: 40px; }
 
 /* Post card extras */
 .soc-seemore { background: none; border: 0; padding: 0; color: var(--text-1); font-weight: 700; cursor: pointer; }
