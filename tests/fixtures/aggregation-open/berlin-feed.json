@@ -1,0 +1,5 @@
+{"messages":{"success":null},"results":{"count":3,"items_per_page":99999},"index":[
+  {"id":1,"bezirk":"Mitte","name":"Fixture Wintermarkt","strasse":"Teststraße 1","plz_ort":"10115","von":"20.12.2026","bis":"23.12.2026","www":"https://example.test/winter","bemerkungen":"Glühwein &amp; Musik"},
+  {"id":2,"bezirk":"Mitte","name":"Alter Markt","strasse":"Teststraße 2","plz_ort":"10115","von":"01.12.2025","bis":"03.12.2025","www":""},
+  {"id":3,"bezirk":"Mitte","name":"Ohne Datum","strasse":"Teststraße 3","plz_ort":"10115","von":"","bis":"","www":""}
+]}

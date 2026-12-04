@@ -20,12 +20,15 @@ import { lisbonAgenda } from "./connectors/lisbon-agenda";
 import { serpapiGoogleEvents } from "./connectors/serpapi-google-events";
 import { footballData } from "./connectors/football-data";
 import { thesportsdb } from "./connectors/thesportsdb";
+import { wikidataEvents, wikidataVenues } from "./connectors/wikidata-places";
+import { OPEN_FEED_PRESETS, openFeed } from "./connectors/open-feed";
 
 export const CONNECTORS: Record<string, Connector> = Object.fromEntries(
   [
     geonamesCities, osmOverpass, wikidataCities, ticketmaster, icalFeed, parisQueFaire, nycParksEvents,
     opendatasoftEvents, linkedEvents, barcelonaAgenda, datatourisme, seatgeek, openDataHubEvents,
     kulturdatenBerlin, madridAgenda, lisbonAgenda, serpapiGoogleEvents, footballData, thesportsdb,
+    wikidataVenues, wikidataEvents, openFeed,
   ].map((c) => [c.id, c]),
 );
 export const getConnector = (id: string) => CONNECTORS[id] ?? null;
@@ -66,6 +69,22 @@ export const SEED_SOURCES: { key: string; connector: string; enabled: boolean; s
   { key: "football-data", connector: "football-data", enabled: false, syncIntervalMinutes: 24 * 60 },
   // Free test key is for development/testing only (commercial use needs a paid plan): keep disabled in production.
   { key: "thesportsdb", connector: "thesportsdb", enabled: false, syncIntervalMinutes: 24 * 60 },
+  // Free worldwide venues + events, one city per run (--param citySlug=<slug>). OSM is chunked into 4 km bbox tiles.
+  {
+    key: "osm-venues", connector: "osm-overpass", enabled: false, syncIntervalMinutes: 30 * 24 * 60, name: "OpenStreetMap venues: nightlife, food, culture, parks (tiled)",
+    config: {
+      citySlug: "berlin-de", radiusKm: 6, tileKm: 4, timeoutSeconds: 120,
+      categories: ["BAR", "PUB", "NIGHTCLUB", "CAFE", "RESTAURANT", "MUSIC_VENUE", "CONCERT_HALL", "EVENT_SPACE"],
+      extraGroups: ["THEATRE", "CINEMA", "PARKS", "MUSEUMS"],
+    },
+  },
+  { key: "wikidata-venues", connector: "wikidata-venues", enabled: false, syncIntervalMinutes: 30 * 24 * 60 },
+  { key: "wikidata-events", connector: "wikidata-events", enabled: false, syncIntervalMinutes: 7 * 24 * 60 },
+  ...Object.entries(OPEN_FEED_PRESETS).map(([key, p]) => ({
+    key, connector: "open-feed", enabled: false, syncIntervalMinutes: 7 * 24 * 60, name: p.name,
+    config: { ...p.config, licenseUrl: p.licenseUrl, attribution: p.attribution } as Record<string, unknown>,
+    licence: { license: p.config.license, licenseUrl: p.licenseUrl, attribution: p.attribution, commercialUse: "ALLOWED" as const },
+  })),
   {
     key: "osm-overpass-extended", connector: "osm-overpass", enabled: false, syncIntervalMinutes: 30 * 24 * 60, name: "OpenStreetMap extended venues (one city per run)",
     config: { citySlug: "berlin-de", radiusKm: 5, categories: ["NIGHTCLUB"], extraGroups: ["NIGHTLIFE", "THEATRE", "CINEMA", "CONFERENCE", "COWORKING", "CAMPUS", "FESTIVAL_GROUNDS", "ADULT"], timeoutSeconds: 120 },
