@@ -7,6 +7,7 @@ import {
   assert,
   HttpError,
   viewer,
+  pendingViewer,
   requireUser,
   requireCreator,
   requireAdmin,
@@ -325,7 +326,7 @@ async function handler(
             "$2b$12$f5vRLv4J7hncZ7tWe5M7Ze7TYfTltyj15KoK5XvPnj2Zg3ri.ZdKq",
         );
         assert(
-          valid && user && !user.suspended,
+          valid && user?.passwordHash && !user.suspended,
           401,
           "Invalid email or password.",
         );
@@ -344,7 +345,11 @@ async function handler(
         await rateLimit("recovery", 30, 3600);
         await rateLimit("recovery:" + hash(email), 3, 3600);
         const user = await db.user.findUnique({ where: { email } });
-        if (user) await sendAccountMail(user.id, user.email, "reset");
+        // Same answer whether or not the account exists or mail delivery fails (no account enumeration).
+        if (user)
+          await sendAccountMail(user.id, user.email, "reset").catch((e) =>
+            console.error("auth/forgot: mail delivery failed", e instanceof Error ? e.message : e),
+          );
         return NextResponse.json({
           message:
             "If the account exists, recovery instructions have been sent.",
@@ -410,6 +415,42 @@ async function handler(
         });
         return NextResponse.json({ ok: true });
       }
+      if (route === "auth/oauth/complete") {
+        // Google/Microsoft sign-ups stay unusable until 18+ and the terms are confirmed here.
+        const pending = await pendingViewer();
+        assert(pending, 401, "Please sign in to continue.");
+        await rateLimit("oauth-complete:" + pending.id, 20, 3600);
+        const data = z
+          .object({
+            username,
+            ageConfirmed: z.literal(true),
+            termsAccepted: z.literal(true),
+          })
+          .parse(await json(req));
+        if (pending.ageConfirmedAt) return NextResponse.json(publicUser(pending));
+        if (data.username !== pending.username) {
+          const taken = await db.user.findUnique({
+            where: { username: data.username },
+            select: { id: true },
+          });
+          assert(!taken, 409, "That username is already taken.");
+        }
+        const updated = await db.user.update({
+          where: { id: pending.id },
+          data: { username: data.username, ageConfirmedAt: new Date() },
+        });
+        await audit(updated.id, "account.oauth_complete", updated.id);
+        let emailDelivery: "sent" | "pending" | "verified" = "verified";
+        if (!updated.emailVerifiedAt) {
+          try {
+            await sendAccountMail(updated.id, updated.email, "verify");
+            emailDelivery = "sent";
+          } catch {
+            emailDelivery = "pending";
+          }
+        }
+        return NextResponse.json({ ...publicUser(updated), emailDelivery });
+      }
       const user = await requireUser();
       await rateLimit("user:" + user.id, 100);
       if (route === "auth/password") {
@@ -425,7 +466,8 @@ async function handler(
           })
           .parse(await json(req));
         assert(
-          await bcrypt.compare(data.currentPassword, user.passwordHash),
+          user.passwordHash &&
+            (await bcrypt.compare(data.currentPassword, user.passwordHash)),
           401,
           "Your current password is incorrect.",
         );
