@@ -1,16 +1,29 @@
 import Link from "next/link";
+import { Compass } from "lucide-react";
+import { Button } from "@/components/ui";
+
 export default function NotFound() {
   return (
-    <main className="standalone-state">
-      <span className="state-orbit" aria-hidden="true">
-        ✳
-      </span>
-      <p className="eyebrow">A LITTLE OFF THE PATH</p>
-      <h1>This space doesn’t exist.</h1>
-      <p>The page may have moved, or this creator is no longer available.</p>
-      <Link className="primary" href="/events">
-        Explore events
-      </Link>
+    <main className="standalone-state" id="main-content">
+      <section className="state-card" aria-labelledby="state-title">
+        <span className="state-icon" aria-hidden="true">
+          <Compass size={40} />
+        </span>
+        <p className="state-code">Error 404</p>
+        <h1 id="state-title">This page isn&apos;t available</h1>
+        <p>The link may be broken, or the page may have been removed. Check that the link is correct.</p>
+        <div className="state-actions">
+          <Button variant="primary" size="lg" href="/home">
+            Go to home
+          </Button>
+          <Button size="lg" href="/events">
+            Explore events
+          </Button>
+        </div>
+        <Link className="state-brand" href="/">
+          Meet-Date-Party
+        </Link>
+      </section>
     </main>
   );
 }

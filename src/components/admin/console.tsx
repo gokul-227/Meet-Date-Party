@@ -5,6 +5,8 @@
 // Authorization: the page checks the ADMIN role before rendering, and every admin-v2 API re-checks it server-side.
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ArrowLeft, Menu, ShieldCheck, X } from "lucide-react";
+import { Button, Card, EmptyState } from "@/components/ui";
 import { api } from "@/lib/client";
 import { AdminSources } from "./sources";
 import { AdminCommunities, AdminEvents, AdminNightlife, AdminOrganizers, AdminVenues } from "./listings";
@@ -60,11 +62,11 @@ function DatingLink({ title, text }: { title: string; text: string }) {
   return (
     <section>
       <header className="mdp-page-head"><h1>{title}</h1></header>
-      <div className="mdp-card">
+      <Card pad>
         <p>{text}</p>
         <p className="mdp-muted">The dating service runs on its own database and has its own administration, so its data is not mirrored here.</p>
-        <Link className="mdp-btn mdp-primary" href="/dating/admin">Open dating admin</Link>
-      </div>
+        <Button variant="primary" href="/dating/admin">Open dating admin</Button>
+      </Card>
     </section>
   );
 }
@@ -91,7 +93,11 @@ function Module({ route }: { route: string }) {
     case "config": return <AdminConfig />;
     case "audit": return <AdminAudit />;
   }
-  return <div className="mdp-empty">Unknown admin module.</div>;
+  return (
+    <Card>
+      <EmptyState title="Unknown admin module" action={{ label: "Back to dashboard", href: "/admin" }} />
+    </Card>
+  );
 }
 
 export default function AdminConsole({ route }: { route: string }) {
@@ -104,11 +110,24 @@ export default function AdminConsole({ route }: { route: string }) {
     <div className="adm-shell">
       <a className="adm-skip" href="#adm-main">Skip to content</a>
       <header className="adm-top">
-        <button className="mdp-btn adm-menu" aria-expanded={navOpen} aria-controls="adm-nav" onClick={() => setNavOpen(!navOpen)}>
-          Menu
-        </button>
-        <Link className="adm-brand" href="/admin">Meet-Date-Party <span>Admin</span></Link>
-        <Link className="mdp-btn adm-sm" href="/">Back to site</Link>
+        <Button
+          variant="icon"
+          className="adm-menu"
+          aria-label={navOpen ? "Close admin menu" : "Open admin menu"}
+          aria-expanded={navOpen}
+          aria-controls="adm-nav"
+          onClick={() => setNavOpen(!navOpen)}
+          icon={navOpen ? <X size={20} /> : <Menu size={20} />}
+        />
+        <Link className="adm-brand" href="/admin">
+          <span className="adm-brand__mark" aria-hidden="true">
+            <ShieldCheck size={20} />
+          </span>
+          Meet-Date-Party <span>Admin</span>
+        </Link>
+        <Button size="sm" href="/" icon={<ArrowLeft size={16} />}>
+          Back to site
+        </Button>
       </header>
       <nav id="adm-nav" className={`adm-nav ${navOpen ? "adm-open" : ""}`} aria-label="Admin modules">
         {ADMIN_NAV.map((g) => (
