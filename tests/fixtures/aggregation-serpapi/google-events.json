@@ -1,0 +1,5 @@
+{"events_results":[
+ {"title":"Jazz Night at Example Hall","date":{"start_date":"Dec 12","when":"Fri, Dec 12, 8 – 11 PM"},"address":["Example Hall, Musterstraße 1","10115 Berlin, Germany"],"link":"https://tickets.example.com/jazz-night","description":"An evening of live jazz.","ticket_info":[{"source":"Example Tickets","link":"https://tickets.example.com/jazz-night/buy","link_type":"tickets"}],"venue":{"name":"Example Hall","rating":4.6,"reviews":1200},"thumbnail":"https://img.example.com/t.jpg"},
+ {"title":"Startup Founders Meetup","date":{"start_date":"Jan 8","when":"Thu, Jan 8, 6:30 PM"},"address":["Hub, Street 2, Berlin"],"link":"https://meet.example.com/founders"},
+ {"title":"No date event","date":{},"link":"https://x.example.com"}
+]}
