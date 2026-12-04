@@ -1,0 +1,41 @@
+{
+	# Cloudflare proxies the hostnames (Full (strict)); Caddy still terminates TLS
+	# with its own certificate so Cloudflare -> VM traffic is encrypted.
+	email {$ACME_EMAIL}
+}
+
+(mdp_common) {
+	encode zstd gzip
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	request_body {
+		max_size 50MB
+	}
+	# WebSocket upgrades (dating realtime) are proxied transparently by reverse_proxy.
+	reverse_proxy app:3100 {
+		health_uri /api/health/live
+		health_interval 30s
+		transport http {
+			read_timeout 90s
+		}
+	}
+}
+
+{$MDP_PUBLIC_HOST} {
+	import mdp_common
+}
+
+www.{$MDP_PUBLIC_HOST} {
+	redir https://{$MDP_PUBLIC_HOST}{uri} permanent
+}
+
+# Admin host: same app; src/proxy.ts maps admin.* to /admin/* and every admin API
+# re-checks role === ADMIN server-side (ADR-006). The Host header is passed through.
+{$ADMIN_HOST} {
+	import mdp_common
+	header X-Robots-Tag "noindex, nofollow"
+}

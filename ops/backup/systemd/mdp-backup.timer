@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly Meet-Date-Party backup (03:15 UTC, after RAP's 02:30 run)
+
+[Timer]
+OnCalendar=*-*-* 03:15:00 UTC
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

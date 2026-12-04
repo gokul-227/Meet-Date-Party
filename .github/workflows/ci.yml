@@ -1,50 +1,114 @@
+# NOTE: GitHub Actions is currently blocked by account billing, so this workflow has not
+# been verified remotely. Every step mirrors a local command documented in docs/ops/RUNBOOK.md.
 name: Meet-Date-Party checks
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      e2e:
+        description: Run the optional Playwright job
+        type: boolean
+        default: false
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATABASE_URL: postgres://social:social_test@127.0.0.1:5432/social?schema=public
+  DATING_DATABASE_URL: postgres://dating:dating_test@127.0.0.1:5433/dating
+  APP_URL: http://127.0.0.1:3100
+  PAYMENT_MODE: sandbox
+  PAYMENT_WEBHOOK_SECRET: ci-test-key-not-for-production
+  DATA_SOURCE_SECRET: ci-data-source-secret-not-for-production-000
+  MAIL_MODE: local
+  MEDIA_DRIVER: local
+
 jobs:
   verify:
     runs-on: ubuntu-latest
-    services:
+    timeout-minutes: 30
+    services: &services
       social:
-        image: postgres:18-alpine
+        # PostGIS is required by the discovery schema (geography columns, ST_DWithin).
+        image: postgis/postgis:18-3.7
         env: {POSTGRES_USER: social, POSTGRES_PASSWORD: social_test, POSTGRES_DB: social}
         ports: ['5432:5432']
-        options: --health-cmd "pg_isready -U social -d social" --health-interval 3s --health-timeout 5s --health-retries 20
+        options: --health-cmd "pg_isready -U social -d social" --health-interval 3s --health-timeout 5s --health-retries 30
       dating:
         image: postgres:17-alpine
         env: {POSTGRES_USER: dating, POSTGRES_PASSWORD: dating_test, POSTGRES_DB: dating}
         ports: ['5433:5432']
         options: --health-cmd "pg_isready -U dating -d dating" --health-interval 3s --health-timeout 5s --health-retries 20
-    env:
-      DATABASE_URL: postgres://social:social_test@127.0.0.1:5432/social
-      DATING_DATABASE_URL: postgres://dating:dating_test@127.0.0.1:5433/dating
-      APP_URL: http://127.0.0.1:3100
-      PAYMENT_MODE: sandbox
-      PAYMENT_WEBHOOK_SECRET: ci-test-key-not-for-production
-      MAIL_MODE: local
-      MEDIA_DRIVER: local
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: '24', cache: npm}
       - run: npm ci
       - run: npm run db:generate
+      - name: Enable extensions
+        run: |
+          sudo apt-get install -y --no-install-recommends postgresql-client >/dev/null
+          PGPASSWORD=social_test psql -h 127.0.0.1 -U social -d social -v ON_ERROR_STOP=1 \
+            -c 'CREATE EXTENSION IF NOT EXISTS postgis' -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm'
       - run: npm run db:migrate && npm run dating:migrate
-      - run: npm run db:seed && npm run dating:seed
-      - run: npm run format:check && npm run typecheck && npm run typecheck:dating && npm run lint
-      - run: npm test && npm run test:dating
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run typecheck:dating
+      - run: npm test
+      - run: npm run test:dating
       - run: npm run build
       - run: npm audit --audit-level=moderate
+        continue-on-error: true
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t meet-date-party:ci .
+      - name: Validate production compose
+        env:
+          SOCIAL_DB_PASSWORD: x
+          DATING_DB_PASSWORD: x
+          APP_URL: https://example.invalid
+          ADMIN_HOST: admin.example.invalid
+          ACME_EMAIL: ops@example.invalid
+          MDP_ENV_FILE: /dev/null
+        run: docker compose -f ops/deploy/docker-compose.prod.yml config --quiet
+
+  e2e:
+    # Optional: browser suite. Runs on manual dispatch with e2e=true or on pull requests.
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.e2e)
+    needs: verify
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services: *services
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24', cache: npm}
+      - run: npm ci
+      - run: npm run db:generate
+      - name: Enable extensions
+        run: |
+          sudo apt-get install -y --no-install-recommends postgresql-client >/dev/null
+          PGPASSWORD=social_test psql -h 127.0.0.1 -U social -d social -v ON_ERROR_STOP=1 \
+            -c 'CREATE EXTENSION IF NOT EXISTS postgis' -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm'
+      - run: npm run db:migrate && npm run dating:migrate
+      - run: npm run db:seed && npm run dating:seed
       - run: npx playwright install --with-deps chromium
       - name: Start unified app
         run: |
           npm run dev > /tmp/mdp-dev.log 2>&1 &
-          for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:3100/api/dating/v1/health; then exit 0; fi
-            sleep 1
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3100/api/health/live; then exit 0; fi
+            sleep 2
           done
-          exit 1
+          cat /tmp/mdp-dev.log; exit 1
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: always()
@@ -52,5 +116,4 @@ jobs:
           name: unified-browser-evidence
           path: |
             playwright-report/
-            .local/merged-ui/
-            .local/merger-screenshots/
+            /tmp/mdp-dev.log

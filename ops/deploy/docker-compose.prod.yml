@@ -1,0 +1,174 @@
+# Meet-Date-Party production stack on a single Docker host (Oracle Cloud A1 VM).
+#
+#   infisical export --projectId <MDP project> --env=prod --path=/runtime --format=dotenv > /opt/mdp/.env   (chmod 600)
+#   MDP_IMAGE=meet-date-party:<sha> docker compose --env-file /opt/mdp/.env -f ops/deploy/docker-compose.prod.yml up -d
+#
+# Compose project `mdp-prod` is fully separate from RAP's `rap-prod`: its own
+# networks, volumes and database containers. It never joins RAP's network or DB.
+# Only Caddy publishes ports. If RAP's Caddy already owns 80/443 on a shared VM,
+# see docs/ops/RUNBOOK.md ("Shared VM edge") before starting this stack.
+# The dating service listens on 127.0.0.1:3089 inside the app container only.
+
+name: mdp-prod
+
+networks:
+  internal:
+    driver: bridge
+    internal: true     # databases, app and worker: no route to/from outside except via Caddy
+  edge:
+    driver: bridge     # Caddy <-> app, plus outbound internet for app/worker (SMTP, S3, Stripe, data sources)
+
+volumes:
+  social_db_data:
+  dating_db_data:
+  social_media:
+  dating_media:
+  caddy_data:
+  caddy_config:
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+x-app: &app
+  image: ${MDP_IMAGE:-meet-date-party:latest}
+  restart: unless-stopped
+  env_file: ${MDP_ENV_FILE:-/opt/mdp/.env}
+  environment: &app-env
+    NODE_ENV: production
+    DATABASE_URL: postgresql://social:${SOCIAL_DB_PASSWORD:?set SOCIAL_DB_PASSWORD}@social-db:5432/social?schema=public
+    DATING_DATABASE_URL: postgres://dating:${DATING_DB_PASSWORD:?set DATING_DB_PASSWORD}@dating-db:5432/dating
+    APP_URL: ${APP_URL:?set APP_URL to https://meet-date-party.com}
+    ADMIN_HOST: ${ADMIN_HOST:?set ADMIN_HOST}
+    DATA_SOURCE_SECRET: ${DATA_SOURCE_SECRET:?set DATA_SOURCE_SECRET}
+    HOST: 0.0.0.0
+    PORT: "3100"
+    DATING_PORT: "3089"
+    PAYMENT_MODE: sandbox
+    PRODUCTION_SAFETY_APPROVED: ${PRODUCTION_SAFETY_APPROVED:-false}
+  volumes:
+    - social_media:/app/.local/media
+    - dating_media:/app/modules/dating/.data/media
+  depends_on:
+    social-db: { condition: service_healthy }
+    dating-db: { condition: service_healthy }
+  logging: *logging
+
+services:
+  social-db:
+    # postgis/postgis is published for amd64 only. On an arm64 VM (Oracle A1) set
+    # SOCIAL_DB_IMAGE=imresamu/postgis:18-3.6 (multi-arch build of the same Dockerfile).
+    image: ${SOCIAL_DB_IMAGE:-postgis/postgis:18-3.7}
+    restart: unless-stopped
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    environment:
+      POSTGRES_DB: social
+      POSTGRES_USER: social
+      POSTGRES_PASSWORD: ${SOCIAL_DB_PASSWORD:?set SOCIAL_DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8 --data-checksums"
+    shm_size: 256m
+    volumes:
+      # PostgreSQL 18 images keep PGDATA under /var/lib/postgresql/18/docker; mount the parent.
+      - social_db_data:/var/lib/postgresql
+      - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./postgres/01-extensions.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U social -d social"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits: { memory: 3G, cpus: "1.0" }
+    logging: *logging
+
+  dating-db:
+    image: ${DATING_DB_IMAGE:-postgres:17}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dating
+      POSTGRES_USER: dating
+      POSTGRES_PASSWORD: ${DATING_DB_PASSWORD:?set DATING_DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8 --data-checksums"
+    volumes:
+      - dating_db_data:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dating -d dating"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits: { memory: 1G, cpus: "0.5" }
+    logging: *logging
+
+  app:
+    <<: *app
+    # Migrations are run explicitly by ops/deploy/manual-deploy.sh before the rolling restart;
+    # the supervisor additionally applies additive dating migrations at start.
+    networks: [internal, edge]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits: { memory: 1536M, cpus: "1.5" }
+
+  worker:
+    <<: *app
+    # Aggregation worker (ADR-007): polls due DataSource rows under pg_try_advisory_lock,
+    # so a second replica is harmless. Needs outbound internet for source APIs.
+    command: ["npm", "run", "worker"]
+    environment:
+      <<: *app-env
+      WORKER_INTERVAL_SECONDS: ${WORKER_INTERVAL_SECONDS:-300}
+    volumes: []
+    networks: [internal, edge]
+    depends_on:
+      social-db: { condition: service_healthy }
+      app: { condition: service_healthy }
+    # The image HEALTHCHECK probes the web port, which the worker does not serve.
+    # Worker liveness is monitored through ImportJob freshness (docs/ops/MONITORING.md).
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits: { memory: 512M, cpus: "0.5" }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "${MDP_HTTP_PORT:-80}:80"
+      - "${MDP_HTTPS_PORT:-443}:443"
+      - "${MDP_HTTPS_PORT:-443}:443/udp"
+    environment:
+      MDP_PUBLIC_HOST: ${MDP_PUBLIC_HOST:-meet-date-party.com}
+      ADMIN_HOST: ${ADMIN_HOST:?set ADMIN_HOST}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app: { condition: service_healthy }
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits: { memory: 128M, cpus: "0.25" }
+    logging: *logging
