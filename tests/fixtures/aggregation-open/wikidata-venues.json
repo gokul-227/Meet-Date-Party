@@ -1,0 +1,6 @@
+[
+  {"item":{"value":"http://www.wikidata.org/entity/Q900001"},"itemLabel":{"value":"Fixture Konzerthaus"},"itemDescription":{"value":"concert hall (fixture)"},"coord":{"value":"Point(13.3916 52.5137)"},"cls":{"value":"http://www.wikidata.org/entity/Q24354"}},
+  {"item":{"value":"http://www.wikidata.org/entity/Q900001"},"itemLabel":{"value":"Fixture Konzerthaus"},"coord":{"value":"Point(13.3916 52.5137)"},"cls":{"value":"http://www.wikidata.org/entity/Q1060829"},"website":{"value":"https://example.test/konzerthaus"}},
+  {"item":{"value":"http://www.wikidata.org/entity/Q900002"},"itemLabel":{"value":"Q900002"},"coord":{"value":"Point(13.4 52.5)"},"cls":{"value":"http://www.wikidata.org/entity/Q33506"}},
+  {"item":{"value":"http://www.wikidata.org/entity/Q900003"},"itemLabel":{"value":"Fixture Museum"},"coord":{"value":"Point(13.40 52.52)"},"cls":{"value":"http://www.wikidata.org/entity/Q33506"},"website":{"value":"ftp://bad"}}
+]
