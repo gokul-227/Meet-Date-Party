@@ -41,3 +41,17 @@ The 2-hourly job (`src/app/api/jobs`, owned by the aggregation/cleanup work) sho
 3. Log the returned `submitted` count and any batch with `ok: false` to the existing Slack summary.
 
 Only submit URLs that actually changed; resubmitting unchanged URLs repeatedly can get the key throttled.
+
+## Structured data (Rich Results Test)
+
+- Event pages emit one `Event` node plus a `WebPage` (attribution) and a `BreadcrumbList` (`src/lib/seo.ts`).
+  The `WebPage` references the Event only through `mainEntity`; adding `about` too made Google report the same
+  Event twice. Events without a listing photo use the dynamic card `/og/event/<slug>` as `image`.
+- Remaining non-critical warnings: `organizer` and `performer` (optional; we do not invent them).
+
+## Status log
+
+- 2026-12-05: `/sitemap.xml` resubmitted in Search Console (index: Success, 17,042 discovered from the previous
+  read; the 12 child files were queued and show "Couldn't fetch" with no "Last read" until Google fetches them;
+  all return 200 `application/xml` to a Googlebot user agent). Request-indexing quota was already used up for the
+  day. IndexNow: all 76,633 sitemap URLs submitted, 8 batches, all HTTP 200.
