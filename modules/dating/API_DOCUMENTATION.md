@@ -45,3 +45,18 @@ Server event types: `connected`, `refresh`, `message` with conversation ID, `rec
 Photo moderation: uploaded images are sent to the configured adapter. The default policy approves development uploads and leaves production uploads pending. Administrator overview includes pending photos; `PATCH /admin/photos/{id}` accepts status approved/rejected and a moderation reason, recording an audit action. External moderation delivery remains unverified.
 
 Signed-in users may request a fresh verification email with `POST /auth/resend-verification`. Existing valid links remain subject to expiry/single-use behavior; the UI exposes resend when verification is outstanding.
+
+## Phase 9 additions
+
+- `GET /options` returns intentions, prompt list (`{id,text}`), suggested gender identities and orientations, and report categories.
+- `PATCH /profile/me` also accepts `intention` (enum or null), `gender_identity` (<=40, nullable), `pronouns` (<=30, nullable), `orientation` (<=40, nullable), `orientation_visible` (bool, default false), `prompts` (array of up to 3 `{id, answer}`; ids from `/options`, unique, answer 1-300 chars) and `message_first` (bool).
+- `PATCH /profile/preferences` also accepts optional `intentions` (array of intention values; empty = everyone) and `only_matching_intentions` (bool).
+- Discovery profiles now include `intention`, `gender_identity`, `prompts`, `pronouns` (only when set) and `orientation` (only when the owner set `orientation_visible`). `distance` is city-level: bucketed to 5 km (minimum 5), never exact, never coordinates. `GET /discovery` is ordered exact intention match, then compatible/unspecified, then incompatible (excluded when `only_matching_intentions`).
+- `POST /discovery/{id}/like` and `/interest` accept an optional body `{ "target": { "kind": "prompt"|"photo", "ref": "<prompt id or photo id>" }, "comment": "<1-300 chars>" }`. The target must be on that profile (400 otherwise); a comment requires a target; passes reject both. On match, comments are inserted as opening messages (subject to the message-first rule).
+- `GET /matches` and `GET /matches/{id}` add `state` (`pending` = no messages yet and before expiry, `expired`, `active`), `expires_at` (only while pending), `can_extend`, `can_message`, `message_count`, `first_liker` and `message_first_rule`.
+- `POST /matches/{id}/extend` extends a pending match by 72h once (409 if already extended, expired or already messaging).
+- `POST /conversations/{id}/messages` returns 410 when the match expired and 403 when both people enabled "I message first" and the sender is not the first liker and no message exists yet.
+- `POST /users/{id}/report` accepts optional `category`: fake_profile, harassment, inappropriate_content, scam_or_spam, underage, safety_concern, hate_speech, other (default).
+- `GET /verification` returns `{ verified, latest }`. `POST /verification/photo` with `{ photoId }` (one of your approved photos) creates a pending photo verification (409 if pending or already verified).
+- Admin: `GET /admin/overview` adds `pendingVerifications`; `PATCH /admin/verifications/{id}` with `{ status: "verified"|"rejected", reason }` records the review, updates `profiles.verified`, writes moderation and audit rows and notifies the member.
+- Migration: `migrations/003_intentions_prompts_safety.sql`.

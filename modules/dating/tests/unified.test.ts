@@ -41,6 +41,7 @@ const {
 } = await import("../src/server/unified.ts");
 await query(await readFile("migrations/001_initial.sql", "utf8"));
 await query(await readFile("migrations/002_unified_identity.sql", "utf8"));
+await query(await readFile("migrations/003_intentions_prompts_safety.sql", "utf8"));
 const password = "ControlledIdentity!2026";
 async function person(
   email = "social-" + randomUUID() + "@example.test",

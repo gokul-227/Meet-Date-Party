@@ -38,6 +38,21 @@ import {
   Camera,
 } from "lucide-react";
 import { api, post, patch, remove, type Profile } from "./api";
+import {
+  IntentionPill,
+  ProfileExtras,
+  IdentityFields,
+  IntentionField,
+  PromptsEditor,
+  IntentPreferences,
+  MessageFirstSetting,
+  MatchStatus,
+  VerificationPanel,
+  SafetyTips,
+  DatePlans,
+  VerificationReview,
+  REPORT_CATEGORIES,
+} from "./phase9";
 
 import { SocialShell, type SocialUser } from "../social-shell";
 import { useRouter as useNextRouter } from "next/navigation";
@@ -298,7 +313,18 @@ function Photo({ p, index = 0 }: { p: Profile; index?: number }) {
     </div>
   );
 }
-function ProfileCard({ p, detail = false }: { p: Profile; detail?: boolean }) {
+function ProfileCard({
+  p,
+  detail = false,
+  onReact,
+}: {
+  p: Profile;
+  detail?: boolean;
+  onReact?: (
+    target: { kind: "prompt" | "photo"; ref: string },
+    comment?: string,
+  ) => Promise<void>;
+}) {
   const [image, setImage] = useState(0);
   return (
     <div className="profile-card">
@@ -328,7 +354,7 @@ function ProfileCard({ p, detail = false }: { p: Profile; detail?: boolean }) {
           </div>
         )}
         <div className="photo-label">
-          <span className="pill">✦ Open to something real</span>
+          <IntentionPill value={p.intention} />
           <h2>
             {p.name} <span>{p.age}</span>
             {p.verified && <Check className="verified" size={23} />}
@@ -336,7 +362,7 @@ function ProfileCard({ p, detail = false }: { p: Profile; detail?: boolean }) {
           <p>
             <MapPin size={15} />
             {p.city}
-            {p.distance != null ? ` · ${p.distance} km away` : ""}
+            {p.distance != null ? ` · about ${p.distance} km away` : ""}
           </p>
         </div>
       </div>
@@ -347,6 +373,7 @@ function ProfileCard({ p, detail = false }: { p: Profile; detail?: boolean }) {
             <span key={x}>{x}</span>
           ))}
         </div>
+        <ProfileExtras p={p} onReact={onReact} />
         {detail && (
           <>
             <div className="attributes">
@@ -370,12 +397,12 @@ function Discover() {
     [err, setErr] = useState(""),
     [match, setMatch] = useState<any>(null);
   const p = data?.items[0];
-  async function act(kind: string) {
+  async function act(kind: string, extra: unknown = {}) {
     if (!p || busy) return;
     setBusy(true);
     setErr("");
     try {
-      const d = await post(`/discovery/${p.id}/${kind}`);
+      const d = await post(`/discovery/${p.id}/${kind}`, extra);
       if (d.matched) setMatch(d);
       await reload();
     } catch (e: any) {
@@ -415,7 +442,13 @@ function Discover() {
               >
                 View full profile <ArrowRight size={14} />
               </Link>
-              <ProfileCard key={p.id} p={p} />
+              <ProfileCard
+                key={p.id}
+                p={p}
+                onReact={(target, comment) =>
+                  act("like", { target, ...(comment ? { comment } : {}) })
+                }
+              />
               <div className="actions">
                 <button
                   className="action pass"
@@ -648,7 +681,11 @@ function Connections({ messages = false }: { messages?: boolean }) {
               <span className="avatar">{m.profile.name[0]}</span>
               <div>
                 <strong>{m.profile.name}</strong>
-                <p>Connected {new Date(m.created_at).toLocaleDateString()}</p>
+                <p>
+                  Connected {new Date(m.created_at).toLocaleDateString()}
+                  {m.state === "pending" && " · say hello before it expires"}
+                  {m.state === "expired" && " · expired"}
+                </p>
               </div>
               {m.unread > 0 && <span className="badge">{m.unread}</span>}
               <MessageCircle size={20} />
@@ -677,7 +714,8 @@ function Chat() {
   const { data, error, reload } = useLoad(
     "/conversations/" + id + "/messages?limit=20",
   );
-  const { data: connections } = useLoad("/matches?limit=50");
+  const { data: connections, reload: reloadMatches } =
+    useLoad("/matches?limit=50");
   const match = connections?.items.find((m: any) => m.conversation_id === id);
   const [text, setText] = useState(""),
     [err, setErr] = useState(""),
@@ -707,12 +745,14 @@ function Chat() {
       });
       setText("");
       await reload();
+      await reloadMatches();
     } catch (e: any) {
       setErr(e.message);
     } finally {
       setLoading(false);
     }
   }
+  const blocked = match && !match.can_message;
   return (
     <div className="chat">
       <div className="chat-header">
@@ -727,6 +767,7 @@ function Chat() {
         </button>
       </div>
       <ErrorNote error={error || err} />
+      <MatchStatus match={match} onChange={reloadMatches} />
       <div className="message-history">
         {data?.items.length === 20 && (
           <button
@@ -755,7 +796,7 @@ function Chat() {
               key={m.id}
               className={"message " + (m.sender_id === me?.id ? "mine" : "")}
             >
-              <p>{m.body}</p>
+              <p style={{ whiteSpace: "pre-line" }}>{m.body}</p>
               <small>
                 {new Date(m.created_at).toLocaleTimeString([], {
                   hour: "2-digit",
@@ -776,7 +817,14 @@ function Chat() {
           aria-label="Message"
           value={text}
           maxLength={2000}
-          placeholder="Say something kind…"
+          placeholder={
+            blocked
+              ? match.state === "expired"
+                ? "This match has expired"
+                : "Waiting for their opening message"
+              : "Say something kind…"
+          }
+          disabled={Boolean(blocked)}
           onChange={(e) => {
             setText(e.target.value);
             if (socket.current?.readyState === 1)
@@ -785,7 +833,10 @@ function Chat() {
               );
           }}
         />
-        <button aria-label="Send message" disabled={loading || !text.trim()}>
+        <button
+          aria-label="Send message"
+          disabled={loading || !text.trim() || Boolean(blocked)}
+        >
           <Send size={20} />
         </button>
       </form>
@@ -902,6 +953,12 @@ function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
         name: p.name || undefined,
         bio: p.bio,
         gender: p.gender,
+        gender_identity: p.gender_identity || null,
+        pronouns: p.pronouns || null,
+        orientation: p.orientation || null,
+        orientation_visible: Boolean(p.orientation_visible),
+        intention: p.intention || null,
+        prompts: (p.prompts || []).filter((x: any) => x.answer.trim()),
         city: p.city,
         latitude: p.latitude,
         longitude: p.longitude,
@@ -993,6 +1050,7 @@ function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
             </select>
           </label>
         )}
+        {show(3) && <IdentityFields p={p} set={set} />}
         {show(4) && (
           <fieldset>
             <legend>Who would you like to meet?</legend>
@@ -1125,6 +1183,11 @@ function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
               />
               <small>{p.bio.length}/500</small>
             </label>
+            <IntentionField p={p} set={set} />
+            <PromptsEditor
+              value={p.prompts || []}
+              onChange={(v) => set("prompts", v)}
+            />
             {[
               "Looking for",
               "My ideal Sunday",
@@ -1373,6 +1436,7 @@ function Preferences() {
             </label>
           ))}
         </fieldset>
+        <IntentPreferences p={p} setP={setP} />
         <ErrorNote error={error} />
         {saved && <div className="success">Preferences saved.</div>}
         <button>Save preferences</button>
@@ -1412,6 +1476,7 @@ function SettingsPage({ onLogout }: { onLogout: () => Promise<void> }) {
           />
           Hide my distance
         </label>
+        <MessageFirstSetting me={me!} update={update} />
         <label className="check-row">
           <input
             type="checkbox"
@@ -1650,6 +1715,8 @@ function Checkout() {
 function Safety() {
   const user = new URLSearchParams(location.search).get("user");
   const { data, reload } = useLoad("/blocks");
+  const { me } = useApp();
+  const { data: matchList } = useLoad("/matches?limit=50");
   const [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [confirm, setConfirm] = useState(false);
@@ -1687,6 +1754,7 @@ function Safety() {
               try {
                 const d = await post("/users/" + f.get("user") + "/report", {
                   reason: f.get("reason"),
+                  category: f.get("category"),
                 });
                 setMessage(d.message);
                 setError("");
@@ -1705,6 +1773,16 @@ function Safety() {
               />
             </label>
             <label>
+              Category
+              <select name="category" defaultValue="other" required>
+                {REPORT_CATEGORIES.map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
               What happened?
               <textarea name="reason" minLength={5} maxLength={1500} required />
             </label>
@@ -1719,6 +1797,11 @@ function Safety() {
       </div>
       <ErrorNote error={error} />
       {message && <div className="success">{message}</div>}
+      <div className="safety-grid">
+        <VerificationPanel me={me!} />
+        <SafetyTips />
+        <DatePlans matches={matchList?.items || []} />
+      </div>
       <h2>Blocked people</h2>
       {data?.items.length ? (
         data.items.map((p: any) => (
@@ -1980,6 +2063,7 @@ function Admin() {
               <div>
                 <strong>{r.reason}</strong>
                 <p>
+                  {r.category ? r.category.replaceAll("_", " ") + " · " : ""}
                   Member {r.target_id} · {r.status}
                 </p>
               </div>
@@ -1998,6 +2082,10 @@ function Admin() {
             </div>
           ))}
           <PhotoReview photos={data.pendingPhotos || []} onChange={reload} />
+          <VerificationReview
+            items={data.pendingVerifications || []}
+            onChange={reload}
+          />
           <h2>Subscriptions</h2>
           {data.subscriptions.map((s: any) => (
             <p key={s.id}>
