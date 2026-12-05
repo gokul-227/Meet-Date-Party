@@ -4,6 +4,7 @@
 // Authorization is NOT done here: every admin page and admin-v2 API checks the session role server-side.
 import { NextResponse, type NextRequest } from "next/server";
 import { adminHostDecision, hostOnly, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
+import { edgeCacheControl, SESSION_COOKIES } from "@/lib/edge-cache";
 
 export function proxy(request: NextRequest) {
   // Passwords were removed: old recovery links go to the code sign-in.
@@ -19,7 +20,17 @@ export function proxy(request: NextRequest) {
   if (decision.kind === "next") {
     if (request.nextUrl.pathname === "/robots.txt" && hostOnly(host) === hostOnly(adminHost))
       return new NextResponse("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
-    return NextResponse.next();
+    const res = NextResponse.next();
+    // Anonymous public HTML: let Cloudflare cache it (see lib/edge-cache.ts). Signed-in responses keep no-store.
+    const cc = edgeCacheControl({
+      method: request.method,
+      pathname: request.nextUrl.pathname,
+      hasSessionCookie: SESSION_COOKIES.some((c) => request.cookies.has(c)),
+      isRouterRequest: request.headers.has("rsc") || request.headers.has("next-router-prefetch") || request.nextUrl.searchParams.has("_rsc"),
+      isAdminHost: hostOnly(host) === hostOnly(adminHost),
+    });
+    if (cc) res.headers.set("cache-control", cc);
+    return res;
   }
   if (decision.kind === "notFound") return new NextResponse("Not found", { status: 404 });
   const url = request.nextUrl.clone();
