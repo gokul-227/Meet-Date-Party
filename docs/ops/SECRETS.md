@@ -62,19 +62,14 @@ its Infisical project `237deba5…`, the `remoteaiplatform.com` Cloudflare zone,
 - Crons: `0 */2 * * *` runs the jobs, and `*/10 * * * *` keeps the service warm and runs the hourly health check.
 - Slack alerts are a no-op until the `SLACK_BOT_TOKEN` secret and the `SLACK_CHANNEL` text binding are added to the Worker.
 
-## 3. CI/deploy (pending: GitHub Actions is off by owner decision)
+## 3. CI/deploy (GitHub Actions, enabled 2026-12-05; repo is private)
 
-- CI: `.github/workflows/ci.yml` (lint, typecheck, vitest, build; npm cache; `concurrency: cancel-in-progress`). It has no cron schedules, and none may be added: Actions is used only for CI and deploys.
-- Deploy and notify: `ops/github-workflows-pending/deploy.yml`, modelled on RAP's `deploy-frontend.yml`. It runs on `workflow_run` after CI succeeds on a push to main, and only for the commit that is still the tip of main. It triggers the Render deploy hook for that SHA, waits for `/api/version` to report it, then posts the status and SHA to Slack `#deploys`.
-- To activate (owner, when Actions is turned on):
-  1. In Render → service → Settings → Deploy Hook, copy the URL. Then run:
+- No cron schedules in any workflow, by policy. Actions is used only for CI and deploys. Free private-repo budget: 2000 min/month; CI uses `concurrency: cancel-in-progress` (deploys queue instead, so a running deploy is never cut off), npm and buildx (`type=gha`) caches, CI runs only on pushes to main and on PRs, and the amd64 docker smoke job only on PRs.
+- CI: `.github/workflows/ci.yml` (lint, typecheck, vitest with PostGIS/Postgres services, build). Its check name is required on `main` by branch protection.
+- Deploy: `.github/workflows/deploy.yml` runs on `workflow_run` after CI succeeded on a push to main (only for the commit still at the tip), or by manual dispatch. It builds `linux/arm64` with buildx + QEMU on `ubuntu-latest` (arm64 hosted runners are not free for private repos), pushes `ghcr.io/gokul-227/meet-date-party:<sha12>` (private package), SSHes to the VM with the deploy key and polls `/api/version` for the SHA (baked in as `GIT_SHA` build arg), then posts to Slack `#deploys`.
+- Deploy key: ed25519 `mdp-ci-deploy`, private half in `.local/mdp-ci-deploy` (git-ignored) and GitHub secret `VM_DEPLOY_SSH_KEY`. In opc's `authorized_keys` it is `command="/opt/mdp/deploy-from-ci.sh",restrict`, so it can do nothing except: read a 12-hex tag from the SSH command, read the job's short-lived `GITHUB_TOKEN` from stdin, pull that GHCR image with a throwaway docker config, retag it and `up -d --no-deps app worker`. Any other command is refused. Source: `ops/vm/deploy-from-ci.sh`.
+- GitHub secrets (set with `gh secret set`, never printed): `VM_DEPLOY_SSH_KEY`, `VM_KNOWN_HOSTS` (ed25519 host key, fingerprint `SHA256:kuXcZyXf…`), `VM_HOST`, `SLACK_BOT_TOKEN`, `SLACK_CHANNEL_DEPLOYS`.
 
-     ```sh
-     gh secret set RENDER_DEPLOY_HOOK_URL
-     gh secret set SLACK_BOT_TOKEN
-     gh secret set SLACK_CHANNEL_DEPLOYS
-     ```
+## 4. Rotation log
 
-     Each command reads the value from stdin; feed it from `.env.production.local` without echoing it.
-  2. `git mv ops/github-workflows-pending/deploy.yml .github/workflows/deploy.yml`, then push.
-  3. Once one hook-triggered deploy has succeeded, turn off Render auto-deploy (Render → Settings → Auto-Deploy: No, or `PATCH /v1/services/srv-dc9fmkc0916s73aqf3h0 {"autoDeploy":"no"}`).
+- 2026-12-05 (secrets seen in agent logs): `JOB_SECRET` rotated (VM, Worker, env, Infisical); `CLOUDFLARE_WORKERS_API_TOKEN` (`mdp-workers-scripts-edit`), `CLOUDFLARE_ZONE_API_TOKEN` (`mdp-zone-setup`) and `CLOUDFLARE_AI_API_TOKEN` (`mdp-workers-ai-covers`) rolled; `mdp-vm-tunnel-edit` deleted (setup only); Render key `mdp-deploy-agent` revoked, `~/.render/cli.yaml` deleted, `RENDER_API_KEY` removed. New Slack webhooks created for `#costs` and `#alerts-critical` and stored in env + Infisical. Pipeline verified 2026-12-05: run 47557705754 deployed `af6bd08` end to end (`/api/version` matched, Slack posted). **Pending (owner):** point OCI ONS `cost-alerts` and Uptime Kuma's MDP notification at the new webhooks, then delete the two old webhook rows (Slack app > Incoming Webhooks; the old ones are the earlier-dated rows). SeatGeek client secret not regenerated (needs owner login; MDP uses only the client id). Tunnel run token not rotated (not known to be exposed).

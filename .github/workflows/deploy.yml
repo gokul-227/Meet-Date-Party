@@ -13,8 +13,10 @@ permissions:
   contents: read
   packages: write
 concurrency:
+  # Queue, never cancel a running deploy (a cancel could land mid-restart); GitHub keeps only the newest pending run,
+  # and the tip-of-main check skips stale ones. CI itself uses cancel-in-progress to save minutes.
   group: deploy-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   deploy:
     if: >
