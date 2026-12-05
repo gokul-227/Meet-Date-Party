@@ -1,5 +1,7 @@
 "use client";
 // Go Out Together (PART 10): hub, create outing, social profile settings, event companions and outing detail.
+import { RemoteImg } from "@/components/remote-img";
+import { outingCover } from "@/lib/media/covers";
 import Link from "next/link";
 import { Bookmark, LockKeyhole, MessagesSquare, Moon } from "lucide-react";
 import { useState } from "react";
@@ -100,6 +102,7 @@ export function OutingCard({ o }: { o: Outing }) {
   return (
     <Link className="mdp-tile soc-outing" href={`/outings/${o.id}`}>
       <div className="soc-outing-cover" aria-hidden="true">
+        <RemoteImg className="soc-outing-img" src={outingCover({ id: o.event?.slug ?? o.id }).src} fill sizes="(max-width: 600px) 100vw, 360px" />
         <span className="soc-date">
           <small>
             {new Date(o.startsAt).toLocaleString(undefined, { month: "short" })}

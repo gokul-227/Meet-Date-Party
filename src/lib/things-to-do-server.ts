@@ -94,7 +94,7 @@ export const loadLandingCity = cache(async (input: string) => {
   if (!slug) return null;
   return db.city.findUnique({
     where: { slug },
-    select: { id: true, slug: true, name: true, countryCode: true, timezone: true, lat: true, lng: true, country: { select: { name: true } } },
+    select: { id: true, slug: true, name: true, countryCode: true, timezone: true, lat: true, lng: true, imageUrl: true, imageCredit: true, country: { select: { name: true } } },
   });
 });
 export type LandingCity = NonNullable<Awaited<ReturnType<typeof loadLandingCity>>>;

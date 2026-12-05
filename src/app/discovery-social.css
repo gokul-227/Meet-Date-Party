@@ -231,3 +231,10 @@
   .soc-outing, .soc-story-tile { transition: none; }
   .soc-outing:hover, .soc-story-tile:hover { transform: none; }
 }
+.soc-comm-media img { width: 100%; height: 100%; object-fit: cover; }
+.soc-hero-cover { position: relative; overflow: hidden; }
+.soc-hero-cover img { object-fit: cover; }
+:is(.hfy-dot, .soc-comm-dot):is(.hfy-dot--img, .soc-comm-dot--img) { overflow: hidden; padding: 0; }
+:is(.hfy-dot--img, .soc-comm-dot--img) img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.soc-outing-cover { height: auto; aspect-ratio: 16 / 7; }
+.soc-outing-cover .soc-outing-img { object-fit: cover; border-radius: inherit; }

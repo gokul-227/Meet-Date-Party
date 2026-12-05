@@ -1,8 +1,9 @@
 // Compact event tile shared by the personalised Home (client) and the logged-out landing (server).
 import Link from "next/link";
 import { RemoteImg } from "@/components/remote-img";
+import { eventCover } from "@/lib/media/covers";
 
-export type MiniEvent = { slug: string; title: string; startsAt: string; timezone: string; place: string; imageUrl: string };
+export type MiniEvent = { slug: string; title: string; startsAt: string; timezone: string; place: string; imageUrl: string; category?: string };
 
 function gradient(seed: string) {
   let h = 0;
@@ -21,8 +22,8 @@ function when(iso: string, tz: string) {
 export function MiniEventTile({ e }: { e: MiniEvent }) {
   return (
     <Link className="hfy-ev" href={`/events/${e.slug}`}>
-      <div className="mdp-tile-media ev-media" style={e.imageUrl ? undefined : { background: gradient(e.slug) }}>
-        {e.imageUrl ? <RemoteImg src={e.imageUrl} width={480} height={270} sizes="(max-width: 600px) 100vw, 280px" /> : <span aria-hidden="true">{e.title.slice(0, 1).toUpperCase()}</span>}
+      <div className="mdp-tile-media ev-media" style={{ background: gradient(e.slug) }}>
+        <RemoteImg src={eventCover(e).src} width={480} height={270} sizes="(max-width: 600px) 100vw, 280px" />
       </div>
       <time dateTime={e.startsAt}>{when(e.startsAt, e.timezone)}</time>
       <strong>{e.title}</strong>

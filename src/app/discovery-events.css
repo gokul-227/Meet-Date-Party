@@ -355,3 +355,7 @@
   .ev-profile .ev-actions { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .ev-railtrack { scroll-behavior: auto; } .ev-card, .ev-row-item { transition: none; } }
+
+/* Hero image credit / "Illustration" label (components/cover-credit.tsx). */
+.cover-credit { position: absolute; right: var(--space-3, 12px); top: var(--space-3, 12px); z-index: 1; max-width: min(70%, 520px); padding: 2px 8px; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; font-size: 11px; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; backdrop-filter: blur(4px); }
+.cover-credit a { color: inherit; text-decoration: underline; }

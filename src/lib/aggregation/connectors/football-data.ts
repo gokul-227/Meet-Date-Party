@@ -16,7 +16,7 @@ export const FOOTBALL_DATA_FREE_COMPETITIONS = ["PL", "ELC", "BL1", "PD", "SA", 
 export type FdTeam = { id?: number; name?: string; shortName?: string; venue?: string | null; address?: string | null; area?: { name?: string; code?: string } | null };
 export type FdMatch = {
   id?: number; utcDate?: string; status?: string; matchday?: number | null; stage?: string | null;
-  homeTeam?: { id?: number | null; name?: string | null } | null; awayTeam?: { id?: number | null; name?: string | null } | null;
+  homeTeam?: { id?: number | null; name?: string | null; crest?: string | null } | null; awayTeam?: { id?: number | null; name?: string | null } | null;
   competition?: { name?: string; code?: string } | null;
 };
 /** Raw record yielded by fetch(): the match plus the resolved home venue/city. */
@@ -51,7 +51,8 @@ export function normalizeFdMatch(r: FdRaw): NormalizedEvent | null {
     isFree: false,
     ticketUrl: "",
     externalUrl: url,
-    imageUrl: "",
+    // Club crest hosted by football-data.org (crests.football-data.org), hotlinked, never copied.
+    imageUrl: /^https:\/\/crests\.football-data\.org\//.test(m.homeTeam?.crest ?? "") ? String(m.homeTeam!.crest) : "",
     recurrence: "",
     isAdult: false,
     citySlug: r.citySlug,
