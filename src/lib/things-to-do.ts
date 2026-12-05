@@ -53,6 +53,9 @@ export const TOPICS: Topic[] = [
 
 /** Pseudo-topic: everything starting today in the city's time zone. */
 export const TONIGHT = "tonight";
+/** Pseudo-topic: the coming (or current) Saturday and Sunday, local time. Refreshed every day (weekly roundup). */
+export const WEEKEND = "this-weekend";
+export const isPseudoTopic = (slug: string | null | undefined) => slug === TONIGHT || slug === WEEKEND;
 
 export const topicBySlug = (slug: string) => TOPICS.find((t) => t.slug === slug) ?? null;
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 import { ContactForm } from "./contact-form";
 
-export const metadata = { title: "Contact", alternates: { canonical: "/contact" } };
+export const metadata = { title: "Contact", description: "Contact Meet-Date-Party: support, listings, data corrections, press and legal requests. We answer by email at contact@meet-date-party.com.", alternates: { canonical: "/contact" }, openGraph: { title: "Contact", description: "Contact Meet-Date-Party: support, listings, data corrections, press and legal requests. We answer by email at contact@meet-date-party.com.", url: "/contact" } };
 
 export default function ContactPage() {
   return (

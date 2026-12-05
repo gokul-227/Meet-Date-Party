@@ -207,6 +207,8 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
 type VenueDetailT = VenueItemT & {
   imageCredit?: ImageCredit | null;
   description: string;
+  /** Facts-only summary from the server when the listing has no description. */
+  autoDescription?: string;
   website: string;
   phone: string;
   openingHours: string;
@@ -393,7 +395,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
                 </li>
                 {v.priceLevel && <li>Price level: {"€".repeat(v.priceLevel)} of €€€€</li>}
               </ul>
-              {v.description && <p>{v.description}</p>}
+              {v.description ? <p>{v.description}</p> : v.autoDescription ? <p>{v.autoDescription}</p> : null}
               {v.tags.length > 0 && <p className="mdp-muted">{v.tags.join(" · ")}</p>}
             </section>
             {v.events.length > 0 && (

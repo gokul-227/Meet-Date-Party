@@ -4,7 +4,7 @@ import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { resolveCitySlug } from "@/lib/discovery/handlers/geo";
-import { MIN_ITEMS, TONIGHT, TOPICS, topicBySlug, type Topic } from "@/lib/things-to-do";
+import { MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, topicBySlug, type Topic } from "@/lib/things-to-do";
 
 const DAY = 86_400_000;
 /** City pages cover the next 7 days; topic pages the next 30 (topics are thinner). */
@@ -53,6 +53,13 @@ function zonedMidnight(y: number, m: number, d: number, tz: string) {
     t = guess - (shown - t);
   }
   return new Date(t);
+}
+
+/** Local midnight of the day containing `d`. */
+function zonedDayStart(d: Date, timeZone: string) {
+  const tz = safeZone(timeZone);
+  const p = zoneParts(d, tz);
+  return zonedMidnight(p.y, p.m, p.d, tz);
 }
 
 export type Windows = { now: Date; todayStart: Date; todayEnd: Date; weekendStart: Date; weekendEnd: Date; weekEnd: Date; monthEnd: Date };
@@ -117,10 +124,11 @@ export const loadLandingEvents = cache(async (citySlug: string, topic: string | 
   const city = await loadLandingCity(citySlug);
   if (!city) return [];
   const w = windows(city.timezone);
-  const t = topic && topic !== TONIGHT ? topicBySlug(topic) : null;
-  const end = topic === TONIGHT ? w.todayEnd : t ? w.monthEnd : w.weekEnd;
+  const t = topic && !isPseudoTopic(topic) ? topicBySlug(topic) : null;
+  const end = topic === TONIGHT ? w.todayEnd : topic === WEEKEND ? w.weekendEnd : t ? w.monthEnd : w.weekEnd;
+  const start = topic === TONIGHT ? { gte: w.todayStart } : topic === WEEKEND ? { gte: zonedDayStart(w.weekendStart, city.timezone) } : {};
   return db.event.findMany({
-    where: { AND: [baseWhere(w.now), { cityId: city.id, startsAt: { lt: end, ...(topic === TONIGHT ? { gte: w.todayStart } : {}) } }, t ? topicWhere(t) : {}] },
+    where: { AND: [baseWhere(w.now), { cityId: city.id, startsAt: { lt: end, ...start } }, t ? topicWhere(t) : {}] },
     orderBy: [{ startsAt: "asc" }, { id: "asc" }],
     take: 400,
     select: {
@@ -146,12 +154,14 @@ export type CityCounts = {
   week: number;
   /** Events starting today, local time ("tonight" page). */
   today: number;
+  /** Events on the coming (or current) Saturday and Sunday, local time ("this weekend" page). */
+  weekend: number;
   /** Events per topic in the next 30 days (topic pages). */
   topics: Record<string, number>;
   updatedAt: Date;
 };
 
-type Row = { slug: string; name: string; cc: string; category: string; tw: string[]; week: bigint; today: bigint; month: bigint; updated: Date };
+type Row = { slug: string; name: string; cc: string; category: string; tw: string[]; week: bigint; today: bigint; weekend: bigint; month: bigint; updated: Date };
 
 // Counts for every city and topic in one query (sitemap, hub and cross-links). Cached in memory for 10 minutes.
 let memo: { at: number; data: Promise<Map<string, CityCounts>> } | null = null;
@@ -164,7 +174,10 @@ async function queryCounts(): Promise<Map<string, CityCounts>> {
       ARRAY(SELECT w FROM unnest(${words}::text[]) WITH ORDINALITY AS u(w, i)
             WHERE e."title" ILIKE (${patterns}::text[])[i]) AS tw,
       count(*) FILTER (WHERE e."startsAt" < now() + interval '7 days') AS week,
-      count(*) FILTER (WHERE (e."startsAt" AT TIME ZONE c."timezone")::date = (now() AT TIME ZONE c."timezone")::date) AS today,
+      count(*) FILTER (WHERE ((e."startsAt" AT TIME ZONE 'UTC') AT TIME ZONE c."timezone")::date = (now() AT TIME ZONE c."timezone")::date) AS today,
+      count(*) FILTER (WHERE ((e."startsAt" AT TIME ZONE 'UTC') AT TIME ZONE c."timezone")::date - (now() AT TIME ZONE c."timezone")::date
+        BETWEEN (CASE WHEN extract(isodow FROM now() AT TIME ZONE c."timezone") = 7 THEN -1 ELSE 6 - extract(isodow FROM now() AT TIME ZONE c."timezone")::int END)
+            AND (CASE WHEN extract(isodow FROM now() AT TIME ZONE c."timezone") = 7 THEN 0 ELSE 7 - extract(isodow FROM now() AT TIME ZONE c."timezone")::int END)) AS weekend,
       count(*) AS month,
       max(e."updatedAt") AS updated
     FROM "Event" e
@@ -178,9 +191,10 @@ async function queryCounts(): Promise<Map<string, CityCounts>> {
   const out = new Map<string, CityCounts>();
   for (const r of rows) {
     let c = out.get(r.slug);
-    if (!c) out.set(r.slug, (c = { slug: r.slug, name: r.name, countryCode: r.cc, week: 0, today: 0, topics: {}, updatedAt: r.updated }));
+    if (!c) out.set(r.slug, (c = { slug: r.slug, name: r.name, countryCode: r.cc, week: 0, today: 0, weekend: 0, topics: {}, updatedAt: r.updated }));
     c.week += Number(r.week);
     c.today += Number(r.today);
+    c.weekend += Number(r.weekend);
     if (r.updated > c.updatedAt) c.updatedAt = r.updated;
     for (const t of TOPICS) {
       if (t.categories && !t.categories.includes(r.category as never)) continue;
@@ -208,6 +222,7 @@ export async function landingPages() {
   for (const c of [...counts.values()].sort((a, b) => b.week - a.week)) {
     if (c.week >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}`, city: c.slug, topic: null, count: c.week, lastmod: c.updatedAt });
     if (c.today >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${TONIGHT}`, city: c.slug, topic: TONIGHT, count: c.today, lastmod: c.updatedAt });
+    if (c.weekend >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${WEEKEND}`, city: c.slug, topic: WEEKEND, count: c.weekend, lastmod: c.updatedAt });
     for (const t of TOPICS) {
       const n = c.topics[t.slug] ?? 0;
       if (n >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${t.slug}`, city: c.slug, topic: t.slug, count: n, lastmod: c.updatedAt });

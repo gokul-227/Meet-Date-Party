@@ -3,7 +3,9 @@
 // JSON-LD in the initial HTML. It is visually hidden: the client UI renders the same facts visibly.
 import Link from "next/link";
 import {
+  breadcrumbJsonLd,
   cityJsonLd,
+  eventDescription,
   eventJsonLd,
   isIndexableEvent,
   jsonLd,
@@ -13,12 +15,24 @@ import {
   loadVenue,
   longDateTime,
   organizationJsonLd,
+  venueDescription,
   venueJsonLd,
   SITE_DESCRIPTION,
   SITE_NAME,
 } from "@/lib/seo";
 import { thingsToDoHref, topicForCategory } from "@/lib/things-to-do";
+import { tidyName } from "@/lib/seo-descriptions";
 
+const LISTING_NAMES: Record<string, string> = {
+  events: "Events",
+  venues: "Venues",
+  nightlife: "Nightlife",
+  communities: "Communities",
+  cities: "Cities",
+  discover: "Discover",
+  organizers: "Organizers",
+  artists: "Artists",
+};
 // SEO enrichment must never break the page: a failed query just omits the summary.
 const safe = <T,>(p: Promise<T>) => p.catch(() => null);
 const Ld = ({ data }: { data: unknown }) => (
@@ -49,16 +63,19 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
         </>
       );
     }
+    if (!slug && LISTING_NAMES[head]) return <Ld data={{ "@context": "https://schema.org", ...breadcrumbJsonLd([[LISTING_NAMES[head], `/${head}`]]) }} />;
     if (!slug || extra) return null;
     if (head === "events") {
       const e = await safe(loadEvent(slug));
       if (!e || !isIndexableEvent(e)) return null;
-      const place = e.venue?.name || e.venueName;
+      const place = tidyName(e.venue?.name || e.venueName || "");
+      const description = await eventDescription(e);
+      // The visible page (client UI, server-rendered) has the one <h1>; this hidden copy uses <h2>.
       return (
         <>
-          <Ld data={eventJsonLd(e)} />
+          <Ld data={eventJsonLd(e, description)} />
           <article className="sr-only">
-            <h1>{e.title}</h1>
+            <h2>{e.title}</h2>
             <p>
               {e.status === "CANCELED" ? "Cancelled. " : ""}
               {longDateTime(e.startsAt, e.timezone)}
@@ -67,7 +84,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
               {e.city.country.name}
             </p>
             {e.address ? <p>{e.address}</p> : null}
-            {e.description ? <p>{e.description.slice(0, 2000)}</p> : null}
+            <p>{description.slice(0, 2000)}</p>
             {e.venue && !e.venue.adultOnly ? (
               <Link href={`/venues/${e.venue.slug}`}>{e.venue.name}</Link>
             ) : null}{" "}
@@ -88,14 +105,14 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
         <>
           <Ld data={venueJsonLd(v)} />
           <article className="sr-only">
-            <h1>{v.name}</h1>
+            <h2>{tidyName(v.name)}</h2>
             <p>
               {v.address ? `${v.address}, ` : ""}
               <Link href={`/cities/${v.city.slug}`}>{v.city.name}</Link>,{" "}
               {v.city.country.name}
             </p>
             {v.openingHours ? <p>Opening hours: {v.openingHours}</p> : null}
-            {v.description ? <p>{v.description.slice(0, 2000)}</p> : null}
+            <p>{venueDescription(v).slice(0, 2000)}</p>
             {v.events.length ? (
               <>
                 <h2>Upcoming events at {v.name}</h2>
@@ -120,9 +137,9 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
         <>
           <Ld data={cityJsonLd(c)} />
           <section className="sr-only">
-            <h1>
+            <h2>
               Things to do in {c.name}, {c.country.name}
-            </h1>
+            </h2>
             <p>
               {c._count.events} upcoming events and {c._count.venues} venues in{" "}
               {c.name}.{" "}
@@ -162,6 +179,8 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       const m = await safe(loadCommunity(slug));
       if (!m || m.removed || m.visibility !== "PUBLIC") return null;
       return (
+        <>
+        <Ld data={{ "@context": "https://schema.org", ...breadcrumbJsonLd([["Communities", "/communities"], [m.name, `/communities/${m.slug}`]]) }} />
         <article className="sr-only">
           <h1>{m.name}</h1>
           <p>
@@ -175,6 +194,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
           </p>
           {m.description ? <p>{m.description.slice(0, 2000)}</p> : null}
         </article>
+        </>
       );
     }
   }

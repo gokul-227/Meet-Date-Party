@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 
-export const metadata = { title: "About", alternates: { canonical: "/about" } };
+export const metadata = { title: "About", description: "About Meet-Date-Party: a free guide to events, nightlife and venues in cities worldwide, with ways to find people to go out with.", alternates: { canonical: "/about" }, openGraph: { title: "About", description: "About Meet-Date-Party: a free guide to events, nightlife and venues in cities worldwide, with ways to find people to go out with.", url: "/about" } };
 
 export default function AboutPage() {
   return (
