@@ -1,5 +1,5 @@
 // Browser Sentry, loaded off the critical path: the SDK (~35 KB gzip) is fetched once the page is idle instead of
-// being parsed before hydration. Errors thrown in the first idle-wait are not reported; the server SDK still is.
+// being parsed before hydration. Errors before it loads are buffered and sent once it is up.
 // No session replay or logs: free plan quota and privacy.
 type SentryModule = typeof import("@sentry/nextjs");
 let sentry: SentryModule | null = null;
@@ -11,9 +11,32 @@ async function load() {
 }
 
 if (typeof window !== "undefined") {
-  const start = () => void load().catch(() => {});
-  if ("requestIdleCallback" in window) window.requestIdleCallback(start, { timeout: 5_000 });
-  else setTimeout(start, 3_000);
+  // Load on the first error (it is then captured once the SDK is up) or 10 s after load, whichever comes first, so the
+  // SDK never competes with first paint, hydration or the first interactions.
+  let started = false;
+  const pending: unknown[] = [];
+  const start = () => {
+    if (started) return;
+    started = true;
+    window.removeEventListener("error", onError);
+    window.removeEventListener("unhandledrejection", onRejection);
+    void load()
+      .then(() => pending.splice(0).forEach((e) => sentry?.captureException(e)))
+      .catch(() => {});
+  };
+  const onError = (e: ErrorEvent) => {
+    pending.push(e.error ?? e.message);
+    start();
+  };
+  const onRejection = (e: PromiseRejectionEvent) => {
+    pending.push(e.reason);
+    start();
+  };
+  window.addEventListener("error", onError);
+  window.addEventListener("unhandledrejection", onRejection);
+  const later = () => setTimeout(start, 10_000);
+  if (document.readyState === "complete") later();
+  else window.addEventListener("load", later, { once: true });
 }
 
 export const onRouterTransitionStart: SentryModule["captureRouterTransitionStart"] = (...args) =>

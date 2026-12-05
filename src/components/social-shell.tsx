@@ -146,6 +146,17 @@ function ShortcutLink({ d, route, count = 0 }: { d: Dest; route: string; count?:
 
 export function SocialShell({ user, activeRoute, children, rightRail, layout, onLogout, authPending }: SocialShellProps) {
   const router = useRouter();
+  // Main nav: start the full route prefetch on intent (hover, touch, keyboard focus), ~100-300 ms before the click.
+  // Viewport prefetch of every tab would cost the server a full render per link per page view.
+  const prefetched = useRef(new Set<string>());
+  const intent = (href: string) => {
+    const go = () => {
+      if (prefetched.current.has(href)) return;
+      prefetched.current.add(href);
+      router.prefetch(href);
+    };
+    return { onPointerEnter: go, onTouchStart: go, onFocus: go };
+  };
   const pathname = usePathname();
   const route = activeRoute || pathname || "/";
   const mode: ShellLayout = layout ?? (route === "/home" || route === "/feed" ? "feed" : "wide");
@@ -254,6 +265,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                 key={d.href}
                 className={"mdp-tab" + (on ? " is-active" : "")}
                 href={d.href}
+                {...intent(d.href)}
                 aria-label={d.label}
                 title={d.label}
                 aria-current={on ? "page" : undefined}
@@ -448,6 +460,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
             <Link
               href={d.href}
               key={d.href}
+              {...intent(d.href)}
               aria-label={withCount(d.label, c)}
               aria-current={on ? "page" : undefined}
               className={"mdp-badge-host" + (on ? " is-active" : "")}

@@ -8,6 +8,7 @@ import { api } from "@/lib/client";
 import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
 import { useCity } from "./shell-widgets";
+import { usePrefetchCity } from "./prefetch";
 import { AdultToggle, Empty, ErrorBox, EventCard, Loading, genreLabel, useAdultPref, type EventCardT } from "./ev-common";
 import { DayGroupedList } from "./ev-list";
 import { FilterSheet } from "./ev-filter-sheet";
@@ -42,13 +43,16 @@ export function EventsDiscover({ me }: ModuleProps) {
     [sheet, setSheet] = useState<Sheet>(null);
   type ListResp = { items: EventCardT[]; nextCursor: string | null; total: number | null };
   type Facets = { category: Record<string, number>; genre: Record<string, number> };
-  // Server-prefetched first page (see prefetch.tsx) for the filters in the URL, no city, no 18+.
-  const firstQuery = buildEventsQuery(parseEventFilters(search), null, false);
+  // Server-prefetched first page (see prefetch.tsx) for the filters in the URL and the saved city, no 18+.
+  const seedCity = usePrefetchCity();
+  const firstQuery = buildEventsQuery(parseEventFilters(search), seedCity?.slug ?? null, false);
+  const popularPath = (slug: string, adultOn: boolean) => `events?city=${slug}&sort=popularity&limit=4${adultOn ? "&adult=1" : ""}`;
+  const seedPopular = usePrefetched<{ items: EventCardT[] }>(seedCity ? popularPath(seedCity.slug, false) : null);
   const seedList = usePrefetched<ListResp>("events?" + firstQuery),
     seedFacets = usePrefetched<Facets>("events/facets?" + firstQuery);
   const seeded = useRef(seedList ? firstQuery : null);
   const [items, setItems] = useState<EventCardT[]>(seedList?.items ?? []),
-    [popular, setPopular] = useState<EventCardT[]>([]),
+    [popular, setPopular] = useState<EventCardT[]>(() => (seedPopular?.items ?? []).filter((e) => e.counts.going + e.counts.interested > 0)),
     [total, setTotal] = useState<number | null>(seedList?.total ?? null),
     [cursor, setCursor] = useState<string | null>(seedList?.nextCursor ?? null),
     [loading, setLoading] = useState(!seedList),
@@ -94,7 +98,8 @@ export function EventsDiscover({ me }: ModuleProps) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from browser state / resets before a fetch
     if (!city) return setPopular([]);
-    api<{ items: EventCardT[] }>(`events?city=${city.slug}&sort=popularity&limit=4${adult ? "&adult=1" : ""}`)
+    if (seedPopular && city.slug === seedCity?.slug && !adult) return; // server-rendered already
+    api<{ items: EventCardT[] }>(popularPath(city.slug, adult))
       .then((r) => setPopular(r.items.filter((e) => e.counts.going + e.counts.interested > 0)))
       .catch(() => setPopular([]));
   }, [city, adult]);
