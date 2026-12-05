@@ -3,6 +3,9 @@ import Landing from "@/components/landing";
 import DiscoveryExperience from "@/components/discovery/router";
 import AdminConsole from "@/components/admin/console";
 import { CONSOLE_SCREENS } from "@/lib/admin/routes";
+import { StaffLogin } from "@/components/admin/staff-login";
+import { headers } from "next/headers";
+import { hostOnly, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
 import { viewer, pendingViewer } from "@/lib/security";
 import { enabledProviders } from "@/lib/oauth";
 import { db } from "@/lib/db";
@@ -147,6 +150,14 @@ export default async function Page({
     return <Welcome name={user.name} next={target} />;
   }
   if (route === "/login" || route === "/register") {
+    // Admin host: staff-branded code sign-in, and `next` stays inside the console (default "/").
+    const h = await headers();
+    if (hostOnly(h.get("x-forwarded-host") || h.get("host")) === hostOnly(process.env.ADMIN_HOST || DEFAULT_ADMIN_HOST)) {
+      const raw = (await searchParams).next;
+      const next = typeof raw === "string" && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\") && raw !== "/home" ? raw : "/";
+      if (await viewer()) redirect(next);
+      return <StaffLogin next={next} />;
+    }
     // Already signed in: skip the sign-in form and continue to the requested page.
     if (await viewer()) {
       const next = (await searchParams).next;
