@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 const config: NextConfig = {
   poweredByHeader: false,
+  // Sentry release = git SHA (Render sets RENDER_GIT_COMMIT at build time); inlined for the browser SDK.
+  env: { NEXT_PUBLIC_SENTRY_RELEASE: process.env.RENDER_GIT_COMMIT || process.env.SOURCE_COMMIT || "" },
   // Metadata (title, description, canonical) is resolved before streaming and rendered in <head> for every client,
   // not streamed into <body> (Next's default for non-bot user agents), so audits and all crawlers see it in <head>.
   htmlLimitedBots: /.*/,
@@ -49,4 +52,15 @@ const config: NextConfig = {
     ];
   },
 };
-export default config;
+// Browser events are tunnelled through our own origin (instrumentation-client tunnel + server serveTunnelIntegration).
+// Source maps upload only when SENTRY_AUTH_TOKEN is set at build time, and are deleted from the public bundle.
+export default withSentryConfig(config, {
+  org: "meet-date-party",
+  project: "meet-date-party",
+  sentryUrl: "https://de.sentry.io/",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  release: { name: process.env.RENDER_GIT_COMMIT || undefined, create: !!process.env.SENTRY_AUTH_TOKEN },
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN, deleteSourcemapsAfterUpload: true },
+  telemetry: false,
+});

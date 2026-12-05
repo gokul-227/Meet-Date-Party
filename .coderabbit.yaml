@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit AI review, mirrored from Remote AI Platform's config with the "chill" profile.
+# It only reviews pull requests: commits pushed straight to main are not reviewed. It advises and never blocks.
+language: en-US
+tone_instructions: "Be direct and concrete. Prioritise security, privacy, data integrity and user-visible correctness over style."
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  review_status: true
+  commit_status: true
+  fail_commit_status: false
+  collapse_walkthrough: false
+  sequence_diagrams: false
+  changed_files_summary: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    base_branches: ["main"]
+    # Dependency bumps are covered by CI and Dependabot's own notes.
+    ignore_usernames: ["dependabot[bot]"]
+  path_filters:
+    - "!**/package-lock.json"
+    - "!**/*.woff2"
+    - "!.screenshots/**"
+    - "!playwright-report/**"
+    - "!test-results/**"
+    - "!public/**/*.{png,jpg,jpeg,webp,avif,ico,svg}"
+  path_instructions:
+    - path: "src/app/api/**"
+      instructions: |
+        Next.js 16 route handlers. Check: every mutation and private read enforces the session and object ownership on
+        the server (no client-supplied user ids or roles trusted); request sizes and pagination are bounded; external
+        calls have timeouts; secrets compared in constant time; logs, errors and Slack/Sentry payloads never contain
+        tokens, emails, sign-in codes, cookies or DSNs; Stripe webhooks verify signatures.
+    - path: "src/**"
+      instructions: |
+        No secrets or server-only keys in client components; user links only http/https; user HTML is escaped;
+        keyboard and screen-reader accessibility (labels, focus, live regions); no stale private data across account
+        switches; copy makes no unverified claims.
+    - path: "prisma/migrations/**"
+      instructions: "Migrations must be additive (expand -> backfill -> switch -> contract), never edit an applied migration, and avoid long locks on large tables. Flag anything destructive."
+    - path: "tests/**"
+      instructions: "Tests must assert server state and negative cases; never weaken assertions to pass."
+    - path: ".github/workflows/**"
+      instructions: "Third-party actions pinned to full commit SHAs; least-privilege permissions; secrets never echoed; no scheduled workflows (Actions are restricted to CI/deploys)."
+    - path: "**/*.md"
+      instructions: "Documentation must match current behaviour; never include secrets or personal data."
+  tools:
+    eslint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    osvScanner:
+      enabled: true
+    semgrep:
+      enabled: true
+    actionlint:
+      enabled: true
+    hadolint:
+      enabled: true
+    shellcheck:
+      enabled: true
+    yamllint:
+      enabled: true
+    markdownlint:
+      enabled: true
+    github-checks:
+      enabled: true
+chat:
+  auto_reply: true
+knowledge_base:
+  opt_out: false
