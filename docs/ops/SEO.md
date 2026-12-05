@@ -51,6 +51,27 @@ Only submit URLs that actually changed; resubmitting unchanged URLs repeatedly c
   components: Google merged it into a second, incomplete Event item.
 - Remaining non-critical warnings: `organizer` and `performer` (optional; we do not invent them).
 
+## Page rules (src/lib/seo.ts)
+
+- Titles: `fitTitle()` picks the first candidate that fits 60 characters with " | Meet-Date-Party", else one
+  without the suffix. Landing pages target "things to do in X this week/weekend", "X events tonight" and
+  "concerts in X". City guide pages (`/cities/x`) target "X events, nightlife and venues" so they don't compete
+  with `/things-to-do/x`.
+- Descriptions: listings without a description get a facts-only paragraph (`src/lib/seo-descriptions.ts`) built from
+  the category, venue, address, date, price, organizer, line-up and similar-event counts. It is used in the meta
+  description and JSON-LD and is shown on the page itself (`autoDescription` from the API). No invented claims.
+- Thin pages are `noindex, follow` and left out of the sitemap: events with no venue and no address; venues
+  with no name, or with neither an address nor upcoming events.
+- Deleted events: the cleanup job writes `EventTombstone(slug, citySlug)`; `/events/<slug>` then 301s to
+  `/cities/<city>`. Tombstones are pruned after 180 days. Unknown slugs return a real 404.
+- One `<h1>` per page: the hidden server summary (`src/components/seo-summary.tsx`) uses `<h2>`, since the visible
+  page already has the `<h1>`.
+- Hosts: `www.` 301s to the apex (src/proxy.ts); the admin host is `noindex` and its robots.txt disallows all.
+- `/things-to-do/<city>/this-weekend`: the weekend roundup (Saturday and Sunday, local time), regenerated from live
+  data on every request, in the sitemap when it has at least 3 events.
+- The image sitemap extension lists the listing photo, or the OG card for events without one.
+- Daily request-indexing queue: docs/ops/SEO-DAILY.md.
+
 ## Status log
 
 - 2026-12-05: `/sitemap.xml` resubmitted in Search Console (index: Success, 17,042 discovered from the previous
