@@ -1,7 +1,7 @@
 # MDP on the shared Oracle VM
 
 Since 2026-12-05 production Meet-Date-Party runs on the Oracle A1 VM that also hosts Remote AI Platform (RAP).
-Before that it ran on Render free. **RAP has real users and comes first.** MDP is a guest on this VM. It never
+Before that it ran on Render free (service `srv-dc9fmkc0916s73aqf3h0`, **suspended** on 2026-12-05; delete it once the owner confirms). **RAP has real users and comes first.** MDP is a guest on this VM. It never
 touches RAP's containers, Caddy, Postgres, firewall or compose files, and its caps make sure it cannot starve RAP.
 
 ## Layout
@@ -11,33 +11,63 @@ touches RAP's containers, Caddy, Postgres, firewall or compose files, and its ca
 | VM | `opc@79.76.118.213`, key `~/.ssh/oci_rap`. aarch64, 4 OCPU, 22 GB RAM |
 | Directory | `/opt/mdp` (owned by `opc`, mode 700) |
 | Compose project | `mdp`. File `/opt/mdp/docker-compose.yml` is a copy of `docker-compose.vm.yml` in this repo |
-| Containers | `mdp-app-1` (Next.js plus the private dating Fastify on 127.0.0.1:3089) and `mdp-cloudflared-1` |
+| Containers | `mdp-app-1` (Next.js plus the private dating Fastify on 127.0.0.1:3089, serves requests only), `mdp-worker-1` (job worker), `mdp-db-1` (Postgres 17 + PostGIS 3.5), `mdp-redis-1` (job queue), `mdp-backup-1` (backups) and `mdp-cloudflared-1` |
 | Network | `mdp_net`, its own bridge. It is not attached to `rap-prod_*` or `rap-ops_*` |
 | Host ports | **none** |
 | Ingress | Cloudflare Tunnel `mdp-vm` (`a18f9def-ee53-468d-bec8-a7fdd97694f8`), remotely managed. Hostnames `meet-date-party.com`, `www`, `admin` and `vm` (test host) map to `http://app:3100` |
 | DNS | apex, www and admin are proxied CNAMEs to `a18f9def-….cfargotunnel.com`. `vm` is a test host on the same target |
-| Databases | Neon (unchanged): `neondb` for the social DB and `dating` for the dating module (`DATING_DATABASE_URL`) |
+| Databases | **On the VM since 2026-12-05**: `mdp-db-1` (`imresamu/postgis:17-3.5`), data in `/opt/mdp/pgdata`, databases `mdp` and `dating`, owned by role `mdp`. Passwords are in `/opt/mdp/db.env` (600) and `.local/mdp-db-*password`. The compose `environment` section overrides the Neon URLs that are still in `.env` |
+| Neon | **Read-only fallback** (`default_transaction_read_only=on` on `neondb` and `dating`). **Delete the Neon project on or after 2026-12-19** if nothing has needed it |
 | Media | B2 / S3 (`MEDIA_DRIVER=s3`), unchanged |
 | Secrets | `/opt/mdp/.env` (app) and `/opt/mdp/tunnel.env` (`TUNNEL_TOKEN`), both chmod 600 and owned by opc. Written by `ops/vm/write-env.sh` from the Render/Infisical `prod /render` key set. `APP_URL=https://meet-date-party.com`, `ADMIN_HOST=admin.meet-date-party.com` |
 | Errors | Sentry (unchanged DSNs). It was kept instead of RAP's GlitchTip because it adds zero load to the VM and needs no change to RAP's ops stack |
 
 ## Caps (docker-compose.vm.yml)
 
-| | app | cloudflared |
-|---|---|---|
-| cpus | 1.0 | 0.25 |
-| mem_limit / memswap_limit | 1536m / 1536m (no swap) | 128m / 128m |
-| pids_limit | 256 | 64 |
-| cpu_shares | 256 (RAP defaults to 1024, so RAP wins under contention) | 256 |
-| blkio weight | 100 | 100 |
-| oom_score_adj | 500 (the kernel kills MDP before RAP) | 500 |
-| restart | unless-stopped | unless-stopped |
-| Node heap | `NODE_OPTIONS=--max-old-space-size=1100` | – |
+| | app | worker | db | redis | backup | cloudflared |
+|---|---|---|---|---|---|---|
+| cpus | 1.0 | 0.5 | 1.0 | 0.25 | 0.5 | 0.25 |
+| memory, no swap | 1024m | 512m | 1536m | 96m (maxmemory 64mb, noeviction) | 256m | 128m |
+| cpu_shares (RAP: 1024) | 256 | 128 | 256 | 256 | 128 | 256 |
+| pids_limit | 256 | 128 | 200 | 32 | 64 | 64 |
+| Node heap | 768 MB | 384 MB | – | – | – | – |
+
+All of them: blkio weight 100, `oom_score_adj` 500 (the kernel kills MDP before RAP), restart unless-stopped,
+`no-new-privileges`. The memory caps total about 3.5 GB; actual use is about 0.9 GB.
+Postgres tuning for its 1.5 GB cap: shared_buffers 384MB, effective_cache_size 1GB, work_mem 8MB,
+maintenance_work_mem 96MB, max_connections 60, no parallel query workers, max_wal_size 1GB.
 
 Logs rotate at 10 MB × 3 files. Both containers set `no-new-privileges`.
 
-Background work: the 2-hourly import/cleanup (`POST /api/jobs/run` from the Worker `mdp-job-cron`) runs inside
-the app container, so it is held to the same 1 CPU / 1.5 GB caps.
+## Jobs (Redis + worker)
+
+The Cloudflare Worker `mdp-job-cron` still calls `POST /api/jobs/run` every 2 hours. With `JOBS_MODE=queue` and
+`REDIS_URL` set, the route only claims the run slot and pushes the run id onto the Redis list `mdp:jobs:refresh`
+(the response is `202 {"status":"queued"}`). `mdp-worker-1` (`npm run job-worker`, `scripts/job-worker.ts`) pops the
+id and runs the cleanup, imports, IndexNow and scheduled digests, and also ticks `maybeSendDigest` hourly. The web
+container only serves requests. If Redis is unreachable, the route falls back to running the job in-process.
+
+## Backups (like RAP)
+
+`mdp-backup-1` (`ops/vm/backup/`, image `mdp-backup:1`) runs its own loop. It does not use the VM crontab, which RAP
+shares.
+- Nightly at 02:30 UTC: `pg_dump -Fc` of `mdp` and `dating`, GPG AES-256 with `BACKUP_PASSPHRASE`, uploaded to
+  `b2:mdp-media-prod-7k3q/backups/YYYY/MM/DD/`. Dumps older than 35 days are pruned.
+- Sundays at 04:30 UTC: a restore test downloads the latest dump, restores it into a scratch DB `restore_test`,
+  checks the table and row counts, and drops the scratch DB.
+- Results go to Slack: success to `SLACK_CHANNEL_DEFAULT`, failure to `SLACK_CHANNEL_ALERTS_CRITICAL`.
+- Manual runs: `docker exec mdp-backup-1 /bin/sh /usr/local/bin/backup.sh backup|restore`.
+- The passphrase is in `/opt/mdp/backup.env` and `.local/mdp-backup-passphrase`. **Store it in Infisical `prod /`
+  as `MDP_BACKUP_PASSPHRASE`.** Without it the backups cannot be decrypted.
+- Restore by hand: `rclone copyto b2:…/x.dump.gpg x.gpg`, then `gpg -d x.gpg > x.dump`, then
+  `pg_restore -d mdp --no-owner --role=mdp x.dump`.
+
+## Migration from Neon (2026-12-05)
+
+`ops/vm/migrate-from-neon.sh freeze|copy|verify|unfreeze` ran on the VM. The write freeze lasted about 3.5 minutes
+(09:54:48–09:58:19 UTC). `verify` found all 90 tables equal (298,691 rows). Neon needed two workarounds: its
+per-column `SET (pg_attver=…)` options are stripped, and the `spatial_ref_sys` data is skipped because the PostGIS
+extension already provides it.
 
 ## Deploy
 
@@ -66,7 +96,8 @@ GitHub Actions is deliberately **not** enabled; the owner will turn on CI deploy
 | Situation | Command |
 |---|---|
 | A bad release | `ops/vm/rollback.sh image <previous-tag>` (tags are listed in `/opt/mdp/deploy-history.log`) |
-| The VM or tunnel is down and Render still exists | `ops/vm/rollback.sh render` (sets apex, www and admin back to `meet-date-party.onrender.com`) |
+| The VM or tunnel is down | Render is **suspended** and runs on Neon, which is now read-only and stale. A Render fallback therefore needs: resume the service, `migrate-from-neon.sh unfreeze`, and `ops/vm/rollback.sh render`. Writes made since the migration would be lost. Prefer fixing the VM |
+| The VM DB is broken | Restore the latest B2 backup (see Backups) |
 | Back to the VM | `ops/vm/rollback.sh tunnel` |
 | Stop MDP entirely (RAP keeps running) | `ssh … 'cd /opt/mdp && docker compose -p mdp --env-file tag.env down'` |
 
