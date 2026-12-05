@@ -161,8 +161,8 @@ describe("linking WorkOS users to MDP users (user_identities)", () => {
 describe("Brevo mail with Resend fallback", () => {
   const msg = { to: "contact@meet-date-party.com", subject: "s", text: "t", tag: "test" };
   it("parses MAIL_FROM into Brevo's sender", () => {
-    expect(parseFrom("Meet-Date-Party <hello@meet-date-party.com>")).toEqual({ name: "Meet-Date-Party", email: "hello@meet-date-party.com" });
-    expect(parseFrom("hello@meet-date-party.com")).toEqual({ name: undefined, email: "hello@meet-date-party.com" });
+    expect(parseFrom("Meet-Date-Party <contact@meet-date-party.com>")).toEqual({ name: "Meet-Date-Party", email: "contact@meet-date-party.com" });
+    expect(parseFrom("contact@meet-date-party.com")).toEqual({ name: undefined, email: "contact@meet-date-party.com" });
   });
   it("sends through Brevo when it works", async () => {
     process.env.BREVO_API_KEY = "b";
