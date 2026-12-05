@@ -12,7 +12,7 @@ import {
   WorkOSError,
 } from "@/lib/workos";
 import { linkWorkOSUser } from "@/lib/workos-link";
-import { parseFrom, sendBrevoWithFallback } from "@/lib/mail";
+import { parseFrom, sendBrevoWithFallback, sendResendWithFallback } from "@/lib/mail";
 
 const ENV_KEYS = [
   "AUTH_PROVIDER",
@@ -184,5 +184,31 @@ describe("Brevo mail with Resend fallback", () => {
     process.env.BREVO_API_KEY = "b";
     vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(sendBrevoWithFallback(msg, (async () => new Response("no", { status: 500 })) as never)).rejects.toMatchObject({ status: 502 });
+  });
+});
+
+describe("Resend mail with Brevo fallback (MAIL_MODE=resend)", () => {
+  const msg = { to: "contact@meet-date-party.com", subject: "s", text: "t", tag: "test" };
+  it("sends through Resend when it works", async () => {
+    process.env.BREVO_API_KEY = "b";
+    process.env.RESEND_API_KEY = "r";
+    const f = vi.fn(async () => Response.json({ id: "x" }));
+    expect(await sendResendWithFallback(msg, f as never)).toBe("resend");
+    expect(f).toHaveBeenCalledTimes(1);
+    expect((f.mock.calls[0] as unknown as [string])[0]).toBe("https://api.resend.com/emails");
+  });
+  it("falls back to Brevo when Resend fails", async () => {
+    process.env.BREVO_API_KEY = "b";
+    process.env.RESEND_API_KEY = "r";
+    const f = vi.fn(async (url: string) => (url.includes("resend") ? new Response("no", { status: 500 }) : Response.json({ messageId: "m" }, { status: 201 })));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await sendResendWithFallback(msg, f as never)).toBe("brevo");
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+  it("throws when Resend fails and Brevo is not configured", async () => {
+    delete process.env.BREVO_API_KEY;
+    process.env.RESEND_API_KEY = "r";
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(sendResendWithFallback(msg, (async () => new Response("no", { status: 500 })) as never)).rejects.toMatchObject({ status: 502 });
   });
 });

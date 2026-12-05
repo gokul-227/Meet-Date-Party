@@ -132,7 +132,7 @@ Idle-instance note: Oracle may reclaim Always Free instances that stay almost id
 | `PAYMENT_WEBHOOK_SECRET` | random, or as RUNBOOK says |
 | `MAIL_MODE` | `smtp` when Resend is ready (`local` before) |
 | `SMTP_URL` | `smtps://resend:<Resend API key>@smtp.resend.com:465` |
-| `MAIL_FROM` | `Meet-Date-Party <hello@meet-date-party.com>` |
+| `MAIL_FROM` | `Meet-Date-Party <contact@meet-date-party.com>` |
 | `MEDIA_DRIVER` | `s3` |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` | R2 endpoint, `auto`, `mdp-media` |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | R2 token `mdp-media-rw` |
