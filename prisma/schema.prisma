@@ -1188,3 +1188,47 @@ model SlackLinkCode {
 
   @@index([userId])
 }
+
+// Admin console (Platform › Feature flags). Read with isEnabled() in src/lib/admin/platform.ts.
+model FeatureFlag {
+  key         String   @id
+  enabled     Boolean  @default(false)
+  description String   @default("")
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Admin console (Platform › Incidents). `updates` is an append-only array of { at, by, status, text }.
+model Incident {
+  id          String    @id @default(cuid())
+  title       String
+  severity    String    @default("SEV3") // SEV1 | SEV2 | SEV3
+  status      String    @default("INVESTIGATING") // INVESTIGATING | IDENTIFIED | MONITORING | RESOLVED
+  summary     String    @default("")
+  updates     Json      @default("[]")
+  createdById String?
+  resolvedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// Support inbox (admin › Support), fed by the public /contact form.
+model SupportTicket {
+  id         String   @id @default(cuid())
+  email      String
+  name       String   @default("")
+  subject    String
+  message    String
+  status     String   @default("OPEN") // OPEN | PENDING | CLOSED
+  userId     String?
+  assigneeId String?
+  notes      Json     @default("[]")
+  ip         String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([status, createdAt])
+}

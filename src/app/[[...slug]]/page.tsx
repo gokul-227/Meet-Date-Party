@@ -2,6 +2,7 @@ import Experience from "@/components/experience";
 import Landing from "@/components/landing";
 import DiscoveryExperience from "@/components/discovery/router";
 import AdminConsole from "@/components/admin/console";
+import { CONSOLE_SCREENS } from "@/lib/admin/routes";
 import { viewer, pendingViewer } from "@/lib/security";
 import { enabledProviders } from "@/lib/oauth";
 import { db } from "@/lib/db";
@@ -99,10 +100,18 @@ export default async function Page({
 }) {
   const segments = (await params).slug ?? [];
   const route = "/" + segments.join("/");
-  if (segments[0] === "admin" && segments[1] && adminModules.has(segments[1])) {
+  if (segments[0] === "admin" && segments.length <= 2 && (!segments[1] || CONSOLE_SCREENS.has(segments[1]) || adminModules.has(segments[1]))) {
     const user = await viewer();
-    if (!user) redirect("/login");
-    if (user.role !== "ADMIN") redirect("/home");
+    if (!user) redirect("/login?next=" + encodeURIComponent(route));
+    // Signed in but not staff: refuse here (the admin host does not serve /home).
+    if (user.role !== "ADMIN" || user.suspended)
+      return (
+        <main className="adm-refused" role="main">
+          <h1>Staff only</h1>
+          <p>This console is for Meet-Date-Party administrators. Your account (@{user.username}) does not have access.</p>
+          <p><a className="mdp-btn" href={process.env.APP_URL || "https://meet-date-party.com"}>Go to Meet-Date-Party</a></p>
+        </main>
+      );
     return <AdminConsole route={route} />;
   }
   if (discoveryPublic.has(segments[0] ?? "") || discoveryPrivate.has(segments[0] ?? "")) {

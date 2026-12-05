@@ -13,6 +13,7 @@ import { creatorHandler } from "./handlers/creator";
 import { adminHandler, reportsHandler } from "./handlers/admin";
 import { sourcesHandler } from "./handlers/sources";
 import { unreadHandler } from "./handlers/unread";
+import { consoleHandler, contactHandler } from "@/lib/admin/handler";
 
 // First path segment -> handler. Segments not listed fall through to the legacy dispatcher.
 const owners: Record<string, Handler> = {
@@ -44,6 +45,8 @@ const owners: Record<string, Handler> = {
   "reports-v2": reportsHandler,
   "admin-sources": sourcesHandler,
   "unread-counts": unreadHandler,
+  console: consoleHandler, // admin console (src/lib/admin)
+  contact: contactHandler, // public /contact form -> support inbox
 };
 
 export async function discoveryDispatch(req: Request, path: string[]): Promise<Response | null> {
