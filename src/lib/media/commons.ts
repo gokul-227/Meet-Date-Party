@@ -12,7 +12,11 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function getJson<T>(url: string): Promise<T> {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(30_000) });
+    const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(60_000) }).catch(() => null);
+    if (!res) {
+      await sleep(10_000);
+      continue;
+    }
     if (res.status === 429 || res.status === 503) {
       await sleep(Number(res.headers.get("retry-after") ?? 10) * 1000);
       continue;
