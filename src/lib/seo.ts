@@ -539,6 +539,7 @@ export async function discoveryMetadata(
     const desc = clip(
       m.description ||
         `${m.name}: a ${humanize(m.category).toLowerCase()} community${m.city ? ` in ${m.city.name}` : ""} on ${SITE_NAME}.`,
+      155,
     );
     return pageMeta(
       fitTitle(
