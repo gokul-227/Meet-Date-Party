@@ -24,31 +24,37 @@ Each run also posts to Slack on errors ("Refresh job failed"). A run stuck in RU
 
 ## C. Read logs
 
-- App: Render dashboard > meet-date-party > Logs. Search by request id (`requestId":"<id>`) from a user report or the `x-request-id` header. API: `curl -s -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/logs?ownerId=<workspace id>&resource=srv-dc9fmkc0916s73aqf3h0&limit=100"`.
-- Worker: Cloudflare dashboard > Workers > mdp-job-cron > Logs.
-- Mail: Resend dashboard > Emails (delivery, bounces). The app's `RESEND_KEY` is send-only.
-- DB: Neon console > Monitoring.
+- App: `ssh -i ~/.ssh/oci_rap opc@79.76.118.213 'docker logs --tail 200 mdp-app-1'` (worker: `mdp-worker-1`). Search by request id (`requestId":"<id>`) from a user report or the `x-request-id` header.
+- Cron Worker: Cloudflare dashboard > Workers > mdp-job-cron > Logs.
+- Mail: Resend dashboard > Emails (delivery, bounces).
+- DB: Postgres in compose project mdp on the VM (docs/ops/VM.md).
 
 ## D. Redeploy
 
-- Normal: push to `main`; Render auto-deploys. Watch Render > Events.
-- Manual redeploy of the current commit: `curl -s -X POST -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" -d '{"clearCache":"do_not_clear"}' https://api.render.com/v1/services/srv-dc9fmkc0916s73aqf3h0/deploys`.
-- Roll back: Render > Events > pick the last good deploy > Rollback (or `git revert` and push).
-- Worker code lives in `ops/cloudflare/mdp-job-cron/worker.js`. Deploy with `npx wrangler deploy ops/cloudflare/mdp-job-cron/worker.js --name mdp-job-cron --compatibility-date 2026-12-04` plus the two crons (`0 */2 * * *`, `*/10 * * * *`), or paste it in the dashboard editor. Code uploads keep existing secrets, so `JOB_SECRET` stays as it is.
+- Normal: push to `main`. CI (`Meet-Date-Party checks`) runs, and on success `Deploy (VM)` builds the arm64 image, pushes it to private GHCR, and the forced-command deploy key restarts only app + worker. It polls `/api/version` for the SHA and posts to Slack `#deploys`. Watch: `gh run list -R gokul-227/Meet-Date-Party`.
+- Manual re-run: `gh workflow run "Deploy (VM)" -R gokul-227/Meet-Date-Party` (deploys the tip of main).
+- Fallback (Actions down): `ops/vm/deploy.sh` builds locally and ships over SSH.
+- Roll back: `MDP_TAG=<previous tag> ops/vm/deploy.sh --no-build` (the VM keeps the 3 newest image tags; `cat /opt/mdp/deploy-history.log`), or `git revert` and push.
+- Worker code lives in `ops/cloudflare/mdp-job-cron/worker.js`; deploy it with the API call in SECRETS.md §2. Code uploads keep existing secrets, so `JOB_SECRET` stays as it is.
 
 ## E. Rotate secrets
 
-Rotate in Infisical first, then in each consumer, then redeploy. Never paste values into chat, tickets or logs.
+Rotate in Infisical (`meet-date-party`, prod `/`) first, then in each consumer, then restart only what is needed (`docker compose -p mdp --env-file tag.env --env-file db.env -f docker-compose.yml up -d --no-deps app worker` in `/opt/mdp`). Never paste values into chat, tickets or logs. Scripts read `.env.production.local` and send values without printing them.
 
 | Secret | Steps |
 |---|---|
-| `JOB_SECRET` | Generate (`openssl rand -hex 32`). Set it on Render (env var) and on the Worker (`npx wrangler secret put JOB_SECRET --name mdp-job-cron`, or dashboard > Settings > Variables). Update `.env.production.local`. Check that `/api/jobs/status` returns 200 with the new value and 401 with the old one. |
-| `RESEND_API_KEY` | Resend > API Keys > create a "Sending access" key for meet-date-party.com, set on Render, redeploy, send a test code, then delete the old key. |
-| `SLACK_BOT_TOKEN` | Slack app > OAuth > Reinstall/rotate, set on Render (and on the Worker if set there). |
-| `DATABASE_URL` / `DATING_DATABASE_URL` | Neon > Roles > reset password, update both on Render, redeploy, check `/api/health`. |
-| OAuth (`GOOGLE_*`, `MICROSOFT_*`) | Create a new client secret in Google Cloud / Entra, set on Render, redeploy, test sign-in, then delete the old secret. |
-| Stripe (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) | Stripe > Developers > roll key / webhook signing secret, set on Render, redeploy, send a test webhook. |
-| `RENDER_API_KEY`, S3 keys, `INDEXNOW_KEY` | Create the new key, update Infisical and `.env.production.local` (and Render for S3/IndexNow), then revoke the old one. A new IndexNow key also needs its key file served at the site root. |
+| `JOB_SECRET` | Generate (`openssl rand -hex 32`). Write it to `/opt/mdp/.env` and restart app + worker, then `PUT /accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/mdp-job-cron/secrets` with `{"name":"JOB_SECRET","text":…,"type":"secret_text"}` using `CLOUDFLARE_WORKERS_API_TOKEN`. Update `.env.production.local` and Infisical. Check that `/api/jobs/status` returns 200 with the new value and 401 with any other. Last rotated 2026-12-05. |
+| `RESEND_API_KEY` | Resend > API Keys > create a "Sending access" key for meet-date-party.com, set in `/opt/mdp/.env`, restart, send a test code, then delete the old key. |
+| `SLACK_BOT_TOKEN` | Slack app > OAuth > Reinstall/rotate, set in `/opt/mdp/.env`, the GitHub secret `SLACK_BOT_TOKEN` and the Worker if set there. |
+| Slack webhooks (`SLACK_WEBHOOK_COSTS`, `SLACK_WEBHOOK_ALERTS_CRITICAL`) | api.slack.com/apps > MDP Alerts > Incoming Webhooks > Add New Webhook for the channel; update `.env.production.local`, Infisical, OCI ONS topic `cost-alerts` (costs) and Uptime Kuma's MDP notification (critical); then delete the old webhook row. |
+| Cloudflare API tokens | dash.cloudflare.com > My Profile > API Tokens > row > Roll. Update `.env.production.local`, Infisical and (for `CLOUDFLARE_AI_API_TOKEN`) `/opt/mdp/.env` + restart. Last rolled 2026-12-05. |
+| `DATABASE_URL` / `DATING_DATABASE_URL` | Change the role password in the VM Postgres, update `/opt/mdp/.env` and `db.env`, restart, check `/api/health`. |
+| OAuth (`GOOGLE_*`, `MICROSOFT_*`) | Create a new client secret in Google Cloud / Entra, set in `/opt/mdp/.env`, restart, test sign-in, then delete the old secret. |
+| Stripe (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) | Stripe > Developers > roll key / webhook signing secret, set in `/opt/mdp/.env`, restart, send a test webhook. |
+| CI deploy key (`VM_DEPLOY_SSH_KEY`) | `ssh-keygen -t ed25519 -C mdp-ci-deploy -f .local/mdp-ci-deploy`, replace the `mdp-ci-deploy` line in opc's `authorized_keys` (keep the `command="/opt/mdp/deploy-from-ci.sh",restrict` prefix), `gh secret set VM_DEPLOY_SSH_KEY < .local/mdp-ci-deploy`. |
+| S3 keys, `INDEXNOW_KEY` | Create the new key, update Infisical, `.env.production.local` and `/opt/mdp/.env`, restart, then revoke the old one. A new IndexNow key also needs its key file served at the site root. |
+
+Render is gone (service deleted, all MDP Render API keys revoked 2026-12-05, `RENDER_API_KEY` removed from env and Infisical).
 
 ## F. Render free cold starts
 

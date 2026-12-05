@@ -71,6 +71,8 @@ extension already provides it.
 
 ## Deploy
 
+Default: push to main; GitHub Actions deploys after CI (docs/ops/SECRETS.md §3). The manual path below is the fallback and is still needed for compose-file changes.
+
 ```sh
 ops/vm/deploy.sh            # builds origin/main in a clean worktree, linux/arm64, ON THE WORKSTATION
 ```
@@ -114,6 +116,15 @@ If RAP ever slows down because of MDP, stop MDP first (`docker compose -p mdp st
 ## Cloudflare credentials used
 
 - `CLOUDFLARE_ZONE_API_TOKEN` (zone DNS) is used by `ops/vm/dns.sh`.
-- API token `mdp-vm-tunnel-edit` (Account › Cloudflare Tunnel: Edit) was created for the tunnel setup. It is stored
-  only in the git-ignored `.local/cf-tunnel-api-token`. The tunnel run token is in `.local/cf-tunnel-run-token` and
-  `/opt/mdp/tunnel.env`.
+- API token `mdp-vm-tunnel-edit` was deleted on 2026-12-05 (setup only). The tunnel run token is in
+  `.local/cf-tunnel-run-token` and `/opt/mdp/tunnel.env`.
+- `CLOUDFLARE_AI_API_TOKEN` (`mdp-workers-ai-covers`, Workers AI only) is in `/opt/mdp/.env`.
+
+## CI deploy key
+
+- `opc`'s `authorized_keys` has a second key, `mdp-ci-deploy`, restricted to `command="/opt/mdp/deploy-from-ci.sh",restrict`
+  (no shell, pty or forwarding). RAP's `rap-deploy-*` key is untouched; a backup of the file before the change is
+  `~/.ssh/authorized_keys.bak-mdp-ci`. To revoke CI deploys, delete the `mdp-ci-deploy` line.
+- The script only pulls `ghcr.io/gokul-227/meet-date-party:<sha12>`, retags it `meet-date-party:<sha12>`, writes `tag.env`,
+  restarts app + worker, waits for health and keeps the 3 newest tags. It does not update `docker-compose.yml`; changes to
+  `docker-compose.vm.yml` still need `ops/vm/deploy.sh` (or an scp of that file).
