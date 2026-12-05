@@ -9,7 +9,8 @@
 // once per calendar month per (city, query) with 1 search each (75/month, inside the connector's monthly cap).
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { createJob, jsonLog, runJob, withSourceLock } from "@/lib/aggregation/pipeline";
+import { createJob, jsonLog, reapOrphanJobs, runJob, withSourceLock } from "@/lib/aggregation/pipeline";
+import { importYield } from "@/lib/request-load";
 import { getConnector } from "@/lib/aggregation/registry";
 import { eventUrl, submitIndexNow } from "@/lib/indexnow";
 import { upcomingPublicEventWhere } from "@/lib/sitemap";
@@ -53,7 +54,7 @@ export type CleanupResult = { events: number; rsvps: number; invites: number; ou
  * event chat contexts (polymorphic, no FK) are removed/unlinked here. dryRun only counts.
  */
 export async function cleanupPastEvents(opts: { dryRun?: boolean; batch?: number; log?: typeof jsonLog } = {}): Promise<CleanupResult> {
-  const batch = opts.batch ?? 500;
+  const batch = opts.batch ?? 200;
   const out: CleanupResult = { events: 0, rsvps: 0, invites: 0, outingsUnlinked: 0, postsUnlinked: 0, savedItems: 0, sourceRecords: 0 };
   if (opts.dryRun) {
     const ids = await pastEventIds(1_000_000);
@@ -68,6 +69,7 @@ export async function cleanupPastEvents(opts: { dryRun?: boolean; batch?: number
     return out;
   }
   for (;;) {
+    await importYield();
     const ids = await pastEventIds(batch);
     if (!ids.length) break;
     const where = { eventId: { in: ids } };
@@ -177,6 +179,8 @@ export type RunOptions = { budgetMs?: number; trigger?: string; cleanup?: boolea
 
 /** Claims the single run slot. Returns null when another run is active. */
 export async function startRun(trigger: string) {
+  // ImportJob rows left QUEUED/RUNNING by a process that died (deploy, sleep) would otherwise count as running forever.
+  await reapOrphanJobs().catch(() => 0);
   return db.$transaction(async (tx) => {
     const [row] = await tx.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_xact_lock(hashtext(${LOCK_KEY})) AS locked`;
     if (!row?.locked) return null;

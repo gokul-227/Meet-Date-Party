@@ -6,13 +6,15 @@
 import { useEffect, useState } from "react";
 import { SocialShell, type SocialUser } from "@/components/social-shell";
 import { api } from "@/lib/client";
-import { EventsModule } from "./events";
-import { NightlifeModule } from "./nightlife";
-import { VenuesModule } from "./venues";
-import { GoTogetherModule } from "./go-together";
-import { CommunitiesModule } from "./communities";
-import { SocialModule } from "./social";
-import { DiscoverModule } from "./discover";
+import dynamic from "next/dynamic";
+// Each module is its own chunk: a page only downloads the module it renders (server-rendered as before).
+const EventsModule = dynamic(() => import("./events").then((m) => m.EventsModule));
+const NightlifeModule = dynamic(() => import("./nightlife").then((m) => m.NightlifeModule));
+const VenuesModule = dynamic(() => import("./venues").then((m) => m.VenuesModule));
+const GoTogetherModule = dynamic(() => import("./go-together").then((m) => m.GoTogetherModule));
+const CommunitiesModule = dynamic(() => import("./communities").then((m) => m.CommunitiesModule));
+const SocialModule = dynamic(() => import("./social").then((m) => m.SocialModule));
+const DiscoverModule = dynamic(() => import("./discover").then((m) => m.DiscoverModule));
 import { PrefetchProvider } from "./prefetch";
 
 export type ModuleProps = { route: string; segments: string[]; me: SocialUser | null };

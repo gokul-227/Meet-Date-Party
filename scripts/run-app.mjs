@@ -34,37 +34,52 @@ function run(command, args, cwd, env) {
   children.push(child);
   return child;
 }
-if (production) {
-  // Hosts like Render free have no pre-deploy hook: apply the shared-DB migrations at boot.
-  const prismaMigrate = run(
-    process.execPath,
-    [path.join(root, "node_modules/prisma/build/index.js"), "migrate", "deploy"],
-    root,
-    base,
-  );
-  await new Promise((resolve, reject) =>
-    prismaMigrate.once("exit", (code) =>
-      code === 0 ? resolve() : reject(new Error("Prisma migrate deploy failed")),
-    ),
-  );
+/**
+ * True when every folder in prisma/migrations is recorded as applied in _prisma_migrations. Lets a normal restart
+ * (Render free sleeps after 15 min idle) skip the Prisma CLI, which takes several seconds of CPU to boot on 0.1 CPU.
+ * Any doubt (no table, connection error, failed/rolled-back rows) answers false and migrate deploy runs as before.
+ */
+async function migrationsUpToDate() {
+  try {
+    const { readdir } = await import("node:fs/promises");
+    const dirs = (await readdir(path.join(root, "prisma/migrations"), { withFileTypes: true }))
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name);
+    const { default: pg } = await import("pg");
+    const client = new pg.Client({ connectionString: base.DATABASE_URL, connectionTimeoutMillis: 10_000 });
+    await client.connect();
+    try {
+      const { rows } = await client.query(
+        'SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL',
+      );
+      const applied = new Set(rows.map((r) => r.migration_name));
+      return dirs.every((d) => applied.has(d));
+    } finally {
+      await client.end().catch(() => {});
+    }
+  } catch {
+    return false;
+  }
 }
-const migration = run(
-  process.execPath,
-  [path.join(root, "node_modules/tsx/dist/cli.mjs"), "scripts/migrate.ts"],
-  path.join(root, "modules/dating"),
-  datingEnv,
-);
-await new Promise((resolve, reject) =>
-  migration.once("exit", (code) =>
-    code === 0 ? resolve() : reject(new Error("Dating migration failed")),
-  ),
-);
-const dating = run(
-  process.execPath,
-  [path.join(root, "node_modules/tsx/dist/cli.mjs"), "src/server/main.ts"],
-  path.join(root, "modules/dating"),
-  datingEnv,
-);
+const bootStarted = Date.now();
+if (production) {
+  // Hosts like Render free have no pre-deploy hook: apply the shared-DB migrations at boot, but only when needed.
+  if (process.env.FORCE_MIGRATE !== "1" && (await migrationsUpToDate())) {
+    console.log(`Prisma migrations up to date; skipping migrate deploy (${Date.now() - bootStarted} ms)`);
+  } else {
+    const prismaMigrate = run(
+      process.execPath,
+      [path.join(root, "node_modules/prisma/build/index.js"), "migrate", "deploy"],
+      root,
+      base,
+    );
+    await new Promise((resolve, reject) =>
+      prismaMigrate.once("exit", (code) =>
+        code === 0 ? resolve() : reject(new Error("Prisma migrate deploy failed")),
+      ),
+    );
+  }
+}
 const web = run(
   process.execPath,
   [
@@ -78,6 +93,40 @@ const web = run(
   root,
   base,
 );
+// The dating service (own DB migration + Fastify via tsx) starts once the web server answers, so a cold start
+// serves pages first; /api/dating/* is unavailable for those first seconds only.
+async function startDating() {
+  const migration = run(
+    process.execPath,
+    [path.join(root, "node_modules/tsx/dist/cli.mjs"), "scripts/migrate.ts"],
+    path.join(root, "modules/dating"),
+    datingEnv,
+  );
+  await new Promise((resolve, reject) =>
+    migration.once("exit", (code) =>
+      code === 0 ? resolve() : reject(new Error("Dating migration failed")),
+    ),
+  );
+  if (closing) return;
+  const dating = run(
+    process.execPath,
+    [path.join(root, "node_modules/tsx/dist/cli.mjs"), "src/server/main.ts"],
+    path.join(root, "modules/dating"),
+    datingEnv,
+  );
+  dating.on("exit", (code) => close(code || 0));
+}
+async function waitForWeb() {
+  const url = `http://127.0.0.1:${port}/api/health`;
+  for (let i = 0; i < 600 && !closing; i++) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(2_000) });
+      if (r.status < 500) break;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  console.log(`web ready in ${Date.now() - bootStarted} ms`);
+}
 let closing = false;
 function close(code = 0) {
   if (closing) return;
@@ -86,7 +135,13 @@ function close(code = 0) {
   setTimeout(() => process.exit(code), 400).unref();
 }
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => close());
-for (const c of [dating, web]) c.on("exit", (code) => close(code || 0));
+web.on("exit", (code) => close(code || 0));
+void waitForWeb()
+  .then(() => (closing ? undefined : startDating()))
+  .catch((e) => {
+    console.error(e);
+    close(1);
+  });
 console.log(
   `Meet-Date-Party: ${base.APP_URL}; private dating service 127.0.0.1:${datingPort}`,
 );

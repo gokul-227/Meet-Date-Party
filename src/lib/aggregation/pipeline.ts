@@ -6,9 +6,39 @@ import { persist, type PersistCtx } from "./persist";
 import { getConnector } from "./registry";
 import { normalizedSchema, SourceDisabledError, type ConnectorContext, type Logger } from "./types";
 import { importFailed } from "@/lib/slack-ops";
+import { importYield } from "@/lib/request-load";
 
 const MAX_ERRORS = 500;
 export const STALE_JOB_MS = 6 * 60 * 60 * 1000;
+/** A QUEUED/RUNNING job whose row has not been touched for this long belongs to a dead process (deploy, sleep, OOM):
+ * running jobs write a heartbeat every minute. */
+export const ORPHAN_JOB_MS = 15 * 60_000;
+/** Progress is written every FLUSH_EVERY records (not per page) to keep DB writes low on the shared pool. */
+const FLUSH_EVERY = 100;
+
+// One import at a time per process, whoever starts it (refresh job, admin "Run now", Slack). Render free has one
+// slow CPU and a 512 MB cap; overlapping imports were the main cause of slow pages during refreshes.
+const gq = globalThis as unknown as { __mdpImportQueue?: Promise<unknown> };
+export function serialImport<T>(fn: () => Promise<T>): Promise<T> {
+  const prev = gq.__mdpImportQueue ?? Promise.resolve();
+  const next = prev.catch(() => {}).then(fn);
+  gq.__mdpImportQueue = next.catch(() => {});
+  return next;
+}
+
+/** Marks QUEUED/RUNNING jobs without a recent heartbeat as FAILED. Returns how many were reaped. */
+export async function reapOrphanJobs(now = Date.now()) {
+  const r = await db.importJob.updateMany({
+    where: { status: { in: ["QUEUED", "RUNNING"] }, updatedAt: { lt: new Date(now - ORPHAN_JOB_MS) } },
+    data: { status: "FAILED", error: "Import stopped without finishing (process restarted or slept).", finishedAt: new Date(now) },
+  });
+  return r.count;
+}
+
+/** Live imports only (recent heartbeat); orphaned rows from dead processes are not counted. */
+export function countActiveJobs(now = Date.now()) {
+  return db.importJob.count({ where: { status: { in: ["QUEUED", "RUNNING"] }, updatedAt: { gte: new Date(now - ORPHAN_JOB_MS) } } });
+}
 
 export const jsonLog: Logger = (level, msg, extra) => {
   const line = JSON.stringify({ ts: new Date().toISOString(), level, msg, ...extra });
@@ -28,10 +58,10 @@ export async function withSourceLock<T>(key: string, fn: () => Promise<T>): Prom
   );
 }
 
-/** A job is active if QUEUED/RUNNING and younger than the stale cutoff. */
+/** A job is active if QUEUED/RUNNING with a heartbeat inside ORPHAN_JOB_MS. */
 export async function activeJob(sourceId: string) {
   return db.importJob.findFirst({
-    where: { sourceId, status: { in: ["QUEUED", "RUNNING"] }, createdAt: { gt: new Date(Date.now() - STALE_JOB_MS) } },
+    where: { sourceId, status: { in: ["QUEUED", "RUNNING"] }, updatedAt: { gt: new Date(Date.now() - ORPHAN_JOB_MS) } },
     select: { id: true, status: true },
   });
 }
@@ -42,7 +72,11 @@ export async function createJob(sourceId: string, params: Record<string, unknown
 
 export type JobSummary = { jobId: string; status: string; fetched: number; created: number; updated: number; unchanged: number; duplicates: number; failed: number; error: string };
 
-export async function runJob(jobId: string, log: Logger = jsonLog, signal?: AbortSignal): Promise<JobSummary> {
+export function runJob(jobId: string, log: Logger = jsonLog, signal?: AbortSignal): Promise<JobSummary> {
+  return serialImport(() => runJobNow(jobId, log, signal));
+}
+
+async function runJobNow(jobId: string, log: Logger, signal?: AbortSignal): Promise<JobSummary> {
   const job = await db.importJob.findUniqueOrThrow({ where: { id: jobId }, include: { source: true } });
   const src = job.source;
   const m = { fetched: 0, created: 0, updated: 0, unchanged: 0, duplicates: 0, failed: 0 };
@@ -53,6 +87,10 @@ export async function runJob(jobId: string, log: Logger = jsonLog, signal?: Abor
   };
   const flush = () => db.importJob.update({ where: { id: jobId }, data: m });
   await db.importJob.update({ where: { id: jobId }, data: { status: "RUNNING", startedAt: new Date() } });
+  // Heartbeat (updatedAt) so a slow page fetch is never mistaken for an orphan.
+  const heartbeat = setInterval(() => void flush().catch(() => {}), 60_000);
+  heartbeat.unref?.();
+  let flushedAt = 0;
   const started = Date.now();
   log("info", "import started", { jobId, source: src.key, connector: src.connector });
   let status = "SUCCEEDED";
@@ -87,6 +125,8 @@ export async function runJob(jobId: string, log: Logger = jsonLog, signal?: Abor
     if (connector.beforeRun) await connector.beforeRun(ctx);
     for await (const page of connector.fetch(ctx)) {
       for (const raw of page) {
+        // Give pending web requests the CPU first: one record at a time, then back off while pages are rendering.
+        await importYield();
         m.fetched++;
         let externalId = "";
         try {
@@ -105,8 +145,11 @@ export async function runJob(jobId: string, log: Logger = jsonLog, signal?: Abor
           await addError(externalId, (e as Error).message);
         }
       }
-      await flush();
-      log("info", "import progress", { jobId, source: src.key, ...m });
+      if (m.fetched - flushedAt >= FLUSH_EVERY) {
+        flushedAt = m.fetched;
+        await flush();
+        log("info", "import progress", { jobId, source: src.key, ...m });
+      }
     }
     if (connector.afterRun) {
       const extra = await connector.afterRun(ctx);
@@ -120,6 +163,7 @@ export async function runJob(jobId: string, log: Logger = jsonLog, signal?: Abor
     error = (e as Error).message.slice(0, 1000);
     log("error", "import failed", { jobId, source: src.key, error });
   }
+  clearInterval(heartbeat);
   const now = new Date();
   await db.importJob.update({ where: { id: jobId }, data: { ...m, status, error, finishedAt: now } });
   await db.dataSource.update({

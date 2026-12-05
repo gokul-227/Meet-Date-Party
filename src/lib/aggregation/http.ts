@@ -25,7 +25,37 @@ export type FetchOpts = {
   signal?: AbortSignal;
   /** Label used in error messages instead of the URL (URLs may carry API keys). */
   label?: string;
+  /** fetchJson only: refuse bodies larger than this (default 32 MB) instead of buffering them (Render free: 512 MB). */
+  maxBytes?: number;
 };
+
+export const DEFAULT_MAX_BYTES = 32 * 1024 * 1024;
+
+/** Reads a body as text, streaming, and aborts once more than maxBytes arrived (or Content-Length says so). */
+export async function readCapped(res: Response, maxBytes: number, label: string): Promise<string> {
+  const declared = Number(res.headers.get("content-length") ?? "");
+  const tooBig = () => new SourceFetchError(`${label}: response larger than ${Math.round(maxBytes / 1048576)} MB`);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await res.body?.cancel().catch(() => {});
+    throw tooBig();
+  }
+  if (!res.body) return res.text();
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let out = "",
+    n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw tooBig();
+    }
+    out += decoder.decode(value, { stream: true });
+  }
+  return out + decoder.decode();
+}
 
 export function retryDelayMs(attempt: number, retryAfter: string | null): number {
   if (retryAfter) {
@@ -73,10 +103,12 @@ export async function politeFetch(url: string, opts: FetchOpts = {}): Promise<Re
 
 export async function fetchJson<T = unknown>(url: string, opts: FetchOpts = {}): Promise<T> {
   const res = await politeFetch(url, { ...opts, headers: { Accept: "application/json", ...opts.headers } });
+  const label = opts.label ?? new URL(url).host;
+  const text = await readCapped(res, opts.maxBytes ?? DEFAULT_MAX_BYTES, label);
   try {
-    return (await res.json()) as T;
+    return JSON.parse(text) as T;
   } catch {
-    throw new SourceFetchError(`${opts.label ?? new URL(url).host}: malformed JSON`);
+    throw new SourceFetchError(`${label}: malformed JSON`);
   }
 }
 

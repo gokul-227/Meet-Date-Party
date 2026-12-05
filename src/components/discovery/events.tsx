@@ -3,12 +3,20 @@
 // /events/:slug/manage, /events/:slug/check-in, /organizers, /organizers/:slug, /organizers/:slug/dashboard,
 // /artists, /artists/:slug.
 import type { ModuleProps } from "./router";
-import { EventsDiscover } from "./ev-discover";
-import { EventDetail } from "./ev-detail";
-import { EventCreate } from "./ev-form";
-import { EventManage, EventCheckIn, OrganizerDashboard } from "./ev-manage";
-import { MyTickets, EventCalendar } from "./ev-tickets";
-import { OrganizerPage, ArtistPage, OrganizersList, ArtistsList } from "./ev-people";
+import dynamic from "next/dynamic";
+// Per-screen chunks: the public list and detail pages do not ship the create/manage/ticket screens.
+const EventsDiscover = dynamic(() => import("./ev-discover").then((m) => m.EventsDiscover));
+const EventDetail = dynamic(() => import("./ev-detail").then((m) => m.EventDetail));
+const EventCreate = dynamic(() => import("./ev-form").then((m) => m.EventCreate));
+const EventManage = dynamic(() => import("./ev-manage").then((m) => m.EventManage));
+const EventCheckIn = dynamic(() => import("./ev-manage").then((m) => m.EventCheckIn));
+const OrganizerDashboard = dynamic(() => import("./ev-manage").then((m) => m.OrganizerDashboard));
+const MyTickets = dynamic(() => import("./ev-tickets").then((m) => m.MyTickets));
+const EventCalendar = dynamic(() => import("./ev-tickets").then((m) => m.EventCalendar));
+const OrganizerPage = dynamic(() => import("./ev-people").then((m) => m.OrganizerPage));
+const ArtistPage = dynamic(() => import("./ev-people").then((m) => m.ArtistPage));
+const OrganizersList = dynamic(() => import("./ev-people").then((m) => m.OrganizersList));
+const ArtistsList = dynamic(() => import("./ev-people").then((m) => m.ArtistsList));
 
 export function EventsModule(props: ModuleProps) {
   const [head, a, b] = props.segments;

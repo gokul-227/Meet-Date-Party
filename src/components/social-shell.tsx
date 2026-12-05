@@ -38,7 +38,9 @@ import { api } from "@/lib/client";
 import { CitySelector, CreateMenu } from "./discovery/shell-widgets";
 import { Avatar } from "./ui/avatar";
 import { ThemeToggle } from "./ui/theme";
-import { ShellRightRail } from "./shell-rail";
+import dynamic from "next/dynamic";
+// Right rail (desktop only, client-fetched suggestions) loads after hydration, off the critical path.
+const ShellRightRail = dynamic(() => import("./shell-rail").then((m) => m.ShellRightRail), { ssr: false });
 
 type Unread = { messages: number; notifications: number };
 /** Polls the unread-counts API while signed in; refreshes on focus. */
