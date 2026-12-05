@@ -9,6 +9,7 @@ import "./discovery-events.css";
 import "./discovery-social.css";
 import "./discovery-admin.css";
 import "./discovery-data.css";
+import "./admin-console.css";
 import "@/components/ui/ui.css";
 import { THEME_SCRIPT } from "@/components/ui/theme-script";
 import { SiteBanner } from "@/components/site-banner";

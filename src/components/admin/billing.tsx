@@ -1,0 +1,126 @@
+"use client";
+// Billing: plans and prices, subscriptions, purchases, refunds (Stripe live, confirmed), revenue.
+import { useState } from "react";
+import { Button, Card } from "@/components/ui";
+import { ConfirmDialog, Failure, Head, Kpi, ListBody, Loading, Search, Select, Status, Table, Toolbar, money, useAdmin, useList, when, who, type UserCard } from "./kit";
+
+type Plans = { tiers: { id: string; name: string; priceCents: number; currency: string; active: boolean; creator: UserCard; _count: { posts: number } }[]; prices: { id: string; nickname: string | null; unitAmount: number | null; currency: string; interval: string; product: string }[]; stripeError: string };
+export function AdminPlans() {
+  const { data, error, reload } = useAdmin<Plans>("console/billing/plans");
+  if (error) return <Failure error={error} retry={reload} />;
+  if (!data) return <Loading />;
+  return (
+    <section>
+      <Head title="Plans & prices" sub="Stripe prices (live) and creator membership tiers." />
+      <h2>Stripe prices</h2>
+      {data.stripeError ? <p className="mdp-error">{data.stripeError}</p> : (
+        <Table caption="Stripe prices" head={["Price", "Name", "Amount", "Interval", "Product"]}>
+          {data.prices.length ? data.prices.map((p) => <tr key={p.id}><td><code>{p.id}</code></td><td>{p.nickname ?? "—"}</td><td>{money(p.unitAmount ?? 0, p.currency.toUpperCase())}</td><td>{p.interval}</td><td><code>{p.product}</code></td></tr>)
+            : <tr><td colSpan={5} className="mdp-muted">No active prices.</td></tr>}
+        </Table>
+      )}
+      <h2>Creator membership tiers</h2>
+      <Table caption="Tiers" head={["Tier", "Creator", "Price", "Posts", "State"]}>
+        {data.tiers.length ? data.tiers.map((t) => <tr key={t.id}><td>{t.name}</td><td>{who(t.creator)}</td><td>{money(t.priceCents, t.currency)}</td><td>{t._count.posts}</td><td><Status value={t.active ? "ACTIVE" : "INACTIVE"} /></td></tr>)
+          : <tr><td colSpan={5} className="mdp-muted">No tiers yet.</td></tr>}
+      </Table>
+    </section>
+  );
+}
+
+type Sub = { id: string; status: string; renew: boolean; priceCents: number; currency: string; currentPeriodEnd: string | null; createdAt: string; subscriber: UserCard; creator: UserCard };
+export function AdminSubscriptionsV3() {
+  const list = useList<Sub>("console/billing/subscriptions");
+  const counts = (list.data?.counts ?? {}) as Record<string, number>;
+  return (
+    <section>
+      <Head title="Subscriptions" sub="Creator subscriptions held by members." />
+      <div className="adm-kpi-grid">{["ACTIVE", "PENDING", "CANCELED", "EXPIRED"].map((s) => <Kpi key={s} label={s.toLowerCase()} value={counts[s] ?? 0} />)}</div>
+      <Toolbar>
+        <Search label="Search by username" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
+        <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["", "All"], ["ACTIVE", "Active"], ["PENDING", "Pending"], ["CANCELED", "Canceled"], ["EXPIRED", "Expired"]]} />
+      </Toolbar>
+      <ListBody state={list} caption="Subscriptions" cols={["Subscriber", "Creator", "Price", "Status", "Renews", "Since"]} empty="No subscriptions."
+        row={(s) => <tr key={s.id}><td>{who(s.subscriber)}</td><td>{who(s.creator)}</td><td>{money(s.priceCents, s.currency)}</td><td><Status value={s.status} />{!s.renew && s.status === "ACTIVE" && <span className="mdp-muted"> (ends)</span>}</td><td>{when(s.currentPeriodEnd)}</td><td>{when(s.createdAt)}</td></tr>} />
+    </section>
+  );
+}
+
+type Purchase = { id: string; amountCents: number; currency: string; status: string; provider: string; providerEventId?: string | null; createdAt: string; user: UserCard };
+export function AdminPurchases() {
+  const list = useList<Purchase>("console/billing/purchases", { kind: "subscription" });
+  return (
+    <section>
+      <Head title="Purchases" sub="Payments recorded by MDP: subscription charges, pay-per-view and tips." />
+      <Toolbar>
+        <Select label="Kind" value={list.params.kind ?? "subscription"} onChange={(v) => list.set("kind", v)} options={[["subscription", "Subscription payments"], ["ppv", "Pay-per-view"], ["tip", "Tips"]]} />
+        <Search label="Search by username" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
+      </Toolbar>
+      <ListBody state={list} caption="Purchases" cols={["When", "Member", "Amount", "Status", "Provider", "Reference"]} empty="No payments."
+        row={(p) => <tr key={p.id}><td>{when(p.createdAt)}</td><td>{who(p.user)}</td><td>{money(p.amountCents, p.currency)}</td><td><Status value={p.status} /></td><td>{p.provider}</td><td><code>{p.providerEventId ?? p.id}</code></td></tr>} />
+    </section>
+  );
+}
+
+type Charge = { id: string; paymentIntent: string | null; amount: number; refunded: number; currency: string; status: string; created: string; description: string; email: string };
+export function AdminRefunds() {
+  const { data, error, reload } = useAdmin<{ rows: Charge[]; error: string }>("console/billing/charges");
+  const [target, setTarget] = useState<Charge | null>(null);
+  const [amount, setAmount] = useState("");
+  const [done, setDone] = useState("");
+  if (error) return <Failure error={error} retry={reload} />;
+  if (!data) return <Loading />;
+  return (
+    <section>
+      <Head title="Refunds" sub="Latest Stripe charges (live). A refund moves real money: it needs a reason and confirmation." />
+      {data.error && <p className="mdp-error">{data.error}</p>}
+      {done && <p role="status" className="adm-note">{done}</p>}
+      <Table caption="Stripe charges" head={["When", "Charge", "Customer", "Amount", "Refunded", "Status", ""]}>
+        {data.rows.length ? data.rows.map((c) => (
+          <tr key={c.id}><td>{when(c.created)}</td><td><code>{c.id}</code><div className="mdp-muted">{c.description}</div></td><td>{c.email || "—"}</td>
+            <td>{money(c.amount, c.currency.toUpperCase())}</td><td>{c.refunded ? money(c.refunded, c.currency.toUpperCase()) : "—"}</td><td><Status value={c.status} /></td>
+            <td>{c.status === "succeeded" && c.refunded < c.amount && <Button size="sm" onClick={() => { setAmount(""); setTarget(c); }}>Refund…</Button>}</td></tr>
+        )) : <tr><td colSpan={7} className="mdp-muted">No charges.</td></tr>}
+      </Table>
+      {target && (
+        <>
+          <Card pad className="adm-refund-amount">
+            <label className="adm-field">Partial amount in cents (empty = full refund of {money(target.amount - target.refunded, target.currency.toUpperCase())})
+              <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} />
+            </label>
+          </Card>
+          <ConfirmDialog
+            spec={{ title: `Refund ${amount ? money(Number(amount), target.currency.toUpperCase()) : "in full"} on ${target.id}?`, text: "Stripe live: the customer is refunded immediately. This cannot be undone.", path: "console/billing/refund", danger: true, reason: "required", label: "Issue refund",
+              body: { paymentId: target.id, confirm: true, ...(amount ? { amountCents: Number(amount) } : {}) } }}
+            onClose={() => setTarget(null)}
+            onDone={(r) => { const x = (r as { refund: { id: string; status: string } }).refund; setDone(`Refund ${x.id}: ${x.status}.`); setTarget(null); reload(); }}
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
+type Rev = { months: { month: string; subscription: number; ppv: number; tip: number; count: number }[]; currency: string };
+export function AdminRevenue() {
+  const { data, error, reload } = useAdmin<Rev>("console/billing/revenue");
+  if (error) return <Failure error={error} retry={reload} />;
+  if (!data) return <Loading />;
+  const max = Math.max(1, ...data.months.map((m) => m.subscription + m.ppv + m.tip));
+  const total = data.months.reduce((s, m) => s + m.subscription + m.ppv + m.tip, 0);
+  return (
+    <section>
+      <Head title="Revenue" sub="Succeeded payments recorded by MDP, last 6 months." />
+      <div className="adm-kpi-grid"><Kpi label="6-month total" value={money(total, data.currency)} /><Kpi label="Payments" value={data.months.reduce((s, m) => s + m.count, 0)} /></div>
+      <ul className="adm-bars adm-wide">
+        {data.months.length ? data.months.map((m) => {
+          const t = m.subscription + m.ppv + m.tip;
+          return <li key={m.month}><span className="adm-bar-label">{m.month}</span><span className="adm-bar-track"><span className="adm-bar" style={{ width: `${(t / max) * 100}%` }} /></span><span className="adm-bar-value">{money(t, data.currency)}</span></li>;
+        }) : <li className="mdp-muted">No revenue recorded yet.</li>}
+      </ul>
+      <Table caption="Revenue by month" head={["Month", "Subscriptions", "Pay-per-view", "Tips", "Payments"]}>
+        {data.months.map((m) => <tr key={m.month}><td>{m.month}</td><td>{money(m.subscription, data.currency)}</td><td>{money(m.ppv, data.currency)}</td><td>{money(m.tip, data.currency)}</td><td>{m.count}</td></tr>)}
+      </Table>
+    </section>
+  );
+}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
+import { ContactForm } from "./contact-form";
 
 export const metadata = { title: "Contact", alternates: { canonical: "/contact" } };
 
@@ -11,6 +12,8 @@ export default function ContactPage() {
         The fastest way to reach us is email: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We usually reply
         within a few working days.
       </p>
+      <h2>Send us a message</h2>
+      <ContactForm />
       <h2>Please include</h2>
       <ul>
         <li>Account and privacy requests: the email address of your account (never send your password).</li>
