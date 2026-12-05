@@ -104,3 +104,10 @@
 }
 .adm-v3 .adm-search button, .adm-v3 .mdp-btn { white-space: nowrap; }
 .adm-v3 .adm-search { flex: 1 1 220px; display: flex; gap: var(--space-2); }
+
+/* Staff sign-in (admin host /login) */
+.adm-login { min-height: 100vh; display: grid; place-items: center; padding: var(--space-4); background: var(--canvas); }
+.adm-login-card { width: min(440px, 100%); background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: var(--space-6, 24px); display: grid; gap: var(--space-4); }
+.adm-login-brand { display: flex; gap: var(--space-3); align-items: center; }
+.adm-login-brand h1 { margin: 0; font-size: var(--fs-h3); }
+.adm-login-brand p { margin: 2px 0 0; }

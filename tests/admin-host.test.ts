@@ -10,6 +10,7 @@ describe("admin host routing (proxy)", () => {
   });
   it("rewrites the admin host root and bare module paths into /admin", () => {
     expect(adminHostDecision(H, "/", H)).toEqual({ kind: "rewrite", pathname: "/admin" });
+    expect(adminHostDecision(H, "/home", H)).toEqual({ kind: "rewrite", pathname: "/admin" });
     expect(adminHostDecision(H, "/events", H)).toEqual({ kind: "rewrite", pathname: "/admin/events" });
     expect(adminHostDecision("ADMIN.meet-date-party.com:443", "/seo", H)).toEqual({ kind: "rewrite", pathname: "/admin/seo" });
   });
