@@ -211,11 +211,6 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
     { label: isCreator ? "Creator studio" : "Become a creator", href: isCreator ? "/creator/dashboard" : "/creator/settings", icon: PanelTop, tone: "slate" },
     { label: "Dating membership", href: "/dating/plans", icon: Sparkles, tone: "pink" },
     { label: "Safety center", href: "/dating/safety", icon: ShieldCheck, tone: "emerald" },
-    ...(user?.role === "ADMIN"
-      ? [
-          { label: "Dating administration", href: "/dating/admin", icon: ShieldCheck, tone: "slate" },
-        ]
-      : []),
   ];
   const mainList = more ? [...TABS, ...MORE] : [...TABS, ...MORE.slice(0, 3)];
 
