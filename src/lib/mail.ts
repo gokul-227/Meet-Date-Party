@@ -6,7 +6,7 @@ import { hash, token, HttpError } from "./security";
 
 export type Message = { to: string; subject: string; text: string; html?: string; tag: string };
 
-const DEFAULT_FROM = "Meet-Date-Party <hello@meet-date-party.com>";
+const DEFAULT_FROM = "Meet-Date-Party <contact@meet-date-party.com>";
 /** "Name <addr@host>" or "addr@host" -> parts (Brevo wants them separately). */
 export function parseFrom(from = process.env.MAIL_FROM || DEFAULT_FROM) {
   const m = from.match(/^\s*(.*?)\s*<\s*([^<>\s]+@[^<>\s]+)\s*>\s*$/);
@@ -36,7 +36,7 @@ export async function sendViaBrevo({ to, subject, text, html, tag }: Message, fe
   }
 }
 
-/** Resend (HTTPS API). Primary for MAIL_MODE=resend, automatic fallback for MAIL_MODE=brevo. */
+/** Resend (HTTPS API). Primary for MAIL_MODE=resend (Brevo is the fallback); fallback for MAIL_MODE=brevo. */
 export async function sendViaResend({ to, subject, text, html }: Message, fetcher: typeof fetch = fetch) {
   if (!process.env.RESEND_API_KEY) throw new HttpError(503, "Email delivery is not configured.");
   const res = await fetcher("https://api.resend.com/emails", {
@@ -64,13 +64,27 @@ export async function sendBrevoWithFallback(msg: Message, fetcher: typeof fetch 
   }
 }
 
-/** Delivers through Brevo (with Resend fallback), Resend, SMTP, or, outside production, writes to .local/mail. */
+/** Resend first; if Resend fails (or is not configured) and Brevo is configured, Brevo sends instead.
+ *  Brevo's free 300/day is shared with another product, so it is only the fallback. */
+export async function sendResendWithFallback(msg: Message, fetcher: typeof fetch = fetch) {
+  try {
+    await sendViaResend(msg, fetcher);
+    return "resend" as const;
+  } catch (e) {
+    if (!process.env.BREVO_API_KEY) throw e;
+    console.error("mail: resend failed, falling back to brevo", e instanceof Error ? e.message : e);
+    await sendViaBrevo(msg, fetcher);
+    return "brevo" as const;
+  }
+}
+
+/** Delivers through Resend (with Brevo fallback), Brevo (with Resend fallback), SMTP, or, outside production, writes to .local/mail. */
 export async function deliver(msg: Message) {
   const { to, subject, text, html, tag } = msg;
   if (process.env.MAIL_MODE === "brevo") {
     await sendBrevoWithFallback(msg);
   } else if (process.env.MAIL_MODE === "resend") {
-    await sendViaResend(msg);
+    await sendResendWithFallback(msg);
   } else if (process.env.MAIL_MODE === "smtp") {
     if (!process.env.SMTP_URL)
       throw new HttpError(503, "Email delivery is not configured.");
