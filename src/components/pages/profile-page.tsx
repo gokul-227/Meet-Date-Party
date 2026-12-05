@@ -1,6 +1,7 @@
 "use client";
 /* Profile covers are authenticated no-store media; skip next/image caching. */
 /* eslint-disable @next/next/no-img-element */
+import { useRequireAuth } from "@/components/auth-gate";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -51,14 +52,15 @@ export function ProfilePage({
   const routed = route.endsWith("/media") ? "photos" : "posts";
   const [view, setView] = useState(routed);
   const self = creator.id === me?.id;
+  const gate = useRequireAuth();
   const subscribe = async () => {
-    if (!me) return router.push("/login?next=" + encodeURIComponent(base));
+    if (!me) return gate({ action: "subscribe", target: `to ${creator.name}` });
     if (!(await ask("Start a sandbox subscription? No real money will be charged.", true))) return;
     const t = await act("subscriptions/checkout", { creatorId: creator.id, idempotencyKey: crypto.randomUUID() });
     if (t) await act("subscriptions/confirm", { transactionId: t.transactionId });
   };
   const message = async () => {
-    if (!me) return router.push("/login?next=" + encodeURIComponent(base));
+    if (!me) return gate({ action: "message", title: `Sign up to message ${creator.name}` });
     const c = await act("conversations", { recipientId: creator.id });
     if (c?.id) router.push("/messages?conversation=" + c.id);
   };
@@ -119,7 +121,7 @@ export function ProfilePage({
                 icon={creator.following ? <UserCheck size={18} /> : <UserPlus size={18} />}
                 disabled={busy}
                 aria-pressed={creator.following}
-                onClick={() => (me ? act("follow", { creatorId: creator.id }) : router.push("/login?next=" + base))}
+                onClick={() => (me ? act("follow", { creatorId: creator.id }) : gate({ action: "follow", target: creator.name, payload: { kind: "api", path: "follow", body: { creatorId: creator.id, following: true } } }))}
               >
                 {creator.following ? "Following" : "Follow"}
               </Button>

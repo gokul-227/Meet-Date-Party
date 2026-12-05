@@ -1,5 +1,6 @@
 "use client";
 // Go Out Together (PART 10): hub, create outing, social profile settings, event companions and outing detail.
+import { GateButton } from "@/components/auth-gate";
 import { RemoteImg } from "@/components/remote-img";
 import { outingCover } from "@/lib/media/covers";
 import Link from "next/link";
@@ -1030,9 +1031,9 @@ function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) {
           <ErrorBox error={act.error} />
           <div className="soc-actions">
             {!me && (
-              <Link className="mdp-btn mdp-primary" href="/login">
-                Sign in to join
-              </Link>
+              <GateButton action="go-together" title={`Sign up to join ${o.title}`} className="mdp-btn mdp-primary">
+                Join
+              </GateButton>
             )}
             {me &&
               !o.isHost &&
@@ -1112,7 +1113,7 @@ function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) {
                 Cancel outing
               </button>
             )}
-            {me && <SaveButton targetType="OUTING" targetId={o.id} />}
+            <SaveButton targetType="OUTING" targetId={o.id} name={o.title} />
           </div>
         </section>
 

@@ -1254,6 +1254,20 @@ model AiCover {
   @@index([category])
 }
 
+// Sign-up gate funnel (src/lib/auth-gate): one row per gate impression, sign-up start and completed replay.
+// No personal data: event type, gate action, page path and whether the visitor was signed in when it was recorded.
+model GateEvent {
+  id        String   @id @default(cuid())
+  type      String // shown | started | completed | prompt_shown | prompt_clicked
+  action    String // GateAction or "prompt"
+  path      String   @default("")
+  method    String   @default("") // started: google | microsoft | email
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action, type])
+}
+
 // URLs of finished events the daily cleanup deleted, so /events/<slug> can 301 to the city page instead of
 // returning a bare 404 for links and search results that still point at it. Pruned after 180 days.
 model EventTombstone {

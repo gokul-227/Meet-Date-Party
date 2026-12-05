@@ -2,6 +2,7 @@
 // Creator profile extras (phase 12, sandbox only): membership tiers, tips and pay-per-view unlocks for visitors;
 // tier management, post gating, earnings v2, payouts and analytics for the creator viewing their own profile.
 // Mounted by the architect on creator profiles: <CreatorExtras username="..." />. Owned by the creator-admin agent.
+import { GateButton } from "@/components/auth-gate";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { EURO_PATTERN, centsToEuro, euroError, euroToCents } from "@/lib/euro-input";
@@ -68,7 +69,6 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
   const locked = useLoad<{ posts: Locked[] }>(`ppv?creator=${encodeURIComponent(t.creator.username)}`);
   const [opened, setOpened] = useState<Record<string, string>>({});
   const [tip, setTip] = useState({ amount: "5", note: "" });
-  const login = `/login?next=${encodeURIComponent(`/${t.creator.username}`)}`;
 
   async function run<T>(key: string, fn: () => Promise<T>) {
     setBusy(key);
@@ -121,7 +121,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
                 {tier.unlocked ? (
                   <span className="mdp-badge">Included in your subscription</span>
                 ) : !signedIn ? (
-                  <a className="mdp-btn mdp-primary" href={login}>Sign in to join</a>
+                  <GateButton action="subscribe" title={`Sign up to join ${tier.name} by ${t.creator.name}`}>Join {tier.name}</GateButton>
                 ) : (
                   <button
                     className="mdp-btn mdp-primary"
@@ -155,7 +155,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
                 {p.unlocked ? (
                   <button className="mdp-btn" disabled={!!busy} onClick={() => run(p.id, async () => { const r = await api<{ body: string }>(`ppv/${p.id}`); setOpened({ ...opened, [p.id]: r.body }); })}>Read</button>
                 ) : !signedIn ? (
-                  <a className="mdp-btn mdp-primary" href={login}>Sign in to unlock</a>
+                  <GateButton action="unlock" title={`Sign up to unlock this post by ${t.creator.name}`}>Unlock</GateButton>
                 ) : p.ppvPriceCents ? (
                   <button className="mdp-btn mdp-primary" disabled={!!busy} onClick={() => run(p.id, async () => {
                     const r = await api<{ purchaseId: string; status: string }>(`ppv/${p.id}/purchase`, {});
@@ -174,7 +174,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
 
       <section className="mdp-card" aria-labelledby="cx-tip-h">
         <h2 id="cx-tip-h">Send a tip</h2>
-        {!signedIn ? <a className="mdp-btn" href={login}>Sign in to tip</a> : (
+        {!signedIn ? <GateButton action="tip" title={`Sign up to tip ${t.creator.name}`} className="mdp-btn">Send a tip</GateButton> : (
           <form className="cx-tip" onSubmit={(e) => {
             e.preventDefault();
             run("tip", async () => {

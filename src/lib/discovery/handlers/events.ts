@@ -284,7 +284,8 @@ async function eventDetail(ctx: Ctx, key: string) {
     rsvpCounts([e.id]),
     db.eventRsvp.count({ where: { eventId: e.id, status: "WAITLIST" } }),
     db.eventRsvp.count({ where: { eventId: e.id, status: { in: ["GOING", "INTERESTED"] }, lookingForCompany: true } }),
-    db.eventRsvp.findMany({
+    // Who's going is a signed-in detail (sign-up gate): signed-out visitors and crawlers get the counts only.
+    !u ? [] : db.eventRsvp.findMany({
       where: { eventId: e.id, status: { in: ["GOING", "INTERESTED"] }, showAttendance: true, user: { suspended: false }, ...(blocked.length ? { userId: { notIn: blocked } } : {}) },
       select: { status: true, user: { select: personSelect } },
       orderBy: { createdAt: "asc" },

@@ -38,6 +38,7 @@ import { api } from "@/lib/client";
 import { CitySelector, CreateMenu } from "./discovery/shell-widgets";
 import { Avatar } from "./ui/avatar";
 import { ThemeToggle } from "./ui/theme";
+import { AuthGateProvider, GatePrompts } from "./auth-gate";
 import dynamic from "next/dynamic";
 // Right rail (desktop only, client-fetched suggestions) loads after hydration, off the critical path.
 const ShellRightRail = dynamic(() => import("./shell-rail").then((m) => m.ShellRightRail), { ssr: false });
@@ -219,6 +220,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
   const mainList = more ? [...TABS, ...MORE] : [...TABS, ...MORE.slice(0, 3)];
 
   return (
+    <AuthGateProvider signedIn={!!user} pending={!!authPending && !user}>
     <div
       className={"mdp-app shell mdp-layout--" + mode}
       onClickCapture={(event) => {
@@ -436,6 +438,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           </footer>
         </aside>
         <main id="main-content" className="mdp-main" tabIndex={-1}>
+          <GatePrompts />
           {children}
         </main>
         {mode === "feed" && (
@@ -476,6 +479,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
         </button>
       </nav>
     </div>
+    </AuthGateProvider>
   );
 }
 

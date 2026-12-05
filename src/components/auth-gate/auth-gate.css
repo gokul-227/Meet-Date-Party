@@ -1,0 +1,313 @@
+/* Sign-up gate: modal, join bar, slide-in, teaser, toast. Tokens only, so light and dark both work. */
+.gate-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  max-width: min(440px, calc(100vw - 24px));
+  width: 100%;
+  max-height: calc(100dvh - 24px);
+  overflow: visible;
+  color: var(--text-1);
+}
+.gate-modal::backdrop {
+  background: rgba(15, 5, 10, 0.55);
+  backdrop-filter: blur(3px);
+}
+.gate-modal[open] .gate-card {
+  animation: gate-pop 180ms ease-out;
+}
+@keyframes gate-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+.gate-card {
+  position: relative;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: var(--space-7, 32px) var(--space-6, 24px) var(--space-5, 20px);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 60% at 50% -10%, var(--brand-soft) 0%, transparent 60%),
+    var(--surface-raised);
+  box-shadow: var(--shadow-pop);
+  text-align: center;
+}
+.gate-card h2 {
+  margin: var(--space-3, 12px) 0 var(--space-1, 4px);
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.gate-sub {
+  margin: 0 0 var(--space-5, 20px);
+  color: var(--text-2);
+  font-size: 14px;
+}
+.gate-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(135deg, #fb7185, var(--brand) 55%, var(--brand-pressed));
+  box-shadow: 0 6px 18px rgba(225, 29, 72, 0.35);
+}
+.gate-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-1);
+  cursor: pointer;
+}
+.gate-close:hover {
+  background: var(--surface-3);
+}
+.gate-oauth {
+  display: grid;
+  gap: var(--space-2, 8px);
+}
+.gate-provider {
+  justify-content: center;
+  gap: 10px;
+}
+.gate-card .acc-form,
+.gate-card .acc-code {
+  text-align: left;
+}
+.gate-divider {
+  margin: var(--space-4, 16px) 0;
+}
+.gate-switch {
+  margin: var(--space-4, 16px) 0 var(--space-2, 8px);
+  font-size: 14px;
+  color: var(--text-2);
+}
+.gate-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--brand-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gate-link:hover {
+  text-decoration: underline;
+}
+.gate-legal {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+.gate-legal a {
+  color: inherit;
+  text-decoration: underline;
+}
+.gate-modal :focus-visible,
+.gate-bar :focus-visible,
+.gate-slide :focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Join bar: desktop = slim banner under the top bar; phone = sticky above the bottom tab bar. */
+.gate-bar {
+  position: sticky;
+  top: 56px;
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4, 16px);
+  padding: 8px 16px;
+  background: linear-gradient(90deg, var(--brand-soft), var(--surface) 70%);
+  border-bottom: 1px solid var(--divider-soft);
+  color: var(--text-1);
+  font-size: 14px;
+}
+.gate-bar__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.gate-bar__text > svg {
+  color: var(--brand-text);
+  flex: none;
+}
+.gate-bar__more {
+  color: var(--text-2);
+}
+.gate-bar__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.gate-x {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.gate-x:hover {
+  background: var(--surface-2);
+}
+@media (max-width: 900px) {
+  .gate-bar {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: var(--mdp-bottom-bar-h, 0px);
+    z-index: 45;
+    justify-content: space-between;
+    padding: 10px 12px 10px 16px;
+    background: var(--surface-raised);
+    border-top: 1px solid var(--divider-soft);
+    border-bottom: 0;
+    box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.12);
+  }
+  .gate-bar__more {
+    display: none;
+  }
+  body:has(.gate-bar) .mdp-main {
+    padding-bottom: 60px;
+  }
+}
+/* Event pages on phones already have their own sticky RSVP bar: keep only that one. */
+@media (max-width: 720px) {
+  body:has(.ev-stickybar) .gate-bar {
+    display: none;
+  }
+}
+
+.gate-slide {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 47;
+  width: min(320px, calc(100vw - 24px));
+  padding: var(--space-5, 20px);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-pop);
+  border: 1px solid var(--divider-soft);
+  animation: gate-slide-in 260ms ease-out;
+}
+.gate-slide h2 {
+  margin: 0 28px 6px 0;
+  font-size: 17px;
+}
+.gate-slide p {
+  margin: 0 0 var(--space-4, 16px);
+  color: var(--text-2);
+  font-size: 14px;
+}
+.gate-slide__x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+@keyframes gate-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@media (max-width: 900px) {
+  .gate-slide {
+    right: 12px;
+    left: 12px;
+    width: auto;
+    bottom: calc(var(--mdp-bottom-bar-h, 0px) + 12px);
+  }
+  .gate-slide--above-bar {
+    bottom: calc(var(--mdp-bottom-bar-h, 0px) + 68px);
+  }
+}
+
+/* Teaser for gated lists */
+.gate-teaser {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2, 8px);
+}
+.gate-teaser__faces {
+  display: flex;
+}
+.gate-teaser__face {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  margin-left: -10px;
+  filter: blur(3px);
+}
+.gate-teaser__face:first-child {
+  margin-left: 0;
+}
+.gate-teaser__count {
+  margin: 0;
+  color: var(--text-2);
+}
+.gate-teaser__count strong {
+  color: var(--text-1);
+}
+.gate-teaser__cta {
+  gap: 6px;
+}
+
+.gate-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--mdp-bottom-bar-h, 0px) + 20px);
+  z-index: 60;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.gate-toast span {
+  display: block;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--text-1);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-pop);
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gate-modal[open] .gate-card,
+  .gate-slide {
+    animation: none;
+  }
+}
+@media (min-width: 901px) {
+  .ttd-main .gate-bar {
+    position: relative;
+    top: 0;
+    margin-bottom: var(--space-4, 16px);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--divider-soft);
+  }
+}

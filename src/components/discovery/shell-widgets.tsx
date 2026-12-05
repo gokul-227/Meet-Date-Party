@@ -1,5 +1,6 @@
 "use client";
 // Top-bar widgets shared by every module: city selector (persisted per browser) and the Create menu.
+import { GateButton } from "@/components/auth-gate";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MapPin, Plus, CalendarPlus, Handshake, UsersRound, PenSquare, Clock3 } from "lucide-react";
@@ -121,9 +122,9 @@ export function CreateMenu({ isCreator, signedIn }: { isCreator: boolean; signed
   const [open, setOpen] = useState(false);
   if (!signedIn)
     return (
-      <Link className="mdp-round mdp-compose-shortcut" href="/login" aria-label="Sign in to create">
-        <Plus size={22} />
-      </Link>
+      <GateButton action="create" title="Sign up to create events, outings and posts" className="mdp-round mdp-compose-shortcut">
+        <Plus size={22} aria-label="Create" />
+      </GateButton>
     );
   const items: [string, string, typeof Plus][] = [
     ["Post", isCreator ? "/creator/posts/new" : "/creator/settings", PenSquare],

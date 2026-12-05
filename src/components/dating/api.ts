@@ -1,3 +1,4 @@
+import { signalAuthRequired } from "@/lib/client";
 export async function api<T = any>(
   path: string,
   options: RequestInit = {},
@@ -14,6 +15,7 @@ export async function api<T = any>(
       ? value.replace("/api/v1/", "/api/dating/v1/")
       : value,
   );
+  if (res.status === 401 && options.method && options.method !== "GET") signalAuthRequired({ path: "dating" + path });
   if (!res.ok) throw new Error(data.error || "Request failed");
   return data;
 }
