@@ -11,7 +11,8 @@ export function hostOnly(host: string | null | undefined) {
 
 export function adminHostDecision(host: string | null | undefined, pathname: string, adminHost = DEFAULT_ADMIN_HOST): HostDecision {
   if (!adminHost || hostOnly(host) !== hostOnly(adminHost)) return { kind: "next" };
-  if (pathname === "/" || pathname === "") return { kind: "rewrite", pathname: "/admin" };
+  // "/" and the public post-login default "/home" both open the console.
+  if (pathname === "/" || pathname === "" || pathname === "/home") return { kind: "rewrite", pathname: "/admin" };
   const allowedPrefixes = ["/admin", "/api", "/_next", "/login", "/media", "/fonts"];
   if (allowedPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"))) return { kind: "next" };
   if (pathname === "/favicon.ico" || pathname === "/robots.txt") return { kind: "next" };
