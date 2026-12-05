@@ -4,8 +4,9 @@
 // a session cookie is present; this header is the origin's half of that contract.
 export const PUBLIC_HTML_CACHE = "public, s-maxage=60, stale-while-revalidate=600";
 export const PRIVATE_NO_STORE = "private, no-cache, no-store, max-age=0, must-revalidate";
-/** Cookies that mean "this response may be personalised" (app session, dating session). */
-export const SESSION_COOKIES = ["fo_session", "sid"] as const;
+/** Cookies that mean "this response may be personalised" (app session, dating session, saved city: the server
+ * renders /events for the visitor's city). */
+export const SESSION_COOKIES = ["fo_session", "sid", "mdp_city"] as const;
 
 const PUBLIC_HEADS = new Set([
   "events", "venues", "nightlife", "communities", "organizers", "artists", "cities", "discover", "things-to-do",
