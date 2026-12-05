@@ -19,14 +19,21 @@ if [ "$BUILD" = 1 ]; then
   echo "== building meet-date-party:$MDP_TAG (linux/arm64) on this machine"
   docker buildx build --platform linux/arm64 --load -t "meet-date-party:$MDP_TAG" "$WT"
   echo "== shipping image (nice/ionice on the VM so the load step stays background priority)"
-  docker save "meet-date-party:$MDP_TAG" | gzip -1 | ssh_vm "gunzip | nice -n 19 ionice -c3 docker load"
+  # Rate-limited (SHIP_KBPS, default 4000 KB/s): an unthrottled 1.8 GB load made dockerd's layer extraction lift RAP's
+  # TTFB from ~330 to ~720 ms on 2026-12-05. The VM-side nice/ionice does not reach dockerd, the throttle does.
+  docker save "meet-date-party:$MDP_TAG" | gzip -1 | ssh_vm "gunzip | nice -n 19 ionice -c3 python3 -c 'import sys,time
+r=int(sys.argv[1])*1024;o=sys.stdout.buffer
+while True:
+  b=sys.stdin.buffer.read(r)
+  if not b: break
+  o.write(b);o.flush();time.sleep(1)' ${SHIP_KBPS:-4000} | docker load"
 fi
 : "${MDP_TAG:?set MDP_TAG}"
 
 echo "== updating compose file and starting mdp:$MDP_TAG"
 scp -q -i "$KEY" "$ROOT/docker-compose.vm.yml" "$VM:/opt/mdp/docker-compose.yml"
 ssh_vm "cd /opt/mdp && echo MDP_TAG=$MDP_TAG > tag.env && cat tag.env >> deploy-history.log && date -u >> deploy-history.log \
-  && docker compose -p mdp --env-file tag.env -f docker-compose.yml up -d --remove-orphans"
+  && docker compose -p mdp --env-file tag.env --env-file db.env -f docker-compose.yml up -d --remove-orphans"
 
 echo "== waiting for health"
 for i in $(seq 60); do
