@@ -209,7 +209,8 @@ export function validateClaims(
 }
 
 export type Identity = {
-  provider: ProviderId;
+  /** "workos" = a WorkOS AuthKit user (Magic Auth or OAuth through WorkOS); providerAccountId is its user_ id. */
+  provider: ProviderId | "workos";
   providerAccountId: string;
   email: string | null;
   emailVerified: boolean;
