@@ -1,0 +1,79 @@
+# Secrets, edge and deploy pipeline
+
+MDP copies Remote AI Platform's (RAP) setup but runs on its own resources. Do not touch anything that belongs to RAP:
+its Infisical project `237deba5…`, the `remoteaiplatform.com` Cloudflare zone, its VM, its repo or its Slack.
+
+## 1. Infisical (source of truth for secrets)
+
+- Project: **meet-date-party** (`86206403-4e3f-4526-b5c4-3f4e1681b024`) in the owner's Infisical org. It has the environments dev, staging and prod; only prod is used.
+- `prod /`: every key from the git-ignored `.env.production.local`. This is the owner and ops key set: provider keys, Cloudflare tokens and Slack channel ids.
+- `prod /render`: the exact runtime env of the Render service `srv-dc9fmkc0916s73aqf3h0`, with Render's variable names (33 keys when the sync was set up, value-for-value identical).
+- **Secret sync `mdp-render-prod`** (`/render` → Render service env, app connection `mdp-render`):
+  - auto-sync is ON, so editing a secret in `/render` pushes it to Render;
+  - initial behaviour: *import, prioritise destination*;
+  - **`disableSecretDeletion: true`**, so the sync never deletes a Render var that is missing from Infisical.
+  - Before the sync was enabled, the key names were diffed (names only). Render had 18 names that the raw env file does not have (for example `DATABASE_URL`, `STRIPE_SECRET_KEY` and `RESEND_API_KEY`), so `/render` was filled from Render first. After the first sync Render still had 33 vars and none of them changed.
+- Changing a secret: edit it in Infisical `prod /render` (the runtime value). Render then needs a redeploy or restart to pick it up. Keep `/` in step if the same value lives there under another name, for example `RESEND_KEY` and `RESEND_API_KEY`, or `NEON_URL` and `DATABASE_URL`.
+- Never paste secret values into chat, commits or logs. Scripts read `.env.production.local` and send the values without printing them.
+
+## 2. Cloudflare in front of Render
+
+- Zone **meet-date-party.com**: Free plan, account `7d68e848…`, zone id `388aa1d81e105c2a9be312402de5cbd0`. Nameservers `ariella.ns.cloudflare.com` and `hugh.ns.cloudflare.com`, set at Porkbun on 2026-12-05.
+- Rollback: at Porkbun → Domain Management → meet-date-party.com → NS → restore `curitiba`, `fortaleza`, `maceio` and `salvador` `.ns.porkbun.com`. Porkbun's own DNS records were left as they were.
+- DNS records:
+
+| Name | Type | Value | Proxy |
+|---|---|---|---|
+| `@` | CNAME (flattened) | meet-date-party.onrender.com | proxied |
+| www, admin | CNAME | meet-date-party.onrender.com | proxied |
+| send | CNAME | send.forge.rmta.net (Resend MAIL FROM: bounce MX and SPF) | **DNS-only** |
+| resend._domainkey | TXT | Resend DKIM | – |
+| _dmarc | TXT | `v=DMARC1; p=none; …` | – |
+| `@` | TXT | SPF `include:_spf.porkbun.com`, google-site-verification (GSC) | – |
+| `@` | MX | fwd1/fwd2.porkbun.com (Porkbun email forwarding) | – |
+| _acme-challenge | TXT ×2 | Render certificate DCV | – |
+
+- TLS: SSL mode **Full (strict)**, Always Use HTTPS on, minimum TLS 1.2. Render origin certificates are valid. All three Render custom domains still showed `verified` after the switch.
+- Render and Cloudflare: the Render origin is itself served through Cloudflare (Cloudflare for SaaS), so proxied records work Cloudflare-to-Cloudflare. Render renews certificates through HTTP validation, which passes through the proxy, and through the `_acme-challenge` TXT records. **If Render ever reports a domain as unverified or a certificate as failing, set that record to DNS-only (grey cloud) until Render re-issues the certificate, then turn the proxy back on.**
+- Cache rules (`ops/cloudflare/cache-rules.json`, phase `http_request_cache_settings`). In cache rules the last matching rule wins:
+  1. `/_next/static/*`: cached, edge TTL 30 days.
+  2. `/og/*`: cached, respects the origin's `s-maxage`.
+  3. Static extensions (images, fonts, css, js): cached, respects the origin.
+  4. **Bypass**: `/api/*`, the `admin.` host, `/auth*`, `/account*`, `/dating*`, and any request with a `*session*` cookie (`fo_session`) except static asset paths.
+- WAF: the Cloudflare **Free Managed Ruleset** is deployed. Googlebot, Bingbot and curl all got 200 after it was deployed.
+- **Bot Fight Mode is OFF on purpose.** On the Free plan it cannot be bypassed with skip rules, and it can challenge the `mdp-job-cron` Worker's subrequests and UptimeRobot.
+- Turnstile: not wired in. It is optional for the signup and login forms later; it needs a site key and secret key plus server-side verification.
+- API tokens, stored in `.env.production.local` and Infisical `/`:
+  - `CLOUDFLARE_ZONE_API_TOKEN`: only the meet-date-party.com zone, with DNS edit, Zone Settings, WAF, Firewall, Bot Management, Cache Rules, Cache Purge and SSL.
+  - `CLOUDFLARE_WORKERS_API_TOKEN`: Workers Scripts:Edit only.
+
+### Worker `mdp-job-cron`
+
+- The code is `ops/cloudflare/mdp-job-cron/worker.js`. Deploy it with the API, keeping the `JOB_SECRET` binding:
+
+  ```sh
+  curl -X PUT -H "Authorization: Bearer $CLOUDFLARE_WORKERS_API_TOKEN" \
+    https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/mdp-job-cron \
+    -F 'metadata={"main_module":"worker.js","compatibility_date":"2026-12-04","keep_bindings":["secret_text"]};type=application/json' \
+    -F 'worker.js=@ops/cloudflare/mdp-job-cron/worker.js;type=application/javascript+module'
+  ```
+
+- Crons: `0 */2 * * *` runs the jobs, and `*/10 * * * *` keeps the service warm and runs the hourly health check.
+- Slack alerts are a no-op until the `SLACK_BOT_TOKEN` secret and the `SLACK_CHANNEL` text binding are added to the Worker.
+
+## 3. CI/deploy (pending: GitHub Actions is off by owner decision)
+
+- CI: `.github/workflows/ci.yml` (lint, typecheck, vitest, build; npm cache; `concurrency: cancel-in-progress`). It has no cron schedules, and none may be added: Actions is used only for CI and deploys.
+- Deploy and notify: `ops/github-workflows-pending/deploy.yml`, modelled on RAP's `deploy-frontend.yml`. It runs on `workflow_run` after CI succeeds on a push to main, and only for the commit that is still the tip of main. It triggers the Render deploy hook for that SHA, waits for `/api/version` to report it, then posts the status and SHA to Slack `#deploys`.
+- To activate (owner, when Actions is turned on):
+  1. In Render → service → Settings → Deploy Hook, copy the URL. Then run:
+
+     ```sh
+     gh secret set RENDER_DEPLOY_HOOK_URL
+     gh secret set SLACK_BOT_TOKEN
+     gh secret set SLACK_CHANNEL_DEPLOYS
+     ```
+
+     Each command reads the value from stdin; feed it from `.env.production.local` without echoing it.
+  2. `git mv ops/github-workflows-pending/deploy.yml .github/workflows/deploy.yml`, then push.
+  3. Once one hook-triggered deploy has succeeded, turn off Render auto-deploy (Render → Settings → Auto-Deploy: No, or `PATCH /v1/services/srv-dc9fmkc0916s73aqf3h0 {"autoDeploy":"no"}`).
