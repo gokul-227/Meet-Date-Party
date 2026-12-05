@@ -1,6 +1,7 @@
 // Administration API v2 (PART 9). Owned by the creator-admin agent. Every admin-v2 route calls admin(ctx) first and
 // every mutation writes an AuditLog row through audit(). reportsHandler is the user-facing report endpoint
 // (prefix `reports-v2`, mapped by the architect in dispatch.ts).
+import { notifySecurity } from "@/lib/slack";
 import { notifyModeration } from "@/lib/slack";
 import { z } from "zod";
 import type { Prisma, User } from "@prisma/client";
@@ -12,7 +13,7 @@ import { SETTING_KEYS, SETTING_HELP, validateSetting } from "../admin-config";
 import { limitFor, screen } from "../admin-moderation";
 
 export const REPORT_TARGETS = ["POST", "EVENT", "VENUE", "COMMUNITY", "USER", "OUTING", "STORY", "MESSAGE"] as const;
-type Target = (typeof REPORT_TARGETS)[number];
+export type Target = (typeof REPORT_TARGETS)[number];
 const DAY = 86400000;
 const noteSchema = z.object({ note: z.string().trim().max(500).default("") });
 
@@ -179,7 +180,7 @@ const resolveSchema = z.object({
   note: z.string().trim().max(500).default(""),
 });
 
-async function targetOwner(type: Target, id: string): Promise<string | null> {
+export async function targetOwner(type: Target, id: string): Promise<string | null> {
   switch (type) {
     case "POST": return (await db.post.findUnique({ where: { id }, select: { authorId: true } }))?.authorId ?? null;
     case "EVENT": return (await db.event.findUnique({ where: { id }, select: { createdById: true } }))?.createdById ?? null;
@@ -237,6 +238,7 @@ async function reports(ctx: Ctx, me: User, id?: string, action?: string) {
       assert(ownerUser?.role !== "ADMIN", 403, "Administrators cannot be suspended here.");
       await removeTarget("USER", owner);
       await audit(me.id, "admin.user.suspend", owner, `report ${r.id}`);
+      notifySecurity("Account suspended (sessions revoked)", { user: owner, by: `@${me.username}`, via: `report ${r.id}` });
     }
   }
   const resolution = `${action === "resolve" ? data.action : "DISMISSED"}${data.note ? ": " + data.note : ""}`;

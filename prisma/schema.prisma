@@ -1163,3 +1163,28 @@ model JobRun {
 
   @@index([kind, startedAt])
 }
+
+// Slack /mdp staff console (docs/ops/SLACK.md): a Slack user linked to an ADMIN account through a one-time
+// code generated in the admin console (Platform › Integrations). Codes are stored hashed and single use.
+model SlackIdentity {
+  id            String    @id @default(cuid())
+  slackUserId   String    @unique
+  slackTeamId   String    @default("")
+  slackUsername String?
+  userId        String
+  createdAt     DateTime  @default(now())
+  lastUsedAt    DateTime?
+
+  @@index([userId])
+}
+
+model SlackLinkCode {
+  id        String    @id @default(cuid())
+  codeHash  String    @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}

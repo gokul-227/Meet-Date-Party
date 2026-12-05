@@ -60,7 +60,7 @@ const privateLeaf = new Set(["new", "manage", "edit", "check-in"]);
 const adminModules = new Set([
   "dating", "matches", "subscriptions", "events", "organizers", "venues", "nightlife", "communities", "sources",
   "imports", "duplicates", "moderation", "age", "payments", "payouts", "analytics", "seo", "geo", "categories",
-  "config", "audit",
+  "config", "audit", "integrations",
 ]);
 const noindexRoutes = new Set(["/login", "/register", "/verify-email", "/welcome"]);
 // Per-route metadata (SEO): real titles for public discovery pages, noindex for private, auth and admin pages.
