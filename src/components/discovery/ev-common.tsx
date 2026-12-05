@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePrefetched } from "./prefetch";
 import { RemoteImg } from "@/components/remote-img";
+import { eventCover, venueCover } from "@/lib/media/covers";
 import Link from "next/link";
 import { CalendarDays, MapPin, Users, Star, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/client";
@@ -177,7 +178,7 @@ export function Media({ src, seed, label, children }: { src?: string; seed: stri
 export function EventCard({ e, adult }: { e: EventCardT; adult?: boolean }) {
   return (
     <Link className="mdp-tile ev-card" href={`/events/${e.slug}${e.isAdult && adult ? "?adult=1" : ""}`}>
-      <Media src={e.imageUrl} seed={e.slug} label={e.title}>
+      <Media src={eventCover(e).src} seed={e.slug} label={e.title}>
         <DateStamp iso={e.startsAt} tz={e.timezone} />
       </Media>
       <div className="mdp-tile-body">
@@ -220,8 +221,8 @@ export const rsvpLabel = (s: string) =>
 export function VenueCard({ v, selected, onSelect, href }: { v: VenueItemT; selected?: boolean; onSelect?: () => void; href?: string }) {
   return (
     <article className={"vn-card" + (selected ? " vn-selected" : "")} onMouseEnter={onSelect}>
-      <div className="vn-thumb" style={v.imageUrl ? undefined : { background: gradientFor(v.slug) }}>
-        {v.imageUrl ? <RemoteImg src={v.imageUrl} width={80} height={80} sizes="80px" /> : <span aria-hidden>{v.name.slice(0, 1)}</span>}
+      <div className="vn-thumb" style={{ background: gradientFor(v.slug) }}>
+        <RemoteImg src={venueCover(v).src} width={80} height={80} sizes="80px" />
       </div>
       <div className="vn-card-body">
         <Link href={href ?? `/venues/${v.slug}`}>

@@ -13,6 +13,7 @@
 //   GET  tickets                     my tickets (GOING/WAITLIST/PENDING)
 //   GET  organizers[?city|mine=1], organizers/:slug, organizers/:slug/dashboard; POST organizers, organizers/:id/update
 //   GET  artists[?q|city|genre], artists/:slug
+import { readCredit } from "@/lib/media/covers";
 import { randomBytes } from "node:crypto";
 import { Prisma, type Event, type User } from "@prisma/client";
 import { z } from "zod";
@@ -298,6 +299,7 @@ async function eventDetail(ctx: Ctx, key: string) {
     lng = venue?.lng ?? e.lng;
   return ok({
     ...eventCard(e, counts.get(e.id)),
+    imageCredit: readCredit(e.imageCredit),
     description: e.description,
     tags: e.tags,
     capacity: e.capacity,

@@ -1,6 +1,8 @@
 // SeatGeek Platform API (https://platform.seatgeek.com). Needs a free client_id (stored encrypted on the source;
 // seeded disabled). Terms: https://seatgeek.com/api-terms — commercial use/caching not yet reviewed, so
-// commercialUse is UNVERIFIED and performer images are not stored. Keeps the SeatGeek purchase URL.
+// Performer images: the API terms let apps display API content (incl. performer images) when the event links back
+// to SeatGeek, which every event does via ticketUrl. Images are hotlinked from SeatGeek's CDN, never copied
+// (includeImages, default on since 2026-12-05). Keeps the SeatGeek purchase URL.
 import { z } from "zod";
 import { classifyEvent } from "../classify";
 import { fetchJson, requireArray } from "../http";
@@ -13,13 +15,13 @@ export type SgEvent = {
   id?: number; title?: string; short_title?: string; datetime_utc?: string | null; enddatetime_utc?: string | null; datetime_tbd?: boolean;
   time_tbd?: boolean; type?: string; url?: string; status?: string;
   venue?: { name?: string; address?: string; extended_address?: string; timezone?: string; location?: { lat?: number; lon?: number } } | null;
-  taxonomies?: { name?: string }[] | null; performers?: { name?: string; genres?: { slug?: string }[] }[] | null;
+  taxonomies?: { name?: string }[] | null; performers?: { name?: string; image?: string | null; genres?: { slug?: string }[] }[] | null;
   stats?: { lowest_price?: number | null; highest_price?: number | null } | null;
 };
 
 const TYPE_FALLBACK: Record<string, EventCategory> = { concert: "concert", music_festival: "festival", comedy: "theatre", theater: "theatre", broadway_tickets_national: "theatre", classical: "concert" };
 
-export function normalizeSgEvent(e: SgEvent, citySlug?: string): NormalizedEvent | null {
+export function normalizeSgEvent(e: SgEvent, citySlug?: string, includeImages = true): NormalizedEvent | null {
   const title = cleanText(e.title ?? e.short_title, 300);
   if (!e.id || !title || !e.datetime_utc || e.datetime_tbd) return null;
   if (e.status && /cancel|postpon/i.test(e.status)) return null;
@@ -53,7 +55,7 @@ export function normalizeSgEvent(e: SgEvent, citySlug?: string): NormalizedEvent
     isFree: false,
     ticketUrl: httpOrEmpty(e.url),
     externalUrl: httpOrEmpty(e.url),
-    imageUrl: "",
+    imageUrl: includeImages ? httpOrEmpty((e.performers ?? []).find((p) => p.image)?.image ?? "") : "",
     recurrence: "",
     isAdult: cls.isAdult,
     citySlug,
@@ -64,6 +66,7 @@ const configSchema = z.object({
   citySlug: z.string().min(1).max(120).default("new-york-city-us"),
   rangeMiles: z.number().int().min(1).max(100).default(25),
   maxPages: z.number().int().min(1).max(20).default(5),
+  includeImages: z.boolean().default(true),
 });
 
 export const seatgeek: Connector = {
@@ -71,7 +74,7 @@ export const seatgeek: Connector = {
   name: "SeatGeek Platform (needs client_id)",
   entity: "EVENT",
   description: "Concerts, sports, comedy and theatre around a city (US/CA strongest). Free client_id required.",
-  defaultConfig: { citySlug: "new-york-city-us", rangeMiles: 25, maxPages: 5 },
+  defaultConfig: { citySlug: "new-york-city-us", rangeMiles: 25, maxPages: 5, includeImages: true },
   configSchema,
   license: "SeatGeek API Terms",
   licenseUrl: "https://seatgeek.com/api-terms",
@@ -95,6 +98,6 @@ export const seatgeek: Connector = {
     }
   },
   normalize(raw, ctx) {
-    return normalizeSgEvent(raw as SgEvent, ctx.city?.slug ?? String(ctx.config.citySlug));
+    return normalizeSgEvent(raw as SgEvent, ctx.city?.slug ?? String(ctx.config.citySlug), ctx.config.includeImages !== false);
   },
 };

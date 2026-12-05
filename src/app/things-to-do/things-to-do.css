@@ -206,3 +206,20 @@
 .ttd-more {
   margin: var(--space-3) 0 0;
 }
+.ttd-hero {
+  position: relative;
+  margin: 0 0 var(--space-4);
+  aspect-ratio: 16 / 5;
+  min-height: 140px;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: linear-gradient(135deg, #e8467c, #5b2a6e);
+}
+.ttd-hero .ttd-hero__img {
+  object-fit: cover;
+}
+@media (max-width: 600px) {
+  .ttd-hero {
+    aspect-ratio: 16 / 7;
+  }
+}

@@ -97,3 +97,12 @@
   .dsc-search .mdp-btn { padding: 0 var(--space-3); }
 }
 @media (prefers-reduced-motion: reduce) { .dsc-cat, .dsc-tile { transition: none; } }
+
+/* City hero (Commons photo or AI city illustration) and city tiles. */
+.dsc-city-hero { position: relative; isolation: isolate; overflow: hidden; min-height: clamp(160px, 26vw, 280px); border-radius: var(--radius-card); display: flex; align-items: flex-end; padding: var(--space-5); color: #fff; background: linear-gradient(135deg, #e8467c, #5b2a6e); box-shadow: var(--shadow-card); }
+.dsc-city-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(0 0 0 / 0) 35%, rgb(0 0 0 / .65)); }
+.dsc-city-hero .dsc-city-hero__img { z-index: -2; object-fit: cover; }
+.dsc-city-hero .mdp-kicker { color: rgb(255 255 255 / .85); }
+.dsc-city-hero__name { margin: 0; font-size: clamp(30px, 5vw, 48px); font-weight: 800; line-height: 1.05; letter-spacing: -.01em; text-shadow: 0 1px 12px rgb(0 0 0 / .35); }
+.dsc-city i.dsc-city__img { overflow: hidden; padding: 0; background: linear-gradient(135deg, #e8467c, #5b2a6e); }
+.dsc-city i.dsc-city__img img { width: 100%; height: 100%; object-fit: cover; display: block; }

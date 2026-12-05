@@ -2,6 +2,7 @@
 // Day-grouped event rows (sticky day headers), used by /events and /nightlife.
 import Link from "next/link";
 import { RemoteImg } from "@/components/remote-img";
+import { eventCover } from "@/lib/media/covers";
 import { useState } from "react";
 import { Bookmark, BookmarkCheck, MapPin, Ticket, Users } from "lucide-react";
 import { api } from "@/lib/client";
@@ -53,8 +54,8 @@ export function EventRow({ e, signedIn, adult, priority }: { e: EventCardT; sign
   const href = `/events/${e.slug}${e.isAdult && adult ? "?adult=1" : ""}`;
   return (
     <article className="ev-row-item">
-      <Link href={href} className="ev-row-thumb" style={e.imageUrl ? undefined : { background: gradientFor(e.slug) }} tabIndex={-1} aria-hidden>
-        {e.imageUrl ? <RemoteImg src={e.imageUrl} width={112} height={112} sizes="112px" preload={priority} /> : <span>{e.title.slice(0, 1)}</span>}
+      <Link href={href} className="ev-row-thumb" style={{ background: gradientFor(e.slug) }} tabIndex={-1} aria-hidden>
+        <RemoteImg src={eventCover(e).src} width={112} height={112} sizes="112px" preload={priority} />
       </Link>
       <div className="ev-row-main">
         <div className="ev-row-top">
@@ -98,7 +99,7 @@ export function EventRow({ e, signedIn, adult, priority }: { e: EventCardT; sign
 export function DayGroupedList({ items, signedIn, adult }: { items: EventCardT[]; signedIn: boolean; adult?: boolean }) {
   const groups: [string, EventCardT[]][] = [];
   // Only the first thumbnail can be above the fold on phones: load it eagerly, lazy-load the rest.
-  const firstImage = items.find((e) => e.imageUrl)?.id;
+  const firstImage = items[0]?.id;
   for (const e of items) {
     const k = dayKey(e);
     const g = groups[groups.length - 1];

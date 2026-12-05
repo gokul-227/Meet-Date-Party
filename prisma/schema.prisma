@@ -518,6 +518,8 @@ model City {
   population    Int                                   @default(0)
   geonamesId    Int?                                  @unique
   wikidataId    String?
+  imageUrl      String                                @default("") // Wikimedia Commons hero (upload.wikimedia.org thumb)
+  imageCredit   Json?
   featured      Boolean                               @default(false)
   sourceKey     String?
   neighborhoods Neighborhood[]
@@ -632,6 +634,7 @@ model Venue {
   priceLevel     Int? // 1-4
   adultOnly      Boolean                               @default(false)
   imageUrl       String                                @default("")
+  imageCredit    Json? // { author, license, licenseUrl, sourceUrl, provider } for Commons / licensed photos
   status         ListingStatus                         @default(ACTIVE)
   claimedById    String?
   claimedBy      User?                                 @relation("VenueClaimer", fields: [claimedById], references: [id], onDelete: SetNull)
@@ -733,6 +736,7 @@ model Event {
   isFree          Boolean                               @default(false)
   ticketUrl       String                                @default("")
   imageUrl        String                                @default("")
+  imageCredit     Json? // { author, license, licenseUrl, sourceUrl, provider }
   capacity        Int?
   waitlist        Boolean                               @default(false)
   requireApproval Boolean                               @default(false)
@@ -1231,4 +1235,21 @@ model SupportTicket {
   updatedAt  DateTime @updatedAt
 
   @@index([status, createdAt])
+}
+
+// AI-generated fallback covers (Cloudflare Workers AI), stored as WebP in B2 under ai-covers/<key>.webp and served
+// by /covers/<key>.webp. key = "<category>/<slot>" or "city/<citySlug>/<slot>". Always labelled as illustrations.
+model AiCover {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  category  String
+  citySlug  String?
+  slot      Int
+  prompt    String
+  alt       String
+  model     String
+  bytes     Int
+  createdAt DateTime @default(now())
+
+  @@index([category])
 }

@@ -1,6 +1,8 @@
 "use client";
 // Home page extras (mounted by the architect on /home): stories bar, people looking to go out tonight in the
 // viewer's city and suggested communities. ReactionBar (reaction picker for a post id) is re-exported for the feed.
+import { RemoteImg } from "@/components/remote-img";
+import { communityCover } from "@/lib/media/covers";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
@@ -96,8 +98,8 @@ export function HomeExtras({ stories = true, communities = true }: { stories?: b
           <ul className="soc-list">
             {comms.data.items.map((c) => (
               <li key={c.id} className="soc-row soc-line">
-                <span className="soc-comm-dot" aria-hidden="true">
-                  {c.name[0]?.toUpperCase()}
+                <span className="soc-comm-dot soc-comm-dot--img" aria-hidden="true">
+                  <RemoteImg src={communityCover(c).src} width={48} height={48} sizes="48px" />
                 </span>
                 <Link className="soc-grow" href={`/communities/${c.slug}`}>
                   <strong>{c.name}</strong>

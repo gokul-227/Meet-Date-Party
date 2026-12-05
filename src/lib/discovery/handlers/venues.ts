@@ -12,6 +12,7 @@
 //   POST venues/:id/claim             request ownership (audit + admin notification)
 //   POST venues/:id/claim/approve|reject  admin
 //   POST venues/:id/status            admin moderation (ACTIVE | HIDDEN | REJECTED)
+import { readCredit } from "@/lib/media/covers";
 import { Prisma, type User, type VenueCategory } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -140,7 +141,7 @@ async function venueDetail(ctx: Ctx, key: string) {
   if (base.status !== "ACTIVE" && !mine) throw new HttpError(404, "Venue not found.");
   if ((base.adultOnly || isAdultCategory(base.category)) && !mine && !adultOk(ctx))
     throw new HttpError(403, u ? "This venue is 18+. Turn on 18+ content to view it." : "This venue is 18+. Sign in and turn on 18+ content to view it.");
-  const v = await db.venue.findUniqueOrThrow({ where: { id: base.id }, select: { ...venueSelect, description: true, website: true, phone: true, claimedById: true } });
+  const v = await db.venue.findUniqueOrThrow({ where: { id: base.id }, select: { ...venueSelect, description: true, website: true, phone: true, claimedById: true, imageCredit: true } });
   const now = new Date();
   const blocked = await blockedIds(u?.id);
   const [events, reviews, myReview, fav, favCount, nearRows, claimPending] = await Promise.all([
@@ -171,6 +172,7 @@ async function venueDetail(ctx: Ctx, key: string) {
   const counts = await rsvpCounts(events.map((e) => e.id));
   return ok({
     ...venueItem(v, now),
+    imageCredit: readCredit(v.imageCredit),
     description: v.description,
     website: v.website,
     phone: v.phone,

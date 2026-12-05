@@ -13,6 +13,8 @@ import type { ModuleProps } from "./router";
 import { useCity, writeCity, type CityChoice } from "./shell-widgets";
 import { ErrorBox, useApi } from "./soc-ui";
 import { RemoteImg } from "@/components/remote-img";
+import { cityCoverPath, coverAlt, eventCover, type ImageCredit } from "@/lib/media/covers";
+import { CoverCredit } from "@/components/cover-credit";
 import { EmptyState, Skeleton as Skel } from "@/components/ui";
 
 function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
@@ -109,11 +111,7 @@ function EventTile({ e }: { e: EventItem }) {
   return (
     <Link className="mdp-tile dsc-tile" href={e.href}>
       <div className="mdp-tile-media">
-        {e.imageUrl ? (
-<RemoteImg src={e.imageUrl} width={640} height={360} sizes="(max-width: 600px) 100vw, 360px" />
-        ) : (
-          <span aria-hidden>{e.categoryLabel.slice(0, 1)}</span>
-        )}
+        <RemoteImg src={eventCover(e).src} width={640} height={360} sizes="(max-width: 600px) 100vw, 360px" />
       </div>
       <div className="mdp-tile-body">
         <span className="mdp-kicker">{fmt(e.startsAt, e.timezone)}</span>
@@ -507,7 +505,7 @@ function SearchView({ me }: { me: ModuleProps["me"] }) {
   );
 }
 
-type CityDetail = CityChoice & { country: { name: string }; redirectTo: string | null; _count: { venues: number; events: number; communities: number } };
+type CityDetail = CityChoice & { imageUrl?: string; imageCredit?: ImageCredit | null; country: { name: string }; redirectTo: string | null; _count: { venues: number; events: number; communities: number } };
 
 function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
   const router = useRouter();
@@ -519,8 +517,18 @@ function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
   if (c.error) return <ErrorBox error={c.error === "City not found." ? "We could not find that city. Try the city search in the top bar." : c.error} onRetry={c.reload} />;
   if (!c.data || redirect) return <Skeleton rows={3} />;
   const city = c.data;
+  const photo = city.imageUrl && city.imageCredit ? city.imageUrl : "";
+  const hero = { src: photo || cityCoverPath(city.slug), ai: !photo };
   return (
     <div className="dsc">
+      <header className="dsc-city-hero">
+        <RemoteImg className="dsc-city-hero__img" src={hero.src} alt={coverAlt(hero, city.name)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+        <CoverCredit ai={hero.ai} credit={city.imageCredit} />
+        <div>
+          <span className="mdp-kicker">{city.country.name}</span>
+          <p className="dsc-city-hero__name">{city.name}</p>
+        </div>
+      </header>
       <div className="dsc-city-bar">
         <span>
           <MapPin size={16} aria-hidden /> {city.name}, {city.country.name} · {city._count.events} events · {city._count.venues} places · {city._count.communities} communities ·{" "}
@@ -555,7 +563,9 @@ function CitiesIndex() {
         <div className="dsc-tiles">
           {list.data.map((c) => (
             <Link key={c.slug} className="dsc-cat dsc-city" href={`/cities/${c.slug}`}>
-              <i aria-hidden>{c.name.slice(0, 1)}</i>
+              <i aria-hidden className="dsc-city__img">
+                <RemoteImg src={(c as CityChoice & { imageUrl?: string }).imageUrl || cityCoverPath(c.slug)} width={96} height={96} sizes="96px" />
+              </i>
               <strong>{c.name}</strong>
               <span>{c.countryCode}</span>
             </Link>

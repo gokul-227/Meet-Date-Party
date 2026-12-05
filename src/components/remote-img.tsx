@@ -4,7 +4,19 @@
 // is never spent on unknown origins. Always lazy unless `preload` (the LCP image).
 import Image from "next/image";
 
-export const OPTIMIZED_IMAGE_HOSTS = ["api.hel.fi", "tapahtumasyotto.espoo.fi", "ilmonet.fi", "www.helsinginkaupunginmuseo.fi", "assets-eur.mkt.dynamics.com"];
+// AI covers (/covers/…) are pre-sized 960x600 WebP and are served as-is. Every image gets a brand-gradient blur
+// placeholder; on error the image hides so the parent's gradient shows.
+export const OPTIMIZED_IMAGE_HOSTS = [
+  "api.hel.fi", "tapahtumasyotto.espoo.fi", "ilmonet.fi", "www.helsinginkaupunginmuseo.fi", "assets-eur.mkt.dynamics.com",
+  "upload.wikimedia.org", "seatgeek.com", "seatgeekimages.com", "crests.football-data.org", "cibul.s3.amazonaws.com", "img.openagenda.com",
+];
+
+/** Rose-to-plum gradient, used as the blur placeholder while any cover loads. */
+export const BRAND_BLUR =
+  "data:image/svg+xml;base64," +
+  (typeof btoa === "function" ? btoa : (s: string) => Buffer.from(s).toString("base64"))(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 10"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#e8467c"/><stop offset="1" stop-color="#5b2a6e"/></linearGradient></defs><rect width="16" height="10" fill="url(#g)"/></svg>',
+  );
 
 function optimizable(src: string) {
   try {
@@ -15,17 +27,20 @@ function optimizable(src: string) {
   }
 }
 
-type Props = { src: string; sizes: string; className?: string; preload?: boolean } & ({ fill: true; width?: never; height?: never } | { fill?: false; width: number; height: number });
+type Props = { src: string; sizes: string; className?: string; preload?: boolean; alt?: string } & ({ fill: true; width?: never; height?: never } | { fill?: false; width: number; height: number });
 
-export function RemoteImg({ src, sizes, className, preload, ...dims }: Props) {
+export function RemoteImg({ src, sizes, className, preload, alt, ...dims }: Props) {
+  const tiny = !dims.fill && (dims.width ?? 0) < 48;
   return (
     <Image
       src={src}
-      alt=""
+      alt={alt ?? ""}
       className={className}
       sizes={sizes}
       {...dims}
       unoptimized={!optimizable(src)}
+      placeholder={tiny ? "empty" : "blur"}
+      blurDataURL={tiny ? undefined : BRAND_BLUR}
       preload={preload}
       loading={preload ? undefined : "lazy"}
       fetchPriority={preload ? "high" : undefined}

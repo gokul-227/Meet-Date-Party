@@ -1,11 +1,12 @@
 import { Prisma } from "@prisma/client";
+import { readCredit } from "@/lib/media/covers";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
 import { ok, q, qInt, qFloat, type Handler } from "../http";
 import { idsNear, validNear } from "../geo";
 import { CITY_SLUG_ALIASES, foldTranslit, normalizeCitySlug, splitCitySlug } from "../city-aliases";
 
-const citySelect = { slug: true, name: true, countryCode: true, lat: true, lng: true, timezone: true, population: true, featured: true } as const;
+const citySelect = { slug: true, name: true, countryCode: true, lat: true, lng: true, timezone: true, population: true, featured: true, imageUrl: true } as const;
 
 const exists = async (slug: string) => !!(await db.city.findUnique({ where: { slug }, select: { id: true } }));
 
@@ -109,6 +110,7 @@ export const geoHandler: Handler = async (ctx) => {
       select: {
         ...citySelect,
         id: true,
+        imageCredit: true,
         country: { select: { name: true, code: true } },
         neighborhoods: { select: { id: true, name: true }, orderBy: { name: "asc" }, take: 200 },
         _count: { select: { venues: true, events: true, communities: true } },
@@ -116,7 +118,7 @@ export const geoHandler: Handler = async (ctx) => {
     });
     if (!city) throw new HttpError(404, "City not found.");
     // `redirectTo` tells the UI to replace /cities/<alias> with the canonical URL.
-    return ok({ ...city, redirectTo: slug !== a ? `/cities/${slug}` : null });
+    return ok({ ...city, imageCredit: readCredit(city.imageCredit), redirectTo: slug !== a ? `/cities/${slug}` : null });
   }
   if (head === "geo" && a === "countries" && ctx.method === "GET")
     return ok(await db.country.findMany({ orderBy: { name: "asc" }, select: { code: true, name: true, continent: true, _count: { select: { cities: true } } } }));

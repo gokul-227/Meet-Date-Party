@@ -14,7 +14,11 @@ const config: NextConfig = {
     deviceSizes: [360, 480, 640, 828, 1080, 1280, 1920],
     imageSizes: [32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 86400,
-    remotePatterns: ["api.hel.fi", "tapahtumasyotto.espoo.fi", "ilmonet.fi", "www.helsinginkaupunginmuseo.fi", "assets-eur.mkt.dynamics.com"].map(
+    // Keep in step with OPTIMIZED_IMAGE_HOSTS in src/components/remote-img.tsx.
+    remotePatterns: [
+      "api.hel.fi", "tapahtumasyotto.espoo.fi", "ilmonet.fi", "www.helsinginkaupunginmuseo.fi", "assets-eur.mkt.dynamics.com",
+      "upload.wikimedia.org", "seatgeek.com", "seatgeekimages.com", "crests.football-data.org", "cibul.s3.amazonaws.com", "img.openagenda.com",
+    ].map(
       (hostname) => ({ protocol: "https" as const, hostname }),
     ),
   },

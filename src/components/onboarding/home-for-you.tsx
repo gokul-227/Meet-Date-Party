@@ -2,6 +2,8 @@
 // Personalised top of Home: "Happening near you" (real imported events this week in the viewer's city, matched to
 // their interests), things-to-do shortcuts and suggested communities. Never shows an empty block: when the city has
 // nothing matching it falls back to all events this week, and without a city it asks the viewer to pick one.
+import { communityCover } from "@/lib/media/covers";
+import { RemoteImg } from "@/components/remote-img";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
@@ -13,10 +15,10 @@ import { MiniEventTile, type MiniEvent } from "./mini-event";
 import "./onboarding.css";
 
 type Profile = { homeCity: { slug: string; name: string } | null; interests: string[]; intents: string[] };
-type Ev = { slug: string; title: string; startsAt: string; timezone: string; venueName: string; imageUrl: string; city: { name: string } | null };
+type Ev = { slug: string; title: string; startsAt: string; timezone: string; venueName: string; imageUrl: string; category?: string; city: { name: string } | null };
 type Comm = { id: string; slug: string; name: string; category: string; memberCount: number; owner?: { username?: string } };
 
-const toMini = (e: Ev): MiniEvent => ({ slug: e.slug, title: e.title, startsAt: e.startsAt, timezone: e.timezone, place: e.venueName || e.city?.name || "", imageUrl: e.imageUrl });
+const toMini = (e: Ev): MiniEvent => ({ slug: e.slug, title: e.title, startsAt: e.startsAt, timezone: e.timezone, place: e.venueName || e.city?.name || "", imageUrl: e.imageUrl, category: e.category });
 
 export function HomeForYou() {
   const local = useCity();
@@ -124,8 +126,8 @@ export function HomeForYou() {
                 {comms.map((c) => (
                   <li key={c.id}>
                     <Link href={`/communities/${c.slug}`}>
-                      <span className="hfy-dot" aria-hidden="true">
-                        {c.name[0]?.toUpperCase()}
+                      <span className="hfy-dot hfy-dot--img" aria-hidden="true">
+                        <RemoteImg src={communityCover(c, isOfficial(c.owner)).src} width={48} height={48} sizes="48px" />
                       </span>
                       <span>
                         <strong>{c.name}</strong>

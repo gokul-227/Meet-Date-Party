@@ -1,6 +1,7 @@
 /* Event covers: next/image via RemoteImg (known import hosts optimized, others unoptimized). */
 import Link from "next/link";
 import { RemoteImg } from "@/components/remote-img";
+import { eventCover } from "@/lib/media/covers";
 import { Check, Star } from "lucide-react";
 import { Button } from "./button";
 import { Card } from "./card";
@@ -11,6 +12,7 @@ export type EventCardData = {
   startsAt: string;
   timezone?: string;
   imageUrl?: string | null;
+  category?: string | null;
   venue?: string | null;
   city?: string | null;
   interested?: number;
@@ -47,7 +49,7 @@ export function EventCard({
   return (
     <Card as="article" className="ui-event">
       <Link className="ui-event__cover" href={event.href} tabIndex={-1} aria-hidden="true">
-        {event.imageUrl ? <RemoteImg src={event.imageUrl} width={640} height={360} sizes="(max-width: 600px) 100vw, 340px" /> : null}
+        <RemoteImg src={eventCover({ imageUrl: event.imageUrl, category: event.category, title: event.title, slug: event.href }).src} width={640} height={360} sizes="(max-width: 600px) 100vw, 340px" />
         <span className="ui-event__date">
           <b>{month}</b>
           <span>{day}</span>

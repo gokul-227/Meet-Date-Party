@@ -58,6 +58,7 @@ export async function LandingLive() {
                   timezone: e.timezone,
                   place: e.venue?.name || e.venueName,
                   imageUrl: e.imageUrl,
+                  category: e.category,
                 }}
               />
             ))}
