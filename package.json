@@ -25,7 +25,8 @@
     "dating:migrate": "node scripts/dating-command.mjs migrate",
     "dating:seed": "node scripts/dating-command.mjs seed",
     "test:dating": "node scripts/dating-command.mjs test",
-    "typecheck:dating": "tsc --noEmit -p modules/dating/tsconfig.service.json"
+    "typecheck:dating": "tsc --noEmit -p modules/dating/tsconfig.service.json",
+    "job-worker": "tsx scripts/job-worker.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1172.0",
