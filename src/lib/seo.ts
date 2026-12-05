@@ -4,6 +4,7 @@
 import { cache } from "react";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
+import { memoPublic } from "@/lib/ttl-cache";
 import { resolveCitySlug } from "@/lib/discovery/handlers/geo";
 
 export const SITE_NAME = "Meet-Date-Party";
@@ -25,7 +26,8 @@ const httpsImage = (u: string | null | undefined) =>
 
 export const NOINDEX: Metadata = { robots: { index: false, follow: false } };
 
-// ── loaders (React cache: generateMetadata and the page share one query per request) ──
+// ── loaders (React cache: generateMetadata and the page share one query per request; memoPublic: public rows are
+// shared across requests for 2 min, so anonymous page views skip Neon entirely) ──
 // Licence and credit line of the data source a listing was imported from (DataSource.key = sourceKey).
 const loadSource = cache(async (key: string | null) =>
   key
@@ -47,7 +49,7 @@ const withSource = async <T extends { sourceKey: string | null }>(
     ? { ...row, source: await loadSource(row.sourceKey).catch(() => null) }
     : null;
 
-export const loadEvent = cache(async (slug: string) =>
+export const loadEvent = cache(memoPublic(async (slug: string) =>
   withSource(
     await db.event.findUnique({
       where: { slug },
@@ -102,14 +104,15 @@ export const loadEvent = cache(async (slug: string) =>
       },
     }),
   ),
-);
+  120_000,
+));
 type SeoEvent = NonNullable<Awaited<ReturnType<typeof loadEvent>>>;
 export const isIndexableEvent = (e: SeoEvent) =>
   e.visibility === "PUBLIC" &&
   !e.isAdult &&
   (e.status === "PUBLISHED" || e.status === "CANCELED");
 
-export const loadVenue = cache(async (slug: string) =>
+export const loadVenue = cache(memoPublic(async (slug: string) =>
   withSource(
     await db.venue.findUnique({
       where: { slug },
@@ -155,9 +158,10 @@ export const loadVenue = cache(async (slug: string) =>
       },
     }),
   ),
-);
+  120_000,
+));
 
-export const loadCity = cache(async (input: string) => {
+export const loadCity = cache(memoPublic(async (input: string) => {
   const slug = await resolveCitySlug(input);
   if (!slug) return null;
   const now = new Date();
@@ -209,9 +213,9 @@ export const loadCity = cache(async (input: string) => {
       },
     },
   });
-});
+}, 120_000));
 
-export const loadCommunity = cache(async (slug: string) =>
+export const loadCommunity = cache(memoPublic(async (slug: string) =>
   db.community.findUnique({
     where: { slug },
     select: {
@@ -225,7 +229,8 @@ export const loadCommunity = cache(async (slug: string) =>
       city: { select: { slug: true, name: true } },
     },
   }),
-);
+  120_000,
+));
 
 // ── formatting ──
 export function shortDate(d: Date, timeZone: string) {

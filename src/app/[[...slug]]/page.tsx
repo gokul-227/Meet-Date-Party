@@ -1,9 +1,5 @@
-import Experience from "@/components/experience";
-import Landing from "@/components/landing";
-import DiscoveryExperience from "@/components/discovery/router";
-import AdminConsole from "@/components/admin/console";
+import { AdminConsole, DiscoveryExperience, Experience, Landing, StaffLogin, Welcome } from "@/components/lazy-entries";
 import { CONSOLE_SCREENS } from "@/lib/admin/routes";
-import { StaffLogin } from "@/components/admin/staff-login";
 import { headers } from "next/headers";
 import { hostOnly, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
 import { viewer, pendingViewer } from "@/lib/security";
@@ -14,7 +10,6 @@ import type { Metadata } from "next";
 import { SeoSummary } from "@/components/seo-summary";
 import { discoveryMetadata, MISSING, NOINDEX } from "@/lib/seo";
 import { prefetchDiscovery } from "@/lib/discovery/prefetch-server";
-import { Welcome } from "@/components/onboarding/welcome";
 import { LandingLive } from "@/components/onboarding/landing-live";
 export const dynamic = "force-dynamic";
 const publicRoutes = new Set([

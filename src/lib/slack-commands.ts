@@ -14,7 +14,7 @@ import { notifySecurity } from "@/lib/slack";
 import { collectDigest, formatDigest } from "@/lib/slack-digest";
 import { DEPLOY_KEY, gitSha, pct, seoReport, usage } from "@/lib/slack-ops";
 import { SETTING_SCHEMAS } from "@/lib/discovery/admin-config";
-import { activeJob, createJob, jsonLog, runJob, withSourceLock } from "@/lib/aggregation/pipeline";
+import { activeJob, countActiveJobs, createJob, jsonLog, reapOrphanJobs, runJob, withSourceLock } from "@/lib/aggregation/pipeline";
 
 export const DEFAULT_REASON = "Slack /mdp";
 
@@ -127,7 +127,7 @@ command("status", "", "Database, last refresh job, deploy SHA, uptime", async ()
   const dbMs = Date.now() - t0;
   const [run, running] = await Promise.all([
     db.jobRun.findFirst({ where: { kind: "refresh" }, orderBy: { startedAt: "desc" } }),
-    db.importJob.count({ where: { status: { in: ["QUEUED", "RUNNING"] } } }),
+    reapOrphanJobs().catch(() => 0).then(() => countActiveJobs()),
   ]);
   return kv(":large_green_circle: Status", {
     database: `ok (${dbMs} ms)`,
@@ -352,7 +352,15 @@ command("sources run", "<key> [reason]", "Run an import now", async (c, a) => {
   const s = await findSource(a[0]!);
   if (await activeJob(s.id)) throw new UsageError("An import for this source is already running.");
   const job = await createJob(s.id, {}, c.user.id);
-  void withSourceLock(s.key, () => runJob(job.id, jsonLog)).catch((e) => jsonLog("error", "slack run-now failed", { jobId: job.id, error: (e as Error).message }));
+  void withSourceLock(s.key, () => runJob(job.id, jsonLog))
+    .then(async ({ locked }) => {
+      // Lock taken by another run: close the row instead of leaving it QUEUED (it used to count as "running").
+      if (!locked) await db.importJob.update({ where: { id: job.id }, data: { status: "FAILED", error: "Another import of this source is running.", finishedAt: new Date() } });
+    })
+    .catch(async (e) => {
+      jsonLog("error", "slack run-now failed", { jobId: job.id, error: (e as Error).message });
+      await db.importJob.update({ where: { id: job.id }, data: { status: "FAILED", error: (e as Error).message.slice(0, 1000), finishedAt: new Date() } }).catch(() => {});
+    });
   await audit(c.user.id, "admin.source.run", s.id, via(reasonOf(a, 1)));
   return `:arrow_forward: Import of \`${s.key}\` started (job ${job.id}). \`/mdp imports runs\` shows the result.`;
 }, { minArgs: 1 });
