@@ -2,36 +2,38 @@
 
 Status as of 2026-12-05. Secrets are named here, never their values. RAP's items were not changed.
 
-## 1. Brevo (transactional email)
+## 1. Email: Resend primary, Brevo fallback
 
-MDP lives as a **separate sender domain inside the existing Brevo account** (the account is labelled
-"Remote AI Platform"). RAP's domain, sender and key were not changed.
+Owner decision (2026-12-05): **Resend is the primary sender; Brevo is only the fallback**, because Brevo's free
+**300 emails/day** is shared by every sender in that account (it is the account labelled "Remote AI Platform").
+Only `contact@` addresses are used: `MAIL_FROM="Meet-Date-Party <contact@meet-date-party.com>"`.
 
-| Item | State |
-|---|---|
-| Domain `meet-date-party.com` | Added and **Authenticated** (manual setup, no branded subdomain) |
-| DNS (Cloudflare zone) | `TXT @ "brevo-code:…"`, `CNAME brevo1._domainkey → b1.meet-date-party-com.dkim.brevo.com`, `CNAME brevo2._domainkey → b2.meet-date-party-com.dkim.brevo.com` (DNS only, not proxied) |
-| SPF / DMARC | Unchanged. Brevo did not ask for an SPF include (DMARC aligns via the Brevo DKIM CNAMEs). Existing `_dmarc` already satisfied Brevo's check |
-| Sender | `Meet-Date-Party <hello@meet-date-party.com>`: Verified |
-| API key `meet-date-party` | **Not created.** Brevo asked for a "Verify it's you" code; stopped by rule |
-| Free limit | **300 emails/day**, shared by every sender in this account (RAP + MDP) |
-
-To finish (owner): Brevo → Settings → SMTP & API → Generate API key, name `meet-date-party`,
-Restricted, Transactional email = All, then complete the code prompt. Then set
-`BREVO_API_KEY`, `MAIL_MODE=brevo` and `MAIL_FROM="Meet-Date-Party <hello@meet-date-party.com>"` in
-`.env.production.local`, Infisical `meet-date-party` prod `/`, and `/opt/mdp/.env` (back it up first).
-Restart only the app (see VM.md) after checking that no migration is running. Then send a contact-form
-email to `contact@meet-date-party.com` and check that Gmail shows spf/dkim/dmarc=pass.
-`src/lib/mail.ts` falls back to Resend if Brevo fails.
+- Code (`src/lib/mail.ts`, commit 6858542, deployed as image `6858542619ca`): `MAIL_MODE=resend` calls
+  `sendResendWithFallback`. If Resend fails and `BREVO_API_KEY` is set, Brevo sends instead. `MAIL_MODE=brevo` still
+  means Brevo first, then Resend. Tests are in `tests/workos.test.ts`.
+- Settings: `MAIL_MODE=resend` and `MAIL_FROM` (contact@) are set in `/opt/mdp/.env` (a `.env.bak.*` backup was taken),
+  `.env.production.local`, and Infisical prod `/` and `/render`.
+- Test on 2026-12-05: a Resend email from the app container to `contact@meet-date-party.com` landed in the
+  Gmail **Inbox** with **SPF pass, DKIM pass (d=meet-date-party.com, s=resend), DMARC pass**.
+- **Brevo domain:** `meet-date-party.com` is Authenticated. DNS in the Cloudflare zone: TXT `brevo-code:…` and CNAMEs
+  `brevo1/brevo2._domainkey → b1/b2.meet-date-party-com.dkim.brevo.com` (not proxied). SPF and DMARC were not changed.
+- **Brevo sender:** `hello@meet-date-party.com` was created before the contact@-only decision. Another agent is
+  cleaning up senders and should replace it with `contact@`.
+- **Brevo API key `meet-date-party`: still not created.** Brevo asks for an emailed 6-digit code. Two sends (initial + resend)
+  never arrived in the owner's Gmail, not even in Spam or Trash; the only Brevo code email there is from Nov 15. Until the key exists, the
+  fallback stays off (`BREVO_API_KEY` unset), and the Brevo fallback test has not been run. To finish: create the key
+  (Restricted, Transactional email = All), then set `BREVO_API_KEY` in `/opt/mdp/.env`, Infisical prod `/` and `/render`,
+  and `.env.production.local`. Restart only the app. Optionally force one send through Brevo.
 
 ## 2. Uptime monitoring
 
-- **Uptime Kuma (RAP's, on the VM at `127.0.0.1:3001`):** reached through
-  `ssh -L 3001:127.0.0.1:3001`, but Chrome had no Kuma session (login form on both `localhost` and
-  `127.0.0.1`). **Not done**; stopped by the new-login rule. To finish: sign in, create group
-  "Meet-Date-Party" with HTTP monitors for `https://meet-date-party.com/`, `/api/health`,
-  `https://admin.meet-date-party.com/login` (the tunnel is covered by these, because all three go through it).
-  Add a Slack notification using `SLACK_WEBHOOK_ALERTS_CRITICAL` (MDP workspace). Never pick RAP's relay.
+- **Uptime Kuma (RAP's instance, VM `127.0.0.1:3001`):** reached with `ssh -L 3001:127.0.0.1:3001` and the admin
+  login from RAP's Infisical (`prod /automation`, read only). Added, without touching RAP's 3 monitors or its relay notification:
+  group **Meet-Date-Party** with HTTP monitors at a 60 s interval, 3 retries and TLS-expiry alerts: `MDP web` (https://meet-date-party.com/),
+  `MDP API health` (/api/health), `MDP admin login` (https://admin.meet-date-party.com/login) and
+  `MDP tunnel (www via cloudflared)` (https://www.meet-date-party.com/api/health). Notification
+  "MDP Slack #alerts-critical (Meet-Date-Party workspace)" uses `SLACK_WEBHOOK_ALERTS_CRITICAL`. It is not the default and
+  applies only to the MDP monitors.
 - **UptimeRobot** already has MDP monitors: `meet-date-party.com/`, `meet-date-party.com/api/health`,
   `admin.meet-date-party.com/login` (5 min). It has no `onrender.com` monitors. The "Prod …" monitors belong to RAP.
 
@@ -46,7 +48,7 @@ Incoming webhooks were activated on app `A0CPRADRYR2`. Webhooks:
 
 Both were tested with a message.
 
-## 4. CodeRabbit
+## 4. CodeRabbit (owner: leave as is)
 
 The GitHub settings page for installation `167373189` asked for GitHub sudo 2FA, so I stopped there. The CodeRabbit
 dashboard (Repositories) shows **31 repositories**, including **Meet-Date-Party**, remote-ai-platform,
@@ -64,11 +66,11 @@ remote-ai-platform-internal and other personal repos. This looks like "All repos
   - Slack (`SLACK_WEBHOOK_COSTS`, MDP `#costs`): confirmed
 - **Events rule `budget-alerts-to-cost-alerts`**: Budgets "TriggeredAlert - Create" → topic `cost-alerts`.
   Budget alert rules cannot target a topic directly.
-- **Cost Anomaly Detection:** the free "OCI default monitor" has per-service monitors. **NETWORK** has an
-  alert subscription (> €1, notification group `cost-anomaly-owner`, email). A spare group
-  `cost-alerts-owner` also exists. The console could not list existing groups for the other monitors
-  (COMPUTE, BLOCK_STORAGE, OBJECTSTORE, TELEMETRY). To finish: on each one, open Actions → Add alert subscription →
-  existing group `cost-anomaly-owner`. Anomaly groups support email only, so they send no Slack.
+- **Cost Anomaly Detection:** all 5 per-service monitors of the free "OCI default monitor" (NETWORK, COMPUTE,
+  BLOCK_STORAGE, OBJECTSTORE, TELEMETRY) now have an email alert subscription (> €1 absolute) to
+  `gokulraj22797@gmail.com`. The console's "existing notification group" picker would not load (its backend call timed out),
+  so each monitor got its own group: `cost-anomaly-owner` (NETWORK) and `cost-anomaly-<service>`. The unused
+  `cost-alerts-owner` group was deleted. Anomaly groups support email only, so they send no Slack.
 
 ## 6. Render clean-up (after the Render service was deleted)
 
