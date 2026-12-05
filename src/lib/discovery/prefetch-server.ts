@@ -25,7 +25,8 @@ async function load(path: string, cookieHeader: string, anonymous: boolean): Pro
   return anonCache.get(path, () => callApi(path, ""), (d) => d !== undefined);
 }
 
-export type DiscoveryPrefetch = { me: unknown; data: Record<string, unknown> };
+type CityChoice = { slug: string; name: string; countryCode: string; lat: number; lng: number; timezone: string };
+export type DiscoveryPrefetch = { me: unknown; data: Record<string, unknown>; city: CityChoice | null };
 
 /** API paths requested on mount for a public discovery route, in the exact form the client builds them. */
 export async function prefetchDiscovery(segments: string[], search: string): Promise<DiscoveryPrefetch> {
@@ -49,10 +50,19 @@ export async function prefetchDiscovery(segments: string[], search: string): Pro
   const [head, a, b] = segments;
   const enc = encodeURIComponent;
   const urlAdult = new URLSearchParams(search).get("adult") === "1";
+  // The visitor's saved city (set by the city selector): render with it so the client does not swap the list later.
+  let city: CityChoice | null = null;
+  const savedSlug = jar.get("mdp_city")?.value;
+  if (savedSlug && /^[a-z0-9-]{1,80}$/.test(savedSlug)) {
+    const c = (await get(`cities/${savedSlug}`)) as Partial<CityChoice> & { redirectTo?: string | null } | undefined;
+    if (c?.slug && typeof c.lat === "number" && typeof c.lng === "number")
+      city = { slug: c.slug, name: c.name ?? c.slug, countryCode: c.countryCode ?? "", lat: c.lat, lng: c.lng, timezone: c.timezone ?? "UTC" };
+  }
   const jobs: Promise<unknown>[] = [];
   if (head === "events" && !a) {
-    const q = buildEventsQuery(parseEventFilters(search), null, false);
+    const q = buildEventsQuery(parseEventFilters(search), city?.slug ?? null, false);
     jobs.push(get("events?" + q), get("events/facets?" + q));
+    if (city) jobs.push(get(`events?city=${city.slug}&sort=popularity&limit=4`));
   } else if (head === "events" && a && !b && !["new", "tickets", "calendar"].includes(a)) {
     jobs.push(
       get(`events/${enc(a)}${urlAdult ? "?adult=1" : ""}`).then((d) => {
@@ -73,5 +83,5 @@ export async function prefetchDiscovery(segments: string[], search: string): Pro
     jobs.push(get(`venues/${enc(a)}`));
   }
   const [me] = await Promise.all([mePromise, ...jobs]);
-  return { me: me ?? null, data };
+  return { me: me ?? null, data, city };
 }

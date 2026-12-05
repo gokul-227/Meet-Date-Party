@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { MapPin, Plus, CalendarPlus, Handshake, UsersRound, PenSquare, Clock3 } from "lucide-react";
 import { api } from "@/lib/client";
+import { usePrefetchCity } from "./prefetch";
 
 export type CityChoice = { slug: string; name: string; countryCode: string; lat: number; lng: number; timezone: string };
 const KEY = "mdp_city";
@@ -23,11 +24,14 @@ export function writeCity(c: CityChoice) {
 }
 /** Hook: current city, updated live when the selector changes. */
 export function useCity() {
-  const [city, setCity] = useState<CityChoice | null>(null);
+  // Start from the city the server rendered with (mdp_city cookie), so hydration matches and nothing re-renders.
+  const seed = usePrefetchCity();
+  const [city, setCity] = useState<CityChoice | null>(seed);
   useEffect(() => {
-    // Read client-only storage after hydration (SSR has no localStorage).
+    // Read client-only storage after hydration (SSR has no localStorage); keep the seed object when it is the same city.
+    const stored = readCity();
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCity(readCity());
+    setCity((cur) => (cur?.slug === stored?.slug ? cur : stored));
     const on = (e: Event) => setCity((e as CustomEvent<CityChoice>).detail);
     window.addEventListener("mdp:city", on);
     // A ?city=<slug> link (shared URLs, SEO) overrides the stored choice.
