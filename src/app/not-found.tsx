@@ -1,6 +1,15 @@
 import Link from "next/link";
 import { Compass } from "lucide-react";
+import type { Metadata } from "next";
 import { Button } from "@/components/ui";
+
+// 404s must not inherit the home page's canonical or "index, follow" from the root layout.
+export const metadata: Metadata = {
+  title: "Page not found",
+  description: "This page isn't available. The link may be broken, or the page may have been removed.",
+  robots: { index: false, follow: true },
+  alternates: { canonical: null },
+};
 
 export default function NotFound() {
   return (

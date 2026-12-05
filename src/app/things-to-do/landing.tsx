@@ -9,8 +9,9 @@ import { CoverCredit } from "@/components/cover-credit";
 import { cityCoverPath, readCredit } from "@/lib/media/covers";
 import { Pill } from "@/components/ui/pill";
 import { Card, CardTitle } from "@/components/ui/card";
-import { absUrl, breadcrumbJsonLd, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
-import { MIN_ITEMS, TONIGHT, TOPICS, thingsToDoHref, topicBySlug } from "@/lib/things-to-do";
+import { absUrl, breadcrumbJsonLd, fitTitle, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
+import { tidyName } from "@/lib/seo-descriptions";
+import { MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, thingsToDoHref, topicBySlug } from "@/lib/things-to-do";
 import {
   landingCounts,
   loadLandingCity,
@@ -56,23 +57,25 @@ type Resolved = {
 /** Load and validate a landing page. Unknown topic or city → 404; a non-canonical city slug → 308 to the canonical URL. */
 export async function resolveLanding(p: LandingParams): Promise<Resolved> {
   const topic = p.topic ?? null;
-  const t = topic && topic !== TONIGHT ? topicBySlug(topic) : null;
-  if (topic && topic !== TONIGHT && !t) notFound();
+  const t = topic && !isPseudoTopic(topic) ? topicBySlug(topic) : null;
+  if (topic && !isPseudoTopic(topic) && !t) notFound();
   const city = await loadLandingCity(p.city);
   if (!city) notFound();
   if (city.slug !== p.city) permanentRedirect(thingsToDoHref(city.slug, topic));
   const events = await loadLandingEvents(city.slug, topic);
   const c = (await landingCounts().catch(() => null))?.get(city.slug);
-  const counted = c ? (topic === TONIGHT ? c.today : t ? (c.topics[t.slug] ?? 0) : c.week) : 0;
+  const counted = c ? (topic === TONIGHT ? c.today : topic === WEEKEND ? c.weekend : t ? (c.topics[t.slug] ?? 0) : c.week) : 0;
   const w = windows(city.timezone);
   const tz = city.timezone;
-  const end = topic === TONIGHT ? w.todayEnd : t ? w.monthEnd : w.weekEnd;
+  const end = topic === TONIGHT ? w.todayEnd : topic === WEEKEND ? w.weekendEnd : t ? w.monthEnd : w.weekEnd;
   const heading =
     topic === TONIGHT
       ? `Things to do in ${city.name} today`
-      : t
-        ? `${t.label} in ${city.name}`
-        : `Things to do in ${city.name} this week`;
+      : topic === WEEKEND
+        ? `Things to do in ${city.name} this weekend`
+        : t
+          ? `${t.label} in ${city.name}`
+          : `Things to do in ${city.name} this week`;
   return {
     city,
     topic,
@@ -82,7 +85,10 @@ export async function resolveLanding(p: LandingParams): Promise<Resolved> {
     noun: t ? t.noun : "events",
     path: thingsToDoHref(city.slug, topic),
     total: Math.max(counted, events.length),
-    dates: topic === TONIGHT ? fmt(w.now, tz, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : range(w.now, end, tz),
+    dates:
+      topic === TONIGHT
+        ? fmt(w.now, tz, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+        : range(topic === WEEKEND ? w.weekendStart : w.now, end, tz),
   };
 }
 
@@ -93,15 +99,30 @@ export function ogImagePath(path: string) {
 export async function landingMetadata(p: LandingParams): Promise<Metadata> {
   const r = await resolveLanding(p);
   const n = r.total;
-  const title = `${r.heading} (${r.dates})`;
+  const t = r.topic && !isPseudoTopic(r.topic) ? topicBySlug(r.topic) : null;
+  const short = r.topic === TONIGHT ? "" : range(r.topic === WEEKEND ? r.w.weekendStart : r.w.now, r.topic === WEEKEND ? r.w.weekendEnd : t ? r.w.monthEnd : r.w.weekEnd, r.city.timezone).replace(/ \d{4}$/, "");
+  const name = r.city.name;
+  // Titles follow how people search: "things to do in X this weekend", "X events tonight", "concerts in X".
+  const titleObj =
+    r.topic === TONIGHT
+      ? fitTitle(`${name} events tonight: things to do today`, `${name} events tonight`, `Tonight in ${name}`)
+      : r.topic === WEEKEND
+        ? fitTitle(`Things to do in ${name} this weekend (${short})`, `Things to do in ${name} this weekend`, `${name} this weekend`)
+        : t
+          ? fitTitle(
+              t.slug === "concerts" ? `Concerts in ${name}: gigs this month` : `${t.label} in ${name}: upcoming events`,
+              `${t.label} in ${name}`,
+            )
+          : fitTitle(`Things to do in ${name} this week (${short})`, `Things to do in ${name} this week`, `${name} this week`);
+  const title = titleObj.absolute.replace(` | ${SITE_NAME}`, "");
   const description =
     n > 0
       ? `${n} upcoming ${r.noun} in ${r.city.name}, ${r.city.country.name} for ${r.dates}${r.events[0] ? `, starting with ${r.events[0].title}` : ""}. See dates and venues, and find people to go with.`
       : `Upcoming ${r.noun} in ${r.city.name}, ${r.city.country.name} for ${r.dates}.`;
   const image = { url: ogImagePath(r.path), width: 1200, height: 630, alt: r.heading };
   return {
-    title,
-    description: description.length > 160 ? description.slice(0, 157).replace(/\s+\S*$/, "") + "…" : description,
+    title: titleObj,
+    description: description.length > 155 ? description.slice(0, 152).replace(/\s+\S*$/, "") + "…" : description,
     alternates: { canonical: r.path },
     // Thin pages stay out of the index but still pass link equity.
     ...(n < MIN_ITEMS ? { robots: { index: false, follow: true } } : {}),
@@ -117,6 +138,14 @@ function sections(r: Resolved): Section[] {
   const ongoing = events.filter((e) => e.startsAt < w.todayStart);
   const today = events.filter((e) => e.startsAt >= w.todayStart && e.startsAt < w.todayEnd);
   if (r.topic === TONIGHT) return [{ id: "today", title: "Today", events: today }];
+  if (r.topic === WEEKEND) {
+    const byDay = new Map<string, LandingEvent[]>();
+    for (const e of events) {
+      const day = fmt(e.startsAt < w.weekendStart ? w.weekendStart : e.startsAt, r.city.timezone, { weekday: "long", day: "numeric", month: "long" });
+      byDay.set(day, [...(byDay.get(day) ?? []), e]);
+    }
+    return [...byDay.entries()].map(([day, evs], i) => ({ id: `day-${i}`, title: day, events: evs }));
+  }
   const rest = events.filter((e) => e.startsAt >= w.todayEnd);
   const weekend = rest.filter((e) => e.startsAt >= w.weekendStart && e.startsAt < w.weekendEnd);
   const week = rest.filter((e) => !weekend.includes(e) && e.startsAt < w.weekEnd);
@@ -130,21 +159,40 @@ function sections(r: Resolved): Section[] {
   ].filter((s) => s.events.length > 0);
 }
 
-function intro(r: Resolved, secs: Section[]) {
+function intro(r: Resolved, secs: Section[], topicCounts?: Record<string, number>) {
   const n = r.total;
   if (n === 0) return `There are no upcoming ${r.noun} listed in ${r.city.name} for ${r.dates} yet.`;
-  const venues = new Set(r.events.map((e) => e.venue?.name || e.venueName).filter(Boolean));
+  const venues = new Set(r.events.map((e) => tidyName(e.venue?.name || e.venueName || "")).filter(Boolean));
+  // Busiest venues and the biggest topics: facts from the listings that make each city page different.
+  const perVenue = new Map<string, number>();
+  for (const e of r.events) {
+    const v = tidyName(e.venue?.name || e.venueName || "");
+    if (v) perVenue.set(v, (perVenue.get(v) ?? 0) + 1);
+  }
+  const busiest = [...perVenue.entries()].filter(([, k]) => k > 1).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const bigTopics =
+    r.topic && !isPseudoTopic(r.topic)
+      ? []
+      : TOPICS.map((x) => [x, topicCounts?.[x.slug] ?? 0] as const)
+          .filter(([, k]) => k >= MIN_ITEMS)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3);
+  const extra = [
+    busiest.length ? `Busiest venues: ${busiest.map(([v, k]) => `${v} (${k})`).join(", ")}. ` : "",
+    bigTopics.length ? `Over the next 30 days the most listed are ${bigTopics.map(([x, k]) => `${x.noun} (${k})`).join(", ")}. ` : "",
+  ].join("");
   const free = r.events.filter((e) => e.isFree).length;
   const count = (id: string) => secs.find((s) => s.id === id)?.events.length ?? 0;
   const parts = [
     `${n} ${n === 1 && r.noun === "events" ? "event" : r.noun} in ${r.city.name}, ${r.city.country.name} for ${r.dates}`,
     venues.size > 1 ? ` at ${venues.size} venues` : "",
     ". ",
-    r.topic !== TONIGHT && count("today") ? `${count("today")} ${count("today") === 1 ? "starts" : "start"} today` : "",
-    r.topic !== TONIGHT && count("today") && count("weekend") ? " and " : "",
-    r.topic !== TONIGHT && count("weekend") ? `${count("weekend")} this weekend` : "",
-    r.topic !== TONIGHT && (count("today") || count("weekend")) ? ". " : "",
+    !isPseudoTopic(r.topic) && count("today") ? `${count("today")} ${count("today") === 1 ? "starts" : "start"} today` : "",
+    !isPseudoTopic(r.topic) && count("today") && count("weekend") ? " and " : "",
+    !isPseudoTopic(r.topic) && count("weekend") ? `${count("weekend")} this weekend` : "",
+    !isPseudoTopic(r.topic) && (count("today") || count("weekend")) ? ". " : "",
     free ? `${free} ${free === 1 ? "is" : "are"} free. ` : "",
+    extra,
   ];
   return parts.join("").trim();
 }
@@ -156,7 +204,7 @@ export async function LandingPage({ params }: { params: LandingParams }) {
   const r = await resolveLanding(params);
   const { city, topic } = r;
   const secs = sections(r);
-  const t = topic && topic !== TONIGHT ? topicBySlug(topic) : null;
+  const t = topic && !isPseudoTopic(topic) ? topicBySlug(topic) : null;
   const counts = (await landingCounts().catch(() => null))?.get(city.slug);
   const neighbours = await neighbourCities(city).catch(() => []);
   const topicLinks = TOPICS.filter((x) => (counts?.topics[x.slug] ?? 0) >= MIN_ITEMS && x.slug !== topic);
@@ -166,13 +214,15 @@ export async function LandingPage({ params }: { params: LandingParams }) {
     ? neighbours.filter((c) => (all?.get(c.slug)?.topics[t.slug] ?? 0) >= MIN_ITEMS)
     : topic === TONIGHT
       ? neighbours.filter((c) => (all?.get(c.slug)?.today ?? 0) >= MIN_ITEMS)
-      : neighbours;
+      : topic === WEEKEND
+        ? neighbours.filter((c) => (all?.get(c.slug)?.weekend ?? 0) >= MIN_ITEMS)
+        : neighbours;
 
   const url = absUrl(r.path);
   const crumbs: [string, string][] = [
     ["Things to do", "/things-to-do"],
     [city.name, thingsToDoHref(city.slug)],
-    ...(topic ? [[t ? t.label : "Today", r.path] as [string, string]] : []),
+    ...(topic ? [[t ? t.label : topic === WEEKEND ? "This weekend" : "Today", r.path] as [string, string]] : []),
   ];
   const ld = {
     "@context": "https://schema.org",
@@ -231,7 +281,7 @@ export async function LandingPage({ params }: { params: LandingParams }) {
           {city.name}, {city.country.name} · {r.dates}
         </p>
         <h1>{r.heading}</h1>
-        <p className="ttd-intro">{intro(r, secs)}</p>
+        <p className="ttd-intro">{intro(r, secs, counts?.topics)}</p>
         <nav aria-label={`Topics in ${city.name}`} className="ttd-pills">
           <Pill size="sm" href={thingsToDoHref(city.slug)} active={!topic}>
             This week{counts ? ` · ${counts.week}` : ""}
@@ -239,6 +289,11 @@ export async function LandingPage({ params }: { params: LandingParams }) {
           {(counts?.today ?? 0) >= MIN_ITEMS || topic === TONIGHT ? (
             <Pill size="sm" href={thingsToDoHref(city.slug, TONIGHT)} active={topic === TONIGHT}>
               Today{counts ? ` · ${counts.today}` : ""}
+            </Pill>
+          ) : null}
+          {(counts?.weekend ?? 0) >= MIN_ITEMS || topic === WEEKEND ? (
+            <Pill size="sm" href={thingsToDoHref(city.slug, WEEKEND)} active={topic === WEEKEND}>
+              This weekend{counts ? ` · ${counts.weekend}` : ""}
             </Pill>
           ) : null}
           {t ? (
@@ -318,12 +373,12 @@ export async function LandingPage({ params }: { params: LandingParams }) {
         </Card>
         {sameTopicElsewhere.length ? (
           <Card pad>
-            <CardTitle>{t ? `${t.label} in nearby cities` : topic === TONIGHT ? "Today in nearby cities" : "Nearby cities"}</CardTitle>
+            <CardTitle>{t ? `${t.label} in nearby cities` : topic === TONIGHT ? "Today in nearby cities" : topic === WEEKEND ? "This weekend in nearby cities" : "Nearby cities"}</CardTitle>
             <ul className="ttd-linklist">
               {sameTopicElsewhere.map((c) => (
                 <li key={c.slug}>
                   <Link href={thingsToDoHref(c.slug, topic)}>
-                    {t ? `${t.label} in ${c.name}` : topic === TONIGHT ? `Today in ${c.name}` : `Things to do in ${c.name}`}
+                    {t ? `${t.label} in ${c.name}` : topic === TONIGHT ? `Today in ${c.name}` : topic === WEEKEND ? `This weekend in ${c.name}` : `Things to do in ${c.name}`}
                   </Link>
                 </li>
               ))}

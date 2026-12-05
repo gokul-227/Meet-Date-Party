@@ -15,6 +15,9 @@ import { Avatar, ErrorBox, EventCard, Loading, QrCode, Status, categoryLabel, fm
 type Detail = EventCardT & {
   imageCredit?: ImageCredit | null;
   description: string;
+  /** Facts-only summary from the server when the listing has no description. */
+  autoDescription?: string;
+  similarInCity?: EventCardT[];
   tags: string[];
   capacity: number | null;
   waitlistEnabled: boolean;
@@ -377,7 +380,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
                 ))}
               </p>
             )}
-            {e.description ? <div className="ev-desc">{e.description}</div> : <p className="mdp-muted">No description provided.</p>}
+            {e.description ? <div className="ev-desc">{e.description}</div> : e.autoDescription ? <p className="ev-desc">{e.autoDescription}</p> : <p className="mdp-muted">No description provided.</p>}
             {e.tags.length > 0 && <p className="mdp-muted">Tags: {e.tags.join(", ")}</p>}
             {e.requireApproval && <p className="mdp-muted">The host approves each guest.</p>}
             {e.isAdult && <p className="mdp-muted">Minimum age: 18.</p>}
@@ -445,6 +448,22 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               <EventCard key={r.id} e={r} />
             ))}
           </div>
+        </section>
+      )}
+
+      {e.similarInCity && e.similarInCity.length > 0 && e.city && (
+        <section aria-labelledby="sim-h">
+          <h2 id="sim-h">
+            More {categoryLabel(e.category).toLowerCase()} in {e.city.name}
+          </h2>
+          <div className="mdp-grid">
+            {e.similarInCity.map((r) => (
+              <EventCard key={r.id} e={r} />
+            ))}
+          </div>
+          <p>
+            <Link href={`/cities/${e.city.slug}`}>All events in {e.city.name}</Link>
+          </p>
         </section>
       )}
 

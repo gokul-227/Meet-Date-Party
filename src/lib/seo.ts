@@ -6,14 +6,20 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { memoPublic } from "@/lib/ttl-cache";
 import { resolveCitySlug } from "@/lib/discovery/handlers/geo";
+import { eventAutoDescription, tidyName, venueAutoDescription } from "@/lib/seo-descriptions";
+import { landingCounts } from "@/lib/things-to-do-server";
+import { topicForCategory } from "@/lib/things-to-do";
 
 export const SITE_NAME = "Meet-Date-Party";
 export const SITE_DESCRIPTION =
   "Discover events, nightlife, venues, communities, creators and people to go out with — anywhere in the world.";
 export const CONTACT_EMAIL = "contact@meet-date-party.com";
 
+// Production builds prerender static pages (legal, about) without APP_URL, so the fallback there is the live
+// origin: a localhost canonical once leaked into /privacy and /terms.
+export const PRODUCTION_URL = "https://meet-date-party.com";
 export const siteUrl = () =>
-  (process.env.APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+  (process.env.APP_URL || (process.env.NODE_ENV === "production" ? PRODUCTION_URL : "http://localhost:3000")).replace(/\/+$/, "");
 export const absUrl = (path: string) =>
   siteUrl() + (path.startsWith("/") ? path : "/" + path);
 
@@ -25,6 +31,22 @@ const httpsImage = (u: string | null | undefined) =>
   u && /^https?:\/\//i.test(u) ? u : undefined;
 
 export const NOINDEX: Metadata = { robots: { index: false, follow: false } };
+/** Thin pages: kept out of the index, but links on them are still followed. */
+export const NOINDEX_FOLLOW: Metadata = { robots: { index: false, follow: true } };
+
+/**
+ * Search-result titles are cut at about 60 characters. Returns the first candidate that fits with the
+ * " | Meet-Date-Party" suffix, else the first that fits alone, else the first one clipped. Absolute, so the root
+ * layout template does not append the suffix a second time.
+ */
+export function fitTitle(...candidates: string[]): { absolute: string } {
+  const suffix = ` | ${SITE_NAME}`;
+  const xs = candidates.map((c) => c.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const withSuffix = xs.find((c) => c.length + suffix.length <= 60);
+  if (withSuffix) return { absolute: withSuffix + suffix };
+  const alone = xs.find((c) => c.length <= 60);
+  return { absolute: alone ?? clip(xs[0] ?? SITE_NAME, 60) };
+}
 
 // ── loaders (React cache: generateMetadata and the page share one query per request; memoPublic: public rows are
 // shared across requests for 2 min, so anonymous page views skip Neon entirely) ──
@@ -111,6 +133,61 @@ export const isIndexableEvent = (e: SeoEvent) =>
   e.visibility === "PUBLIC" &&
   !e.isAdult &&
   (e.status === "PUBLISHED" || e.status === "CANCELED");
+/** An event with no venue and no address has nothing to show on a map or in a rich result: noindex. */
+export const isThinEvent = (e: { venueName: string; address: string; venue: unknown }) =>
+  !e.venue && !e.venueName.trim() && !e.address.trim();
+/** A venue with no name, or with neither an address nor upcoming events, is a near-empty page: noindex. */
+export const isThinVenue = (v: { name: string; address: string; _count: { events: number } }) =>
+  !tidyName(v.name) || (!v.address.trim() && v._count.events === 0);
+
+/** Facts-only description used when the listing has none (see seo-descriptions.ts). */
+export async function eventDescription(e: SeoEvent) {
+  if (e.description.trim()) return e.description;
+  const topic = topicForCategory(e.category);
+  const n = topic ? ((await landingCounts().catch(() => null))?.get(e.city.slug)?.topics[topic.slug] ?? 0) : 0;
+  return eventAutoDescription({
+    title: e.title,
+    category: e.category,
+    startsAt: e.startsAt,
+    endsAt: e.endsAt,
+    timezone: e.timezone,
+    venueName: e.venue?.name || e.venueName,
+    address: e.address || e.venue?.address,
+    city: e.city.name,
+    country: e.city.country.name,
+    isFree: e.isFree,
+    priceMinCents: e.priceMinCents,
+    priceMaxCents: e.priceMaxCents,
+    currency: e.currency,
+    organizer: e.organizer?.name,
+    artists: e.artists.map((a) => a.artist.name),
+    status: e.status,
+    similar: topic && n > 1 ? { count: n - 1, noun: topic.noun } : null,
+  });
+}
+export function venueDescription(v: SeoVenue) {
+  if (v.description.trim()) return v.description;
+  return venueAutoDescription({
+    name: v.name,
+    category: v.category,
+    address: v.address,
+    neighbourhood: v.neighborhood?.name,
+    city: v.city.name,
+    country: v.city.country.name,
+    openingHours: v.openingHours,
+    priceLevel: v.priceLevel,
+    ratingAvg: v.ratingAvg,
+    ratingCount: v.ratingCount,
+    upcomingEvents: v._count.events,
+    nextEvent: v.events[0] ?? null,
+  });
+}
+
+/** Where a deleted (finished) event's URL should now point: its city page, or null when we never knew it. */
+export async function removedEventTarget(slug: string): Promise<string | null> {
+  const t = await db.eventTombstone.findUnique({ where: { slug }, select: { citySlug: true } }).catch(() => null);
+  return t ? `/cities/${t.citySlug}` : null;
+}
 
 export const loadVenue = cache(memoPublic(async (slug: string) =>
   withSource(
@@ -136,6 +213,19 @@ export const loadVenue = cache(memoPublic(async (slug: string) =>
         ratingAvg: true,
         ratingCount: true,
         updatedAt: true,
+        neighborhood: { select: { name: true } },
+        _count: {
+          select: {
+            events: {
+              where: {
+                visibility: "PUBLIC",
+                status: "PUBLISHED",
+                isAdult: false,
+                startsAt: { gte: new Date() },
+              },
+            },
+          },
+        },
         city: {
           select: {
             slug: true,
@@ -279,13 +369,15 @@ const humanize = (s: string) =>
 const money = (cents: number) => (cents / 100).toFixed(2);
 
 function pageMeta(
-  title: string,
+  titleIn: string | { absolute: string },
   description: string,
   path: string,
   image?: string,
   type: "website" | "article" = "website",
   og?: string,
 ): Metadata {
+  // Social cards carry the bare title; the site name is already og:site_name.
+  const title = typeof titleIn === "string" ? titleIn : titleIn.absolute.replace(` | ${SITE_NAME}`, "");
   // Dynamic card from src/app/og (always present for detail pages), then the listing photo when there is one.
   const list = [
     ...(og ? [{ url: og, width: 1200, height: 630, alt: title }] : []),
@@ -294,7 +386,7 @@ function pageMeta(
   const images = list.length ? list : undefined;
   image = og ?? image;
   return {
-    title,
+    title: titleIn,
     description,
     alternates: { canonical: path },
     openGraph: {
@@ -368,13 +460,18 @@ export async function discoveryMetadata(
     if (!e) return MISSING;
     if (!isIndexableEvent(e))
       return { title: e.isAdult ? "Event" : e.title, ...NOINDEX };
-    const place = e.venue?.name || e.venueName;
-    const title = `${e.title}${place && !e.title.includes(place) ? ` at ${place}` : ""} — ${e.city.name}, ${shortDate(e.startsAt, e.timezone)}`;
-    const desc = clip(
-      e.description ||
-        `${humanize(e.category)} in ${e.city.name}, ${e.city.country.name} on ${longDateTime(e.startsAt, e.timezone)}${place ? ` at ${place}` : ""}. Find tickets and people to go with.`,
+    const place = tidyName(e.venue?.name || e.venueName || "");
+    const date = shortDate(e.startsAt, e.timezone);
+    const at = place && !e.title.includes(place) ? ` at ${place}` : "";
+    const city = e.title.includes(e.city.name) ? "" : `, ${e.city.name}`;
+    const title = fitTitle(
+      `${e.title}${at}${city ? ` —${city.slice(1)}` : ""}, ${date}`,
+      `${e.title}${city ? ` —${city.slice(1)}` : ""}, ${date}`,
+      `${e.title}, ${date}`,
+      e.title,
     );
-    return pageMeta(
+    const desc = clip(await eventDescription(e), 155);
+    const meta = pageMeta(
       title,
       desc,
       `/events/${e.slug}`,
@@ -382,18 +479,22 @@ export async function discoveryMetadata(
       "article",
       `/og/event/${e.slug}`,
     );
+    return isThinEvent(e) ? { ...meta, ...NOINDEX_FOLLOW } : meta;
   }
   if (head === "venues") {
     const v = await loadVenue(slug);
     if (!v) return MISSING;
     if (v.adultOnly || v.status !== "ACTIVE")
       return { title: v.adultOnly ? "Venue" : v.name, ...NOINDEX };
-    const title = `${v.name} — ${humanize(v.category)} in ${v.city.name}`;
-    const desc = clip(
-      v.description ||
-        `${v.name} is a ${humanize(v.category).toLowerCase()} in ${v.city.name}, ${v.city.country.name}${v.address ? ` (${v.address})` : ""}. Opening hours, upcoming events and reviews.`,
+    const name = tidyName(v.name);
+    const kind = humanize(v.category);
+    const title = fitTitle(
+      name.toLowerCase().includes(v.city.name.toLowerCase()) ? `${name} — ${kind}` : `${name} — ${kind} in ${v.city.name}`,
+      `${name}, ${v.city.name}`,
+      name,
     );
-    return pageMeta(
+    const desc = clip(venueDescription(v), 155);
+    const meta = pageMeta(
       title,
       desc,
       `/venues/${v.slug}`,
@@ -401,13 +502,21 @@ export async function discoveryMetadata(
       "website",
       `/og/venue/${v.slug}`,
     );
+    return isThinVenue(v) ? { ...meta, ...NOINDEX_FOLLOW } : meta;
   }
   if (head === "cities") {
     const c = await loadCity(slug);
     if (!c) return MISSING;
-    const title = `Things to do in ${c.name}, ${c.country.name}: events, nightlife and venues`;
+    // "Things to do in <city> this week" belongs to /things-to-do/<city>; this page targets the city guide.
+    const title = fitTitle(
+      `${c.name} events, nightlife and venues guide`,
+      `${c.name} events, nightlife and venues`,
+      `${c.name} events and venues`,
+    );
+    const n = (x: number) => x.toLocaleString("en-GB");
     const desc = clip(
-      `${c._count.events} upcoming events and ${c._count.venues} venues in ${c.name}. Discover parties, concerts, meetups and places to go — and find someone to go with.`,
+      `${n(c._count.events)} upcoming events and ${n(c._count.venues)} venues in ${c.name}, ${c.country.name}: parties, concerts, meetups, bars and clubs, with dates, addresses and opening hours.`,
+      155,
     );
     const meta = pageMeta(
       title,
@@ -432,7 +541,10 @@ export async function discoveryMetadata(
         `${m.name}: a ${humanize(m.category).toLowerCase()} community${m.city ? ` in ${m.city.name}` : ""} on ${SITE_NAME}.`,
     );
     return pageMeta(
-      `${m.name}${m.city ? ` — ${m.city.name}` : ""}`,
+      fitTitle(
+        m.city && !m.name.includes(m.city.name) ? `${m.name} — ${m.city.name} community` : `${m.name} community`,
+        m.name,
+      ),
       desc,
       `/communities/${m.slug}`,
     );
@@ -468,7 +580,10 @@ export function organizationJsonLd() {
       "@id": url + "/#organization",
       name: SITE_NAME,
       url: url + "/",
-      logo: url + "/icon.svg",
+      logo: { "@type": "ImageObject", url: url + "/icon.png", width: 512, height: 512 },
+      image: url + "/icon.png",
+      description: SITE_DESCRIPTION,
+      areaServed: "Worldwide",
       email: CONTACT_EMAIL,
       contactPoint: {
         "@type": "ContactPoint",
@@ -561,7 +676,7 @@ const graph = (...nodes: object[]) => ({
 });
 
 /** Event page JSON-LD: Event (with Place location and offers) + WebPage (attribution) + BreadcrumbList. */
-export function eventJsonLd(e: SeoEvent) {
+export function eventJsonLd(e: SeoEvent, description?: string) {
   const path = `/events/${e.slug}`;
   const url = absUrl(path);
   const id = url + "#event";
@@ -610,7 +725,7 @@ export function eventJsonLd(e: SeoEvent) {
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: {
       "@type": "Place",
-      name: place,
+      name: tidyName(place),
       ...(e.venue && !e.venue.adultOnly
         ? {
             "@id": absUrl(`/venues/${e.venue.slug}`) + "#place",
@@ -621,10 +736,7 @@ export function eventJsonLd(e: SeoEvent) {
       ...geo(e.lat ?? e.venue?.lat, e.lng ?? e.venue?.lng),
     },
     ...(image ? { image: [image] } : {}),
-    description: clip(
-      e.description || `${humanize(e.category)} in ${e.city.name}`,
-      500,
-    ),
+    description: clip(description ?? (e.description || `${humanize(e.category)} in ${e.city.name}`), 500),
     ...(e.isFree ? { isAccessibleForFree: true } : {}),
     ...(e.organizer
       ? {
@@ -683,6 +795,7 @@ const VENUE_TYPES: Record<string, string> = {
 };
 /** Venue page JSON-LD: Place/LocalBusiness subtype + WebPage (attribution) + BreadcrumbList. */
 export function venueJsonLd(v: SeoVenue) {
+  const name = tidyName(v.name);
   const path = `/venues/${v.slug}`;
   const url = absUrl(path);
   const id = url + "#place";
@@ -690,9 +803,9 @@ export function venueJsonLd(v: SeoVenue) {
   const business = {
     "@type": VENUE_TYPES[v.category] ?? "LocalBusiness",
     "@id": id,
-    name: v.name,
+    name,
     url,
-    ...(v.description ? { description: clip(v.description, 500) } : {}),
+    description: clip(venueDescription(v), 500),
     address: postal(v.address, v.city),
     ...geo(v.lat, v.lng),
     ...(image ? { image } : {}),
@@ -726,11 +839,11 @@ export function venueJsonLd(v: SeoVenue) {
   const crumbs: Crumb[] = [
     ["Cities", "/cities"],
     [v.city.name, `/cities/${v.city.slug}`],
-    [v.name, path],
+    [name, path],
   ];
   return graph(
     business,
-    webPageNode(path, v.name, id, {
+    webPageNode(path, name, id, {
       attribution: v.attribution,
       source: v.source,
     }),

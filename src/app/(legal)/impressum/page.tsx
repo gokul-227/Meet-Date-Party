@@ -1,6 +1,6 @@
 import { CONTACT_EMAIL } from "@/lib/legal";
 
-export const metadata = { title: "Legal notice (Impressum)", alternates: { canonical: "/impressum" } };
+export const metadata = { title: "Legal notice (Impressum)", description: "Legal notice (Impressum) for Meet-Date-Party: the operator, contact address and responsible person under German law.", alternates: { canonical: "/impressum" }, openGraph: { title: "Legal notice (Impressum)", description: "Legal notice (Impressum) for Meet-Date-Party: the operator, contact address and responsible person under German law.", url: "/impressum" } };
 
 export default function ImpressumPage() {
   return (

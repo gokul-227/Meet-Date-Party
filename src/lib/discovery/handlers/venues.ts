@@ -13,6 +13,7 @@
 //   POST venues/:id/claim/approve|reject  admin
 //   POST venues/:id/status            admin moderation (ACTIVE | HIDDEN | REJECTED)
 import { readCredit } from "@/lib/media/covers";
+import { venueAutoDescription } from "@/lib/seo-descriptions";
 import { Prisma, type User, type VenueCategory } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -174,6 +175,22 @@ async function venueDetail(ctx: Ctx, key: string) {
     ...venueItem(v, now),
     imageCredit: readCredit(v.imageCredit),
     description: v.description,
+    // Facts-only text shown when the listing has no description (SEO: no thin pages; nothing invented).
+    autoDescription: v.description.trim()
+      ? ""
+      : venueAutoDescription({
+          name: v.name,
+          category: v.category,
+          address: v.address,
+          neighbourhood: v.neighborhood?.name,
+          city: v.city.name,
+          openingHours: v.openingHours,
+          priceLevel: v.priceLevel,
+          ratingAvg: v.ratingAvg,
+          ratingCount: v.ratingCount,
+          upcomingEvents: events.filter((e) => e.startsAt >= now).length,
+          nextEvent: events.find((e) => e.startsAt >= now) ?? null,
+        }),
     website: v.website,
     phone: v.phone,
     openingHours: v.openingHours,

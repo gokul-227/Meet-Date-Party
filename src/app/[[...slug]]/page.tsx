@@ -8,10 +8,11 @@ import { workosActive, workosProviders } from "@/lib/workos";
 // Sign-in buttons: WorkOS AuthKit providers, or the direct OAuth apps when AUTH_PROVIDER=builtin.
 const enabledProviders = () => (workosActive() ? workosProviders() : builtinProviders());
 import { db } from "@/lib/db";
-import { redirect, notFound } from "next/navigation";
+import { redirect, notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { SeoSummary } from "@/components/seo-summary";
-import { discoveryMetadata, MISSING, NOINDEX } from "@/lib/seo";
+import { discoveryMetadata, loadEvent, MISSING, NOINDEX, removedEventTarget } from "@/lib/seo";
+const NON_ENTITY_EVENT = new Set(["new", "tickets", "calendar", "favorites"]);
 import { prefetchDiscovery } from "@/lib/discovery/prefetch-server";
 import { LandingLive } from "@/components/onboarding/landing-live";
 export const dynamic = "force-dynamic";
@@ -86,8 +87,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug?: st
     } catch {
       return { alternates: { canonical: route } };
     }
-    // Unknown or deleted entity: a real 404 (not a soft 404) so search engines drop the URL.
-    if (meta === MISSING) notFound();
+    // A finished event the cleanup deleted: 301 to its city page. Anything else unknown: a real 404.
+    if (meta === MISSING) {
+      const target = segments[0] === "events" && segments.length === 2 ? await removedEventTarget(segments[1]) : null;
+      if (target) permanentRedirect(target);
+      notFound();
+    }
     return meta ?? { alternates: { canonical: route } };
   }
   return { alternates: { canonical: route } };
@@ -117,6 +122,12 @@ export default async function Page({
   }
   if (discoveryPublic.has(segments[0] ?? "") || discoveryPrivate.has(segments[0] ?? "")) {
     if (segments.length > 4) notFound();
+    // Also here (not only in generateMetadata, which may stream after the status is sent): deleted events 301.
+    if (segments[0] === "events" && segments.length === 2 && !NON_ENTITY_EVENT.has(segments[1]) && !(await loadEvent(segments[1]).catch(() => true))) {
+      const target = await removedEventTarget(segments[1]);
+      if (target) permanentRedirect(target);
+      notFound();
+    }
     const needsUser = discoveryPrivate.has(segments[0]) || segments.some((s) => privateLeaf.has(s));
     if (needsUser && !(await viewer())) redirect("/login?next=" + encodeURIComponent(route));
     const sp = new URLSearchParams();
