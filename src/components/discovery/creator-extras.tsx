@@ -4,6 +4,7 @@
 // Mounted by the architect on creator profiles: <CreatorExtras username="..." />. Owned by the creator-admin agent.
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { EURO_PATTERN, centsToEuro, euroError, euroToCents } from "@/lib/euro-input";
 
 type Tier = { id: string; name: string; priceCents: number; currency: string; benefits: string; position: number; active: boolean; unlocked?: boolean; _count?: { posts: number } };
 type TiersResp = {
@@ -13,8 +14,15 @@ type TiersResp = {
   tiers: Tier[];
 };
 type Locked = { id: string; preview: string; ppvPriceCents: number | null; tier: { id: string; name: string; priceCents: number } | null; purchaseStatus: string | null; unlocked: boolean };
-const money = (c: number, cur = "USD") => new Intl.NumberFormat(undefined, { style: "currency", currency: cur }).format(c / 100);
-const toCents = (v: string) => Math.round(Number(v) * 100);
+const money = (c: number, cur = "EUR") => new Intl.NumberFormat(undefined, { style: "currency", currency: cur }).format(c / 100);
+const toCents = (v: string) => euroToCents(v) ?? 0;
+/** Throws the validation message for a euro amount in [min, max] cents (shown by the caller). */
+function checkEuro(v: string, min: number, max: number) {
+  const err = euroError(v, { min, max });
+  if (err) throw new Error(err);
+  return toCents(v);
+}
+const euroProps = { type: "text", inputMode: "decimal", pattern: EURO_PATTERN, title: "Euros with at most 2 decimals, for example 4.99", placeholder: "4.99" } as const;
 
 function useLoad<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
@@ -170,11 +178,12 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
           <form className="cx-tip" onSubmit={(e) => {
             e.preventDefault();
             run("tip", async () => {
-              const r = await api<{ tipId: string }>("tips", { username: t.creator.username, amountCents: toCents(tip.amount), note: tip.note });
+              const amountCents = checkEuro(tip.amount, 100, 100_000);
+              const r = await api<{ tipId: string }>("tips", { username: t.creator.username, amountCents, note: tip.note });
               setPending({ kind: "tip", id: r.tipId, label: `Tip ${t.creator.name} ${money(toCents(tip.amount))}` });
             });
           }}>
-            <label>Amount (USD)<input type="number" min={1} max={1000} step="0.01" required value={tip.amount} onChange={(e) => setTip({ ...tip, amount: e.target.value })} /></label>
+            <label>Amount (€, 1.00 to 1000.00)<input {...euroProps} required value={tip.amount} onChange={(e) => setTip({ ...tip, amount: e.target.value })} /></label>
             <label>Note (optional)<input maxLength={280} value={tip.note} onChange={(e) => setTip({ ...tip, note: e.target.value })} /></label>
             <button className="mdp-btn mdp-primary" disabled={!!busy}>Send tip</button>
           </form>
@@ -194,9 +203,10 @@ function OwnerPanel() {
   const stats = useLoad<Analytics>("creator/analytics-v2");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ name: "", price: "5", benefits: "" });
+  const [form, setForm] = useState({ name: "", price: "5.00", benefits: "" });
   const [payout, setPayout] = useState("");
   async function act(path: string, data: unknown, done: string) {
+    if (path === "__invalid") return setMsg(done);
     setBusy(true);
     setMsg("");
     try {
@@ -221,10 +231,10 @@ function OwnerPanel() {
         <div className="cx-tiers">
           {active.map((t) => <TierEditor key={t.id} t={t} busy={busy} act={act} />)}
         </div>
-        <form className="mdp-form" onSubmit={(e) => { e.preventDefault(); act("tiers", { name: form.name, priceCents: toCents(form.price), benefits: form.benefits, position: active.length }, "Tier created.").then(() => setForm({ name: "", price: "5", benefits: "" })); }}>
+        <form className="mdp-form" onSubmit={(e) => { e.preventDefault(); const err = euroError(form.price, { min: 100, max: 100_000 }); if (err) return setMsg(err); act("tiers", { name: form.name, priceCents: toCents(form.price), benefits: form.benefits, position: active.length }, "Tier created.").then(() => setForm({ name: "", price: "5.00", benefits: "" })); }}>
           <h3>New tier</h3>
           <label>Name<input required minLength={2} maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-          <label>Monthly price (USD)<input type="number" required min={1} max={1000} step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></label>
+          <label>Monthly price (€, e.g. 4.99)<input {...euroProps} required value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></label>
           <label>Benefits<textarea maxLength={1000} rows={3} value={form.benefits} onChange={(e) => setForm({ ...form, benefits: e.target.value })} /></label>
           <button className="mdp-btn mdp-primary" disabled={busy || active.length >= 10}>{active.length >= 10 ? "Limit of 10 tiers reached" : "Create tier"}</button>
         </form>
@@ -255,9 +265,9 @@ function OwnerPanel() {
                 <tbody>{earn.data.byMonth.map((m) => <tr key={m.month}><td>{m.month}</td><td>{money(m.subscriptionsCents)}</td><td>{money(m.ppvCents)}</td><td>{money(m.tipsCents)}</td><td>{money(m.feeCents)}</td><td>{money(m.netCents)}</td></tr>)}</tbody>
               </table></div>
             )}
-            <form className="cx-tip" onSubmit={(e) => { e.preventDefault(); act("creator/earnings-v2/payout", { amountCents: toCents(payout) }, "Payout requested. An administrator will review it.").then(() => setPayout("")); }}>
-              <label>Payout amount (USD, min 10)<input type="number" min={10} step="0.01" max={earn.data.availableCents / 100} required value={payout} onChange={(e) => setPayout(e.target.value)} /></label>
-              <button className="mdp-btn mdp-primary" disabled={busy || earn.data.availableCents < 1000}>{earn.data.availableCents < 1000 ? "Need at least $10 available" : "Request payout"}</button>
+            <form className="cx-tip" onSubmit={(e) => { e.preventDefault(); const err = euroError(payout, { min: 1000, max: earn.data!.availableCents }); if (err) return setMsg(err); act("creator/earnings-v2/payout", { amountCents: toCents(payout) }, "Payout requested. An administrator will review it.").then(() => setPayout("")); }}>
+              <label>Payout amount (€, min 10.00)<input {...euroProps} placeholder="10.00" required value={payout} onChange={(e) => setPayout(e.target.value)} /></label>
+              <button className="mdp-btn mdp-primary" disabled={busy || earn.data.availableCents < 1000}>{earn.data.availableCents < 1000 ? "Need at least €10 available" : "Request payout"}</button>
             </form>
             {earn.data.payouts.length > 0 && <ul>{earn.data.payouts.map((p) => <li key={p.id}>{money(p.amountCents)} · {p.status.replace(/_/g, " ").toLowerCase()} · {new Date(p.createdAt).toLocaleDateString()}</li>)}</ul>}
           </>
@@ -287,11 +297,11 @@ function OwnerPanel() {
 
 type Act = (path: string, data: unknown, done: string) => Promise<void>;
 function TierEditor({ t, busy, act }: { t: Tier; busy: boolean; act: Act }) {
-  const [f, setF] = useState({ name: t.name, price: (t.priceCents / 100).toFixed(2), benefits: t.benefits });
+  const [f, setF] = useState({ name: t.name, price: centsToEuro(t.priceCents), benefits: t.benefits });
   return (
-    <form className="cx-tier mdp-form" onSubmit={(e) => { e.preventDefault(); act(`tiers/${t.id}/update`, { name: f.name, priceCents: toCents(f.price), benefits: f.benefits }, "Tier saved."); }}>
+    <form className="cx-tier mdp-form" onSubmit={(e) => { e.preventDefault(); const err = euroError(f.price, { min: 100, max: 100_000 }); if (err) return act("__invalid", null, err); act(`tiers/${t.id}/update`, { name: f.name, priceCents: toCents(f.price), benefits: f.benefits }, "Tier saved."); }}>
       <label>Name<input required minLength={2} maxLength={60} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-      <label>Monthly price (USD)<input type="number" min={1} max={1000} step="0.01" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
+      <label>Monthly price (€)<input {...euroProps} required value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
       <label>Benefits<textarea rows={2} maxLength={1000} value={f.benefits} onChange={(e) => setF({ ...f, benefits: e.target.value })} /></label>
       <small className="mdp-muted">{t._count?.posts ?? 0} gated posts</small>
       <div className="adm-actions">
@@ -303,7 +313,7 @@ function TierEditor({ t, busy, act }: { t: Tier; busy: boolean; act: Act }) {
 }
 
 function PostGate({ p, tiers, busy, act }: { p: OwnerData["posts"][number]; tiers: Tier[]; busy: boolean; act: Act }) {
-  const [price, setPrice] = useState(p.ppvPriceCents ? (p.ppvPriceCents / 100).toFixed(2) : "");
+  const [price, setPrice] = useState(centsToEuro(p.ppvPriceCents));
   return (
     <li>
       <p>{p.preview || "Untitled post"}</p>
@@ -314,9 +324,9 @@ function PostGate({ p, tiers, busy, act }: { p: OwnerData["posts"][number]; tier
           {tiers.map((t) => <option key={t.id} value={t.id}>{t.name} ({money(t.priceCents)})</option>)}
         </select>
       </label>
-      <form className="adm-row-form" onSubmit={(e) => { e.preventDefault(); act(`ppv/${p.id}/price`, { priceCents: price ? toCents(price) : null }, price ? "Pay-per-view price set." : "Pay-per-view removed."); }}>
-        <label><span className="adm-sr">Pay-per-view price in USD (empty for none)</span>
-          <input type="number" min={1} max={1000} step="0.01" placeholder="PPV price" value={price} onChange={(e) => setPrice(e.target.value)} />
+      <form className="adm-row-form" onSubmit={(e) => { e.preventDefault(); const err = euroError(price, { min: 100, max: 100_000, required: false }); if (err) return act("__invalid", null, err); act(`ppv/${p.id}/price`, { priceCents: price.trim() ? toCents(price) : null }, price ? "Pay-per-view price set." : "Pay-per-view removed."); }}>
+        <label><span className="adm-sr">Pay-per-view price in euros, e.g. 4.99 (empty for none)</span>
+          <input {...euroProps} placeholder="PPV € 4.99" value={price} onChange={(e) => setPrice(e.target.value)} />
         </label>
         <button className="mdp-btn adm-sm" disabled={busy}>Set PPV</button>
       </form>

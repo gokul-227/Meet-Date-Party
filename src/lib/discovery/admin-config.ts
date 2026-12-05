@@ -4,6 +4,7 @@ import { z } from "zod";
 export const SETTING_SCHEMAS = {
   "creator.platformFeePercent": z.number().min(0).max(100),
   "creator.minPayoutCents": z.number().int().min(0).max(10_000_000),
+  "creator.requireManualApproval": z.boolean(),
   "moderation.blockedTerms": z.array(z.string().trim().min(1).max(80)).max(2000),
   "moderation.autoHideReportThreshold": z.number().int().min(0).max(1000),
   "events.requireReview": z.boolean(),
@@ -16,6 +17,7 @@ export const SETTING_KEYS = Object.keys(SETTING_SCHEMAS) as SettingKey[];
 export const SETTING_HELP: Record<SettingKey, string> = {
   "creator.platformFeePercent": "Platform fee on creator revenue, percent (default 20).",
   "creator.minPayoutCents": "Minimum payout request in cents.",
+  "creator.requireManualApproval": "Require manual creator approval. Off (default): creators who passed the 18+ check are approved automatically and their posts publish immediately.",
   "moderation.blockedTerms": "JSON array of blocked words or phrases used by the abuse screen.",
   "moderation.autoHideReportThreshold": "Open reports before content is flagged for priority review (0 = off).",
   "events.requireReview": "New user-submitted events go to the review queue.",

@@ -22,6 +22,7 @@ import {
   canRead,
   canViewProfile,
   requireProductionCreatorApproval,
+  manualCreatorApprovalRequired,
 } from "@/lib/security";
 import {
   creatorCards,
@@ -525,6 +526,9 @@ async function handler(
           monthlyPriceCents: data.monthlyPriceCents,
           ...(data.coverId !== undefined ? { coverId: data.coverId } : {}),
         };
+        // Auto-approve (owner decision 2026-12-05): the viewer already passed the 18+ check, so unless the
+        // admin toggle "Require manual creator approval" is on, a new creator is approved immediately.
+        const autoApprove = !!user.ageConfirmedAt && !(await manualCreatorApprovalRequired());
         await db.$transaction([
           db.creatorProfile.upsert({
             where: { userId: user.id },
@@ -532,6 +536,9 @@ async function handler(
               userId: user.id,
               ...fields,
               consentAcceptedAt: new Date(),
+              ...(autoApprove
+                ? { verification: "APPROVED" as const, verificationNote: "Auto-approved after the 18+ check." }
+                : {}),
             },
             update: fields,
           }),
