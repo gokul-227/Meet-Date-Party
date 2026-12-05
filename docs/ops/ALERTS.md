@@ -17,13 +17,34 @@ Only `contact@` addresses are used: `MAIL_FROM="Meet-Date-Party <contact@meet-da
   Gmail **Inbox** with **SPF pass, DKIM pass (d=meet-date-party.com, s=resend), DMARC pass**.
 - **Brevo domain:** `meet-date-party.com` is Authenticated. DNS in the Cloudflare zone: TXT `brevo-code:…` and CNAMEs
   `brevo1/brevo2._domainkey → b1/b2.meet-date-party-com.dkim.brevo.com` (not proxied). SPF and DMARC were not changed.
-- **Brevo sender:** `hello@meet-date-party.com` was created before the contact@-only decision. Another agent is
-  cleaning up senders and should replace it with `contact@`.
+- **Brevo sender:** `Meet-Date-Party <contact@meet-date-party.com>` was added on 2026-12-05 and verified at once
+  (the domain is authenticated). `hello@meet-date-party.com` was deleted. RAP's senders in the same account are
+  `contact@remoteaiplatform.com` (added the same day for RAP's 03:00 switch) and the account default
+  `Remote AI Platform <gokulraj22797@gmail.com>`.
+- **Reply-To:** every transport (Resend `reply_to`, Brevo `replyTo`, SMTP `replyTo`) sets `MAIL_REPLY_TO`, default
+  `contact@meet-date-party.com` (`src/lib/mail.ts`). `MAIL_REPLY_TO` is in `/opt/mdp/.env`, `.env.production.local` and
+  Infisical prod `/` and `/render`. Only app and worker were recreated (`up -d --no-deps app worker`).
 - **Brevo API key `meet-date-party`: still not created.** Brevo asks for an emailed 6-digit code. Two sends (initial + resend)
   never arrived in the owner's Gmail, not even in Spam or Trash; the only Brevo code email there is from Nov 15. Until the key exists, the
   fallback stays off (`BREVO_API_KEY` unset), and the Brevo fallback test has not been run. To finish: create the key
   (Restricted, Transactional email = All), then set `BREVO_API_KEY` in `/opt/mdp/.env`, Infisical prod `/` and `/render`,
   and `.env.production.local`. Restart only the app. Optionally force one send through Brevo.
+
+## 1a. One address per domain (owner decision 2026-12-05)
+
+Each domain has exactly one address, used for sending and receiving, forwarded to the owner's Gmail. Nothing else
+exists: no hello@, support@, no-reply@, notifications@ or catch-all.
+
+| Domain | Address | Inbound route | Senders |
+|---|---|---|---|
+| meet-date-party.com | `contact@` | Porkbun forwarding (MX fwd1/fwd2.porkbun.com in the Cloudflare zone); Cloudflare Email Routing is off | Resend (domain), Brevo sender `contact@` |
+| gokul-raja.com | `contact@` | Porkbun forwarding (Porkbun DNS) | Portfolio Apps Script mails from the owner's Gmail account (MailApp), `OWNER_EMAIL=contact@gokul-raja.com` |
+| remoteaiplatform.com | `contact@` | Cloudflare Email Routing, one literal rule; the catch-all is disabled | RAP: Brevo, `EMAIL_FROM_ADDRESS` (RAP Infisical `/render-api`) |
+
+Exception: WorkOS sign-in emails keep WorkOS's default sender (a custom WorkOS email domain costs $99).
+Porkbun also lists an unused hosted-email **free trial** for meet-date-party.com ("pending setup", expires 2026-12-19,
+does not auto-renew); leave it to expire. A Resend suppression for `contact@remoteaiplatform.com` (an old bounce)
+was removed on 2026-12-05.
 
 ## 2. Uptime monitoring
 

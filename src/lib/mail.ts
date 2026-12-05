@@ -7,6 +7,8 @@ import { hash, token, HttpError } from "./security";
 export type Message = { to: string; subject: string; text: string; html?: string; tag: string };
 
 const DEFAULT_FROM = "Meet-Date-Party <contact@meet-date-party.com>";
+/** Replies go to the one monitored inbox (forwarded to the owner). */
+export const replyTo = () => process.env.MAIL_REPLY_TO || "contact@meet-date-party.com";
 /** "Name <addr@host>" or "addr@host" -> parts (Brevo wants them separately). */
 export function parseFrom(from = process.env.MAIL_FROM || DEFAULT_FROM) {
   const m = from.match(/^\s*(.*?)\s*<\s*([^<>\s]+@[^<>\s]+)\s*>\s*$/);
@@ -22,6 +24,7 @@ export async function sendViaBrevo({ to, subject, text, html, tag }: Message, fe
     headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       sender: parseFrom(),
+      replyTo: { email: replyTo() },
       to: [{ email: to }],
       subject,
       textContent: text,
@@ -42,7 +45,7 @@ export async function sendViaResend({ to, subject, text, html }: Message, fetche
   const res = await fetcher("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.MAIL_FROM || DEFAULT_FROM, to, subject, text, ...(html ? { html } : {}) }),
+    body: JSON.stringify({ from: process.env.MAIL_FROM || DEFAULT_FROM, reply_to: replyTo(), to, subject, text, ...(html ? { html } : {}) }),
     signal: AbortSignal.timeout(10000),
   });
   if (!res.ok) {
@@ -90,6 +93,7 @@ export async function deliver(msg: Message) {
       throw new HttpError(503, "Email delivery is not configured.");
     await nodemailer.createTransport(process.env.SMTP_URL).sendMail({
       from: process.env.MAIL_FROM || DEFAULT_FROM,
+      replyTo: replyTo(),
       to,
       subject,
       text,

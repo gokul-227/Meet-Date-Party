@@ -14,6 +14,7 @@ its Infisical project `237deba5…`, the `remoteaiplatform.com` Cloudflare zone,
   - **`disableSecretDeletion: true`**, so the sync never deletes a Render var that is missing from Infisical.
   - Before the sync was enabled, the key names were diffed (names only). Render had 18 names that the raw env file does not have (for example `DATABASE_URL`, `STRIPE_SECRET_KEY` and `RESEND_API_KEY`), so `/render` was filled from Render first. After the first sync Render still had 33 vars and none of them changed.
 - Changing a secret: edit it in Infisical `prod /render` (the runtime value). Render then needs a redeploy or restart to pick it up. Keep `/` in step if the same value lives there under another name, for example `RESEND_KEY` and `RESEND_API_KEY`, or `NEON_URL` and `DATABASE_URL`.
+- Mail identity (2026-12-05): `MAIL_FROM="Meet-Date-Party <contact@meet-date-party.com>"` and `MAIL_REPLY_TO=contact@meet-date-party.com` in prod `/` and `/render`, `.env.production.local` and `/opt/mdp/.env`. contact@ is the only address on the domain (ALERTS.md §1a).
 - Never paste secret values into chat, commits or logs. Scripts read `.env.production.local` and send the values without printing them.
 
 ## 2. Cloudflare in front of Render
@@ -30,7 +31,7 @@ its Infisical project `237deba5…`, the `remoteaiplatform.com` Cloudflare zone,
 | resend._domainkey | TXT | Resend DKIM | – |
 | _dmarc | TXT | `v=DMARC1; p=none; …` | – |
 | `@` | TXT | SPF `include:_spf.porkbun.com`, google-site-verification (GSC) | – |
-| `@` | MX | fwd1/fwd2.porkbun.com (Porkbun email forwarding) | – |
+| `@` | MX | fwd1/fwd2.porkbun.com (Porkbun email forwarding; the only forward is `contact@` → owner Gmail, see ALERTS.md §1a) | – |
 | _acme-challenge | TXT ×2 | Render certificate DCV | – |
 
 - TLS: SSL mode **Full (strict)**, Always Use HTTPS on, minimum TLS 1.2. Render origin certificates are valid. All three Render custom domains still showed `verified` after the switch.
