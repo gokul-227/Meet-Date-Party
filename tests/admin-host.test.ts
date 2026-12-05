@@ -10,7 +10,10 @@ describe("admin host routing (proxy)", () => {
   });
   it("hides /admin and /admin/* on the public host (404)", () => {
     for (const p of ["/admin", "/admin/", "/admin/users", "/admin/moderation/x", "/ADMIN"]) expect(adminHostDecision("meet-date-party.com", p, H)).toEqual({ kind: "hidden" });
+    for (const p of ["/dating/admin", "/dating/admin/photos"]) expect(adminHostDecision("meet-date-party.com", p, H)).toEqual({ kind: "hidden" });
+    expect(adminHostDecision("meet-date-party.com", "/dating/plans", H)).toEqual({ kind: "next" });
     expect(adminHostDecision(H, "/admin/users", H)).toEqual({ kind: "next" });
+    expect(adminHostDecision(H, "/dating/admin", H)).toEqual({ kind: "next" });
   });
   it("rewrites the admin host root and bare module paths into /admin", () => {
     expect(adminHostDecision(H, "/", H)).toEqual({ kind: "rewrite", pathname: "/admin" });
