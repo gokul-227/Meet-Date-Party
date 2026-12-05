@@ -34,6 +34,8 @@ import {
 } from "@/lib/queries";
 import { sendAccountMail, sendLoginCode } from "@/lib/mail";
 import { clientIp, CODE_TTL_MINUTES, consumeCode, issueCode, revokeCode, userForVerifiedEmail } from "@/lib/login-code";
+import { sendMagicAuthCode, workosActive, verifyMagicAuthCode, WorkOSError } from "@/lib/workos";
+import { linkWorkOSUser } from "@/lib/workos-link";
 import { storeMedia } from "@/lib/storage";
 import { sandboxEvent } from "@/lib/payments";
 import { readBoundedBody } from "@/lib/request";
@@ -265,6 +267,23 @@ async function handler(
           .parse(await json(req));
         await rateLimit("login-code-ip:" + hash(clientIp(req)), 30, 3600);
         await rateLimit("login-code-email:" + hash(email), 5, 3600);
+        if (workosActive()) {
+          // WorkOS AuthKit Magic Auth emails the code. Same answer whether or not an account exists.
+          try {
+            await sendMagicAuthCode(email);
+          } catch (e) {
+            const status = e instanceof WorkOSError ? e.status : 0;
+            console.error("workos magic auth: send failed", status, e instanceof WorkOSError ? e.code : "");
+            if (status === 0 || status >= 500 || status === 429)
+              throw new HttpError(502, "We couldn't send your code right now. Please try again in a moment.");
+          }
+          return NextResponse.json({
+            ok: true,
+            message: "We sent a 6-digit code to " + email + ".",
+            resendIn: 60,
+            expiresIn: CODE_TTL_MINUTES * 60,
+          });
+        }
         const { code, resendIn } = await issueCode(email);
         // Every address gets a code (new addresses sign up), so the answer never reveals whether an account exists.
         if (code) {
@@ -293,8 +312,25 @@ async function handler(
           .parse(await json(req));
         await rateLimit("login-verify-ip:" + hash(clientIp(req)), 60, 900);
         await rateLimit("login-verify-email:" + hash(data.email), 20, 900);
-        await consumeCode(data.email, data.code);
-        const { user, created } = await userForVerifiedEmail(data.email);
+        let user, created;
+        if (workosActive()) {
+          let wu;
+          try {
+            wu = await verifyMagicAuthCode(data.email, data.code);
+          } catch (e) {
+            if (e instanceof WorkOSError && e.status < 500)
+              throw new HttpError(400, "That code is invalid or has expired. Request a new code.");
+            throw new HttpError(503, "Sign-in is temporarily unavailable. Please try again shortly.");
+          }
+          // Magic Auth proves the address: link by verified email (roles such as ADMIN are kept).
+          ({ user, created } = await linkWorkOSUser(db, { ...wu, emailVerified: true }));
+          assert(!user.suspended, 403, "This account is suspended.");
+          if (!user.emailVerifiedAt)
+            user = await db.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
+        } else {
+          await consumeCode(data.email, data.code);
+          ({ user, created } = await userForVerifiedEmail(data.email));
+        }
         await createSession(user.id); // rotates any previous session cookie
         if (created) slack.notifySignup(user.username, user.email);
         await audit(user.id, created ? "account.register.code" : "account.login.code", user.id);

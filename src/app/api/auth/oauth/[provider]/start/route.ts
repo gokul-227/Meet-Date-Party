@@ -11,6 +11,7 @@ import {
   newFlow,
   providerCredentials,
 } from "@/lib/oauth";
+import { callbackOrigin, workosActive } from "@/lib/workos";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,14 @@ export async function GET(
   const origin = appOrigin(req.url);
   if (!isProvider(provider))
     return new NextResponse("Not found", { status: 404 });
+  // AUTH_PROVIDER=workos: the same buttons go through WorkOS AuthKit; the direct flow below is the rollback path.
+  if (workosActive()) {
+    const u = new URL("/api/auth/workos/start", req.url);
+    u.searchParams.set("provider", provider);
+    const next = new URL(req.url).searchParams.get("next");
+    if (next) u.searchParams.set("next", next);
+    return NextResponse.redirect(callbackOrigin(req) + u.pathname + u.search, 303);
+  }
   const creds = providerCredentials(provider);
   if (!creds)
     return NextResponse.redirect(

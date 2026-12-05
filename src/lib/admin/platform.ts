@@ -5,7 +5,8 @@ import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
 import { notifySecurity } from "@/lib/slack";
 import { indexNowKey } from "@/lib/indexnow";
-import { enabledProviders } from "@/lib/oauth";
+import { enabledProviders as builtinProviders } from "@/lib/oauth";
+import { authProvider, workosProviders } from "@/lib/workos";
 import { seoReport, usage, pct } from "@/lib/slack-ops";
 import { type Actor, paged, paging, stripeConfigured, writeAudit } from "./core";
 
@@ -104,12 +105,13 @@ const set = (...names: string[]) => names.some((n) => !!process.env[n]);
 export async function integrations() {
   const lastRun = await db.jobRun.findFirst({ where: { kind: "refresh", finishedAt: { not: null } }, orderBy: { startedAt: "desc" }, select: { details: true, finishedAt: true } });
   const idx = (lastRun?.details as { indexNow?: { submitted?: number; skipped?: string } } | null)?.indexNow;
-  const providers = enabledProviders();
+  const auth = authProvider();
+  const providers = auth === "workos" ? workosProviders() : builtinProviders();
   return [
     { key: "slack", name: "Slack", ok: set("SLACK_BOT_TOKEN"), detail: `bot token ${set("SLACK_BOT_TOKEN") ? "set" : "missing"}, signing secret ${set("SLACK_SIGNING_SECRET") ? "set" : "missing"}` },
     { key: "stripe", name: "Stripe", ok: stripeConfigured(), detail: `${stripeConfigured() ? "secret key set" : "secret key missing"}, webhook secret ${set("STRIPE_WEBHOOK_SECRET") ? "set" : "missing"}` },
-    { key: "resend", name: "Resend (email)", ok: set("RESEND_API_KEY"), detail: set("RESEND_API_KEY") ? `sending from ${process.env.MAIL_FROM ?? "default sender"}` : "API key missing; codes are logged only" },
-    { key: "oauth", name: "OAuth sign-in", ok: providers.length > 0, detail: providers.map((p) => p.label).join(", ") || "no provider configured" },
+    { key: "email", name: `Email (${process.env.MAIL_MODE ?? "file"})`, ok: process.env.MAIL_MODE === "brevo" ? set("BREVO_API_KEY") : set("RESEND_API_KEY", "SMTP_URL"), detail: `${process.env.MAIL_MODE === "brevo" ? `Brevo${set("RESEND_API_KEY") ? ", Resend fallback" : ""}` : process.env.MAIL_MODE ?? "not configured"}; sending from ${process.env.MAIL_FROM ?? "default sender"}` },
+    { key: "oauth", name: auth === "workos" ? "Sign-in (WorkOS AuthKit)" : "Sign-in (built-in)", ok: auth === "builtin" || set("WORKOS_API_KEY"), detail: `${auth === "workos" ? "Magic Auth email codes" : "MDP email codes"}${providers.length ? ", " + providers.map((p) => p.label).join(", ") : ""}` },
     { key: "sentry", name: "Sentry", ok: set("SENTRY_DSN", "NEXT_PUBLIC_SENTRY_DSN"), detail: set("SENTRY_DSN", "NEXT_PUBLIC_SENTRY_DSN") ? "DSN set" : "DSN missing" },
     { key: "indexnow", name: "IndexNow", ok: !!indexNowKey(), detail: idx ? (idx.skipped ?? `${idx.submitted ?? 0} URLs on ${lastRun?.finishedAt?.toISOString().slice(0, 16).replace("T", " ")}`) : "no submissions recorded" },
     { key: "serpapi", name: "SerpApi", ok: set("SERPAPI_KEY", "SERPAPI_API_KEY") || (await db.dataSource.count({ where: { connector: "serpapi-google-events", apiKeyCiphertext: { not: null } } })) > 0, detail: "Google Events searches (Data › SerpApi usage)" },

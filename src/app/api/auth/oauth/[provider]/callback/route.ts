@@ -13,6 +13,7 @@ import {
   providerCredentials,
   verifyIdToken,
 } from "@/lib/oauth";
+import { workosActive } from "@/lib/workos";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export async function GET(
   const params = new URL(req.url).searchParams;
   if (params.get("error")) return fail("cancelled");
   const creds = providerCredentials(provider);
-  if (!creds) return fail("unavailable");
+  if (!creds || workosActive()) return fail("unavailable");
   try {
     await rateLimit("oauth-callback", 600, 900);
     const flow = checkFlow(cookie, params.get("state"));

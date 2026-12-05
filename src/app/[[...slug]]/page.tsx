@@ -3,7 +3,10 @@ import { CONSOLE_SCREENS } from "@/lib/admin/routes";
 import { headers } from "next/headers";
 import { hostOnly, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
 import { viewer, pendingViewer } from "@/lib/security";
-import { enabledProviders } from "@/lib/oauth";
+import { enabledProviders as builtinProviders } from "@/lib/oauth";
+import { workosActive, workosProviders } from "@/lib/workos";
+// Sign-in buttons: WorkOS AuthKit providers, or the direct OAuth apps when AUTH_PROVIDER=builtin.
+const enabledProviders = () => (workosActive() ? workosProviders() : builtinProviders());
 import { db } from "@/lib/db";
 import { redirect, notFound } from "next/navigation";
 import type { Metadata } from "next";
