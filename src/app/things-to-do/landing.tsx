@@ -4,6 +4,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { EventCard } from "@/components/ui/event-card";
+import { RemoteImg } from "@/components/remote-img";
+import { CoverCredit } from "@/components/cover-credit";
+import { cityCoverPath, readCredit } from "@/lib/media/covers";
 import { Pill } from "@/components/ui/pill";
 import { Card, CardTitle } from "@/components/ui/card";
 import { absUrl, breadcrumbJsonLd, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
@@ -213,6 +216,16 @@ export async function LandingPage({ params }: { params: LandingParams }) {
           ))}
         </ol>
       </nav>
+      {(() => {
+        const credit = readCredit(city.imageCredit);
+        const photo = city.imageUrl && credit ? city.imageUrl : "";
+        return (
+          <figure className="ttd-hero">
+            <RemoteImg className="ttd-hero__img" src={photo || cityCoverPath(city.slug)} alt={photo ? city.name : `Illustration: ${city.name}`} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+            <CoverCredit ai={!photo} credit={credit} />
+          </figure>
+        );
+      })()}
       <header className="ttd-head">
         <p className="ttd-kicker">
           {city.name}, {city.country.name} · {r.dates}
@@ -264,6 +277,7 @@ export async function LandingPage({ params }: { params: LandingParams }) {
                       startsAt: e.startsAt.toISOString(),
                       timezone: e.timezone || city.timezone,
                       imageUrl: e.imageUrl || null,
+                      category: e.category,
                       venue: e.venue?.name || e.venueName || null,
                     }}
                   />

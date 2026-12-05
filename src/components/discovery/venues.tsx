@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { RemoteImg } from "@/components/remote-img";
+import { CoverCredit } from "@/components/cover-credit";
+import { coverAlt, venueCover, type ImageCredit } from "@/lib/media/covers";
 import { Copy, Heart, Navigation, Share2, Star, MapPin, Globe, Phone, Clock } from "lucide-react";
 import { api } from "@/lib/client";
 import { VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
@@ -203,6 +205,7 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
 }
 
 type VenueDetailT = VenueItemT & {
+  imageCredit?: ImageCredit | null;
   description: string;
   website: string;
   phone: string;
@@ -280,8 +283,9 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
   };
   return (
     <article className={"vn-detail" + (night ? " nl-theme" : "")}>
-      <header className={"vn-hero" + (v.imageUrl ? " has-img" : "")} style={v.imageUrl ? undefined : { background: gradientFor(v.slug) }}>
-        {v.imageUrl && <RemoteImg className="ev-hero-img" src={v.imageUrl} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />}
+      <header className="vn-hero has-img" style={{ background: gradientFor(v.slug) }}>
+        <RemoteImg className="ev-hero-img" src={venueCover(v).src} alt={coverAlt(venueCover(v), v.name)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+        <CoverCredit ai={venueCover(v).ai} credit={v.imageCredit} />
         <nav className="ev-crumb" aria-label="Breadcrumb">
           <Link href={night ? "/nightlife" : "/venues"}>‹ {night ? "Nightlife" : "Places"}</Link> · {v.city.name}
         </nav>

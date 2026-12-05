@@ -1,5 +1,8 @@
 "use client";
 // Communities, groups and professional networking pages.
+import { RemoteImg } from "@/components/remote-img";
+import { CoverCredit } from "@/components/cover-credit";
+import { communityCover } from "@/lib/media/covers";
 import Link from "next/link";
 import { BriefcaseBusiness, Compass, MessagesSquare, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -81,7 +84,7 @@ function CommunityCard({ c }: { c: Community }) {
   return (
     <Link className="mdp-tile" href={`/communities/${c.slug}`}>
       <div className="mdp-tile-media soc-comm-media" aria-hidden="true">
-        {c.name.slice(0, 1).toUpperCase()}
+        <RemoteImg src={communityCover(c, isOfficial(c.owner)).src} width={640} height={360} sizes="(max-width: 600px) 100vw, 360px" />
       </div>
       <div className="mdp-tile-body">
         <span className="mdp-kicker">
@@ -383,7 +386,10 @@ function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
   return (
     <div className="soc-page">
       <section className="mdp-card soc-hero">
-        <div className="soc-hero-cover" aria-hidden="true" />
+        <div className="soc-hero-cover" aria-hidden="true">
+          <RemoteImg src={communityCover(c, isOfficial(c.owner)).src} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+          <CoverCredit ai />
+        </div>
         <div className="soc-comm-head">
           <div className="soc-comm-cover" aria-hidden="true">
             {c.name.slice(0, 1).toUpperCase()}

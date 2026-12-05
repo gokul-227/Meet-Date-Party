@@ -1,11 +1,14 @@
 // mdp-worker (VM deploy): pops refresh run ids from Redis (queued by POST /api/jobs/run) and runs them here, so
 // the web container only serves requests. executeRun covers cleanup, imports, IndexNow and the scheduled digests.
-// It also ticks maybeSendDigest hourly. SIGTERM stops after the current run. JSON logs.
+// It also ticks maybeSendDigest hourly, fills the AI cover library once a day (AI_COVERS_DAILY_BUDGET, default 80,
+// inside the Workers AI free allowance) and backfills Commons images for venues/cities in small throttled batches. SIGTERM stops after the current run. JSON logs.
 import { db } from "@/lib/db";
 import { executeRun } from "@/lib/jobs/refresh";
 import { popRefresh } from "@/lib/jobs/queue";
 import { jsonLog } from "@/lib/aggregation/pipeline";
 import { maybeSendDigest } from "@/lib/slack-digest";
+import { fillAiCovers } from "@/lib/media/ai-cover-gen";
+import { backfillCommons } from "@/lib/media/commons";
 
 let stopping = false;
 for (const s of ["SIGTERM", "SIGINT"] as const)
@@ -17,6 +20,8 @@ for (const s of ["SIGTERM", "SIGINT"] as const)
 async function main() {
   jsonLog("info", "job worker started", {});
   let lastDigest = 0;
+  let lastCovers = 0;
+  let lastCommons = 0;
   while (!stopping) {
     try {
       const runId = await popRefresh(20);
@@ -30,6 +35,16 @@ async function main() {
       if (Date.now() - lastDigest > 3_600_000) {
         lastDigest = Date.now();
         await maybeSendDigest(db).catch((e) => jsonLog("error", "digest failed", { error: (e as Error).message }));
+      }
+      // Media jobs run only while no refresh is queued, so imports keep priority.
+      if (!runId && process.env.CLOUDFLARE_AI_API_TOKEN && Date.now() - lastCovers > 24 * 3_600_000) {
+        lastCovers = Date.now();
+        const budget = Number(process.env.AI_COVERS_DAILY_BUDGET ?? 80);
+        await fillAiCovers({ budget, pauseMs: 3000, log: (m) => jsonLog("info", m, {}) }).catch((e) => jsonLog("error", "ai covers failed", { error: (e as Error).message }));
+      }
+      if (!runId && Date.now() - lastCommons > 6 * 3_600_000) {
+        lastCommons = Date.now();
+        await backfillCommons({ limit: 400, log: (m) => jsonLog("info", m, {}) }).catch((e) => jsonLog("error", "commons backfill failed", { error: (e as Error).message }));
       }
     } catch (e) {
       jsonLog("error", "job worker loop error", { error: (e as Error).message });

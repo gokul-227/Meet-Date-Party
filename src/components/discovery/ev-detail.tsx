@@ -6,11 +6,14 @@ import { CalendarPlus, ExternalLink, Share2, Ticket, Users, Handshake, Settings,
 import { api } from "@/lib/client";
 import { usePrefetched, usePrefetchSearch } from "./prefetch";
 import { RemoteImg } from "@/components/remote-img";
+import { CoverCredit } from "@/components/cover-credit";
+import { coverAlt, eventCover, type ImageCredit } from "@/lib/media/covers";
 import type { ModuleProps } from "./router";
 import { thingsToDoHref, topicForCategory } from "@/lib/things-to-do";
 import { Avatar, ErrorBox, EventCard, Loading, QrCode, Status, categoryLabel, fmtDate, genreLabel, gradientFor, priceText, rsvpLabel, useAdultPref, type EventCardT, type Person } from "./ev-common";
 
 type Detail = EventCardT & {
+  imageCredit?: ImageCredit | null;
   description: string;
   tags: string[];
   capacity: number | null;
@@ -145,8 +148,9 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
 
   return (
     <article className="ev-detail">
-      <header className={"ev-hero" + (e.imageUrl ? " has-img" : "")} style={e.imageUrl ? undefined : { backgroundImage: `linear-gradient(#0006, #000b), ${gradientFor(e.slug)}` }}>
-        {e.imageUrl && <RemoteImg className="ev-hero-img" src={e.imageUrl} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />}
+      <header className="ev-hero has-img" style={{ backgroundImage: `linear-gradient(#0006, #000b), ${gradientFor(e.slug)}` }}>
+        <RemoteImg className="ev-hero-img" src={eventCover(e).src} alt={coverAlt(eventCover(e), e.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+        <CoverCredit ai={eventCover(e).ai} credit={e.imageCredit} />
         <nav className="ev-crumb" aria-label="Breadcrumb">
           <Link href="/events">‹ Events</Link>
           {e.city && (

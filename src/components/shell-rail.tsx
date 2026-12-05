@@ -2,8 +2,8 @@
 // Default right rail for "feed" layout pages: upcoming events near you, suggested communities, contacts.
 import Link from "next/link";
 import { RemoteImg } from "@/components/remote-img";
+import { eventCover } from "@/lib/media/covers";
 import { useEffect, useState } from "react";
-import { CalendarDays } from "lucide-react";
 import { api } from "@/lib/client";
 import { useCity } from "./discovery/shell-widgets";
 import { Avatar } from "./ui/avatar";
@@ -62,7 +62,7 @@ export function ShellRightRail({ user }: { user: SocialUser | null }) {
             return (
               <Link key={e.id} className="mdp-rail-event" href={`/events/${e.slug}`}>
                 <span className="mdp-rail-event__img">
-                  {e.imageUrl ? <RemoteImg src={e.imageUrl} width={64} height={64} sizes="64px" /> : <CalendarDays size={20} aria-hidden="true" />}
+                  <RemoteImg src={eventCover(e).src} width={64} height={64} sizes="64px" />
                 </span>
                 <span className="mdp-rail-event__text">
                   <small>
