@@ -4,32 +4,78 @@ import nodemailer from "nodemailer";
 import { db } from "./db";
 import { hash, token, HttpError } from "./security";
 
-type Message = { to: string; subject: string; text: string; html?: string; tag: string };
+export type Message = { to: string; subject: string; text: string; html?: string; tag: string };
 
-/** Delivers through Resend (HTTPS), SMTP, or, outside production, writes to .local/mail. */
-async function deliver({ to, subject, text, html, tag }: Message) {
-  if (process.env.MAIL_MODE === "resend") {
-    // HTTPS API: works on hosts that block outbound SMTP ports (e.g. Render free).
-    if (!process.env.RESEND_API_KEY)
-      throw new HttpError(503, "Email delivery is not configured.");
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ from: process.env.MAIL_FROM, to, subject, text, ...(html ? { html } : {}) }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!res.ok) {
-      console.error("mail: resend api failed", res.status);
-      throw new HttpError(502, "Email delivery failed.");
-    }
+const DEFAULT_FROM = "Meet-Date-Party <hello@meet-date-party.com>";
+/** "Name <addr@host>" or "addr@host" -> parts (Brevo wants them separately). */
+export function parseFrom(from = process.env.MAIL_FROM || DEFAULT_FROM) {
+  const m = from.match(/^\s*(.*?)\s*<\s*([^<>\s]+@[^<>\s]+)\s*>\s*$/);
+  return m ? { name: m[1].replace(/^"|"$/g, "") || undefined, email: m[2] } : { name: undefined, email: from.trim() };
+}
+
+/** Brevo transactional email (HTTPS API, https://api.brevo.com/v3/smtp/email). */
+export async function sendViaBrevo({ to, subject, text, html, tag }: Message, fetcher: typeof fetch = fetch) {
+  const key = process.env.BREVO_API_KEY;
+  if (!key) throw new HttpError(503, "Email delivery is not configured.");
+  const res = await fetcher("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      sender: parseFrom(),
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+      ...(html ? { htmlContent: html } : {}),
+      tags: [tag.replace(/-[a-z0-9]{20,}$/i, "").slice(0, 50)],
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) {
+    console.error("mail: brevo api failed", res.status);
+    throw new HttpError(502, "Email delivery failed.");
+  }
+}
+
+/** Resend (HTTPS API). Primary for MAIL_MODE=resend, automatic fallback for MAIL_MODE=brevo. */
+export async function sendViaResend({ to, subject, text, html }: Message, fetcher: typeof fetch = fetch) {
+  if (!process.env.RESEND_API_KEY) throw new HttpError(503, "Email delivery is not configured.");
+  const res = await fetcher("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: process.env.MAIL_FROM || DEFAULT_FROM, to, subject, text, ...(html ? { html } : {}) }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) {
+    console.error("mail: resend api failed", res.status);
+    throw new HttpError(502, "Email delivery failed.");
+  }
+}
+
+/** Brevo first; if Brevo fails (or is not configured) and Resend is configured, Resend sends instead. */
+export async function sendBrevoWithFallback(msg: Message, fetcher: typeof fetch = fetch) {
+  try {
+    await sendViaBrevo(msg, fetcher);
+    return "brevo" as const;
+  } catch (e) {
+    if (!process.env.RESEND_API_KEY) throw e;
+    console.error("mail: brevo failed, falling back to resend", e instanceof Error ? e.message : e);
+    await sendViaResend(msg, fetcher);
+    return "resend" as const;
+  }
+}
+
+/** Delivers through Brevo (with Resend fallback), Resend, SMTP, or, outside production, writes to .local/mail. */
+export async function deliver(msg: Message) {
+  const { to, subject, text, html, tag } = msg;
+  if (process.env.MAIL_MODE === "brevo") {
+    await sendBrevoWithFallback(msg);
+  } else if (process.env.MAIL_MODE === "resend") {
+    await sendViaResend(msg);
   } else if (process.env.MAIL_MODE === "smtp") {
     if (!process.env.SMTP_URL)
       throw new HttpError(503, "Email delivery is not configured.");
     await nodemailer.createTransport(process.env.SMTP_URL).sendMail({
-      from: process.env.MAIL_FROM,
+      from: process.env.MAIL_FROM || DEFAULT_FROM,
       to,
       subject,
       text,
