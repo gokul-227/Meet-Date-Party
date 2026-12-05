@@ -1,0 +1,65 @@
+# Meet-Date-Party on the shared Oracle VM (the one that runs Remote AI Platform).
+# Project name "mdp", directory /opt/mdp. Fully isolated from RAP:
+#   - own network (mdp_net), no access to rap-prod_* / rap-ops_* networks
+#   - no host ports: ingress is a Cloudflare Tunnel (outbound-only connection from cloudflared)
+#   - hard caps so MDP can never starve RAP (RAP containers use the default cpu weight 1024)
+# Deploy with ops/vm/deploy.sh from the workstation; never build on the VM. See docs/ops/VM.md.
+name: mdp
+
+x-caps: &caps
+  restart: unless-stopped
+  cpu_shares: 256          # cgroup cpu.weight ~ 1/4 of RAP's default: RAP wins under contention
+  blkio_config:
+    weight: 100            # lowest-ish I/O weight (RAP default 500)
+  oom_score_adj: 500       # under host memory pressure the kernel kills MDP before RAP
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  app:
+    <<: *caps
+    image: meet-date-party:${MDP_TAG:?set MDP_TAG}
+    env_file: [/opt/mdp/.env]
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3100"
+      DATING_PORT: "3089"
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=1100
+    cpus: 1.0
+    mem_limit: 1536m
+    memswap_limit: 1536m   # = mem_limit: no swap
+    pids_limit: 256
+    volumes:
+      - media:/app/.local/media
+      - dating-media:/app/modules/dating/.data/media
+    networks: [mdp_net]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/api/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+  cloudflared:
+    <<: *caps
+    image: cloudflare/cloudflared:2026.11.1
+    command: tunnel --no-autoupdate --metrics 127.0.0.1:20241 run
+    env_file: [/opt/mdp/tunnel.env]   # TUNNEL_TOKEN=... (chmod 600)
+    cpus: 0.25
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 64
+    networks: [mdp_net]
+    depends_on: [app]
+
+networks:
+  mdp_net:
+    name: mdp_net
+    driver: bridge
+
+volumes:
+  media:
+  dating-media:
