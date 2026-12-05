@@ -1,7 +1,7 @@
 // Pure host-routing decision for src/proxy.ts (PART 9: admin.meet-date-party.com). Unit-tested.
 export const DEFAULT_ADMIN_HOST = "admin.meet-date-party.com";
 
-export type HostDecision = { kind: "next" } | { kind: "rewrite"; pathname: string } | { kind: "notFound" };
+export type HostDecision = { kind: "next" } | { kind: "rewrite"; pathname: string } | { kind: "notFound" } | { kind: "hidden" };
 
 const STATIC_FILE = /\.(?:css|js|mjs|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|txt|xml|json|webmanifest)$/i;
 
@@ -10,7 +10,11 @@ export function hostOnly(host: string | null | undefined) {
 }
 
 export function adminHostDecision(host: string | null | undefined, pathname: string, adminHost = DEFAULT_ADMIN_HOST): HostDecision {
-  if (!adminHost || hostOnly(host) !== hostOnly(adminHost)) return { kind: "next" };
+  if (!adminHost || hostOnly(host) !== hostOnly(adminHost)) {
+    // The console is internal: on every other host /admin and /admin/* render the ordinary 404 page.
+    if (adminHost && /^\/admin(?:\/|$)/i.test(pathname)) return { kind: "hidden" };
+    return { kind: "next" };
+  }
   // "/" and the public post-login default "/home" both open the console.
   if (pathname === "/" || pathname === "" || pathname === "/home") return { kind: "rewrite", pathname: "/admin" };
   const allowedPrefixes = ["/admin", "/api", "/_next", "/login", "/media", "/fonts"];

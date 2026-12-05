@@ -212,7 +212,6 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
     { label: "Safety center", href: "/dating/safety", icon: ShieldCheck, tone: "emerald" },
     ...(user?.role === "ADMIN"
       ? [
-          { label: "Administration", href: "/admin", icon: ShieldCheck, tone: "slate" },
           { label: "Dating administration", href: "/dating/admin", icon: ShieldCheck, tone: "slate" },
         ]
       : []),
