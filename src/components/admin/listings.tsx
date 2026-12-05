@@ -1,7 +1,7 @@
 "use client";
 // Admin listing modules: events, venues, organizers, communities, nightlife (creator-admin agent).
 import { useState } from "react";
-import { Empty, Failure, Filter, Head, Loading, RowActions, Search, Status, Table, useAdmin, when, who, type Action, type UserCard } from "./kit";
+import { Empty, Failure, Filter, Head, Loading, RowActions, Search, Status, Table, useAdmin, useConfirm, when, who, type Action, type UserCard } from "./kit";
 
 type EventRow = {
   id: string; slug: string; title: string; status: string; visibility: string; startsAt: string; category: string; tags: string[];
@@ -24,6 +24,7 @@ export function AdminEvents({ nightlife = false }: { nightlife?: boolean }) {
   const [search, setSearch] = useState("");
   const qs = new URLSearchParams({ ...(status && { status }), ...(search && { q: search }), ...(nightlife && { nightlife: "1" }) });
   const { data, error, loading, reload } = useAdmin<{ rows: EventRow[]; counts: Record<string, number> }>(`admin-v2/events?${qs}`);
+  const del = useConfirm(reload);
   return (
     <section aria-labelledby="adm-ev">
       {!nightlife && (
@@ -50,11 +51,15 @@ export function AdminEvents({ nightlife = false }: { nightlife?: boolean }) {
               <td>{when(e.startsAt)}</td>
               <td><Status value={e.status} /></td>
               <td>{e.sourceKey ?? who(e.createdBy)}</td>
-              <td><RowActions base={`admin-v2/events/${e.id}`} actions={eventActions(e)} onDone={reload} /></td>
+              <td>
+                <RowActions base={`admin-v2/events/${e.id}`} actions={eventActions(e)} onDone={reload} />
+                <button className="mdp-btn adm-sm adm-danger" onClick={() => del.ask({ title: `Delete "${e.title}" permanently?`, text: "Saved items and source links are removed too. Hide it instead to keep it.", path: `console/events/${e.id}/delete`, danger: true, reason: "required", typeToConfirm: "DELETE", label: "Delete event" })}>Delete</button>
+              </td>
             </tr>
           ))}
         </Table>
       )}
+      {del.dialog}
     </section>
   );
 }

@@ -1,0 +1,127 @@
+// Admin console API: /api/console/<module>[/<id>[/<action>]] (registered in src/lib/discovery/dispatch.ts).
+// requireStaff() runs before any routing or database access; every POST validates with zod and the service
+// functions it calls write one AuditLog row. The same services back Slack /mdp.
+import { z } from "zod";
+import { type Ctx, type Handler, ok, body, idSchema } from "@/lib/discovery/http";
+import { HttpError, rateLimit } from "@/lib/security";
+import { clientIp } from "@/lib/login-code";
+import { type Actor, requireStaff } from "./core";
+import * as users from "./users";
+import * as dash from "./dashboard";
+import * as content from "./content";
+import * as data from "./data";
+import * as billing from "./billing";
+import * as platform from "./platform";
+import * as support from "./support";
+import { auditLog } from "./compliance";
+
+const reason = z.object({ reason: z.string().trim().max(500).default("") });
+const params = (ctx: Ctx) => Object.fromEntries(ctx.url.searchParams);
+const num = (ctx: Ctx, k: string) => (ctx.url.searchParams.has(k) ? Number(ctx.url.searchParams.get(k)) || undefined : undefined);
+const pg = (ctx: Ctx) => ({ page: num(ctx, "page"), take: num(ctx, "take") });
+const str = (ctx: Ctx, k: string) => ctx.url.searchParams.get(k)?.slice(0, 100) || undefined;
+
+export const CONSOLE_MODULES = ["dashboard", "users", "staff", "creators", "blocks", "posts", "comments", "outings", "events", "communities", "jobs", "serpapi", "billing", "support", "flags", "announcements", "incidents", "integrations", "usage", "seo", "audit", "security"] as const;
+
+async function get(ctx: Ctx, mod: string, id?: string): Promise<unknown> {
+  switch (mod) {
+    case "dashboard": return id === "health" ? dash.health() : id === "charts" ? dash.charts() : dash.kpis();
+    case "users": return id ? users.userDetail(idSchema.parse(id)) : users.listUsers(users.userFilter.parse(params(ctx)));
+    case "staff": return users.staff();
+    case "creators": return content.listCreators(content.listFilter.parse(params(ctx)));
+    case "blocks": return content.listBlocks(content.listFilter.parse(params(ctx)));
+    case "posts": return content.listPosts(content.listFilter.parse(params(ctx)));
+    case "comments": return content.listComments(content.listFilter.parse(params(ctx)));
+    case "outings": return content.listOutings(content.listFilter.parse(params(ctx)));
+    case "communities": return content.listCommunities(content.listFilter.parse(params(ctx)));
+    case "jobs": return data.jobRuns({ ...pg(ctx), status: str(ctx, "status") });
+    case "serpapi": return data.serpApiUsage();
+    case "billing":
+      if (id === "plans") return billing.plans();
+      if (id === "subscriptions") return billing.subscriptions(billing.subFilter.parse(params(ctx)));
+      if (id === "purchases") return billing.purchases({ ...pg(ctx), kind: str(ctx, "kind"), q: str(ctx, "q") });
+      if (id === "charges") return billing.recentCharges();
+      if (id === "revenue") return billing.revenue();
+      return null;
+    case "support": return support.listTickets(support.ticketFilter.parse(params(ctx)));
+    case "flags": return { rows: await platform.listFlags() };
+    case "announcements": return platform.announcements();
+    case "incidents": return platform.listIncidents({ ...pg(ctx), status: str(ctx, "status") });
+    case "integrations": return { rows: await platform.integrations() };
+    case "usage": return { rows: await platform.usageReport() };
+    case "seo": return platform.seo();
+    case "audit": return auditLog({ ...pg(ctx), q: str(ctx, "q"), action: str(ctx, "action"), actor: str(ctx, "actor") });
+    case "security": return auditLog({ ...pg(ctx), q: str(ctx, "q") }, true);
+  }
+  return null;
+}
+
+async function post(ctx: Ctx, me: Actor, mod: string, id?: string, action?: string): Promise<unknown> {
+  const why = async () => (await body(ctx.req, reason)).reason;
+  const need = () => idSchema.parse(id);
+  switch (`${mod}:${action ?? id ?? ""}`) {
+    case "users:suspend": return users.setSuspended(me, need(), true, await why());
+    case "users:unsuspend": return users.setSuspended(me, need(), false, await why());
+    case "users:signout": return users.signOutEverywhere(me, need(), await why());
+    case "users:role": {
+      const b = await body(ctx.req, reason.extend({ role: z.enum(["SUBSCRIBER", "CREATOR", "ADMIN"]) }));
+      return users.setRole(me, need(), b.role, b.reason);
+    }
+    case "users:delete": {
+      const b = await body(ctx.req, reason.extend({ confirm: z.string() }));
+      if (b.confirm !== "DELETE") throw new HttpError(400, "Type DELETE to confirm.");
+      return users.deleteUser(me, need(), b.reason);
+    }
+    case "users:revoke-subscription": {
+      const b = await body(ctx.req, reason.extend({ subscriptionId: idSchema }));
+      return users.revokeSubscription(me, b.subscriptionId, b.reason);
+    }
+    case "creators:approve": return content.decideCreator(me, need(), true, await why());
+    case "creators:reject": {
+      const b = await body(ctx.req, z.object({ reason: z.string().trim().min(5, "Give the creator a reason.").max(500) }));
+      return content.decideCreator(me, need(), false, b.reason);
+    }
+    case "blocks:remove": return content.removeBlock(me, need(), await why());
+    case "posts:remove": return content.setPostRemoved(me, need(), true, await why());
+    case "posts:restore": return content.setPostRemoved(me, need(), false, await why());
+    case "comments:delete": return content.deleteComment(me, need(), await why());
+    case "outings:cancel": return content.cancelOuting(me, need(), await why());
+    case "events:delete": return content.deleteEvent(me, need(), await why());
+    case "communities:feature": return content.setCommunityFeatured(me, need(), true, await why());
+    case "communities:unfeature": return content.setCommunityFeatured(me, need(), false, await why());
+    case "communities:official": return content.makeCommunityOfficial(me, need(), await why());
+    case "communities:hide": return content.setCommunityRemoved(me, need(), true, await why());
+    case "communities:unhide": return content.setCommunityRemoved(me, need(), false, await why());
+    case "jobs:run": return data.runRefreshNow(me, await why());
+    case "billing:refund": return billing.refund(me, await body(ctx.req, billing.refundInput));
+    case "support:update": return support.updateTicket(me, need(), await body(ctx.req, support.ticketAction));
+    case "flags:set": {
+      const b = await body(ctx.req, z.object({ key: platform.flagKey, enabled: z.boolean(), description: z.string().trim().max(300).optional() }));
+      return platform.upsertFlag(me, b);
+    }
+    case "flags:delete": return platform.deleteFlag(me, platform.flagKey.parse(id));
+    case "announcements:create": return platform.createAnnouncement(me, (await body(ctx.req, z.object({ text: z.string().trim().min(3).max(300) }))).text);
+    case "announcements:end": return platform.endAnnouncement(me);
+    case "incidents:open": return platform.openIncident(me, await body(ctx.req, platform.incidentInput));
+    case "incidents:update": return platform.updateIncident(me, need(), await body(ctx.req, platform.incidentUpdate));
+  }
+  return null;
+}
+
+export const consoleHandler: Handler = async (ctx) => {
+  if (ctx.path[0] !== "console") return null;
+  const me = requireStaff(ctx.user); // 401/403 before routing, so module names do not leak
+  const [, mod = "", id, action] = ctx.path;
+  const out = ctx.method === "GET" ? await get(ctx, mod, id) : await post(ctx, me, mod, id, action);
+  if (out === null || out === undefined) throw new HttpError(404, "Endpoint not found.");
+  return ok(out);
+};
+
+/** Public: POST /api/contact (the /contact form). Rate-limited per IP; honeypot field `website`. */
+export const contactHandler: Handler = async (ctx) => {
+  if (ctx.path[0] !== "contact" || ctx.path.length !== 1 || ctx.method !== "POST") return null;
+  const ip = clientIp(ctx.req);
+  await rateLimit(`contact:${ip}`, 5, 3600);
+  const input = await body(ctx.req, support.contactInput);
+  return ok(await support.createTicket(input, ctx.user?.id ?? null, ip), 201);
+};
