@@ -183,7 +183,38 @@ export function AdminConfig() {
     </section>
   );
 }
+/** Boolean settings get a plain switch; the label is what admins see in Platform › Configuration. */
+const TOGGLES: Record<string, string> = { "creator.requireManualApproval": "Require manual creator approval" };
+function SettingToggle({ s, onSaved }: { s: Setting; onSaved: () => void }) {
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const on = s.value === true;
+  const id = "cfg-" + s.key.replace(/\W/g, "-");
+  async function toggle(value: boolean) {
+    setBusy(true);
+    try {
+      await api("admin-v2/config", { key: s.key, value });
+      setMsg("Saved.");
+      onSaved();
+    } catch (err) {
+      setMsg((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mdp-card mdp-form">
+      <label htmlFor={id} className="adm-check"><input id={id} type="checkbox" checked={on} disabled={busy} onChange={(e) => toggle(e.target.checked)} /> <strong>{TOGGLES[s.key]}</strong> <code>{s.key}</code></label>
+      <p className="mdp-muted adm-sub">{s.help} {s.updatedAt ? `Last changed ${when(s.updatedAt)}.` : "Not set (default off)."}</p>
+      {msg && <span role="status">{msg}</span>}
+    </div>
+  );
+}
 function SettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
+  if (s.key in TOGGLES) return <SettingToggle s={s} onSaved={onSaved} />;
+  return <JsonSettingEditor s={s} onSaved={onSaved} />;
+}
+function JsonSettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
   const [text, setText] = useState(s.value === null ? "" : JSON.stringify(s.value, null, 2));
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
