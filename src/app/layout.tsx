@@ -11,6 +11,7 @@ import "./discovery-admin.css";
 import "./discovery-data.css";
 import "@/components/ui/ui.css";
 import { THEME_SCRIPT } from "@/components/ui/theme-script";
+import { SiteBanner } from "@/components/site-banner";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "Meet-Date-Party — Discover places, events, people and experiences", template: `%s | ${SITE_NAME}` },
@@ -37,6 +38,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
+        <SiteBanner />
         {children}
         {CF_BEACON_TOKEN && (
           <script

@@ -104,8 +104,12 @@ export function checkOrigin(req: Request) {
     "Configure the canonical application URL before production.",
   );
   const expected = new URL(process.env.APP_URL ?? req.url).origin;
+  // The admin console is also served from ADMIN_HOST (admin.meet-date-party.com, src/proxy.ts).
+  const adminHost = process.env.ADMIN_HOST || "admin.meet-date-party.com";
+  const adminOrigin = `${new URL(expected).protocol}//${adminHost}`;
+  const origin = req.headers.get("origin");
   assert(
-    req.headers.get("origin") === expected,
+    origin === expected || origin === adminOrigin,
     403,
     "Invalid request origin.",
   );
