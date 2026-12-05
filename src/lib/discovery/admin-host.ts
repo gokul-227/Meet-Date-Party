@@ -11,13 +11,13 @@ export function hostOnly(host: string | null | undefined) {
 
 export function adminHostDecision(host: string | null | undefined, pathname: string, adminHost = DEFAULT_ADMIN_HOST): HostDecision {
   if (!adminHost || hostOnly(host) !== hostOnly(adminHost)) {
-    // The console is internal: on every other host /admin and /admin/* render the ordinary 404 page.
-    if (adminHost && /^\/admin(?:\/|$)/i.test(pathname)) return { kind: "hidden" };
+    // The console is internal: on every other host /admin, /dating/admin and their sub-paths render the ordinary 404 page.
+    if (adminHost && /^\/(?:dating\/)?admin(?:\/|$)/i.test(pathname)) return { kind: "hidden" };
     return { kind: "next" };
   }
   // "/" and the public post-login default "/home" both open the console.
   if (pathname === "/" || pathname === "" || pathname === "/home") return { kind: "rewrite", pathname: "/admin" };
-  const allowedPrefixes = ["/admin", "/api", "/_next", "/login", "/media", "/fonts"];
+  const allowedPrefixes = ["/admin", "/dating/admin", "/api", "/_next", "/login", "/media", "/fonts"];
   if (allowedPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"))) return { kind: "next" };
   if (pathname === "/favicon.ico" || pathname === "/robots.txt") return { kind: "next" };
   if (STATIC_FILE.test(pathname) && !pathname.includes("..")) return { kind: "next" };
