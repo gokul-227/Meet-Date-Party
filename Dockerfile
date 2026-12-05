@@ -10,6 +10,9 @@ RUN npm run build
 
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime
 WORKDIR /app
+# Commit SHA reported by /api/version (passed by ops/vm/deploy.sh and .github/workflows/deploy.yml).
+ARG GIT_SHA=
+ENV GIT_SHA=$GIT_SHA
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3100 DATING_PORT=3089 NEXT_TELEMETRY_DISABLED=1
 # The current process supervisor uses tsx and Prisma migrate; retain these build tools explicitly.
 COPY --from=build --chown=node:node /app/node_modules ./node_modules

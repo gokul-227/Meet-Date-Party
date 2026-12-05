@@ -1,0 +1,95 @@
+# Deploy to the Oracle VM after CI passed on a push to main. No cron schedules (policy).
+# Builds linux/arm64 with buildx + QEMU on a standard runner (arm64 hosted runners are not free for private repos),
+# pushes to private GHCR, then SSHes with the dedicated deploy key, whose forced command (/opt/mdp/deploy-from-ci.sh)
+# can only pull that tag and restart app + worker. Finally polls /api/version and posts to Slack #deploys.
+name: Deploy (VM)
+on:
+  workflow_run:
+    workflows: ["Meet-Date-Party checks"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+jobs:
+  deploy:
+    if: >
+      github.event_name == 'workflow_dispatch' || (
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/meet-date-party
+    steps:
+      - name: Skip if no longer the tip of main
+        id: tip
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          tip=$(gh api "repos/${{ github.repository }}/git/ref/heads/main" --jq .object.sha)
+          echo "is_tip=$([ "$tip" = "$SHA" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "tag=${SHA:0:12}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.tip.outputs.is_tip == 'true'
+        with: {ref: "${{ env.SHA }}"}
+      - uses: docker/setup-qemu-action@v3
+        if: steps.tip.outputs.is_tip == 'true'
+        with: {platforms: arm64}
+      - uses: docker/setup-buildx-action@v3
+        if: steps.tip.outputs.is_tip == 'true'
+      - uses: docker/login-action@v3
+        if: steps.tip.outputs.is_tip == 'true'
+        with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}"}
+      - name: Build and push linux/arm64
+        if: steps.tip.outputs.is_tip == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ steps.tip.outputs.tag }}
+          build-args: GIT_SHA=${{ env.SHA }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+      - name: Deploy on the VM (forced-command key)
+        if: steps.tip.outputs.is_tip == 'true'
+        env:
+          KEY: ${{ secrets.VM_DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.VM_KNOWN_HOSTS }}
+          HOST: ${{ secrets.VM_HOST }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=15 "opc@$HOST" "${{ steps.tip.outputs.tag }}"
+          rm -f ~/.ssh/deploy
+      - name: Wait until the new SHA is live
+        if: steps.tip.outputs.is_tip == 'true'
+        run: |
+          for i in $(seq 1 60); do
+            live=$(curl -fsS https://meet-date-party.com/api/version | jq -r '.sha // empty' || true)
+            [ "$live" = "$SHA" ] && { echo "live: $live"; exit 0; }
+            sleep 10
+          done
+          echo "timed out waiting for $SHA"; exit 1
+      - name: Notify Slack #deploys
+        if: always() && steps.tip.outputs.is_tip == 'true'
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          CHANNEL: ${{ secrets.SLACK_CHANNEL_DEPLOYS }}
+          STATUS: ${{ job.status }}
+        run: |
+          icon=$([ "$STATUS" = success ] && echo ":white_check_mark:" || echo ":x:")
+          text="$icon [MDP] VM deploy ${STATUS} \`${SHA:0:7}\` <${{ github.server_url }}/${{ github.repository }}/commit/${SHA}|commit> · <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run>"
+          curl -fsS -X POST https://slack.com/api/chat.postMessage \
+            -H "Authorization: Bearer $SLACK_BOT_TOKEN" -H 'Content-Type: application/json; charset=utf-8' \
+            -d "$(jq -n --arg c "$CHANNEL" --arg t "$text" '{channel:$c,text:$t,unfurl_links:false}')" >/dev/null
