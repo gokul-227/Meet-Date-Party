@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 
-export const metadata = { title: "Privacy Policy", alternates: { canonical: "/privacy" } };
+export const metadata = { title: "Privacy Policy", description: "How Meet-Date-Party collects, uses and protects personal data, which processors we use, and how to exercise your GDPR rights.", alternates: { canonical: "/privacy" }, openGraph: { title: "Privacy Policy", description: "How Meet-Date-Party collects, uses and protects personal data, which processors we use, and how to exercise your GDPR rights.", url: "/privacy" } };
 
 const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 

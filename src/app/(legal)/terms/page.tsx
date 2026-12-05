@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 
-export const metadata = { title: "Terms of Service", alternates: { canonical: "/terms" } };
+export const metadata = { title: "Terms of Service", description: "The terms for using Meet-Date-Party: accounts, listings, community rules, paid features, liability and how disputes are handled.", alternates: { canonical: "/terms" }, openGraph: { title: "Terms of Service", description: "The terms for using Meet-Date-Party: accounts, listings, community rules, paid features, liability and how disputes are handled.", url: "/terms" } };
 
 const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 

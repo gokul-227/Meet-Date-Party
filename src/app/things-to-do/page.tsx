@@ -8,7 +8,7 @@ import { landingCounts } from "@/lib/things-to-do-server";
 
 export const dynamic = "force-dynamic";
 
-const title = "Things to do this week in cities around the world";
+const title = "Things to do this week and weekend, city by city";
 const description = "Concerts, nightlife, comedy, festivals, exhibitions and more: upcoming events this week, city by city.";
 export const metadata: Metadata = {
   title,

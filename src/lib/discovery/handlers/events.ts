@@ -14,6 +14,7 @@
 //   GET  organizers[?city|mine=1], organizers/:slug, organizers/:slug/dashboard; POST organizers, organizers/:id/update
 //   GET  artists[?q|city|genre], artists/:slug
 import { readCredit } from "@/lib/media/covers";
+import { eventAutoDescription } from "@/lib/seo-descriptions";
 import { randomBytes } from "node:crypto";
 import { Prisma, type Event, type User } from "@prisma/client";
 import { z } from "zod";
@@ -291,6 +292,20 @@ async function eventDetail(ctx: Ctx, key: string) {
     }),
     u ? db.eventRsvp.findUnique({ where: { eventId_userId: { eventId: e.id, userId: u.id } } }) : null,
   ]);
+  // Similar upcoming events in the same city (internal links, and the "similar events" fact below).
+  const [similar, similarCount] = e.cityId
+    ? await Promise.all([
+        db.event.findMany({
+          where: { cityId: e.cityId, category: e.category, id: { not: e.id }, visibility: "PUBLIC", status: "PUBLISHED", isAdult: false, startsAt: { gte: new Date() } },
+          include: eventCardInclude,
+          orderBy: { startsAt: "asc" },
+          take: 4,
+        }),
+        db.event.count({
+          where: { cityId: e.cityId, category: e.category, id: { not: e.id }, visibility: "PUBLIC", status: "PUBLISHED", isAdult: false, startsAt: { gte: new Date(), lt: new Date(Date.now() + 30 * 86_400_000) } },
+        }),
+      ])
+    : [[], 0];
   const venue = e.venueId
     ? await db.venue.findUnique({ where: { id: e.venueId }, select: { slug: true, name: true, address: true, lat: true, lng: true, category: true, openingHours: true } })
     : null;
@@ -301,6 +316,27 @@ async function eventDetail(ctx: Ctx, key: string) {
     ...eventCard(e, counts.get(e.id)),
     imageCredit: readCredit(e.imageCredit),
     description: e.description,
+    autoDescription: e.description.trim()
+      ? ""
+      : eventAutoDescription({
+          title: e.title,
+          category: e.category,
+          startsAt: e.startsAt,
+          endsAt: e.endsAt,
+          timezone: e.timezone,
+          venueName: venue?.name || e.venueName,
+          address: e.address || venue?.address,
+          city: e.city?.name ?? "",
+          isFree: e.isFree,
+          priceMinCents: e.priceMinCents,
+          priceMaxCents: e.priceMaxCents,
+          currency: e.currency,
+          organizer: e.organizer?.name,
+          artists: e.artists.map((a) => a.artist.name),
+          status: e.status,
+          similar: similarCount ? { count: similarCount, noun: `${e.category.replace(/[-_]+/g, " ")} events` } : null,
+        }),
+    similarInCity: similar.map((x) => eventCard(x)),
     tags: e.tags,
     capacity: e.capacity,
     waitlistEnabled: e.waitlist,

@@ -25,7 +25,10 @@ type Entry = {
   lastmod?: Date;
   changefreq?: string;
   priority?: number;
+  /** Absolute https image URL for the image sitemap extension. */
+  image?: string;
 };
+const httpsUrl = (u: string | null | undefined) => (u && /^https:\/\//i.test(u) ? u : undefined);
 
 /** Public, non-adult events that have not ended yet (an event without an end time is over once it starts). */
 export const upcomingPublicEventWhere = (
@@ -36,6 +39,8 @@ export const upcomingPublicEventWhere = (
   isAdult: false,
   NOT: { venue: { adultOnly: true } },
   OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }],
+  // Thin events (no venue and no address) are noindex, so they stay out of the sitemap too (seo.ts isThinEvent).
+  AND: [{ OR: [{ venueId: { not: null } }, { venueName: { not: "" } }, { address: { not: "" } }] }],
 });
 
 const cityWhere = (now: Date): Prisma.CityWhereInput => ({
@@ -53,10 +58,16 @@ const cityWhere = (now: Date): Prisma.CityWhereInput => ({
     { venues: { some: { status: "ACTIVE", adultOnly: false } } },
   ],
 });
-const venueWhere: Prisma.VenueWhereInput = {
+// Thin venues (no name, or neither an address nor upcoming events) are noindex: left out (seo.ts isThinVenue).
+const venueWhere = (): Prisma.VenueWhereInput => ({
   status: "ACTIVE",
   adultOnly: false,
-};
+  name: { not: "" },
+  OR: [
+    { address: { not: "" } },
+    { events: { some: { visibility: "PUBLIC", status: "PUBLISHED", isAdult: false, startsAt: { gte: new Date() } } } },
+  ],
+});
 const communityWhere: Prisma.CommunityWhereInput = {
   visibility: "PUBLIC",
   removed: false,
@@ -111,7 +122,7 @@ async function sectionStats(
     case "venues":
       return pick(
         await db.venue.aggregate({
-          where: venueWhere,
+          where: venueWhere(),
           _count: { _all: true },
           _max: { updatedAt: true },
         }),
@@ -191,22 +202,24 @@ async function sectionEntries(
         await db.event.findMany({
           where: upcomingPublicEventWhere(now),
           ...page,
-          ...sel,
+          select: { slug: true, updatedAt: true, imageUrl: true },
         })
       ).map((e) => ({
         loc: `/events/${e.slug}`,
         lastmod: e.updatedAt,
         changefreq: "daily",
         priority: 0.6,
+        image: httpsUrl(e.imageUrl) ?? absUrl(`/og/event/${e.slug}`),
       }));
     case "venues":
       return (
-        await db.venue.findMany({ where: venueWhere, ...page, ...sel })
+        await db.venue.findMany({ where: venueWhere(), ...page, select: { slug: true, updatedAt: true, imageUrl: true } })
       ).map((v) => ({
         loc: `/venues/${v.slug}`,
         lastmod: v.updatedAt,
         changefreq: "weekly",
         priority: 0.5,
+        image: httpsUrl(v.imageUrl),
       }));
     case "communities":
       return (
@@ -242,10 +255,11 @@ export function urlsetXml(entries: Entry[]) {
       (e.lastmod ? `<lastmod>${e.lastmod.toISOString()}</lastmod>` : "") +
       (e.changefreq ? `<changefreq>${e.changefreq}</changefreq>` : "") +
       (e.priority != null ? `<priority>${e.priority}</priority>` : "") +
+      (e.image ? `<image:image><image:loc>${xmlEscape(e.image)}</image:loc></image:image>` : "") +
       `</url>`,
   );
   return (
-    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
     rows.join("\n") +
     "\n</urlset>\n"
   );

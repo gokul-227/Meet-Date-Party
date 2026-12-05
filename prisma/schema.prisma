@@ -1253,3 +1253,13 @@ model AiCover {
 
   @@index([category])
 }
+
+// URLs of finished events the daily cleanup deleted, so /events/<slug> can 301 to the city page instead of
+// returning a bare 404 for links and search results that still point at it. Pruned after 180 days.
+model EventTombstone {
+  slug      String   @id
+  citySlug  String
+  deletedAt DateTime @default(now())
+
+  @@index([deletedAt])
+}

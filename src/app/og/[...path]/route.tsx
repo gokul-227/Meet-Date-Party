@@ -4,7 +4,7 @@
 // Only public listing fields are drawn. Anything private, adult or unknown gets the generic site card.
 import { ImageResponse } from "next/og";
 import { isIndexableEvent, loadCity, loadEvent, loadVenue, shortDate, SITE_NAME } from "@/lib/seo";
-import { TONIGHT, topicBySlug } from "@/lib/things-to-do";
+import { TONIGHT, WEEKEND, isPseudoTopic, topicBySlug } from "@/lib/things-to-do";
 import { landingCounts, loadLandingCity } from "@/lib/things-to-do-server";
 
 export const dynamic = "force-dynamic";
@@ -20,10 +20,10 @@ async function card(path: string[]): Promise<Card> {
     const city = await loadLandingCity(a);
     if (!city) return generic;
     const c = (await landingCounts()).get(city.slug);
-    const t = b && b !== TONIGHT ? topicBySlug(b) : null;
-    const n = b === TONIGHT ? (c?.today ?? 0) : t ? (c?.topics[t.slug] ?? 0) : (c?.week ?? 0);
-    const title = b === TONIGHT ? `Today in ${city.name}` : t ? `${t.label} in ${city.name}` : `Things to do in ${city.name}`;
-    const span = b === TONIGHT ? "today" : t ? "in the next 30 days" : "this week";
+    const t = b && !isPseudoTopic(b) ? topicBySlug(b) : null;
+    const n = b === TONIGHT ? (c?.today ?? 0) : b === WEEKEND ? (c?.weekend ?? 0) : t ? (c?.topics[t.slug] ?? 0) : (c?.week ?? 0);
+    const title = b === TONIGHT ? `Today in ${city.name}` : b === WEEKEND ? `This weekend in ${city.name}` : t ? `${t.label} in ${city.name}` : `Things to do in ${city.name}`;
+    const span = b === TONIGHT ? "today" : b === WEEKEND ? "this weekend" : t ? "in the next 30 days" : "this week";
     return {
       kicker: `${city.name}, ${city.country.name}`,
       title,

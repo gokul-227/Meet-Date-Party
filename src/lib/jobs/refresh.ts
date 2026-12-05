@@ -73,6 +73,8 @@ export async function cleanupPastEvents(opts: { dryRun?: boolean; batch?: number
     const ids = await pastEventIds(batch);
     if (!ids.length) break;
     const where = { eventId: { in: ids } };
+    // Remember public URLs so /events/<slug> can 301 to the city page after the row is gone (SEO).
+    const gone = await db.event.findMany({ where: { id: { in: ids }, visibility: "PUBLIC", isAdult: false }, select: { slug: true, city: { select: { slug: true } } } });
     const [rsvps, invites, outings, posts, saved, records] = await db.$transaction([
       db.eventRsvp.count({ where }),
       db.eventInvite.count({ where }),
@@ -83,6 +85,7 @@ export async function cleanupPastEvents(opts: { dryRun?: boolean; batch?: number
       db.duplicateCandidate.deleteMany({ where: { entityType: "EVENT", OR: [{ primaryId: { in: ids } }, { duplicateId: { in: ids } }] } }),
       db.conversation.updateMany({ where: { contextType: "EVENT", contextId: { in: ids } }, data: { contextType: null, contextId: null } }),
       db.event.deleteMany({ where: { id: { in: ids } } }),
+      db.eventTombstone.createMany({ data: gone.map((g) => ({ slug: g.slug, citySlug: g.city.slug })), skipDuplicates: true }),
     ]);
     out.events += ids.length;
     out.rsvps += rsvps;
@@ -93,6 +96,7 @@ export async function cleanupPastEvents(opts: { dryRun?: boolean; batch?: number
     out.sourceRecords += records.count;
     if (ids.length < batch) break;
   }
+  await db.eventTombstone.deleteMany({ where: { deletedAt: { lt: new Date(Date.now() - 180 * 86_400_000) } } }).catch(() => undefined);
   (opts.log ?? jsonLog)("info", "past events cleanup", out);
   return out;
 }

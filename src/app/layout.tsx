@@ -15,7 +15,7 @@ import { THEME_SCRIPT } from "@/components/ui/theme-script";
 import { SiteBanner } from "@/components/site-banner";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: { default: "Meet-Date-Party — Discover places, events, people and experiences", template: `%s | ${SITE_NAME}` },
+  title: { default: "Meet-Date-Party: events, nightlife and people to go out with", template: `%s | ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   alternates: { canonical: "/" },
