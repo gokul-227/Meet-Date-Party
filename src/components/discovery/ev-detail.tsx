@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, ExternalLink, Share2, Ticket, Users, Handshake, Settings, ScanLine, Repeat, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/client";
+import { SaveButton } from "./soc-ui";
+import { AuthGate, GateButton, SignupTeaser, useGateReplayed } from "@/components/auth-gate";
 import { usePrefetched, usePrefetchSearch } from "./prefetch";
 import { RemoteImg } from "@/components/remote-img";
 import { CoverCredit } from "@/components/cover-credit";
@@ -92,6 +94,10 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, invite, adult, tick]);
 
+  // Signed out -> signed in via the gate: the RSVP was repeated, so reload this event's state.
+  useGateReplayed((path) => {
+    if (path.startsWith("events/")) setTick((t) => t + 1);
+  });
   const rsvp = async (status: "GOING" | "INTERESTED" | "NONE", flags: { showAttendance?: boolean; lookingForCompany?: boolean } = {}) => {
     if (!e) return;
     setBusy(true);
@@ -119,11 +125,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
             <ShieldAlert size={16} aria-hidden /> I am 18+, show this event
           </button>
         )}
-        {gated && !me && (
-          <Link className="mdp-btn mdp-primary" href="/login">
-            Sign in
-          </Link>
-        )}
+        {gated && !me && <GateButton action="other" title="Sign up to see 18+ events">Sign up to view</GateButton>}
         {!gated && <p className="mdp-muted">Private events are only visible to invited guests. Ask the host for an invite link.</p>}
         <Link className="mdp-btn" href="/events">
           Back to events
@@ -135,6 +137,9 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
   const my = e.myRsvp;
   const past = new Date(e.endsAt ?? new Date(new Date(e.startsAt).getTime() + 6 * 3600000)) < new Date();
   const full = e.capacity !== null && e.counts.going >= e.capacity;
+  const where = e.venue?.name || e.venueName;
+  const target = where ? `${e.title} at ${where}` : e.title;
+  const rsvpPayload = (status: "GOING" | "INTERESTED") => ({ kind: "api" as const, path: `events/${e.id}/rsvp`, body: { status, ...(invite ? { invite } : {}) } });
   const icsHref = `/api/events/${e.id}/ics${invite ? `?invite=${encodeURIComponent(invite)}` : ""}`;
   const share = async () => {
     const url = window.location.origin + `/events/${e.slug}`;
@@ -269,11 +274,14 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
             ) : past ? (
               <p className="mdp-muted">This event has ended.</p>
             ) : !me ? (
-              <p>
-                <Link className="mdp-btn mdp-primary" href="/login">
-                  Sign in to RSVP
-                </Link>
-              </p>
+              <div className="ev-actions">
+                <GateButton action="rsvp" target={target} payload={rsvpPayload("GOING")} className="mdp-btn mdp-primary">
+                  {e.requireApproval ? "Request to join" : "Going"}
+                </GateButton>
+                <GateButton action="interested" target={target} payload={rsvpPayload("INTERESTED")} className="mdp-btn">
+                  Interested
+                </GateButton>
+              </div>
             ) : !e.canRsvp ? (
               <p className="mdp-muted">RSVPs are not open for this event.</p>
             ) : (
@@ -324,6 +332,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               <button className="mdp-btn" onClick={share}>
                 <Share2 size={16} aria-hidden /> Share
               </button>
+              <SaveButton targetType="EVENT" targetId={e.id} name={target} />
               {e.canManage && (
                 <>
                   <Link className="mdp-btn" href={`/events/${e.slug}/manage`}>
@@ -345,12 +354,16 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               <b>{e.lookingForCompanyCount}</b> {e.lookingForCompanyCount === 1 ? "person is" : "people are"} looking for company for this event. Only people who opt in are shown, and never their location.
             </p>
             <div className="ev-actions">
-              <Link className="mdp-btn mdp-primary" href={me ? `/go-together/event/${e.id}` : "/login?next=" + encodeURIComponent(`/go-together/event/${e.id}`)}>
-                Find people to go with
-              </Link>
-              <Link className="mdp-btn" href={me ? `/go-together/new?event=${e.id}` : "/login"}>
-                Start an outing
-              </Link>
+              <AuthGate action="go-together" target={target} title={`Sign up to find people to go to ${e.title} with`} payload={{ kind: "nav", href: `/go-together/event/${e.id}` }}>
+                <Link className="mdp-btn mdp-primary" href={`/go-together/event/${e.id}`}>
+                  Find people to go with
+                </Link>
+              </AuthGate>
+              <AuthGate action="go-together" title={`Sign up to start an outing to ${e.title}`} payload={{ kind: "nav", href: `/go-together/new?event=${e.id}` }}>
+                <Link className="mdp-btn" href={`/go-together/new?event=${e.id}`}>
+                  Start an outing
+                </Link>
+              </AuthGate>
             </div>
           </section>
 
@@ -400,7 +413,15 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
             <h2 id="att-h">
               <Users size={18} aria-hidden /> Who&apos;s going
             </h2>
-            {e.attendees.length ? (
+            {!me ? (
+              <SignupTeaser
+                action="attendees"
+                title={`Sign up to see who's going to ${e.title}`}
+                count={e.counts.going + e.counts.interested}
+                noun={["person going or interested", "people going or interested"]}
+                cta="Sign up to see who's going"
+              />
+            ) : e.attendees.length ? (
               <ul className="ev-people">
                 {e.attendees.map((p) => (
                   <li key={p.id}>

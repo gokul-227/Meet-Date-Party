@@ -33,6 +33,55 @@ function Bars({ rows, label }: { rows: { key: string; value: number }[]; label: 
   );
 }
 
+type GateStats = {
+  totals: { shown: number; started: number; completed: number; promptShown: number; promptClicked: number };
+  byAction: { action: string; shown: number; started: number; completed: number; conversion: number }[];
+  byMethod: { method: string; count: number }[];
+  perDay: { day: string; shown: number; completed: number }[];
+};
+/** Sign-up gate funnel (src/lib/auth-gate): gate shown -> sign-up started -> action completed after sign-in. */
+function GateFunnel({ days }: { days: string }) {
+  const { data, error, loading, reload } = useAdmin<GateStats>(`gate-events/stats?days=${days}`);
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "–");
+  return (
+    <div className="mdp-card">
+      <h2>Sign-up gate</h2>
+      <p className="mdp-muted">Signed-out visitors who tried an action. Completed = signed in and the action was finished on return.</p>
+      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
+        <>
+          <div className="adm-kpis">
+            {([["Gate shown", data.totals.shown], ["Sign-up started", data.totals.started], ["Completed", data.totals.completed], ["Conversion", pct(data.totals.completed, data.totals.shown)], ["Join prompts shown", data.totals.promptShown], ["Join prompt clicks", data.totals.promptClicked]] as const).map(([k, v]) => (
+              <div className="mdp-card adm-kpi" key={k}>
+                <span className="mdp-muted">{k}</span>
+                <strong>{typeof v === "number" ? v.toLocaleString() : v}</strong>
+              </div>
+            ))}
+          </div>
+          {!data.byAction.length ? (
+            <Empty>No gate impressions in this period.</Empty>
+          ) : (
+            <Table caption="Gate funnel by action" head={["Action", "Shown", "Started", "Completed", "Conversion"]}>
+              {data.byAction.map((r) => (
+                <tr key={r.action}>
+                  <td>{r.action}</td>
+                  <td>{r.shown}</td>
+                  <td>{r.started} <span className="mdp-muted">({pct(r.started, r.shown)})</span></td>
+                  <td>{r.completed}</td>
+                  <td>{r.conversion}%</td>
+                </tr>
+              ))}
+            </Table>
+          )}
+          <div className="adm-two">
+            <div><h3>Sign-up method</h3><Bars label="Sign-up starts by method" rows={data.byMethod.map((m) => ({ key: m.method, value: m.count }))} /></div>
+            <div><h3>Completed per day</h3><Bars label="Completed per day" rows={data.perDay.map((d) => ({ key: d.day, value: d.completed }))} /></div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AdminAnalytics() {
   const [days, setDays] = useState<"7" | "30" | "90">("30");
   const { data, error, loading, reload } = useAdmin<Analytics>(`admin-v2/analytics?days=${days}`);
@@ -56,6 +105,7 @@ export function AdminAnalytics() {
             <div className="mdp-card"><h2>RSVPs ({data.days} days)</h2><Bars label="RSVPs by status" rows={Object.entries(data.rsvpsByStatus).map(([key, value]) => ({ key, value }))} /></div>
             <div className="mdp-card"><h2>Go Together outings ({data.days} days)</h2><Bars label="Outings by status" rows={Object.entries(data.outingsByStatus).map(([key, value]) => ({ key, value }))} /></div>
           </div>
+          <GateFunnel days={days} />
           <div className="mdp-card"><h2>Matches</h2><p>{data.matches.note} <a href={data.matches.href}>Open dating admin</a></p></div>
         </>
       )}

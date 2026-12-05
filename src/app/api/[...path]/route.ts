@@ -43,6 +43,7 @@ import { readBoundedBody } from "@/lib/request";
 import * as slack from "@/lib/slack";
 import { logServerError } from "@/lib/ops-log";
 import { discoveryDispatch } from "@/lib/discovery/dispatch";
+import { ANONYMOUS_MUTATIONS } from "@/lib/auth-gate/server";
 import {
   adultOptIn,
   assertNotMonetizable,
@@ -131,6 +132,11 @@ async function handler(
       checkOrigin(req);
       await rateLimit("mutation-global", 600);
     }
+    // Sign-up gate, server side: every mutation needs a signed-in user unless it is part of signing in or one of
+    // the few deliberately public endpoints. Checked before any lookup, so anonymous callers always get 401
+    // (never a 404 that reveals whether an id exists). See tests/auth-gate-server.test.ts.
+    if (mutating && !ANONYMOUS_MUTATIONS.has(route) && !(await viewer()))
+      throw new HttpError(401, "Please sign up or log in to continue.");
     const discovered = await discoveryDispatch(req, path);
     if (discovered) return discovered;
     if (req.method === "GET") {
@@ -782,8 +788,8 @@ async function handler(
       }
       if (route === "follow") {
         await verifiedUser();
-        const { creatorId } = z
-          .object({ creatorId: id })
+        const { creatorId, following } = z
+          .object({ creatorId: id, following: z.boolean().optional() })
           .parse(await json(req));
         assert(
           creatorId !== user.id &&
@@ -801,6 +807,8 @@ async function handler(
           followerId_followedId: { followerId: user.id, followedId: creatorId },
         };
         const old = await db.follow.findUnique({ where });
+        // `following` sets the state instead of toggling (sign-up gate replay after sign-in).
+        if (following !== undefined && !!old === following) return NextResponse.json({ following });
         if (old) await db.follow.delete({ where });
         else {
           await db.follow.create({

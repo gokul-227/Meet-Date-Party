@@ -5,6 +5,7 @@ import { Button, Card, EmptyState, ListSkeleton } from "@/components/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { usePrefetched } from "./prefetch";
+import { GateButton, useRequireAuth } from "@/components/auth-gate";
 
 export type UserCard = {
   id: string;
@@ -75,7 +76,8 @@ export function useAction() {
       try {
         return await api<T>(path, data);
       } catch (e) {
-        setError((e as Error).message || "Something went wrong.");
+        // 401: the sign-up gate has opened (lib/client.ts), so no inline error.
+        if ((e as { status?: number }).status !== 401) setError((e as Error).message || "Something went wrong.");
         return null;
       } finally {
         setBusy(false);
@@ -133,11 +135,11 @@ export function SignInPrompt({ what }: { what: string }) {
         title={`Sign in to ${what}.`}
       />
       <div className="soc-actions soc-actions-center">
-        <Button variant="primary" href="/login">
-          Sign in
-        </Button>
-        <Button variant="secondary" href="/register">
-          Create account
+        <GateButton action="other" title={`Sign up to ${what}`} className="ui-btn ui-btn--primary">
+          Sign up free
+        </GateButton>
+        <Button variant="secondary" href={`/login?next=${encodeURIComponent(typeof window === "undefined" ? "/home" : location.pathname + location.search)}`}>
+          Log in
         </Button>
       </div>
     </Card>
@@ -181,12 +183,16 @@ export const OUTING_KIND_LABELS: Record<string, string> = {
 export function SaveButton({
   targetType,
   targetId,
+  name,
 }: {
   targetType: "EVENT" | "VENUE" | "COMMUNITY" | "OUTING";
   targetId: string;
+  /** Shown in the sign-up gate: "Sign up to save <name>". */
+  name?: string;
 }) {
   const [saved, setSaved] = useState<boolean | null>(null);
   const act = useAction();
+  const gate = useRequireAuth();
   return (
     <>
       <button
@@ -194,13 +200,15 @@ export function SaveButton({
         className={`mdp-btn soc-save${saved ? " soc-save-on" : ""}`}
         aria-pressed={!!saved}
         disabled={act.busy}
-        onClick={async () => {
-          const r = await act.run<{ saved: boolean }>("saved/toggle", {
-            targetType,
-            targetId,
-          });
-          if (r) setSaved(r.saved);
-        }}
+        onClick={() =>
+          gate({ action: "save", target: name, payload: { kind: "api", path: "saved/toggle", body: { targetType, targetId, saved: true } } }, async () => {
+            const r = await act.run<{ saved: boolean }>("saved/toggle", {
+              targetType,
+              targetId,
+            });
+            if (r) setSaved(r.saved);
+          })
+        }
       >
         {saved ? "Saved ✓" : saved === false ? "Removed from saved" : "Save"}
       </button>

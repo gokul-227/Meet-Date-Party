@@ -7,6 +7,7 @@ import { CoverCredit } from "@/components/cover-credit";
 import { coverAlt, venueCover, type ImageCredit } from "@/lib/media/covers";
 import { Copy, Heart, Navigation, Share2, Star, MapPin, Globe, Phone, Clock } from "lucide-react";
 import { api } from "@/lib/client";
+import { AuthGate, GateButton, useGateReplayed, useRequireAuth } from "@/components/auth-gate";
 import { VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
 import { useCity } from "./shell-widgets";
@@ -77,12 +78,16 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
           <p className="mdp-muted">Venues come from OpenStreetMap-based imports (with attribution) and community submissions reviewed by moderators.</p>
         </div>
         <nav className="ev-actions">
-          <Link className="mdp-btn" href={me ? "/venues/favorites" : "/login"}>
-            <Heart size={16} aria-hidden /> Saved places
-          </Link>
-          <Link className="mdp-btn mdp-primary" href={me ? "/venues/new" : "/login"}>
-            Add a place
-          </Link>
+          <AuthGate action="save" title="Sign up to save your favourite places" payload={{ kind: "nav", href: "/venues/favorites" }}>
+            <Link className="mdp-btn" href="/venues/favorites">
+              <Heart size={16} aria-hidden /> Saved places
+            </Link>
+          </AuthGate>
+          <AuthGate action="create" title="Sign up to add a place" payload={{ kind: "nav", href: "/venues/new" }}>
+            <Link className="mdp-btn mdp-primary" href="/venues/new">
+              Add a place
+            </Link>
+          </AuthGate>
         </nav>
       </header>
       <div className={"vn-split" + (panel ? "" : " vn-collapsed")}>
@@ -237,6 +242,8 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
     [rating, setRating] = useState(0),
     [text, setText] = useState(""),
     [claimMsg, setClaimMsg] = useState("");
+  const gate = useRequireAuth();
+  useGateReplayed(() => reload());
   useEffect(() => {
     if (v?.myReview) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs from browser state / resets before a fetch
@@ -263,7 +270,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
     );
   }
   const act = async (fn: () => Promise<string>) => {
-    if (!me) return void (window.location.href = "/login");
+    if (!me) return void gate({ action: "other", target: v?.name });
     setBusy(true);
     setMsg({});
     try {
@@ -300,7 +307,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
           <span className="mdp-badge">{v.source.label}</span>
         </p>
         <div className="vn-follow">
-          <button className={"mdp-btn" + (v.favorited ? "" : " mdp-primary")} disabled={busy} aria-pressed={v.favorited} onClick={() => act(async () => ((await api<{ favorited: boolean }>(`venues/${v.id}/favorite`, {})).favorited ? "Saved." : "Removed from saved."))}>
+          <button className={"mdp-btn" + (v.favorited ? "" : " mdp-primary")} disabled={busy} aria-pressed={v.favorited} onClick={() => gate({ action: "save", target: v.name, payload: { kind: "api", path: "saved/toggle", body: { targetType: "VENUE", targetId: v.id, saved: true } } }, () => act(async () => ((await api<{ favorited: boolean }>(`venues/${v.id}/favorite`, {})).favorited ? "Saved." : "Removed from saved.")))}>
             <Heart size={16} aria-hidden /> {v.favorited ? "Saved" : "Save"} · {v.favorites}
           </button>
           <small>Never miss an event here.</small>
@@ -429,9 +436,9 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
               ) : v.claimPending ? (
                 <p className="mdp-muted">Your claim is waiting for review by an administrator.</p>
               ) : !me ? (
-                <Link className="mdp-btn" href="/login">
-                  Sign in to claim
-                </Link>
+                <GateButton action="claim" target={v.name} className="mdp-btn">
+                  Sign up to claim
+                </GateButton>
               ) : (
                 <form
                   className="mdp-form"
@@ -520,9 +527,9 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
               </form>
             )
           ) : (
-            <Link className="mdp-btn" href="/login">
-              Sign in to review
-            </Link>
+            <GateButton action="review" title={`Sign up to review ${v.name}`} className="mdp-btn">
+              Sign up to review
+            </GateButton>
           )}
           {v.reviews.length === 0 ? (
             <p className="mdp-muted">No reviews yet.</p>

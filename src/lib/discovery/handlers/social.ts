@@ -333,7 +333,7 @@ const SAVED_TYPES = ["EVENT", "VENUE", "COMMUNITY", "OUTING"] as const;
 async function saved(ctx: Ctx) {
   const user = signedIn(ctx);
   if (ctx.path[1] === "toggle" && ctx.method === "POST") {
-    const d = await body(ctx.req, z.object({ targetType: z.enum(SAVED_TYPES), targetId: idSchema }));
+    const d = await body(ctx.req, z.object({ targetType: z.enum(SAVED_TYPES), targetId: idSchema, saved: z.boolean().optional() }));
     const exists =
       d.targetType === "EVENT"
         ? !!(await visibleEvent(d.targetId, user))
@@ -345,6 +345,8 @@ async function saved(ctx: Ctx) {
     assert(exists, 404, "Item not found.");
     const where = { userId_targetType_targetId: { userId: user.id, targetType: d.targetType, targetId: d.targetId } };
     const old = await db.savedItem.findUnique({ where });
+    // `saved` sets the state instead of toggling (the sign-up gate repeats a save after sign-in idempotently).
+    if (d.saved !== undefined && !!old === d.saved) return ok({ saved: d.saved });
     if (old) await db.savedItem.delete({ where });
     else await db.savedItem.create({ data: { userId: user.id, targetType: d.targetType, targetId: d.targetId } });
     return ok({ saved: !old });

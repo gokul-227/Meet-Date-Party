@@ -1,0 +1,17 @@
+// Server half of the sign-up gate (used by src/app/api/[...path]/route.ts).
+/** POST routes that work without a session: sign-in steps, the public contact form and gate telemetry. */
+export const ANONYMOUS_MUTATIONS = new Set([
+  "auth/code/request",
+  "auth/code/verify",
+  "auth/login",
+  "auth/register",
+  "auth/forgot",
+  "auth/reset",
+  "auth/logout",
+  "auth/verify",
+  "auth/oauth/complete", // pending (not yet confirmed) accounts; checked with pendingViewer()
+  "contact",
+  "gate-events",
+]);
+
+export const anonymousMutationAllowed = (route: string) => ANONYMOUS_MUTATIONS.has(route);

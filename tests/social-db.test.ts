@@ -135,7 +135,7 @@ describe("private community visibility", () => {
     const slug = c.body.slug;
     await call(A, "POST", `communities/${slug}/posts`, { body: "members only" });
     expect((await call(B, "GET", `communities/${slug}/posts`)).status).toBe(403);
-    expect((await call(null, "GET", `communities/${slug}/members`)).status).toBe(403);
+    expect((await call(null, "GET", `communities/${slug}/members`)).status).toBe(401); // member lists need sign-up (sign-up gate)
     expect((await call(B, "POST", `communities/${slug}/join`)).body.status).toBe("PENDING");
     expect((await call(B, "GET", `communities/${slug}/posts`)).status).toBe(403);
     expect((await call(A, "POST", `communities/${slug}/members`, { userId: B.id, action: "approve" })).status).toBe(200);

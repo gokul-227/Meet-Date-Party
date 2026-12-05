@@ -82,7 +82,11 @@ export const communitiesHandler: Handler = async (ctx) => {
     if (sub === "members") {
       const wantPending = q(ctx, "status") === "PENDING";
       if (wantPending) assert(amAdmin, 403, "Only admins can see pending requests.");
-      else assert(canSee, 403, "Join this private community to see its members.");
+      else {
+        // Member lists are a signed-in detail (sign-up gate); the count stays public on the community itself.
+        assert(ctx.user, 401, "Sign up to see who's in this community.");
+        assert(canSee, 403, "Join this private community to see its members.");
+      }
       const blocked = await blockedIds(ctx.user?.id);
       const rows = await db.communityMember.findMany({
         where: { communityId: c.id, status: wantPending ? "PENDING" : amAdmin && q(ctx, "status") === "BANNED" ? "BANNED" : "ACTIVE", user: { suspended: false } },

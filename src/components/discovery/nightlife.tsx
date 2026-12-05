@@ -1,6 +1,7 @@
 "use client";
 // /nightlife: dark city guide (RA-inspired layout, original design). /nightlife/clubs reuses the venue search,
 // /nightlife/clubs/:slug reuses the venue page with nightlife styling.
+import { AuthGate } from "@/components/auth-gate";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MUSIC_GENRES, NIGHTLIFE_VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
@@ -118,7 +119,7 @@ function NightlifeGuide({ me }: ModuleProps) {
               ) : (
                 <Empty title="Nothing listed for this selection">
                   <p>
-                    Promoters can <Link href={me ? "/events/new" : "/login"}>submit a night</Link>; imports from open sources appear automatically.
+                    Promoters can <AuthGate action="create" title="Sign up to submit a night" payload={{ kind: "nav", href: "/events/new" }}><Link href="/events/new">submit a night</Link></AuthGate>; imports from open sources appear automatically.
                   </p>
                 </Empty>
               )}

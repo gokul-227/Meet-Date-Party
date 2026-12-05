@@ -1,0 +1,71 @@
+// Sign-up gate telemetry. POST /api/gate-events is the one mutating route that accepts anonymous callers on
+// purpose: it records funnel counts (no personal data) and is origin-checked and rate limited per IP hash.
+// GET /api/gate-events/stats?days=N is admin only and feeds the console Analytics screen.
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { hash, rateLimit } from "@/lib/security";
+import { clientIp } from "@/lib/login-code";
+import { GATE_ACTIONS } from "@/lib/auth-gate/intent";
+import { admin, body, ok, qInt, type Handler } from "../http";
+
+const input = z.object({
+  type: z.enum(["shown", "started", "completed", "prompt_shown", "prompt_clicked"]),
+  action: z.enum([...GATE_ACTIONS, "prompt"] as [string, ...string[]]),
+  path: z.string().max(200).default(""),
+  method: z.enum(["", "google", "microsoft", "email", "bar", "banner", "slide"]).default(""),
+});
+
+export type GateStats = {
+  days: number;
+  totals: { shown: number; started: number; completed: number; promptShown: number; promptClicked: number };
+  byAction: { action: string; shown: number; started: number; completed: number; conversion: number }[];
+  byMethod: { method: string; count: number }[];
+  perDay: { day: string; shown: number; completed: number }[];
+};
+
+export async function gateStats(days: number): Promise<GateStats> {
+  const since = new Date(Date.now() - days * 86_400_000);
+  const [grouped, methods, perDay] = await Promise.all([
+    db.gateEvent.groupBy({ by: ["action", "type"], where: { createdAt: { gte: since } }, _count: true }),
+    db.gateEvent.groupBy({ by: ["method"], where: { createdAt: { gte: since }, type: "started" }, _count: true }),
+    db.$queryRaw<{ day: Date; shown: bigint; completed: bigint }[]>`SELECT date_trunc('day', "createdAt") AS day,
+      COUNT(*) FILTER (WHERE type = 'shown')::bigint AS shown, COUNT(*) FILTER (WHERE type = 'completed')::bigint AS completed
+      FROM "GateEvent" WHERE "createdAt" >= ${since} GROUP BY 1 ORDER BY 1`,
+  ]);
+  const actions = new Map<string, { shown: number; started: number; completed: number }>();
+  const totals = { shown: 0, started: 0, completed: 0, promptShown: 0, promptClicked: 0 };
+  for (const g of grouped) {
+    if (g.type === "prompt_shown") totals.promptShown += g._count;
+    else if (g.type === "prompt_clicked") totals.promptClicked += g._count;
+    else if (g.type === "shown" || g.type === "started" || g.type === "completed") {
+      totals[g.type] += g._count;
+      const row = actions.get(g.action) ?? { shown: 0, started: 0, completed: 0 };
+      row[g.type] += g._count;
+      actions.set(g.action, row);
+    }
+  }
+  return {
+    days,
+    totals,
+    byAction: [...actions.entries()]
+      .map(([action, r]) => ({ action, ...r, conversion: r.shown ? Math.round((r.completed / r.shown) * 1000) / 10 : 0 }))
+      .sort((a, b) => b.shown - a.shown),
+    byMethod: methods.map((m) => ({ method: m.method || "unknown", count: m._count })).sort((a, b) => b.count - a.count),
+    perDay: perDay.map((r) => ({ day: r.day.toISOString().slice(0, 10), shown: Number(r.shown), completed: Number(r.completed) })),
+  };
+}
+
+export const gateHandler: Handler = async (ctx) => {
+  if (ctx.path[0] !== "gate-events") return null;
+  if (ctx.method === "GET" && ctx.path[1] === "stats" && ctx.path.length === 2) {
+    admin(ctx);
+    return ok(await gateStats(qInt(ctx, "days", 30, 1, 365)));
+  }
+  if (ctx.method === "POST" && ctx.path.length === 1) {
+    await rateLimit(`gate-events:${hash(clientIp(ctx.req)).slice(0, 24)}`, 120, 600);
+    const v = await body(ctx.req, input);
+    await db.gateEvent.create({ data: { type: v.type, action: v.action, path: v.path.split("?")[0], method: v.method } });
+    return ok({ ok: true }, 202);
+  }
+  return null;
+};

@@ -1,0 +1,101 @@
+// Sign-up gate client logic: contextual copy, intent storage and replay rules, prompt dismissal.
+import { describe, it, expect } from "vitest";
+import {
+  INTENT_KEY, INTENT_TTL_MS, DISMISS_MS, actionForApi, countView, dismiss, dismissedRecently, gateTitle, ignoredApi, peekIntent,
+  replayable, safePath, saveIntent, takeIntent, clearIntent,
+} from "@/lib/auth-gate/intent";
+
+function store() {
+  const m = new Map<string, string>();
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, String(v)), removeItem: (k: string) => void m.delete(k), m };
+}
+
+describe("gateTitle", () => {
+  it("builds contextual copy", () => {
+    expect(gateTitle({ action: "rsvp", target: "Knock2 at Berghain" })).toBe("Sign up to RSVP to Knock2 at Berghain");
+    expect(gateTitle({ action: "follow", target: "Berghain" })).toBe("Sign up to follow Berghain");
+    expect(gateTitle({ action: "save", target: "Berghain" })).toBe("Sign up to save Berghain");
+    expect(gateTitle({ action: "join", target: "Berlin Ravers" })).toBe("Sign up to join Berlin Ravers");
+    expect(gateTitle({ action: "message" })).toBe("Sign up to send messages");
+    expect(gateTitle({ action: "rsvp", title: "Custom" })).toBe("Custom");
+  });
+});
+
+describe("intent storage and replay", () => {
+  const rsvp = { action: "rsvp" as const, target: "Knock2", payload: { kind: "api" as const, path: "events/e1/rsvp", body: { status: "GOING" } } };
+  it("saves and replays on the same page only", () => {
+    const s = store();
+    const i = saveIntent(rsvp, "/events/knock2?invite=abc", s, 1000);
+    expect(i?.title).toBe("Sign up to RSVP to Knock2");
+    expect(takeIntent("/welcome", s, 2000)).toBeNull(); // detour through onboarding keeps it
+    expect(s.m.has(INTENT_KEY)).toBe(true);
+    const back = takeIntent("/events/knock2", s, 3000);
+    expect(back?.payload).toEqual(rsvp.payload);
+    expect(s.m.has(INTENT_KEY)).toBe(false); // replayed once
+    expect(takeIntent("/events/knock2", s, 4000)).toBeNull();
+  });
+  it("expires after the TTL", () => {
+    const s = store();
+    saveIntent(rsvp, "/events/knock2", s, 0);
+    expect(takeIntent("/events/knock2", s, INTENT_TTL_MS + 1)).toBeNull();
+    expect(s.m.has(INTENT_KEY)).toBe(false);
+  });
+  it("rejects unsafe return paths and tampered payloads", () => {
+    const s = store();
+    expect(saveIntent(rsvp, "//evil.example/x", s)).toBeNull();
+    expect(saveIntent(rsvp, "https://evil.example", s)).toBeNull();
+    s.setItem(INTENT_KEY, JSON.stringify({ v: 1, action: "rsvp", title: "x", returnTo: "/a", at: Date.now(), payload: { kind: "api", path: "admin/action", body: {} } }));
+    expect(peekIntent(s)).toBeNull(); // not a replayable path
+    s.setItem(INTENT_KEY, JSON.stringify({ v: 1, action: "rsvp", title: "x", returnTo: "/a", at: Date.now(), payload: { kind: "nav", href: "https://evil.example" } }));
+    expect(peekIntent(s)).toBeNull();
+    s.setItem(INTENT_KEY, "not json");
+    expect(peekIntent(s)).toBeNull();
+    s.setItem(INTENT_KEY, JSON.stringify({ v: 1, action: "hack", title: "x", returnTo: "/a", at: Date.now(), payload: { kind: "none" } }));
+    expect(peekIntent(s)).toBeNull();
+  });
+  it("keeps nav intents and clears on request", () => {
+    const s = store();
+    saveIntent({ action: "go-together", payload: { kind: "nav", href: "/go-together/event/e1" } }, "/events/x", s);
+    expect(peekIntent(s)?.payload).toEqual({ kind: "nav", href: "/go-together/event/e1" });
+    clearIntent(s);
+    expect(peekIntent(s)).toBeNull();
+  });
+  it("only idempotent actions are replayable", () => {
+    for (const p of ["events/e1/rsvp", "saved/toggle", "communities/c1/join", "follow", "social/react", "/api/events/e1/rsvp"]) expect(replayable(p)).toBe(true);
+    for (const p of ["posts", "tips", "tiers/t1/checkout", "chats/c1/messages", "admin/action", "events", "communities/c1/posts"]) expect(replayable(p)).toBe(false);
+  });
+  it("maps API paths to gate actions", () => {
+    expect(actionForApi("events/e1/rsvp")).toBe("rsvp");
+    expect(actionForApi("saved/toggle")).toBe("save");
+    expect(actionForApi("communities/c1/join")).toBe("join");
+    expect(actionForApi("chats/c1/messages")).toBe("message");
+    expect(actionForApi("tips")).toBe("tip");
+    expect(actionForApi("dating/swipes")).toBe("dating");
+    expect(actionForApi("weird/thing")).toBe("other");
+    expect(ignoredApi("auth/code/verify")).toBe(true);
+    expect(ignoredApi("gate-events")).toBe(true);
+    expect(ignoredApi("events/e1/rsvp")).toBe(false);
+  });
+  it("safePath", () => {
+    expect(safePath("/events/x?y=1")).toBe(true);
+    expect(safePath("/\\evil")).toBe(false);
+    expect(safePath("http://x")).toBe(false);
+  });
+});
+
+describe("prompts", () => {
+  it("dismisses for 24 hours", () => {
+    const s = store();
+    expect(dismissedRecently("k", s, 0)).toBe(false);
+    dismiss("k", s, 1000);
+    expect(dismissedRecently("k", s, 1000 + DISMISS_MS - 1)).toBe(true);
+    expect(dismissedRecently("k", s, 1000 + DISMISS_MS + 1)).toBe(false);
+  });
+  it("counts distinct page views per session", () => {
+    const s = store();
+    expect(countView("/a", s)).toBe(1);
+    expect(countView("/a", s)).toBe(1);
+    expect(countView("/b", s)).toBe(2);
+    expect(countView("/c", s)).toBe(3);
+  });
+});
