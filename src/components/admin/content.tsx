@@ -9,7 +9,7 @@ export function AdminCreators() {
   const { ask, dialog } = useConfirm(list.reload);
   return (
     <section>
-      <Head title="Creator verification" sub="Creators need approval before they can post." />
+      <Head title="Creator verification" sub="Creators are auto-approved after the 18+ check unless “Require manual creator approval” is on in Config. Rejecting a creator blocks posting." />
       <Toolbar>
         <Search label="Search creators" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
         <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["PENDING", "Pending"], ["APPROVED", "Approved"], ["REJECTED", "Rejected"], ["NOT_SUBMITTED", "Not submitted"], ["", "All"]]} />

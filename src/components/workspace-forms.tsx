@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
 import Link from "next/link";
+import { EURO_PATTERN, centsToEuro, euroError, euroToCents } from "@/lib/euro-input";
 import type {
   Post,
   Account,
@@ -277,12 +278,16 @@ export function CreatorSettings({
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
+        const price = String(f.get("price") ?? "");
+        const priceError = euroError(price, { min: 0, max: 100_000 });
+        if (priceError) return setError(priceError);
+        setError("");
         await act("creator/profile", {
           bio: f.get("bio"),
           category: f.get("category"),
           location: f.get("location"),
           website: f.get("website"),
-          monthlyPriceCents: Number(f.get("price")),
+          monthlyPriceCents: euroToCents(price),
           coverId: cover,
           consent: f.get("consent") === "on",
         });
@@ -338,14 +343,16 @@ export function CreatorSettings({
         </label>
         <label className="acc-field">
           <span>
-            Monthly price <small>In USD cents, for example 1000 = $10.00.</small>
+            Monthly price <small>In euros, for example 4.99 (0 to 1000.00).</small>
           </span>
           <input
             name="price"
-            type="number"
-            min="0"
-            max="100000"
-            defaultValue={profile.monthlyPriceCents ?? 1000}
+            type="text"
+            inputMode="decimal"
+            pattern={EURO_PATTERN}
+            title="Euros with at most 2 decimals, for example 4.99"
+            placeholder="4.99"
+            defaultValue={centsToEuro(profile.monthlyPriceCents ?? 1000)}
             required
           />
         </label>
@@ -356,7 +363,7 @@ export function CreatorSettings({
       </label>
       <p className="acc-status">
         Verification status: {(profile.verification ?? "NOT_SUBMITTED").replaceAll("_", " ").toLowerCase()}.
-        Production publishing requires operator verification.
+        Creators who passed the 18+ check are approved automatically unless manual review is switched on.
       </p>
       {error && <p role="alert" className="acc-error">{error}</p>}
       <div className="acc-row">

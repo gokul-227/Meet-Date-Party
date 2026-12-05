@@ -224,9 +224,27 @@ export async function canRead(
     }),
   );
 }
+/** Admin toggle "Require manual creator approval" (PlatformSetting creator.requireManualApproval, default off). */
+export async function manualCreatorApprovalRequired() {
+  const s = await db.platformSetting.findUnique({ where: { key: "creator.requireManualApproval" } });
+  return s?.value === true;
+}
 /**
- * Production gate for creator publishing and monetization (owner decision 2026-12-04):
- * - Non-adult creator content and its (non-adult) monetization are launched: only an APPROVED creator verification is required.
+ * Whether a creator may publish and monetize. With manual approval off (default) a creator who passed the
+ * 18+ check is auto-approved unless an admin rejected them; with it on, an APPROVED verification is required.
+ */
+export function creatorApproved(
+  creator: { verification: string } | null | undefined,
+  user: { ageConfirmedAt: Date | null; suspended: boolean } | null | undefined,
+  manual: boolean,
+) {
+  if (!creator || !user || user.suspended || !user.ageConfirmedAt) return false;
+  if (creator.verification === "APPROVED") return true;
+  return !manual && creator.verification !== "REJECTED";
+}
+/**
+ * Production gate for creator publishing and monetization (owner decisions 2026-12-04 and 2026-12-05):
+ * - Creators are auto-approved once they pass the 18+ check unless "Require manual creator approval" is on.
  * - 18+ (explicit) content stays blocked in production until PRODUCTION_SAFETY_APPROVED === "true"
  *   (age assurance, consent and moderation operations). Monetized 18+ is always refused by assertNotMonetizable.
  */
@@ -241,9 +259,12 @@ export async function requireProductionCreatorApproval(
       503,
       "18+ creator content is not available yet. Publish it without the 18+ flag or wait for the launch of adult content.",
     );
-  const creator = await db.creatorProfile.findUnique({ where: { userId } });
+  const creator = await db.creatorProfile.findUnique({
+    where: { userId },
+    include: { user: { select: { ageConfirmedAt: true, suspended: true } } },
+  });
   assert(
-    creator?.verification === "APPROVED",
+    creatorApproved(creator, creator?.user, await manualCreatorApprovalRequired()),
     403,
     "Creator verification must be approved before publishing or monetizing in production.",
   );

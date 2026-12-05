@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/client";
+import { EURO_PATTERN, centsToEuro, euroToCents } from "@/lib/euro-input";
 import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/lib/discovery/taxonomy";
 import { describeRrule, validRrule } from "@/lib/discovery/events-rules";
 import type { ModuleProps } from "./router";
@@ -90,8 +91,8 @@ export function formFromEvent(e: any): EventFormValue {
     venueName: e.venueName,
     address: e.address,
     isFree: e.isFree,
-    priceMin: e.priceMinCents != null ? String(e.priceMinCents / 100) : "",
-    priceMax: e.priceMaxCents != null ? String(e.priceMaxCents / 100) : "",
+    priceMin: centsToEuro(e.priceMinCents),
+    priceMax: centsToEuro(e.priceMaxCents),
     currency: e.currency,
     ticketUrl: e.ticketUrl,
     imageUrl: e.imageUrl,
@@ -107,7 +108,10 @@ export function formFromEvent(e: any): EventFormValue {
 }
 
 export function toPayload(v: EventFormValue) {
-  const cents = (s: string) => (s.trim() === "" ? null : Math.round(Number(s) * 100));
+  const cents = (s: string) => {
+    const c = euroToCents(s);
+    return c === null || Number.isNaN(c) ? null : c;
+  };
   return {
     title: v.title,
     description: v.description,
@@ -295,12 +299,12 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { init
         {!v.isFree && (
           <div className="ev-row">
             <label>
-              Price from
-              <input type="number" min={0} step="0.01" value={v.priceMin} onChange={(e) => set({ priceMin: e.target.value })} />
+              Price from (e.g. 4.99)
+              <input type="text" inputMode="decimal" pattern={EURO_PATTERN} title="Amount with at most 2 decimals, for example 4.99" placeholder="4.99" value={v.priceMin} onChange={(e) => set({ priceMin: e.target.value })} />
             </label>
             <label>
               Price up to
-              <input type="number" min={0} step="0.01" value={v.priceMax} onChange={(e) => set({ priceMax: e.target.value })} />
+              <input type="text" inputMode="decimal" pattern={EURO_PATTERN} title="Amount with at most 2 decimals, for example 4.99" placeholder="19.99" value={v.priceMax} onChange={(e) => set({ priceMax: e.target.value })} />
             </label>
             <label>
               Currency

@@ -23,7 +23,7 @@ import { SettingsForm, CreatorSettings } from "@/components/workspace-forms";
 import type { Account, Act, DashboardDTO, SubscriptionDTO } from "@/lib/types";
 import "./account.css";
 
-const money = (cents: number) => "$" + (cents / 100).toFixed(2);
+const money = (cents: number) => "€" + (cents / 100).toFixed(2);
 const day = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" }) : "-";
 const tone = (s: string) => {

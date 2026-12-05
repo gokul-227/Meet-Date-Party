@@ -7,6 +7,8 @@ import {
   hash,
   sign,
   verifySignature,
+  creatorApproved,
+  manualCreatorApprovalRequired,
 } from "./security";
 const eventSchema = z.object({
   id: z.string().min(1).max(200),
@@ -79,11 +81,11 @@ export async function processPaymentEvent(
         if (process.env.NODE_ENV === "production") {
           const creator = await tx.creatorProfile.findUnique({
             where: { userId: sub.creatorId },
-            include: { user: { select: { suspended: true, role: true } } },
+            include: { user: { select: { suspended: true, role: true, ageConfirmedAt: true } } },
           });
           assert(
-            creator?.verification === "APPROVED" &&
-              !creator.user.suspended &&
+            creatorApproved(creator, creator?.user, await manualCreatorApprovalRequired()) &&
+              creator &&
               ["CREATOR", "ADMIN"].includes(creator.user.role),
             403,
             "Creator is unavailable for subscription activation.",

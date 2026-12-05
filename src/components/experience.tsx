@@ -346,10 +346,10 @@ export default function Experience({
                 <div className="locked">
                   <Lock />
                   <b>A little something for the inner circle</b>
-                  {p.ppvPriceCents ? <span>Unlock once for ${(p.ppvPriceCents / 100).toFixed(2)}</span> : null}
+                  {p.ppvPriceCents ? <span>Unlock once for €{(p.ppvPriceCents / 100).toFixed(2)}</span> : null}
                   {p.tier ? (
                     <span>
-                      Included in {p.tier.name} (${(p.tier.priceCents / 100).toFixed(2)}/mo)
+                      Included in {p.tier.name} (€{(p.tier.priceCents / 100).toFixed(2)}/mo)
                     </span>
                   ) : null}
                   <Link href={"/" + p.author.username}>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { ConfirmDialog, Failure, Head, Kpi, ListBody, Loading, Search, Select, Status, Table, Toolbar, money, useAdmin, useList, when, who, type UserCard } from "./kit";
+import { EURO_PATTERN, euroToCents } from "@/lib/euro-input";
 
 type Plans = { tiers: { id: string; name: string; priceCents: number; currency: string; active: boolean; creator: UserCard; _count: { posts: number } }[]; prices: { id: string; nickname: string | null; unitAmount: number | null; currency: string; interval: string; product: string }[]; stripeError: string };
 export function AdminPlans() {
@@ -67,6 +68,7 @@ export function AdminRefunds() {
   const { data, error, reload } = useAdmin<{ rows: Charge[]; error: string }>("console/billing/charges");
   const [target, setTarget] = useState<Charge | null>(null);
   const [amount, setAmount] = useState("");
+  const refundCents = euroToCents(amount);
   const [done, setDone] = useState("");
   if (error) return <Failure error={error} retry={reload} />;
   if (!data) return <Loading />;
@@ -85,16 +87,17 @@ export function AdminRefunds() {
       {target && (
         <>
           <Card pad className="adm-refund-amount">
-            <label className="adm-field">Partial amount in cents (empty = full refund of {money(target.amount - target.refunded, target.currency.toUpperCase())})
-              <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} />
+            <label className="adm-field">Partial amount, e.g. 4.99 (empty = full refund of {money(target.amount - target.refunded, target.currency.toUpperCase())})
+              <input inputMode="decimal" pattern={EURO_PATTERN} placeholder="4.99" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} />
             </label>
+            {Number.isNaN(refundCents) && <p role="alert" className="mdp-error">Use an amount with at most 2 decimals, for example 4.99.</p>}
           </Card>
-          <ConfirmDialog
-            spec={{ title: `Refund ${amount ? money(Number(amount), target.currency.toUpperCase()) : "in full"} on ${target.id}?`, text: "Stripe live: the customer is refunded immediately. This cannot be undone.", path: "console/billing/refund", danger: true, reason: "required", label: "Issue refund",
-              body: { paymentId: target.id, confirm: true, ...(amount ? { amountCents: Number(amount) } : {}) } }}
+          {!Number.isNaN(refundCents) && <ConfirmDialog
+            spec={{ title: `Refund ${refundCents ? money(refundCents, target.currency.toUpperCase()) : "in full"} on ${target.id}?`, text: "Stripe live: the customer is refunded immediately. This cannot be undone.", path: "console/billing/refund", danger: true, reason: "required", label: "Issue refund",
+              body: { paymentId: target.id, confirm: true, ...(refundCents ? { amountCents: refundCents } : {}) } }}
             onClose={() => setTarget(null)}
             onDone={(r) => { const x = (r as { refund: { id: string; status: string } }).refund; setDone(`Refund ${x.id}: ${x.status}.`); setTarget(null); reload(); }}
-          />
+          />}
         </>
       )}
     </section>

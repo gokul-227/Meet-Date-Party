@@ -22,7 +22,7 @@ import { CreatorExtras } from "../discovery/creator-extras";
 import "./pages.css";
 
 type Ask = (label: string, confirmOnly?: boolean) => Promise<string | null>;
-const price = (c: Creator) => (c.monthlyPriceCents ? "$" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free");
+const price = (c: Creator) => (c.monthlyPriceCents ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free");
 
 /**
  * /:username, /:username/posts, /:username/media. Cover, overlapping avatar, name, stats and actions,

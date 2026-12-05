@@ -76,7 +76,7 @@ async function tiersRoutes(ctx: Ctx) {
     const data = await body(ctx.req, tierInput);
     assert(screenText(`${data.name} ${data.benefits}`, await blockedTermsCached()).ok, 400, "Tier text contains blocked terms.");
     assert((await db.membershipTier.count({ where: { creatorId: u.id, active: true } })) < 10, 400, "You can have at most 10 active tiers.");
-    const tier = await db.membershipTier.create({ data: { ...data, creatorId: u.id } });
+    const tier = await db.membershipTier.create({ data: { ...data, currency: "EUR", creatorId: u.id } });
     await audit(u.id, "tier.create", tier.id);
     return ok(tier, 201);
   }
@@ -218,8 +218,8 @@ async function ppvRoutes(ctx: Ctx) {
     if (existing?.status === "SUCCEEDED") return ok({ purchaseId: existing.id, status: existing.status, mode: "sandbox" });
     // FAILED or REFUNDED purchases restart as a new PENDING attempt at the current price.
     const purchase = existing
-      ? await db.postPurchase.update({ where: { id: existing.id }, data: { status: "PENDING", amountCents: post.ppvPriceCents } })
-      : await db.postPurchase.create({ data: { postId: post.id, userId: u.id, amountCents: post.ppvPriceCents } });
+      ? await db.postPurchase.update({ where: { id: existing.id }, data: { status: "PENDING", amountCents: post.ppvPriceCents, currency: "EUR" } })
+      : await db.postPurchase.create({ data: { postId: post.id, userId: u.id, amountCents: post.ppvPriceCents, currency: "EUR" } });
     return ok({ purchaseId: purchase.id, amountCents: purchase.amountCents, status: purchase.status, mode: "sandbox" }, 201);
   }
   if (b === "confirm") {
@@ -251,7 +251,7 @@ async function tipsRoutes(ctx: Ctx) {
     assert(c.id !== u.id, 400, "You cannot tip yourself.");
     assert(screenText(data.note, await blockedTermsCached()).ok, 400, "Your note contains blocked terms.");
     await requireProductionCreatorApproval(c.id);
-    const tip = await db.tip.create({ data: { senderId: u.id, recipientId: c.id, amountCents: data.amountCents, note: data.note } });
+    const tip = await db.tip.create({ data: { senderId: u.id, recipientId: c.id, amountCents: data.amountCents, currency: "EUR", note: data.note } });
     return ok({ tipId: tip.id, amountCents: tip.amountCents, status: tip.status, mode: "sandbox" }, 201);
   }
   if (b === "confirm") {
