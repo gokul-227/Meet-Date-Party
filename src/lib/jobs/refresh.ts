@@ -13,12 +13,11 @@ import { createJob, jsonLog, runJob, withSourceLock } from "@/lib/aggregation/pi
 import { getConnector } from "@/lib/aggregation/registry";
 import { eventUrl, submitIndexNow } from "@/lib/indexnow";
 import { upcomingPublicEventWhere } from "@/lib/sitemap";
-import { post } from "@/lib/slack";
+import { refreshFailed, runScheduledReports } from "@/lib/slack-ops";
 
 export const JOB_KIND = "refresh";
 const LOCK_KEY = "mdp-job:refresh";
 const CURSOR_KEY = "jobs.refresh.cursor";
-const SUMMARY_KEY = "jobs.refresh.dailySummary";
 /** A RUNNING row without a heartbeat for this long belongs to a process that died (deploy, OOM). */
 const STALE_MS = 10 * 60_000;
 export const DEFAULT_BUDGET_MS = 20 * 60_000;
@@ -280,16 +279,17 @@ export async function executeRun(runId: string, opts: RunOptions = {}) {
     });
     log(status === "FAILED" ? "error" : "info", "refresh job finished", { runId, status, ...t, eventsDeleted: cleanup?.events ?? 0, remainingDue: remaining, errors: errors.length });
     if (errors.length)
-      await post("errors", `Refresh job ${status.toLowerCase()}`, {
+      await refreshFailed(status, {
         run: runId, deleted: cleanup?.events ?? 0, units: t.units, created: t.created, failed: t.failed, errors: errors.slice(0, 3).join(" | "),
       });
-    await maybeDailySummary();
+    // Daily import digest 07:00, KPI digest 07:05, weekly SEO report and cost check (no separate scheduler).
+    await runScheduledReports();
     return run;
   } catch (e) {
     const msg = (e as Error).message.slice(0, 1000);
     log("error", "refresh job crashed", { runId, error: msg });
     await db.jobRun.update({ where: { id: runId }, data: { status: "FAILED", error: msg, finishedAt: new Date() } }).catch(() => {});
-    await post("errors", "Refresh job failed", { run: runId, error: msg });
+    await refreshFailed("FAILED", { run: runId, error: msg });
     throw e;
   } finally {
     clearInterval(timer);
@@ -304,25 +304,6 @@ function sums(r: UnitResult[]) {
     updated: r.reduce((a, x) => a + x.updated, 0),
     failed: r.reduce((a, x) => a + x.failed, 0),
   };
-}
-
-/** Once per Berlin calendar day (first run after 08:00): a summary of the last 24 h of runs. */
-export async function maybeDailySummary(now = new Date()) {
-  const berlin = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(now);
-  const get = (t: string) => berlin.find((p) => p.type === t)?.value ?? "";
-  const day = `${get("year")}-${get("month")}-${get("day")}`;
-  if (Number(get("hour")) < 8) return false;
-  const prev = await db.platformSetting.findUnique({ where: { key: SUMMARY_KEY } });
-  if ((prev?.value as { day?: string } | null)?.day === day) return false;
-  await db.platformSetting.upsert({ where: { key: SUMMARY_KEY }, create: { key: SUMMARY_KEY, value: { day } }, update: { value: { day } } });
-  const runs = await db.jobRun.findMany({ where: { kind: JOB_KIND, startedAt: { gt: new Date(now.getTime() - 86400_000) } } });
-  const by = (s: string) => runs.filter((r) => r.status === s).length;
-  const upcoming = await db.event.count({ where: { status: "PUBLISHED" } });
-  return post("errors", "Daily refresh summary", {
-    runs: runs.length, succeeded: by("SUCCEEDED"), partial: by("PARTIAL"), failed: by("FAILED"),
-    deleted: runs.reduce((a, r) => a + r.eventsDeleted, 0), created: runs.reduce((a, r) => a + r.created, 0),
-    updated: runs.reduce((a, r) => a + r.updated, 0), events: upcoming,
-  });
 }
 
 /** Claim + run (CLI and HTTP). Returns null when another run is active. */

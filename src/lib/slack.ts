@@ -15,7 +15,11 @@ export const CHANNELS = {
   signups: "SLACK_CHANNEL_SIGNUPS", // new accounts, email-verification failures
   payments: "SLACK_CHANNEL_PAYMENTS", // payment webhook outcomes
   moderation: "SLACK_CHANNEL_MODERATION", // reports, blocks, creator verification, review queue
-  kpis: "SLACK_CHANNEL_KPIS", // daily digest
+  kpis: "SLACK_CHANNEL_KPIS", // daily KPI digest 07:05 UTC
+  imports: "SLACK_CHANNEL_JOB_IMPORTS", // data-import failures (with buttons), daily import digest 07:00 UTC
+  security: "SLACK_CHANNEL_SECURITY", // role changes, session revocations, refused /mdp users
+  seo: "SLACK_CHANNEL_SEO", // weekly SEO report (Mondays)
+  costs: "SLACK_CHANNEL_COSTS", // free-tier usage at 70 % / 90 %
 } as const;
 export type Channel = keyof typeof CHANNELS;
 
@@ -25,6 +29,10 @@ const FALLBACK: Partial<Record<Channel, Channel>> = {
   payments: "signups",
   kpis: "signups",
   critical: "errors",
+  imports: "errors",
+  security: "critical",
+  costs: "critical",
+  seo: "kpis",
 };
 
 const POST_URL = "https://slack.com/api/chat.postMessage";
@@ -90,7 +98,37 @@ function prefix(text: string) {
 }
 
 export type Fields = Record<string, string | number | boolean | null | undefined>;
-export type PostOptions = { dedupKey?: string };
+export type Button = { type: "button"; text: { type: "plain_text"; text: string }; action_id: string; value: string; style?: "primary" | "danger" };
+export type PostOptions = { dedupKey?: string; buttons?: Button[] };
+
+/** A Block Kit button. Alert buttons use action_id "mdp_alert" and value "cmd:<mdp command>" or "ack". */
+export function button(label: string, actionId: string, value: string, style?: "primary" | "danger"): Button {
+  return { type: "button", text: { type: "plain_text", text: label.slice(0, 75) }, action_id: actionId, value: value.slice(0, 2000), ...(style ? { style } : {}) };
+}
+
+/** The standard alert buttons: each runs an /mdp command (as the clicking, linked admin), plus Acknowledge. */
+export function alertButtons(commands: [label: string, command: string][]): Button[] {
+  return [
+    ...commands.map(([label, cmd], i) => button(label, `mdp_alert:${i}`, `cmd:${cmd}`, i === 0 ? "primary" : undefined)),
+    button("Acknowledge", "mdp_alert:ack", "ack"),
+  ];
+}
+
+/** Answer through a slash command's / interaction's response_url (valid 30 min, 5 uses). Never rejects. */
+export async function respond(responseUrl: string, payload: Record<string, unknown>): Promise<boolean> {
+  if (!/^https:\/\/hooks\.slack\.com\//.test(responseUrl)) return false;
+  try {
+    const res = await fetch(responseUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(num("SLACK_TIMEOUT_SECONDS", 5) * 1000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
 
 /** Post one message. Resolves true when Slack accepted it. Never rejects. */
 export async function post(channel: Channel, text: string, fields?: Fields, opts: PostOptions = {}): Promise<boolean> {
@@ -111,7 +149,15 @@ export async function post(channel: Channel, text: string, fields?: Fields, opts
         Authorization: `Bearer ${process.env.SLACK_BOT_TOKEN}`,
         "Content-Type": "application/json; charset=utf-8",
       },
-      body: JSON.stringify({ channel: target, text: body.slice(0, 3900), unfurl_links: false, unfurl_media: false }),
+      body: JSON.stringify({
+        channel: target,
+        text: body.slice(0, 3900),
+        unfurl_links: false,
+        unfurl_media: false,
+        ...(opts.buttons?.length
+          ? { blocks: [{ type: "section", text: { type: "mrkdwn", text: body.slice(0, 2900) } }, { type: "actions", elements: opts.buttons.slice(0, 5) }] }
+          : {}),
+      }),
       signal: AbortSignal.timeout(num("SLACK_TIMEOUT_SECONDS", 5) * 1000),
     });
     const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
@@ -137,6 +183,11 @@ export function notify(channel: Channel, text: string, fields?: Fields, opts?: P
 }
 
 // ---- MDP events (one-line hooks call these) ----
+
+/** #security: role changes, session revocations, refused /mdp users. Ids and usernames only. */
+export function notifySecurity(title: string, fields?: Fields) {
+  notify("security", `:closed_lock_with_key: ${title}`, fields);
+}
 
 export function notifySignup(username: string, email: string, method = "password") {
   notify("signups", ":wave: New account", { username: `@${username}`, "email domain": emailDomain(email), method });

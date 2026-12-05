@@ -5,6 +5,7 @@ import { decryptSecret } from "./crypto";
 import { persist, type PersistCtx } from "./persist";
 import { getConnector } from "./registry";
 import { normalizedSchema, SourceDisabledError, type ConnectorContext, type Logger } from "./types";
+import { importFailed } from "@/lib/slack-ops";
 
 const MAX_ERRORS = 500;
 export const STALE_JOB_MS = 6 * 60 * 60 * 1000;
@@ -126,6 +127,8 @@ export async function runJob(jobId: string, log: Logger = jsonLog, signal?: Abor
     data: { lastSyncAt: now, lastStatus: status, nextSyncAt: new Date(now.getTime() + src.syncIntervalMinutes * 60_000) },
   });
   log("info", "import finished", { jobId, source: src.key, status, ms: Date.now() - started, ...m });
+  // #job-imports, grouped once per source per hour, with Run now / Pause / Acknowledge.
+  if (status === "FAILED" && !/monthly cap reached/i.test(error)) await importFailed(src.key, error || `${m.failed} records failed`, jobId);
   return { jobId, status, error, ...m };
 }
 

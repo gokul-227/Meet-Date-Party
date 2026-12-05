@@ -1143,6 +1143,15 @@ async function handler(
             },
           });
         });
+        if (["role", "suspend"].includes(data.action)) {
+          const target = await db.user.findUnique({ where: { id: data.targetId }, select: { username: true } });
+          slack.notifySecurity(data.action === "role" ? "Role changed" : "Account suspended (sessions revoked)", {
+            user: `@${target?.username ?? data.targetId}`,
+            ...(data.action === "role" ? { to: data.role } : {}),
+            by: `@${user.username}`,
+            via: "admin console",
+          });
+        }
         return NextResponse.json({ ok: true });
       }
     }

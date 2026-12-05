@@ -12,6 +12,7 @@ import { AdminSources } from "./sources";
 import { AdminCommunities, AdminEvents, AdminNightlife, AdminOrganizers, AdminVenues } from "./listings";
 import { AdminAge, AdminModeration, AdminPayments, AdminPayouts, AdminSubscriptions } from "./trust";
 import { AdminAnalytics, AdminAudit, AdminCategories, AdminConfig, AdminSeo } from "./insights";
+import { AdminIntegrations } from "./integrations";
 
 type NavItem = { href: string; label: string; legacy?: boolean; badge?: keyof Overview };
 type Overview = { pendingEvents: number; pendingVenues: number; openReports: number; pendingAge: number; pendingPayouts: number; unverifiedOrganizers: number };
@@ -54,6 +55,7 @@ export const ADMIN_NAV: { group: string; items: NavItem[] }[] = [
     { href: "/admin/seo", label: "SEO" },
     { href: "/admin/categories", label: "Categories" },
     { href: "/admin/config", label: "Configuration" },
+    { href: "/admin/integrations", label: "Integrations" },
     { href: "/admin/audit", label: "Audit log" },
   ] },
 ];
@@ -92,6 +94,7 @@ function Module({ route }: { route: string }) {
     case "categories": return <AdminCategories />;
     case "config": return <AdminConfig />;
     case "audit": return <AdminAudit />;
+    case "integrations": return <AdminIntegrations />;
   }
   return (
     <Card>

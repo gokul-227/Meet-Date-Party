@@ -1,0 +1,30 @@
+# Slack app manifest for the existing "MDP Alerts" bot (app A0CPRADRYR2, workspace T0CPJ1102K0). docs/ops/SLACK.md.
+# Apply: api.slack.com/apps -> MDP Alerts -> App Manifest -> paste -> Save, then reinstall to the workspace
+# when Slack asks (new scopes: commands, chat:write.public).
+display_information:
+  name: MDP Alerts
+  description: Meet-Date-Party alerts and the /mdp admin console
+  background_color: "#1d2433"
+features:
+  bot_user:
+    display_name: MDP Alerts
+    always_online: true
+  slash_commands:
+    - command: /mdp
+      url: https://meet-date-party.com/api/slack/commands
+      description: Admin console from Slack (try /mdp help)
+      usage_hint: "status | users find <email> | sources pause <key> | billing revenue | help"
+      should_escape: false
+oauth_config:
+  scopes:
+    bot:
+      - chat:write          # post alerts
+      - chat:write.public   # post to channels the bot was not invited to
+      - commands            # /mdp
+settings:
+  interactivity:
+    is_enabled: true
+    request_url: https://meet-date-party.com/api/slack/interactions
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false
