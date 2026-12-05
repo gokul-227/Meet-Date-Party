@@ -1,8 +1,9 @@
-# NOTE: GitHub Actions is currently blocked by account billing, so this workflow has not
-# been verified remotely. Every step mirrors a local command documented in docs/ops/RUNBOOK.md.
+# CI for main and pull requests. No cron schedules (policy). A green run on main triggers
+# .github/workflows/deploy.yml. Every step mirrors a local command documented in docs/ops/RUNBOOK.md.
 name: Meet-Date-Party checks
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -64,6 +65,8 @@ jobs:
         continue-on-error: true
 
   docker:
+    # The deploy workflow builds the real (arm64) image; this amd64 smoke build only runs on PRs to save minutes.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

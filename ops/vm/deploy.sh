@@ -17,7 +17,7 @@ if [ "$BUILD" = 1 ]; then
   WT="$(mktemp -d)/mdp-build"; git -C "$ROOT" worktree add -q --detach "$WT" "$REF"
   trap 'git -C "$ROOT" worktree remove --force "$WT" 2>/dev/null || true' EXIT
   echo "== building meet-date-party:$MDP_TAG (linux/arm64) on this machine"
-  docker buildx build --platform linux/arm64 --load -t "meet-date-party:$MDP_TAG" "$WT"
+  docker buildx build --platform linux/arm64 --build-arg GIT_SHA="$(git -C "$ROOT" rev-parse "$REF")" --load -t "meet-date-party:$MDP_TAG" "$WT"
   echo "== shipping image (nice/ionice on the VM so the load step stays background priority)"
   # Rate-limited (SHIP_KBPS, default 4000 KB/s): an unthrottled 1.8 GB load made dockerd's layer extraction lift RAP's
   # TTFB from ~330 to ~720 ms on 2026-12-05. The VM-side nice/ionice does not reach dockerd, the throttle does.
