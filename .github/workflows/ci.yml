@@ -43,8 +43,8 @@ jobs:
         ports: ['5433:5432']
         options: --health-cmd "pg_isready -U dating -d dating" --health-interval 3s --health-timeout 5s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with: {node-version: '24', cache: npm}
       - run: npm ci
       - run: npm run db:generate
@@ -67,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t meet-date-party:ci .
       - name: Validate production compose
         env:
@@ -88,8 +88,8 @@ jobs:
     timeout-minutes: 40
     services: *services
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with: {node-version: '24', cache: npm}
       - run: npm ci
       - run: npm run db:generate
@@ -110,7 +110,7 @@ jobs:
           done
           cat /tmp/mdp-dev.log; exit 1
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: unified-browser-evidence
