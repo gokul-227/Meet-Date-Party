@@ -5,10 +5,12 @@ import { CalendarDays } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
+import { AuthGateProvider, GatePrompts } from "@/components/auth-gate";
 import "./things-to-do.css";
 
 export default function ThingsToDoLayout({ children }: { children: React.ReactNode }) {
   return (
+    <AuthGateProvider>
     <div className="ttd-shell">
       <header className="ttd-top">
         <Link className="ttd-brand" href="/">
@@ -19,6 +21,7 @@ export default function ThingsToDoLayout({ children }: { children: React.ReactNo
         </Link>
       </header>
       <main className="ttd-main" id="main-content">
+        <GatePrompts />
         {children}
       </main>
       <footer className="ttd-foot">
@@ -46,5 +49,6 @@ export default function ThingsToDoLayout({ children }: { children: React.ReactNo
         </div>
       </footer>
     </div>
+    </AuthGateProvider>
   );
 }

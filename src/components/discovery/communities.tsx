@@ -1,6 +1,7 @@
 "use client";
 // Communities, groups and professional networking pages.
 import { RemoteImg } from "@/components/remote-img";
+import { GateButton, SignupTeaser, useGateReplayed } from "@/components/auth-gate";
 import { CoverCredit } from "@/components/cover-credit";
 import { communityCover } from "@/lib/media/covers";
 import Link from "next/link";
@@ -360,6 +361,7 @@ function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
   }, []);
   const act = useAction();
   const [chatId, setChatId] = useState<string | null>(null);
+  useGateReplayed(() => reload());
   if (loading) return <Skeleton />;
   if (error || !c)
     return (
@@ -410,9 +412,9 @@ function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
           </div>
           <div className="soc-actions">
             {!me ? (
-              <Link className="mdp-btn mdp-primary" href="/login">
-                Sign in to join
-              </Link>
+              <GateButton action="join" target={c.name} payload={{ kind: "api", path: `communities/${slug}/join`, body: {} }} className="mdp-btn mdp-primary">
+                {c.visibility === "PRIVATE" ? "Request to join" : "Join"}
+              </GateButton>
             ) : !c.myStatus ? (
               <button
                 className="mdp-btn mdp-primary"
@@ -440,7 +442,7 @@ function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
             ) : (
               <span className="mdp-badge">You own this community</span>
             )}
-            {me && <SaveButton targetType="COMMUNITY" targetId={c.id} />}
+            <SaveButton targetType="COMMUNITY" targetId={c.id} name={c.name} />
           </div>
         </div>
         <div
@@ -514,7 +516,12 @@ function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
         {tab === "discussion" && c.canSee && (
           <Discussion slug={slug} canPost={active} />
         )}
-        {tab === "members" && c.canSee && (
+        {tab === "members" && !me && (
+          <section className="mdp-card">
+            <SignupTeaser action="members" title={`Sign up to see who's in ${c.name}`} count={c.memberCount} noun={["member", "members"]} cta="Sign up to see the members" />
+          </section>
+        )}
+        {tab === "members" && me && c.canSee && (
           <Members
             slug={slug}
             canManage={!!c.canManage}

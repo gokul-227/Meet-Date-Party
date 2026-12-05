@@ -2,6 +2,7 @@
 // Discover hub (phase 15): /discover (hub for the selected city), /discover/search?q= (tabbed global search),
 // /cities (featured cities) and /cities/:slug (hub for one city; readable aliases such as /cities/zurich-ch are
 // replaced by the canonical URL the API returns).
+import { GateButton } from "@/components/auth-gate";
 import { thingsToDoHref } from "@/lib/things-to-do";
 import "@/app/discovery-discover.css";
 import Link from "next/link";
@@ -422,7 +423,7 @@ function SearchView({ me }: { me: ModuleProps["me"] }) {
                 "People",
                 res.data.peopleRequiresSignIn ? (
                   <p className="mdp-muted">
-                    <Link href="/login">Sign in</Link> to search people.
+                    <GateButton action="search-people" className="gate-link">Sign up</GateButton> to search people.
                   </p>
                 ) : (
                   <ul className="dsc-list">

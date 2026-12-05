@@ -37,10 +37,18 @@ export function CodeSignIn({
   next,
   oauthProviders = [],
   initialError = "",
+  onVerified,
+  onCodeRequested,
+  emailRef,
 }: {
   next: string;
   oauthProviders?: { id: string; label: string }[];
   initialError?: string;
+  /** Replaces the default client-side navigation after a correct code (the sign-up gate does a full reload). */
+  onVerified?: (target: string) => void;
+  /** Called once a code was sent (gate funnel: sign-up started). */
+  onCodeRequested?: () => void;
+  emailRef?: React.Ref<HTMLInputElement>;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
@@ -68,6 +76,7 @@ export function CodeSignIn({
       setResendAt(Date.now() + r.resendIn * 1000);
       setNow(Date.now());
       setStep("code");
+      onCodeRequested?.();
       setCode("");
       setTimeout(() => codeRef.current?.focus(), 0);
     } catch (e) {
@@ -83,7 +92,9 @@ export function CodeSignIn({
     setError("");
     try {
       const r = await api<VerifyResult>("auth/code/verify", { email, code: value });
-      router.push(r.next ? `${r.next}?next=${encodeURIComponent(next)}` : next);
+      const target = r.next ? `${r.next}?next=${encodeURIComponent(next)}` : next;
+      if (onVerified) return onVerified(target);
+      router.push(target);
       router.refresh();
     } catch (e) {
       setError((e as Error).message);
@@ -132,6 +143,7 @@ export function CodeSignIn({
               <span>Email address</span>
               <input
                 required
+                ref={emailRef}
                 name="email"
                 type="email"
                 inputMode="email"

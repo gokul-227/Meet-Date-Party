@@ -1,6 +1,7 @@
 "use client";
 // /events: city listing. City header, sticky control bar (feed tabs + filter pills with counts), result count,
 // popular rail, day-grouped rows with "Load more" (layout per UI_UX_REFERENCE_LIBRARY_B S1-S3, original design).
+import { useRequireAuth } from "@/components/auth-gate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, Ticket, CalendarDays, Search, LayoutGrid, List } from "lucide-react";
@@ -33,6 +34,7 @@ type F = EventFilters;
 type Sheet = null | "date" | "genre" | "category" | "more";
 
 export function EventsDiscover({ me }: ModuleProps) {
+  const gate = useRequireAuth();
   const city = useCity();
   const [adult, setAdult] = useAdultPref(!!me);
   // Filters come from the request's query string (identical on the server and at hydration).
@@ -140,13 +142,13 @@ export function EventsDiscover({ me }: ModuleProps) {
           <h1>{city ? city.name : "Worldwide"}</h1>
         </div>
         <nav className="ev-actions" aria-label="Event shortcuts">
-          <Link className="mdp-btn mdp-primary" href={me ? "/events/new" : "/login"}>
+          <Link className="mdp-btn mdp-primary" href="/events/new" onClick={(ev) => { if (!me) { ev.preventDefault(); gate({ action: "create", title: "Sign up to create an event", payload: { kind: "nav", href: "/events/new" } }); } }}>
             <CalendarPlus size={16} aria-hidden /> Submit event
           </Link>
-          <Link className="mdp-btn" href={me ? "/events/tickets" : "/login"}>
+          <Link className="mdp-btn" href="/events/tickets" onClick={(ev) => { if (!me) { ev.preventDefault(); gate({ action: "tickets", title: "Sign up to keep your tickets in one place", payload: { kind: "nav", href: "/events/tickets" } }); } }}>
             <Ticket size={16} aria-hidden /> My tickets
           </Link>
-          <Link className="mdp-btn" href={me ? "/events/calendar" : "/login"}>
+          <Link className="mdp-btn" href="/events/calendar" onClick={(ev) => { if (!me) { ev.preventDefault(); gate({ action: "calendar", title: "Sign up to get your events calendar", payload: { kind: "nav", href: "/events/calendar" } }); } }}>
             <CalendarDays size={16} aria-hidden /> Calendar
           </Link>
         </nav>
@@ -230,7 +232,7 @@ export function EventsDiscover({ me }: ModuleProps) {
                 Expand the date range
               </button>
             )}
-            <Link className="mdp-btn mdp-primary" href={me ? "/events/new" : "/login"}>
+            <Link className="mdp-btn mdp-primary" href="/events/new" onClick={(ev) => { if (!me) { ev.preventDefault(); gate({ action: "create", title: "Sign up to create an event", payload: { kind: "nav", href: "/events/new" } }); } }}>
               Create an event
             </Link>
           </p>
