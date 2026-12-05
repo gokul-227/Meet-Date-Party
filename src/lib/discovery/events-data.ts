@@ -21,7 +21,9 @@ export async function isBlockedPair(a: string | undefined | null, b: string | un
 export async function notifyAdmins(type: string, text: string, href: string) {
   notifyAdminQueue(type, text, href);
   const admins = await db.user.findMany({ where: { role: "ADMIN", suspended: false }, select: { id: true }, take: 50 });
-  if (admins.length) await db.notification.createMany({ data: admins.map((a) => ({ userId: a.id, type, text: text.slice(0, 300), href })) });
+  // /admin is not served on the public host: staff notifications link to the admin host directly.
+  const adminHref = href.startsWith("/admin") ? "https://" + (process.env.ADMIN_HOST || "admin.meet-date-party.com") + href : href;
+  if (admins.length) await db.notification.createMany({ data: admins.map((a) => ({ userId: a.id, type, text: text.slice(0, 300), href: adminHref })) });
 }
 
 export async function notify(userIds: string[], type: string, text: string, href: string) {

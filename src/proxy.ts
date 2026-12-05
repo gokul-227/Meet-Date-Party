@@ -16,6 +16,11 @@ export function proxy(request: NextRequest) {
   }
   const adminHost = process.env.ADMIN_HOST || DEFAULT_ADMIN_HOST;
   const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  // One host for search engines: www.meet-date-party.com → apex, path and query kept (SEO duplicate hosts).
+  if (hostOnly(host)?.startsWith("www.")) {
+    const apex = (process.env.APP_URL || "https://meet-date-party.com").replace(/\/+$/, "");
+    return NextResponse.redirect(apex + request.nextUrl.pathname + request.nextUrl.search, 301);
+  }
   const decision = adminHostDecision(host, request.nextUrl.pathname, adminHost);
   if (decision.kind === "next") {
     if (request.nextUrl.pathname === "/robots.txt" && hostOnly(host) === hostOnly(adminHost))
@@ -31,6 +36,13 @@ export function proxy(request: NextRequest) {
     });
     if (cc) res.headers.set("cache-control", cc);
     return res;
+  }
+  if (decision.kind === "hidden") {
+    // Public host: the admin console does not exist here. Render the normal 404 page (unmatched route).
+    const url = request.nextUrl.clone();
+    url.pathname = "/_hidden/not-found/x/y/z/w";
+    url.search = "";
+    return NextResponse.rewrite(url);
   }
   if (decision.kind === "notFound") return new NextResponse("Not found", { status: 404 });
   const url = request.nextUrl.clone();

@@ -6,7 +6,11 @@ import { validateSetting } from "@/lib/discovery/admin-config";
 const H = "admin.meet-date-party.com";
 describe("admin host routing (proxy)", () => {
   it("passes the public host through untouched", () => {
-    for (const p of ["/", "/events", "/admin/events", "/dating"]) expect(adminHostDecision("meet-date-party.com", p, H)).toEqual({ kind: "next" });
+    for (const p of ["/", "/events", "/dating", "/administrator-tips"]) expect(adminHostDecision("meet-date-party.com", p, H)).toEqual({ kind: "next" });
+  });
+  it("hides /admin and /admin/* on the public host (404)", () => {
+    for (const p of ["/admin", "/admin/", "/admin/users", "/admin/moderation/x", "/ADMIN"]) expect(adminHostDecision("meet-date-party.com", p, H)).toEqual({ kind: "hidden" });
+    expect(adminHostDecision(H, "/admin/users", H)).toEqual({ kind: "next" });
   });
   it("rewrites the admin host root and bare module paths into /admin", () => {
     expect(adminHostDecision(H, "/", H)).toEqual({ kind: "rewrite", pathname: "/admin" });
