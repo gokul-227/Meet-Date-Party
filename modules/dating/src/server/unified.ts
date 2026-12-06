@@ -70,6 +70,22 @@ async function mapped(identity: UnifiedIdentity) {
     unified: true,
   };
 }
+/** Linked dating account that is pending deletion (grace period running), or null. */
+async function pendingDeletion(foUserId: string) {
+  return (
+    await query(
+      "SELECT u.id,u.deletion_scheduled_for FROM identity_links l JOIN users u ON u.id=l.dating_user_id WHERE l.fo_user_id=$1 AND u.deletion_requested_at IS NOT NULL AND u.purged_at IS NULL AND u.deletion_scheduled_for>now()",
+      [foUserId],
+    )
+  ).rows[0] as { id: string; deletion_scheduled_for: Date } | undefined;
+}
+/** POST /unified/restore: cancel a pending dating-profile deletion from the signed-in shared account. */
+export async function unifiedRestore(r: FastifyRequest, restore: (datingUserId: string) => Promise<boolean>) {
+  const identity = await sharedIdentity(r);
+  const p = await pendingDeletion(identity.id);
+  if (!p || !(await restore(p.id))) reject(409, "There is no pending deletion for your dating profile");
+  return { ok: true };
+}
 export async function unifiedUser(r: FastifyRequest) {
   const identity = await sharedIdentity(r);
   const user = await mapped(identity);
@@ -79,6 +95,8 @@ export async function unifiedUser(r: FastifyRequest) {
         identity.id,
       ])
     ).rowCount;
+    const p = link ? await pendingDeletion(identity.id) : undefined;
+    if (p) reject(410, "Your dating profile is scheduled for deletion. Restore it from the dating page to keep it.");
     if (link) reject(403, "Your dating profile is suspended");
     reject(409, "Complete your dating profile setup first");
   }
@@ -87,8 +105,10 @@ export async function unifiedUser(r: FastifyRequest) {
 export async function unifiedBootstrap(r: FastifyRequest) {
   const identity = await sharedIdentity(r),
     user = await mapped(identity);
+  const pending = user ? undefined : await pendingDeletion(identity.id);
   if (
     !user &&
+    !pending &&
     (
       await query("SELECT 1 FROM identity_links WHERE fo_user_id=$1", [
         identity.id,
@@ -97,7 +117,9 @@ export async function unifiedBootstrap(r: FastifyRequest) {
   )
     reject(403, "Your dating profile is suspended");
   return {
-    enrollmentRequired: !user,
+    enrollmentRequired: !user && !pending,
+    // Grace period running: the client offers "Restore my dating profile" (POST /unified/restore).
+    pendingDeletion: pending ? { scheduledFor: pending.deletion_scheduled_for } : null,
     datingUserId: user?.id ?? null,
     account: {
       id: identity.id,

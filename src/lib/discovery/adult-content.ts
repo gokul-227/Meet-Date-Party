@@ -3,15 +3,22 @@
 //      subscribers-only visibility IS allowed (owner decision 2026-12-04), no tips attached to them. The server rejects every such combination.
 //   2. Explicit content is age-gated: body and media are returned only to a signed-in viewer (every account is
 //      18+ by registration) who opted in for this request (?adult=1). Author and admins always see their posts.
-// The Post table has no `explicit` column yet (requested in docs/program/schema-requests.md), so the flag is
-// stored as a server-controlled prefix on the public preview. Clients never write the prefix themselves:
+//   3. Creators with ANY 18+ post cannot receive tips (owner decision 2026-12-06, SEC-004).
+// Storage: the Post.explicit boolean column (migration 20261216090000_post_explicit_flag, backfilled from the
+// legacy prefix) is the source of truth. For compatibility the server-controlled "[18+]" preview prefix is still
+// written, and a post counts as explicit when EITHER is set. Clients never write the prefix themselves:
 // markPreview() strips any user-typed marker and re-applies it from the explicit boolean.
 import { HttpError } from "@/lib/security";
 
 export const EXPLICIT_MARK = "[18+]";
 
-export function isExplicit(post: { preview: string } | null | undefined) {
-  return !!post && post.preview.trimStart().startsWith(EXPLICIT_MARK);
+export function isExplicit(post: { preview: string; explicit?: boolean | null } | null | undefined) {
+  return !!post && (post.explicit === true || post.preview.trimStart().startsWith(EXPLICIT_MARK));
+}
+
+/** Prisma `where` fragment matching explicit posts (column, or legacy prefix for rows written before it). */
+export function explicitPostWhere() {
+  return { OR: [{ explicit: true }, { preview: { startsWith: EXPLICIT_MARK } }] };
 }
 
 /** Remove every leading marker the user may have typed, then apply it again only when explicit. */

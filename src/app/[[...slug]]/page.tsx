@@ -1,4 +1,5 @@
 import { AdminConsole, DiscoveryExperience, Experience, Landing, StaffLogin, Welcome } from "@/components/lazy-entries";
+import { loginRedirect } from "@/lib/login-redirect";
 import { CONSOLE_SCREENS } from "@/lib/admin/routes";
 import { headers } from "next/headers";
 import { hostOnly, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
@@ -67,7 +68,38 @@ const adminModules = new Set([
 ]);
 const noindexRoutes = new Set(["/login", "/register", "/verify-email", "/welcome"]);
 // Per-route metadata (SEO): real titles for public discovery pages, noindex for private, auth and admin pages.
-export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
+// Page titles for app routes that have no entity-specific metadata (LIVE-007). Layout adds "| Meet-Date-Party".
+const ROUTE_TITLES: Record<string, string> = {
+  login: "Log in",
+  register: "Create your account",
+  "verify-email": "Verify your email",
+  welcome: "Welcome",
+  creators: "For creators",
+  home: "Home",
+  feed: "Feed",
+  explore: "Explore",
+  search: "Search",
+  notifications: "Notifications",
+  messages: "Messages",
+  subscriptions: "Subscriptions",
+  bookmarks: "Saved",
+  settings: "Settings",
+  discover: "Discover",
+  events: "Events",
+  nightlife: "Nightlife",
+  venues: "Venues",
+  communities: "Communities",
+  cities: "Cities",
+  "go-together": "Go together",
+  admin: "Admin",
+};
+export async function generateMetadata(props: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
+  const meta = await routeMetadata(props);
+  const segments = (await props.params).slug ?? [];
+  const fallback = ROUTE_TITLES[segments[0] ?? ""];
+  return meta.title || !fallback ? meta : { ...meta, title: fallback };
+}
+async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const segments = (await params).slug ?? [];
   const route = "/" + segments.join("/");
   if (route === "/") return { alternates: { canonical: "/" } };
@@ -181,7 +213,7 @@ export default async function Page({
     adminRoutes.has(route);
   if (isProtected) {
     const user = await viewer();
-    if (!user) redirect("/login");
+    if (!user) redirect(loginRedirect(route));
     if (adminRoutes.has(route) && user.role !== "ADMIN") redirect("/home");
     if (
       creatorRoutes.has(route) &&

@@ -1,7 +1,7 @@
 // Shell for the server-rendered "things to do" landing pages: top bar, content column and a footer with
 // popular cities and topics. Tokens and primitives only (docs/design/REDESIGN.md), so both themes work.
 import Link from "next/link";
-import { CalendarDays } from "lucide-react";
+import { PublicHeader } from "@/components/ui/public-header";
 import { ThemeToggle } from "@/components/ui/theme";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
@@ -12,14 +12,7 @@ export default function ThingsToDoLayout({ children }: { children: React.ReactNo
   return (
     <AuthGateProvider>
     <div className="ttd-shell">
-      <header className="ttd-top">
-        <Link className="ttd-brand" href="/">
-          Meet-Date-Party
-        </Link>
-        <Link className="ui-btn ui-btn--secondary ui-btn--sm" href="/events">
-          <CalendarDays size={16} aria-hidden="true" /> Explore events
-        </Link>
-      </header>
+      <PublicHeader />
       <main className="ttd-main" id="main-content">
         <GatePrompts />
         {children}

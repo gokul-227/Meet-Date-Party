@@ -8,6 +8,10 @@ type Common = {
   variant?: ButtonVariant;
   size?: ButtonSize;
   block?: boolean;
+  /** Shows a spinner, sets aria-busy and blocks clicks. */
+  loading?: boolean;
+  /** Toggle buttons: renders aria-pressed and the selected style. */
+  selected?: boolean;
   /** Leading icon (a lucide icon element). */
   icon?: ReactNode;
   className?: string;
@@ -19,15 +23,36 @@ export type ButtonProps = Common &
     href?: string;
   };
 
-const classes = ({ variant = "secondary", size = "md", block, className }: Common) =>
-  cx("ui-btn", "ui-btn--" + variant, size !== "md" && "ui-btn--" + size, block && "ui-btn--block", className);
+const classes = ({ variant = "secondary", size = "md", block, loading, selected, className }: Common) =>
+  cx(
+    "ui-btn",
+    "ui-btn--" + variant,
+    size !== "md" && "ui-btn--" + size,
+    block && "ui-btn--block",
+    loading && "is-loading",
+    selected && "is-selected",
+    className,
+  );
 
 /**
  * Button. Variants: primary (brand), secondary (grey), soft (brand tint), ghost, success (green), icon (round grey).
  * Icon-only buttons must pass aria-label.
  */
-export function Button({ variant, size, block, icon, className, children, href, type, ...rest }: ButtonProps) {
-  const cls = classes({ variant, size, block, className });
+export function Button({
+  variant,
+  size,
+  block,
+  loading,
+  selected,
+  icon,
+  className,
+  children,
+  href,
+  type,
+  disabled,
+  ...rest
+}: ButtonProps) {
+  const cls = classes({ variant, size, block, loading, selected, className });
   if (href)
     return (
       <Link
@@ -42,8 +67,15 @@ export function Button({ variant, size, block, icon, className, children, href, 
       </Link>
     );
   return (
-    <button type={type ?? "button"} className={cls} {...rest}>
-      {icon}
+    <button
+      type={type ?? "button"}
+      className={cls}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      aria-pressed={selected === undefined ? undefined : selected}
+      {...rest}
+    >
+      {loading ? <span className="ui-spinner" aria-hidden="true" /> : icon}
       {children}
     </button>
   );

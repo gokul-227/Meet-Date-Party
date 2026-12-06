@@ -5,13 +5,13 @@ import { z } from "zod";
 import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { assert, audit, canViewProfile, rateLimit, activeSubscription, requireProductionCreatorApproval } from "@/lib/security";
-import { sandboxEvent } from "@/lib/payments";
+import { assertSelfConfirmAllowed, sandboxEvent } from "@/lib/payments";
 import { type Ctx, type Handler, ok, body, signedIn, idSchema, q } from "../http";
 import { canReadPpvOrTier, tierGrants } from "../creator-access";
 import { sandboxCreatorEvent } from "../creator-payments";
 import { creatorEarnings, availableForPayout } from "../creator-earnings";
 import { screenText, blockedTerms } from "../admin-moderation";
-import { adultOptIn, assertNotMonetizable, displayPreview, explicitVisible, isExplicit } from "../adult-content";
+import { adultOptIn, assertNotMonetizable, displayPreview, explicitPostWhere, explicitVisible, isExplicit } from "../adult-content";
 
 const isCreator = (u: User) => u.role === "CREATOR" || u.role === "ADMIN";
 function creatorUser(ctx: Ctx) {
@@ -226,7 +226,10 @@ async function ppvRoutes(ctx: Ctx) {
     const u = verified(ctx);
     const purchase = await db.postPurchase.findFirst({ where: { id: a, userId: u.id } });
     assert(purchase, 404, "Purchase not found.");
-    if (purchase.status !== "SUCCEEDED") await sandboxCreatorEvent("ppv", purchase.id, "payment.succeeded");
+    if (purchase.status !== "SUCCEEDED") {
+      assertSelfConfirmAllowed();
+      await sandboxCreatorEvent("ppv", purchase.id, "payment.succeeded");
+    }
     return ok({ ok: true, mode: "sandbox" });
   }
   return null;
@@ -249,6 +252,12 @@ async function tipsRoutes(ctx: Ctx) {
     const data = await body(ctx.req, z.object({ username: z.string().min(3).max(30), amountCents: cents, note: z.string().trim().max(280).default("") }));
     const c = await findCreator(data.username, u);
     assert(c.id !== u.id, 400, "You cannot tip yourself.");
+    // SEC-004 (owner decision 2026-12-06): creators who publish 18+ content cannot receive tips at all.
+    assert(
+      !(await db.post.findFirst({ where: { authorId: c.id, ...explicitPostWhere() }, select: { id: true } })),
+      400,
+      "Tips are not available for creators who publish 18+ content.",
+    );
     assert(screenText(data.note, await blockedTermsCached()).ok, 400, "Your note contains blocked terms.");
     await requireProductionCreatorApproval(c.id);
     const tip = await db.tip.create({ data: { senderId: u.id, recipientId: c.id, amountCents: data.amountCents, currency: "EUR", note: data.note } });
@@ -258,7 +267,10 @@ async function tipsRoutes(ctx: Ctx) {
     const u = verified(ctx);
     const tip = await db.tip.findFirst({ where: { id: a, senderId: u.id } });
     assert(tip, 404, "Tip not found.");
-    if (tip.status !== "SUCCEEDED") await sandboxCreatorEvent("tip", tip.id, "payment.succeeded");
+    if (tip.status !== "SUCCEEDED") {
+      assertSelfConfirmAllowed();
+      await sandboxCreatorEvent("tip", tip.id, "payment.succeeded");
+    }
     return ok({ ok: true, mode: "sandbox" });
   }
   return null;

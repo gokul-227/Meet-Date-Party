@@ -123,7 +123,8 @@ export function CreateMenu({ isCreator, signedIn }: { isCreator: boolean; signed
   if (!signedIn)
     return (
       <GateButton action="create" title="Sign up to create events, outings and posts" className="mdp-round mdp-compose-shortcut">
-        <Plus size={22} aria-label="Create" />
+        <Plus size={22} aria-hidden="true" />
+        <span className="sr-only">Create</span>
       </GateButton>
     );
   const items: [string, string, typeof Plus][] = [
@@ -135,8 +136,8 @@ export function CreateMenu({ isCreator, signedIn }: { isCreator: boolean; signed
   ];
   return (
     <div className="mdp-create">
-      <button className="mdp-round mdp-compose-shortcut" aria-label="Create" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Plus size={22} />
+      <button className="mdp-round mdp-compose-shortcut" aria-label="Create" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Plus size={22} aria-hidden="true" />
       </button>
       {open && (
         <div className="mdp-create-menu" role="menu" onClick={() => setOpen(false)}>

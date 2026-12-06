@@ -214,7 +214,8 @@ export default function Experience({
     if (!["/messages", "/creator/messages", "/notifications"].includes(route))
       return;
     let live = true;
-    const timer = setInterval(async () => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const poll = async () => {
       try {
         if (route === "/notifications") {
           const rows = await api<NotificationDTO[]>("notifications");
@@ -226,10 +227,28 @@ export default function Experience({
       } catch {
         /* A transient poll failure leaves the last successful state visible. */
       }
-    }, 7000);
+    };
+    // CODE-019: poll only while the tab is visible; refresh once on return.
+    const start = () => {
+      if (timer === undefined) timer = setInterval(poll, 7000);
+    };
+    const stop = () => {
+      if (timer !== undefined) clearInterval(timer);
+      timer = undefined;
+    };
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else {
+        void poll();
+        start();
+      }
+    };
+    if (!document.hidden) start();
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       live = false;
-      clearInterval(timer);
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [route]);
   /** Clears the page and loads it again (Retry, 18+ opt-in). */
