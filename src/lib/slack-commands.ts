@@ -215,8 +215,9 @@ command("users role", "<id|email> <SUBSCRIBER|CREATOR|ADMIN> [reason]", "Change 
   notSelf(c, u);
   const role = (a[1] ?? "").toUpperCase() as Role;
   if (!["SUBSCRIBER", "CREATOR", "ADMIN"].includes(role)) throw new UsageError("Role must be SUBSCRIBER, CREATOR or ADMIN.");
+  if ((role === "ADMIN" || u.role === "ADMIN") && c.user.staffRole !== "OWNER") throw new UsageError("Only an owner can grant or remove staff access.");
   await db.$transaction(async (tx) => {
-    await tx.user.update({ where: { id: u.id }, data: { role } });
+    await tx.user.update({ where: { id: u.id }, data: { role, staffRole: role === "ADMIN" ? (u.role === "ADMIN" ? undefined : "SUPPORT") : null } });
     if (role === "SUBSCRIBER")
       await tx.subscription.updateMany({ where: { creatorId: u.id, status: { in: ["ACTIVE", "CANCELED"] } }, data: { renew: false, status: "CANCELED" } });
   });

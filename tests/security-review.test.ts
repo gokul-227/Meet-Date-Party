@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@prisma/client";
 const mocks = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
+  userBlock: { findFirst: vi.fn() },
   subscription: { findUnique: vi.fn(), update: vi.fn() },
   paymentEvent: { findUnique: vi.fn(), create: vi.fn() },
   paymentTransaction: {

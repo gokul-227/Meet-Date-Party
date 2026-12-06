@@ -23,7 +23,7 @@ export function ToastProvider({ children, timeout = 5000 }: { children: ReactNod
   return (
     <Ctx.Provider value={push}>
       {children}
-      <div className="ui-toasts" role="region" aria-label="Notifications">
+      <div className="ui-toasts" role="region" aria-label="Status messages">
         {items.map((t) => (
           <div key={t.id} className={"ui-toast ui-toast--" + t.tone} role={t.tone === "error" ? "alert" : "status"}>
             <span className="ui-toast__text">{t.text}</span>

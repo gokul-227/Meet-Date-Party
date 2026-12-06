@@ -15,6 +15,7 @@ import { SeoSummary } from "@/components/seo-summary";
 import { discoveryMetadata, loadEvent, MISSING, NOINDEX, removedEventTarget } from "@/lib/seo";
 const NON_ENTITY_EVENT = new Set(["new", "tickets", "calendar", "favorites"]);
 import { prefetchDiscovery } from "@/lib/discovery/prefetch-server";
+import { isKnownDiscoveryPath } from "@/lib/discovery/known-paths";
 import { LandingLive } from "@/components/onboarding/landing-live";
 export const dynamic = "force-dynamic";
 const publicRoutes = new Set([
@@ -47,14 +48,6 @@ const creatorRoutes = new Set([
   "/creator/analytics",
   "/creator/messages",
   "/creator/settings",
-]);
-const adminRoutes = new Set([
-  "/admin",
-  "/admin/users",
-  "/admin/creators",
-  "/admin/reports",
-  "/admin/content",
-  "/admin/transactions",
 ]);
 // Discovery platform routes (ADR-004). Browsing is public (SEO); acting requires sign-in.
 const discoveryPublic = new Set(["discover", "events", "nightlife", "venues", "communities", "organizers", "artists", "cities", "videos"]);
@@ -113,6 +106,7 @@ async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> 
   )
     return NOINDEX;
   if (discoveryPublic.has(segments[0])) {
+    if (!isKnownDiscoveryPath(segments)) notFound();
     let meta: Awaited<ReturnType<typeof discoveryMetadata>>;
     try {
       meta = await discoveryMetadata(segments);
@@ -141,19 +135,13 @@ export default async function Page({
   if (segments[0] === "admin" && segments.length <= 2 && (!segments[1] || CONSOLE_SCREENS.has(segments[1]) || adminModules.has(segments[1]))) {
     const user = await viewer();
     if (!user) redirect("/login?next=" + encodeURIComponent(route));
-    // Signed in but not staff: refuse here (the admin host does not serve /home).
-    if (user.role !== "ADMIN" || user.suspended)
-      return (
-        <main className="adm-refused" role="main">
-          <h1>Staff only</h1>
-          <p>This console is for Meet-Date-Party administrators. Your account (@{user.username}) does not have access.</p>
-          <p><a className="mdp-btn" href={process.env.APP_URL || "https://meet-date-party.com"}>Go to Meet-Date-Party</a></p>
-        </main>
-      );
+    // Signed in but not staff: a real 404 status (CODE-021), not a 200 "Staff only" page; it also does not
+    // confirm that the console exists.
+    if (user.role !== "ADMIN" || user.suspended) notFound();
     return <AdminConsole route={route} />;
   }
   if (discoveryPublic.has(segments[0] ?? "") || discoveryPrivate.has(segments[0] ?? "")) {
-    if (segments.length > 4) notFound();
+    if (segments.length > 4 || !isKnownDiscoveryPath(segments)) notFound();
     // Also here (not only in generateMetadata, which may stream after the status is sent): deleted events 301.
     if (segments[0] === "events" && segments.length === 2 && !NON_ENTITY_EVENT.has(segments[1]) && !(await loadEvent(segments[1]).catch(() => true))) {
       const target = await removedEventTarget(segments[1]);
@@ -209,12 +197,10 @@ export default async function Page({
   }
   const isProtected =
     subscriberRoutes.has(route) ||
-    creatorRoutes.has(route) ||
-    adminRoutes.has(route);
+    creatorRoutes.has(route);
   if (isProtected) {
     const user = await viewer();
     if (!user) redirect(loginRedirect(route));
-    if (adminRoutes.has(route) && user.role !== "ADMIN") redirect("/home");
     if (
       creatorRoutes.has(route) &&
       route !== "/creator/settings" &&

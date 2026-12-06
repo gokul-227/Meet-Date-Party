@@ -14,6 +14,10 @@ const ICONS: Record<string, { icon: typeof Bell; tone: string }> = {
   message: { icon: MessageCircle, tone: "success" },
   subscriber: { icon: Star, tone: "warning" },
   welcome: { icon: Sparkles, tone: "brand" },
+  // Mirrored from dating (modules/dating/src/server/unified.ts mirrorToBell); links go to /dating routes.
+  dating_like: { icon: Heart, tone: "danger" },
+  dating_match: { icon: Heart, tone: "brand" },
+  dating_message: { icon: MessageCircle, tone: "success" },
 };
 
 /** /notifications: one card with All/Unread tabs, a mark-all action and rows with a type badge and unread dot. */

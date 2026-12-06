@@ -58,6 +58,7 @@ import { SocialShell, type SocialUser } from "../social-shell";
 import { SwipeDeck, type SwipeKind } from "./swipe-deck";
 import { ProfileCardSkeleton } from "./skeleton";
 import { ListSkeleton } from "@/components/ui";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useRouter as useNextRouter } from "next/navigation";
 const SocialContext = createContext<SocialUser | null>(null);
 type Context = {
@@ -1831,6 +1832,7 @@ function Checkout() {
   );
 }
 function Safety() {
+  const askConfirm = useConfirm();
   const user = new URLSearchParams(location.search).get("user");
   const { data, reload } = useLoad("/blocks");
   const { me } = useApp();
@@ -1928,6 +1930,14 @@ function Safety() {
             <button
               className="text-button"
               onClick={async () => {
+                if (
+                  !(await askConfirm({
+                    title: `Unblock ${p.name}?`,
+                    message: "This also unblocks them in the Meet-Date-Party social app.",
+                    confirmLabel: "Unblock",
+                  }))
+                )
+                  return;
                 try {
                   await remove("/users/" + p.id + "/block");
                   await reload();

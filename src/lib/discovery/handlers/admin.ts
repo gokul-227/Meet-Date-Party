@@ -11,6 +11,7 @@ import { type Ctx, type Handler, ok, body, admin, signedIn, idSchema, q, qInt } 
 import { EVENT_CATEGORIES, VENUE_CATEGORIES, COMMUNITY_CATEGORIES, MUSIC_GENRES, NIGHTLIFE_VENUE_CATEGORIES, NIGHTLIFE_CATEGORIES } from "../taxonomy";
 import { SETTING_KEYS, SETTING_HELP, validateSetting } from "../admin-config";
 import { limitFor, screen } from "../admin-moderation";
+import { adminV2Permission, requirePermission } from "@/lib/admin/permissions";
 
 export const REPORT_TARGETS = ["POST", "EVENT", "VENUE", "COMMUNITY", "USER", "OUTING", "STORY", "MESSAGE"] as const;
 export type Target = (typeof REPORT_TARGETS)[number];
@@ -458,6 +459,7 @@ export const adminHandler: Handler = async (ctx) => {
   if (ctx.path[0] !== "admin-v2") return null;
   const me = admin(ctx); // 401/403 before any routing so unknown admin-v2 paths do not leak existence
   const [, mod, id, action] = ctx.path;
+  requirePermission(me, adminV2Permission(ctx.method, mod ?? "")); // SEC-007 per-module least privilege
   switch (mod) {
     case "overview": return overview(ctx);
     case "events": return events(ctx, me, id, action);

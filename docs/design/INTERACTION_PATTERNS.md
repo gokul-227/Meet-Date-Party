@@ -12,5 +12,5 @@ These are the rules every page follows from Phase 4 on. Each rule names the prim
 | Errors | Plain language, what happened and how to recover; always a retry for loads; never a raw error string or stack. Network failures keep previously loaded data visible. | `ErrorState`, toast `error` tone |
 | Navigation | Active destination is marked (`aria-current="page"`) in every nav. Back returns to the previous scroll position. Menus and dialogs close on Escape and outside click and return focus to their trigger. Icon-only controls always have an accessible name. | `Tabs`, `Dropdown`, `Modal`, `IconButton` (label required) |
 | Touch | Primary controls at least 44x44px on touch layouts; at least 8px between adjacent targets. | `--tap-min` token |
-| Theme | Light and dark on every page; default follows the system; toggle in the account menu, the drawer and (to add) Settings. | `ThemeToggle`, tokens |
+| Theme | Light and dark on every page; default follows the system; toggle in the account menu, the drawer and Settings > Appearance (all stay in sync). | `ThemeToggle`, tokens |
 | Gates | Signed-out visitors can browse; acting opens the sign-up gate with the intended action named ("Sign up to RSVP"), and the action resumes after sign-up. | `GateButton` (auth-gate) |

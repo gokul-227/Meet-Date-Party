@@ -48,8 +48,28 @@ export function useCity() {
   return city;
 }
 
+// LIVE-011: a detail page (an event in Nantes while the visitor browses Berlin) shows its own city in the chip.
+// Display only: the stored choice is untouched and the selector still changes it.
+let pageCity: string | null = null;
+export function setPageCity(name: string | null) {
+  pageCity = name;
+  window.dispatchEvent(new CustomEvent("mdp:page-city", { detail: name }));
+}
+function usePageCity() {
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- picks up a value set before this mounted
+    setName(pageCity);
+    const on = (e: Event) => setName((e as CustomEvent<string | null>).detail);
+    window.addEventListener("mdp:page-city", on);
+    return () => window.removeEventListener("mdp:page-city", on);
+  }, []);
+  return name;
+}
+
 export function CitySelector() {
   const city = useCity();
+  const shownCity = usePageCity() ?? city?.name ?? null;
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState(""),
     [results, setResults] = useState<CityChoice[]>([]),
@@ -84,9 +104,9 @@ export function CitySelector() {
   }, []);
   return (
     <div className="mdp-city" ref={box}>
-      <button className="mdp-city-trigger" aria-expanded={open} aria-haspopup="listbox" aria-label={city ? `City: ${city.name}. Change city` : "Choose city"} onClick={() => setOpen(!open)}>
+      <button className="mdp-city-trigger" aria-expanded={open} aria-haspopup="listbox" aria-label={shownCity ? `City: ${shownCity}. Change city` : "Choose city"} onClick={() => setOpen(!open)}>
         <MapPin size={16} />
-        <span>{city ? city.name : "Choose city"}</span>
+        <span>{shownCity ?? "Choose city"}</span>
       </button>
       {open && (
         <div className="mdp-city-pop" role="dialog" aria-label="Choose your city">

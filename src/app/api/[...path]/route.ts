@@ -1,3 +1,4 @@
+import { legacyActionPermission, requirePermission } from "@/lib/admin/permissions";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -21,6 +22,7 @@ import {
   activeSubscription,
   canRead,
   canViewProfile,
+  isBlockedEitherWay,
   requireProductionCreatorApproval,
   manualCreatorApprovalRequired,
 } from "@/lib/security";
@@ -1061,7 +1063,8 @@ async function handler(
           assert(
             recipient &&
               !recipient.user.suspended &&
-              recipient.user.settings?.allowMessages !== false,
+              recipient.user.settings?.allowMessages !== false &&
+              !(await isBlockedEitherWay(user.id, recipient.userId)),
             403,
             "This account is not accepting messages.",
           );
@@ -1152,6 +1155,10 @@ async function handler(
             note: z.string().min(5).max(1000),
           })
           .parse(await json(req));
+        // SEC-007: same per-action staff permissions as the console (granting ADMIN is OWNER-only).
+        requirePermission(user, legacyActionPermission(data.action, data.role));
+        if (data.action === "role" && data.role !== "ADMIN" && (await db.user.findUnique({ where: { id: data.targetId }, select: { role: true } }))?.role === "ADMIN")
+          requirePermission(user, "staff.manage");
         assert(
           data.targetId !== user.id ||
             !["suspend", "role"].includes(data.action),
@@ -1166,7 +1173,7 @@ async function handler(
               where: { id: data.targetId },
               data:
                 data.action === "role"
-                  ? { role: data.role }
+                  ? { role: data.role, staffRole: data.role === "ADMIN" ? "SUPPORT" : null }
                   : { suspended: data.action === "suspend" },
             });
             if (data.action === "suspend")

@@ -5,31 +5,81 @@ import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
 import { notifySecurity } from "@/lib/slack";
 import { purgeUser } from "@/lib/account/deletion";
-import { type Actor, ci, notSelf, paged, paging, writeAudit } from "./core";
+import { type Actor, audited, ci, notSelf, paged, paging, writeAudit } from "./core";
+import type { StaffRole } from "./permissions";
 
 export const userFilter = z.object({
   q: z.string().max(100).optional(),
   role: z.enum(["SUBSCRIBER", "CREATOR", "ADMIN"]).optional(),
   status: z.enum(["active", "suspended", "unverified"]).optional(),
+  sort: z.enum(["newest", "oldest", "username", "name"]).optional(),
   page: z.coerce.number().optional(),
   take: z.coerce.number().optional(),
 });
 
-const card = { id: true, username: true, name: true, email: true, role: true, suspended: true, emailVerifiedAt: true, createdAt: true } as const;
+const card = { id: true, username: true, name: true, email: true, role: true, staffRole: true, suspended: true, emailVerifiedAt: true, createdAt: true } as const;
 
-export async function listUsers(f: z.infer<typeof userFilter>) {
-  const p = paging(f);
-  const where: Prisma.UserWhereInput = {
+function userWhere(f: z.infer<typeof userFilter>): Prisma.UserWhereInput {
+  return {
     role: f.role,
     suspended: f.status === "suspended" ? true : f.status === "active" ? false : undefined,
     emailVerifiedAt: f.status === "unverified" ? null : undefined,
     OR: f.q ? [{ id: f.q }, { email: ci(f.q) }, { username: ci(f.q) }, { name: ci(f.q) }] : undefined,
   };
+}
+const ORDER: Record<string, Prisma.UserOrderByWithRelationInput> = { newest: { createdAt: "desc" }, oldest: { createdAt: "asc" }, username: { username: "asc" }, name: { name: "asc" } };
+
+export async function listUsers(f: z.infer<typeof userFilter>) {
+  const p = paging(f);
+  const where = userWhere(f);
   const [rows, total] = await Promise.all([
-    db.user.findMany({ where, orderBy: { createdAt: "desc" }, take: p.take, skip: p.skip, select: { ...card, _count: { select: { sessions: true, posts: true } } } }),
+    db.user.findMany({ where, orderBy: [ORDER[f.sort ?? "newest"], { id: "asc" }], take: p.take, skip: p.skip, select: { ...card, _count: { select: { sessions: true, posts: true } } } }),
     db.user.count({ where }),
   ]);
-  return paged(rows, total, p);
+  return paged(rows.map(masked), total, p);
+}
+
+/** Spec 9.3: emails leave the API masked; POST users/<id>/reveal returns the full value and is audited. */
+export function maskEmail(email: string) {
+  const [local, domain = ""] = email.split("@");
+  const [host, ...rest] = domain.split(".");
+  const m = (v: string) => (v.length <= 1 ? v + "•" : v[0] + "•".repeat(Math.min(6, v.length - 1)));
+  return `${m(local)}@${m(host ?? "")}${rest.length ? "." + rest.join(".") : ""}`;
+}
+const masked = <T extends { email: string }>(r: T) => ({ ...r, email: maskEmail(r.email) });
+
+export async function revealEmail(actor: Actor, id: string, via = "console") {
+  const u = await db.user.findUnique({ where: { id }, select: { email: true, username: true } });
+  if (!u) throw new HttpError(404, "User not found.");
+  await writeAudit(actor, "admin.pii.reveal", id, `email of @${u.username}`, via);
+  return { email: u.email };
+}
+
+/** CSV of the current filter (max 5000 rows, masked emails, no secrets). Audited. */
+export async function exportUsers(actor: Actor, f: z.infer<typeof userFilter>, via = "console") {
+  const where = userWhere(f);
+  const rows = await db.user.findMany({ where, orderBy: { createdAt: "desc" }, take: 5000, select: card });
+  const esc = (v: unknown) => { const t = v instanceof Date ? v.toISOString() : String(v ?? ""); return /[",\n]/.test(t) || /^[=+\-@]/.test(t) ? `"${t.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"` : t; };
+  const head = ["id", "username", "name", "email_masked", "role", "suspended", "email_verified_at", "created_at"];
+  const csv = [head.join(","), ...rows.map((r) => [r.id, r.username, r.name, maskEmail(r.email), r.role, r.suspended, r.emailVerifiedAt ?? "", r.createdAt].map(esc).join(","))].join("\n");
+  await writeAudit(actor, "admin.user.export", "users", `${rows.length} rows ${JSON.stringify(f).slice(0, 300)}`, via);
+  return { csv, rows: rows.length };
+}
+
+export const bulkInput = z.object({ ids: z.array(z.string().min(1).max(100)).min(1).max(100), action: z.enum(["suspend", "unsuspend", "signout"]), reason: z.string().trim().min(5).max(500) });
+/** Bulk suspend / unsuspend / sign-out: each user goes through the single-user service (own transaction + audit). */
+export async function bulk(actor: Actor, input: z.infer<typeof bulkInput>, via = "console") {
+  const results: { id: string; ok: boolean; error?: string }[] = [];
+  for (const id of new Set(input.ids)) {
+    try {
+      if (input.action === "signout") await signOutEverywhere(actor, id, `[bulk] ${input.reason}`, via);
+      else await setSuspended(actor, id, input.action === "suspend", `[bulk] ${input.reason}`, via);
+      results.push({ id, ok: true });
+    } catch (e) {
+      results.push({ id, ok: false, error: (e as Error).message });
+    }
+  }
+  return { ok: results.every((r) => r.ok), results };
 }
 
 export async function userDetail(id: string) {
@@ -53,11 +103,11 @@ export async function userDetail(id: string) {
     db.auditLog.findMany({ where: { targetId: id }, orderBy: { createdAt: "desc" }, take: 20, include: { actor: { select: { username: true } } } }),
     db.slackIdentity.count({ where: { userId: id } }),
   ]);
-  return { user: u, lastSession, entitlements: { subscriptions, purchases, tips, activeSubscribers: audience }, reportsAgainst, audits, slackLinks: slack };
+  return { user: masked(u), lastSession, entitlements: { subscriptions, purchases, tips, activeSubscribers: audience }, reportsAgainst, audits, slackLinks: slack };
 }
 
 async function target(id: string) {
-  const u = await db.user.findUnique({ where: { id }, select: { id: true, username: true, role: true, suspended: true, deletionRequestedAt: true, deletedAt: true } });
+  const u = await db.user.findUnique({ where: { id }, select: { id: true, username: true, role: true, staffRole: true, suspended: true, deletionRequestedAt: true, deletedAt: true } });
   if (!u) throw new HttpError(404, "User not found.");
   return u;
 }
@@ -65,39 +115,51 @@ async function target(id: string) {
 export async function setSuspended(actor: Actor, id: string, suspended: boolean, reason = "", via = "console") {
   notSelf(actor, id);
   const u = await target(id);
-  await db.$transaction([
+  // A staff account can only be suspended by an OWNER (a moderator must not lock out their own admins).
+  if (suspended && u.role === "ADMIN" && (actor.staffRole ?? "ADMIN") !== "OWNER") throw new HttpError(403, "Only an owner can suspend a staff account.");
+  await audited(actor, suspended ? "admin.user.suspend" : "admin.user.unsuspend", id, via, async (tx) => {
     // Pending self-deletion: the account stays hidden; the admin decision is remembered for a later restore.
-    db.user.update({
+    await tx.user.update({
       where: { id },
       data: u.deletionRequestedAt && !u.deletedAt ? { suspended: true, suspendedBeforeDeletion: suspended } : { suspended },
-    }),
-    ...(suspended ? [db.session.deleteMany({ where: { userId: id } })] : []),
-  ]);
-  await writeAudit(actor, suspended ? "admin.user.suspend" : "admin.user.unsuspend", id, `@${u.username} ${reason}`.trim(), via);
+    });
+    if (suspended) await tx.session.deleteMany({ where: { userId: id } });
+  }, `@${u.username} ${reason}`.trim());
   if (suspended) notifySecurity("Account suspended (sessions revoked)", { user: `@${u.username}`, by: `@${actor.username}`, via });
   return { ok: true };
 }
 
 export async function signOutEverywhere(actor: Actor, id: string, reason = "", via = "console") {
   const u = await target(id);
-  const { count } = await db.session.deleteMany({ where: { userId: id } });
-  await writeAudit(actor, "admin.user.signout", id, `@${u.username}: ${count} sessions ${reason}`.trim(), via);
+  const count = await audited(actor, "admin.user.signout", id, via, async (tx) => (await tx.session.deleteMany({ where: { userId: id } })).count, (n) => `@${u.username}: ${n} sessions ${reason}`.trim());
   return { ok: true, sessions: count };
 }
 
-export async function setRole(actor: Actor, id: string, role: "SUBSCRIBER" | "CREATOR" | "ADMIN", reason = "", via = "console") {
+/**
+ * Account role. Granting or removing ADMIN (staff access) and changing a staff tier need staff.manage (OWNER);
+ * the caller checks that. New staff start at the least-privileged tier unless one is given.
+ */
+export async function setRole(actor: Actor, id: string, role: "SUBSCRIBER" | "CREATOR" | "ADMIN", reason = "", via = "console", staffRole: StaffRole | null = null) {
   notSelf(actor, id);
   const u = await target(id);
-  if (u.role === role) return { ok: true, unchanged: true };
-  await db.$transaction(async (tx) => {
-    await tx.user.update({ where: { id }, data: { role } });
+  const tier = role === "ADMIN" ? (staffRole ?? (u.role === "ADMIN" ? (u.staffRole ?? "ADMIN") : null) ?? "SUPPORT") : null;
+  if (u.role === role && u.staffRole === tier) return { ok: true, unchanged: true };
+  const from = u.role === "ADMIN" ? `ADMIN/${u.staffRole ?? "ADMIN"}` : u.role;
+  const to = tier ? `ADMIN/${tier}` : role;
+  await audited(actor, "admin.user.role", id, via, async (tx) => {
+    await tx.user.update({ where: { id }, data: { role, staffRole: tier } });
     if (role === "SUBSCRIBER")
       await tx.subscription.updateMany({ where: { creatorId: id, status: { in: ["ACTIVE", "CANCELED"] } }, data: { renew: false, status: "CANCELED" } });
-    if (u.role === "ADMIN") await tx.slackIdentity.deleteMany({ where: { userId: id } });
-  });
-  await writeAudit(actor, "admin.user.role", id, `@${u.username}: ${u.role} → ${role} ${reason}`.trim(), via);
-  notifySecurity("Role changed", { user: `@${u.username}`, from: u.role, to: role, by: `@${actor.username}`, via });
+    if (u.role === "ADMIN" && role !== "ADMIN") await tx.slackIdentity.deleteMany({ where: { userId: id } });
+  }, `@${u.username}: ${from} → ${to} ${reason}`.trim());
+  notifySecurity("Role changed", { user: `@${u.username}`, from, to, by: `@${actor.username}`, via });
   return { ok: true };
+}
+
+/** True when this role change touches staff access (needs OWNER). */
+export async function touchesStaff(id: string, role: string) {
+  const u = await db.user.findUnique({ where: { id }, select: { role: true } });
+  return role === "ADMIN" || u?.role === "ADMIN";
 }
 
 export async function deleteUser(actor: Actor, id: string, reason = "", via = "console") {
@@ -116,8 +178,7 @@ export async function deleteUser(actor: Actor, id: string, reason = "", via = "c
 export async function revokeSubscription(actor: Actor, subscriptionId: string, reason = "", via = "console") {
   const s = await db.subscription.findUnique({ where: { id: subscriptionId }, select: { id: true, subscriberId: true, status: true } });
   if (!s) throw new HttpError(404, "Subscription not found.");
-  await db.subscription.update({ where: { id: s.id }, data: { status: "CANCELED", renew: false } });
-  await writeAudit(actor, "admin.entitlement.revoke", s.subscriberId, `subscription ${s.id} (${s.status} → CANCELED) ${reason}`.trim(), via);
+  await audited(actor, "admin.entitlement.revoke", s.subscriberId, via, (tx) => tx.subscription.update({ where: { id: s.id }, data: { status: "CANCELED", renew: false } }), `subscription ${s.id} (${s.status} → CANCELED) ${reason}`.trim());
   return { ok: true };
 }
 
@@ -130,7 +191,7 @@ export async function staff() {
   ]);
   return {
     rows: rows.map((r) => ({
-      ...r,
+      ...masked(r),
       slackLinks: slack.find((s) => s.userId === r.id)?._count ?? 0,
       lastAction: last.find((l) => l.actorId === r.id)?._max.createdAt ?? null,
       actions: last.find((l) => l.actorId === r.id)?._count ?? 0,

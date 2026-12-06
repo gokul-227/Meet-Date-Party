@@ -2,6 +2,7 @@
 // Settings, subscriptions and creator studio pages. Data and actions come from experience.tsx (`act`).
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ThemeToggle } from "@/components/ui/theme";
 import {
   BadgeCheck,
   BarChart3,
@@ -15,6 +16,7 @@ import {
   PenSquare,
   Settings,
   Sparkles,
+  SunMoon,
   UserRound,
   Users,
 } from "lucide-react";
@@ -108,6 +110,9 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
           <a href="#email">
             <Mail size={20} aria-hidden="true" /> Email
           </a>
+          <a href="#appearance">
+            <SunMoon size={20} aria-hidden="true" /> Appearance
+          </a>
           <Link href="/creator/settings">
             <Sparkles size={20} aria-hidden="true" /> Creator space
           </Link>
@@ -153,6 +158,14 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
                 Become a creator
               </Button>
             </div>
+          </Card>
+          <Card className="acc-section" id="appearance" aria-labelledby="acc-appearance">
+            <h2 id="acc-appearance">Appearance</h2>
+            <p className="acc-hint">
+              Choose Light or Dark, or System to follow your device. This is the same setting as Display in the account
+              menu and is saved on this device.
+            </p>
+            <ThemeToggle />
           </Card>
           <Card className="acc-section" id="account" aria-labelledby="acc-account">
             <AccountSection />

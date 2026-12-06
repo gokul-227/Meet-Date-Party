@@ -3,6 +3,7 @@
 // Rendered by ./console.tsx. All data comes from the admin-sources API; nothing here is invented.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/client";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type Job = {
   id: string; status: string; fetched: number; created: number; updated: number; unchanged: number; duplicates: number; failed: number;
@@ -463,6 +464,7 @@ const SIDE_FIELDS: Record<string, [string, string][]> = {
 };
 
 function DuplicatesPanel() {
+  const askConfirm = useConfirm();
   const [status, setStatus] = useState("OPEN");
   const [entityType, setEntityType] = useState("");
   const [page, setPage] = useState(1);
@@ -470,7 +472,7 @@ function DuplicatesPanel() {
   const [err, setErr] = useState("");
   const { data, error, loading, reload } = useLoad<Paged<Candidate>>(`admin-sources/duplicates?status=${status}&page=${page}${entityType ? `&entityType=${entityType}` : ""}`);
   const resolve = async (c: Candidate, action: "merge" | "dismiss") => {
-    if (action === "merge" && !window.confirm("Merge: keep the left record, move saves/RSVPs/outings to it and hide the right one?")) return;
+    if (action === "merge" && !(await askConfirm({ title: "Merge these records?", message: "Keep the left record, move saves/RSVPs/outings to it and hide the right one.", confirmLabel: "Merge" }))) return;
     setBusy(c.id);
     setErr("");
     try {

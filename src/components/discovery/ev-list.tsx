@@ -87,7 +87,7 @@ export function EventRow({ e, signedIn, adult, priority }: { e: EventCardT; sign
         <p className="ev-badges">
           {e.isAdult && <span className="mdp-badge mdp-adult">18+</span>}
           {e.status === "CANCELED" && <span className="mdp-badge ev-canceled">Canceled</span>}
-          <span className="mdp-badge" title={e.source.label}>
+          <span className="mdp-badge ev-srcbadge" title={e.source.label}>
             {e.source.kind === "user" ? "User-submitted" : e.source.label}
           </span>
         </p>

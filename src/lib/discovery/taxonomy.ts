@@ -29,6 +29,7 @@ export const EVENT_CATEGORIES = [
   ["lgbtq", "LGBTQ+"],
   ["theatre", "Theatre & performing arts"],
   ["film", "Film & cinema"],
+  ["family", "Family & kids"],
   ["adult", "Adult (18+)"],
   ["other", "Other"],
 ] as const;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ErrorEvent } from "@sentry/nextjs";
+import type { ErrorEvent } from "@sentry/node";
 import { beforeSend, scrubString } from "../src/lib/sentry-scrub";
 
 describe("sentry scrubbing", () => {
@@ -25,5 +25,11 @@ describe("sentry scrubbing", () => {
     expect(ev.request?.url).toBe("https://x/y?token=[filtered]");
     expect(ev.message).toBe("fail for [email]");
     expect(ev.exception?.values?.[0].value).toBe("jwt [token]");
+  });
+  it("drops message bodies and exact locations", () => {
+    expect(scrubString("near 60.16985, 24.93838 now")).toBe("near [geo] now");
+    expect(scrubString("lat=60.169856&x=1")).toContain("lat=[geo]");
+    const e = beforeSend({ extra: { body: "hi there", lat: 60.1, nested: { location: "Kamppi" }, count: 3 } } as unknown as ErrorEvent);
+    expect(e?.extra).toEqual({ body: "[filtered]", lat: "[filtered]", nested: { location: "[filtered]" }, count: 3 });
   });
 });

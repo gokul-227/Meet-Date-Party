@@ -1,6 +1,8 @@
 // Browser Sentry, loaded off the critical path: the SDK (~35 KB gzip) is fetched once the page is idle instead of
 // being parsed before hydration. Errors before it loads are buffered and sent once it is up.
 // No session replay or logs: free plan quota and privacy.
+import { SENTRY_CAPTURE_EVENT } from "@/lib/sentry-client";
+
 type SentryModule = typeof import("@sentry/nextjs");
 let sentry: SentryModule | null = null;
 
@@ -32,6 +34,17 @@ if (typeof window !== "undefined") {
     pending.push(e.reason);
     start();
   };
+  // Error boundaries (app/error.tsx, app/global-error.tsx) report via lib/sentry-client.ts (CODE-016): captured now
+  // if the SDK is up, else buffered and the SDK is loaded.
+  window.addEventListener(SENTRY_CAPTURE_EVENT, (e) => {
+    const err = (e as CustomEvent).detail;
+    if (sentry) sentry.captureException(err);
+    else {
+      pending.push(err);
+      if (started) return;
+      start();
+    }
+  });
   window.addEventListener("error", onError);
   window.addEventListener("unhandledrejection", onRejection);
   const later = () => setTimeout(start, 10_000);

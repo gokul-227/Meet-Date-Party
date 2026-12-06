@@ -12,7 +12,9 @@ const minutes = () => {
 
 export const hashCode = (code: string) => createHash("sha256").update(code.trim().toUpperCase().replace(/-/g, "")).digest("hex");
 
-export const isStaff = (u: Pick<User, "role" | "suspended"> | null | undefined): u is User => !!u && !u.suspended && u.role === "ADMIN";
+// SEC-007: /mdp has no per-command permission map, so only ADMIN and OWNER tiers may use it (not SUPPORT/MODERATOR).
+export const isStaff = (u: (Pick<User, "role" | "suspended"> & { staffRole?: User["staffRole"] }) | null | undefined): u is User =>
+  !!u && !u.suspended && u.role === "ADMIN" && (u.staffRole == null || u.staffRole === "ADMIN" || u.staffRole === "OWNER");
 
 /** A fresh one-time code for `userId`; older unused codes of theirs are dropped. */
 export async function createLinkCode(userId: string) {

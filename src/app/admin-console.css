@@ -111,3 +111,49 @@
 .adm-login-brand { display: flex; gap: var(--space-3); align-items: center; }
 .adm-login-brand h1 { margin: 0; font-size: var(--fs-h3); }
 .adm-login-brand p { margin: 2px 0 0; }
+
+/* Wave 2 admin: states, confirm consequences, step-up, masking, bulk bar, staff tiers. Tokens only. */
+.adm-loading { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.adm-empty-cell { padding: 0 !important; }
+.adm-confirm-body { display: grid; gap: var(--space-3); min-width: min(440px, 80vw); }
+.adm-confirm-body p { margin: 0; }
+.adm-consequences { background: var(--surface-2); border-left: 4px solid var(--warning); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); }
+.adm-consequences--danger { border-left-color: var(--danger); background: var(--danger-soft); color: var(--text-1); }
+.adm-consequences ul { margin: var(--space-2) 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.adm-stepup { display: grid; gap: var(--space-2); justify-items: start; padding-top: var(--space-2); border-top: 1px solid var(--divider-soft); }
+.adm-stepup .adm-field { width: 100%; margin: 0; }
+.adm-stepup input { letter-spacing: 0.3em; font-variant-numeric: tabular-nums; max-width: 12ch; }
+.adm-masked { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.adm-masked__v { font-family: var(--font-mono, ui-monospace, monospace); color: var(--text-2); }
+.adm-link { background: none; border: 0; padding: 0; color: var(--brand-text); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
+.adm-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--radius-xs); }
+.adm-bulkbar { position: sticky; top: var(--space-2); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--brand); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.adm-bulkbar strong { margin-right: auto; }
+.adm-check { width: 36px; }
+.adm-check input, .adm-selectall input { width: 18px; height: 18px; accent-color: var(--brand); }
+.adm-selectall { display: inline-flex; gap: var(--space-2); align-items: center; color: var(--text-2); font-size: var(--fs-meta); }
+.adm-table tr[aria-selected="true"] td { background: var(--surface-hover); }
+.adm-user-head { display: flex; gap: var(--space-3); align-items: center; margin-bottom: var(--space-3); }
+.adm-user-name { font-size: var(--fs-h3); }
+.adm-badges { display: flex; gap: var(--space-2); margin-top: 4px; flex-wrap: wrap; }
+.adm-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-2); margin: 0; }
+.adm-tiers > div { background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--space-3); }
+.adm-tiers dd { margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-meta); }
+.adm-note { background: var(--surface-2); border-left: 4px solid var(--warning); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); }
+@media (max-width: 640px) {
+  .adm-toolbar > * { flex: 1 1 100%; }
+  .adm-toolbar .adm-search { display: flex; }
+  .adm-toolbar .adm-search input { flex: 1; min-width: 0; }
+  .adm-select select { width: 100%; }
+  .adm-dl { grid-template-columns: 1fr; gap: 2px; }
+  .adm-dl dd { margin: 0 0 var(--space-2); }
+}
+.adm-shell .ui-modal { margin: auto; inset: 0; }
+.adm-consequences ul { list-style: disc; }
+.adm-v3 .adm-kpi2-label { text-transform: none; }
+@media (max-width: 640px) {
+  /* Tables scroll sideways instead of squeezing every word onto its own line. */
+  .adm-v3 .adm-table { min-width: 760px; }
+  .adm-v3 .adm-table td { word-break: normal; }
+}
+.adm-v3 .adm-st, .adm-v3 .mdp-badge { white-space: nowrap; }

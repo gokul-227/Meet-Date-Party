@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { audit, HttpError } from "@/lib/security";
+import { requirePermission } from "@/lib/admin/permissions";
 import { admin, body, idSchema, ok, q, qInt, type Handler } from "../http";
 import { canEncrypt, encryptSecret } from "@/lib/aggregation/crypto";
 import { CONNECTORS, connectorInfo, getConnector, seedSources } from "@/lib/aggregation/registry";
@@ -112,6 +113,7 @@ async function duplicateSide(entityType: string, id: string) {
 export const sourcesHandler: Handler = async (ctx) => {
   if (ctx.path[0] !== "admin-sources") return null;
   const user = admin(ctx);
+  requirePermission(user, ctx.method === "GET" ? "content.read" : "data.manage"); // SEC-007
   const [, a, b, c] = ctx.path;
   const GET = ctx.method === "GET", POST = ctx.method === "POST";
 

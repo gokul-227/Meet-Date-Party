@@ -100,12 +100,13 @@ export type SocialShellProps = {
 };
 
 type Dest = { label: string; href: string; icon: LucideIcon; tone: string; match?: string };
-/** Centre tabs in the top bar (also the order of the first sidebar shortcuts). */
+/** Centre tabs in the top bar (also the order of the first sidebar shortcuts). The first three match the phone
+ *  bottom bar (Home, Events, Dating); Messages and Notifications sit in the header on every width. */
 const TABS: Dest[] = [
   { label: "Home", href: "/home", icon: Home, tone: "rose" },
   { label: "Events", href: "/events", icon: CalendarDays, tone: "orange" },
-  { label: "Discover places", href: "/discover", icon: Compass, tone: "teal", match: "/discover|/venues|/nightlife|/cities" },
   { label: "Dating", href: "/dating/discover", icon: Heart, tone: "pink", match: "/dating" },
+  { label: "Discover places", href: "/discover", icon: Compass, tone: "teal", match: "/discover|/venues|/nightlife|/cities" },
   { label: "Go Together", href: "/go-together", icon: Handshake, tone: "amber", match: "/go-together|/outings" },
   { label: "Communities", href: "/communities", icon: UsersRound, tone: "violet", match: "/communities|/groups|/networking" },
 ];
@@ -284,11 +285,11 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
             {drawer ? <X size={20} /> : <Menu size={20} />}
           </button>
           {(user || !authPending) && <CreateMenu isCreator={isCreator} signedIn={!!user} />}
-          <Link className="mdp-round mdp-badge-host mdp-hide-xs" href="/messages" aria-label={withCount("Messages", unread.messages)} title="Messages">
+          <Link className="mdp-round mdp-badge-host mdp-hide-phone" href="/messages" aria-label={withCount("Messages", unread.messages)} title="Messages">
             <MessageCircle size={20} />
             <Badge n={unread.messages} />
           </Link>
-          <Link className="mdp-round mdp-badge-host mdp-hide-phone" href="/notifications" aria-label={withCount("Notifications", unread.notifications)} title="Notifications">
+          <Link className="mdp-round mdp-badge-host mdp-bell" href="/notifications" aria-label={withCount("Notifications", unread.notifications)} title="Notifications">
             <Bell size={20} />
             <Badge n={unread.notifications} />
           </Link>
@@ -446,9 +447,8 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
         {[
           TABS[0],
           TABS[1],
-          { ...TABS[4], label: "Together" },
-          TABS[3],
-          { label: "Alerts", href: "/notifications", icon: Bell, tone: "" },
+          TABS[2],
+          { label: "Messages", href: "/messages", icon: MessageCircle, tone: "", match: "/messages|/creator/messages|/chats" },
         ].map((d) => {
           const on = isActive(route, d);
           const Icon = d.icon;
@@ -460,7 +460,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
               {...intent(d.href)}
               aria-label={withCount(d.label, c)}
               aria-current={on ? "page" : undefined}
-              className={"mdp-badge-host" + (on ? " is-active" : "")}
+              className={"mdp-badge-host" + (on && !drawer ? " is-active" : "")}
             >
               <Icon size={24} strokeWidth={on ? 2.4 : 2} />
               <Badge n={c} />

@@ -2,6 +2,7 @@ import "./config.ts";
 import pg from "pg";
 import type { FastifyRequest } from "fastify";
 import { query, transaction } from "./db.ts";
+import { randomUUID } from "node:crypto";
 import { hash, passwordHash, token, age } from "./security.ts";
 
 /** Creator/social sessions remain the only login authority in merged mode. */
@@ -51,6 +52,8 @@ async function mapped(identity: UnifiedIdentity) {
     )
   ).rows[0];
   if (!user) return null;
+  // Blocks made in the social app apply here before any handler runs.
+  await syncSharedBlocks(user.id, identity.id);
   // Shared role and verification are authoritative; a dating suspension stays local.
   const verified = Boolean(identity.emailVerifiedAt),
     role = identity.role === "ADMIN" ? "admin" : "user";
@@ -197,4 +200,175 @@ export async function sharedEligibleIds(ids: string[]) {
     (id) =>
       !links.some((l) => l.dating_user_id === id && !allowed.has(l.fo_user_id)),
   );
+}
+
+// ---- Unified blocks (migration 005) ----------------------------------------------------------------------------
+type Pair = { actor: string; target: string };
+const key = (p: Pair) => p.actor + ">" + p.target;
+/**
+ * Reconcile the dating `blocks` rows of one linked user with the shared "UserBlock" table, both directions.
+ * Only pairs where both people have linked accounts are touched; dating-only accounts keep local blocks.
+ * 1. local rows never synced (NULL shared_synced_at) are written to "UserBlock" (backfill of dating blocks);
+ * 2. "UserBlock" rows missing locally are inserted (blocks made in the social app) and end any match;
+ * 3. local rows that were synced but are gone from "UserBlock" were unblocked in the social app and are removed.
+ */
+export async function syncSharedBlocks(datingUserId: string, foUserId: string) {
+  if (!unifiedEnabled()) return;
+  const shared = (
+    await social().query(
+      `SELECT "blockerId" AS a,"blockedId" AS b FROM "UserBlock" WHERE "blockerId"=$1 OR "blockedId"=$1`,
+      [foUserId],
+    )
+  ).rows as { a: string; b: string }[];
+  const local = (
+    await query(
+      `SELECT b.actor_id,b.target_id,b.shared_synced_at,la.fo_user_id AS fa,lt.fo_user_id AS ft FROM blocks b
+       JOIN identity_links la ON la.dating_user_id=b.actor_id JOIN identity_links lt ON lt.dating_user_id=b.target_id
+       WHERE b.actor_id=$1 OR b.target_id=$1`,
+      [datingUserId],
+    )
+  ).rows as { actor_id: string; target_id: string; shared_synced_at: Date | null; fa: string; ft: string }[];
+  const others = [...new Set(shared.map((r) => (r.a === foUserId ? r.b : r.a)))];
+  const links = new Map<string, string>(
+    others.length
+      ? (
+          await query("SELECT fo_user_id,dating_user_id FROM identity_links WHERE fo_user_id=ANY($1::text[])", [others])
+        ).rows.map((r) => [r.fo_user_id, r.dating_user_id])
+      : [],
+  );
+  links.set(foUserId, datingUserId);
+  const sharedKeys = new Set(shared.map((r) => key({ actor: r.a, target: r.b })));
+  const localKeys = new Set(local.map((r) => key({ actor: r.fa, target: r.ft })));
+  for (const r of local) {
+    const k = key({ actor: r.fa, target: r.ft });
+    if (!r.shared_synced_at) {
+      await insertShared(r.fa, r.ft);
+      await query("UPDATE blocks SET shared_synced_at=now() WHERE actor_id=$1 AND target_id=$2", [r.actor_id, r.target_id]);
+    } else if (!sharedKeys.has(k)) {
+      await query("DELETE FROM blocks WHERE actor_id=$1 AND target_id=$2", [r.actor_id, r.target_id]);
+    }
+  }
+  for (const r of shared) {
+    if (localKeys.has(key({ actor: r.a, target: r.b }))) continue;
+    const actor = links.get(r.a),
+      target = links.get(r.b);
+    if (!actor || !target || actor === target) continue;
+    await query(
+      "INSERT INTO blocks(actor_id,target_id,shared_synced_at) VALUES($1,$2,now()) ON CONFLICT(actor_id,target_id) DO UPDATE SET shared_synced_at=now()",
+      [actor, target],
+    );
+    await query(
+      "UPDATE matches SET status='blocked',ended_at=now() WHERE user_a=least($1::uuid,$2::uuid) AND user_b=greatest($1::uuid,$2::uuid) AND status='active'",
+      [actor, target],
+    );
+  }
+}
+async function insertShared(blocker: string, blocked: string) {
+  await social().query(
+    `INSERT INTO "UserBlock"(id,"blockerId","blockedId","createdAt","updatedAt") VALUES($1,$2,$3,now(),now()) ON CONFLICT("blockerId","blockedId") DO NOTHING`,
+    ["dblk_" + randomUUID().replaceAll("-", ""), blocker, blocked],
+  );
+}
+async function foIds(a: string, b: string) {
+  const rows = (
+    await query("SELECT fo_user_id,dating_user_id FROM identity_links WHERE dating_user_id=ANY($1::uuid[])", [[a, b]])
+  ).rows;
+  const fa = rows.find((r) => r.dating_user_id === a)?.fo_user_id,
+    fb = rows.find((r) => r.dating_user_id === b)?.fo_user_id;
+  return fa && fb ? ([fa, fb] as const) : null;
+}
+/** A block made in dating: write it to "UserBlock" too, so the social app enforces it. */
+export async function shareBlock(actor: string, target: string) {
+  if (!unifiedEnabled()) return;
+  const ids = await foIds(actor, target);
+  if (!ids) return;
+  await insertShared(ids[0], ids[1]);
+  await query("UPDATE blocks SET shared_synced_at=now() WHERE actor_id=$1 AND target_id=$2", [actor, target]);
+}
+/** An unblock in dating removes the shared row as well (only the actor's own block). */
+export async function shareUnblock(actor: string, target: string) {
+  if (!unifiedEnabled()) return;
+  const ids = await foIds(actor, target);
+  if (!ids) return;
+  await social().query(`DELETE FROM "UserBlock" WHERE "blockerId"=$1 AND "blockedId"=$2`, [ids[0], ids[1]]);
+}
+/** One-off backfill of every linked account (both directions). Safe to re-run. */
+export async function backfillSharedBlocks() {
+  let n = 0;
+  for (const l of (await query("SELECT fo_user_id,dating_user_id FROM identity_links")).rows) {
+    await syncSharedBlocks(l.dating_user_id, l.fo_user_id);
+    n++;
+  }
+  return n;
+}
+
+// ---- Dating notifications in the main bell ---------------------------------------------------------------------
+export type BellContext = { peer?: string; conversationId?: string };
+const plural = (n: number) => (n === 1 ? "1 new message" : `${n} new messages`);
+/**
+ * Copy a dating like, match or message into the main "Notification" table so it shows in the shared bell
+ * (owner decisions 2026-12-06): likes stay anonymous ("Someone liked you"), matches name the person, and messages
+ * are grouped into one unread item per conversation ("3 new messages from Alex"). Additive and best effort: dating's
+ * own notification and delivery are unchanged and a failure here never fails the dating request. Runs after the
+ * current tick so the dating transaction commits first.
+ */
+export function mirrorToBell(datingUserId: string, kind: string, ctx: BellContext = {}) {
+  if (!unifiedEnabled() || !["like", "match", "message"].includes(kind)) return Promise.resolve();
+  return new Promise<void>((resolve) =>
+    setImmediate(async () => {
+      try {
+        const link = (await query("SELECT fo_user_id FROM identity_links WHERE dating_user_id=$1", [datingUserId])).rows[0];
+        if (!link) return;
+        const name =
+          (ctx.peer && (await query("SELECT name FROM profiles WHERE user_id=$1", [ctx.peer])).rows[0]?.name) || "your match";
+        const insert = (type: string, text: string, href: string) =>
+          social().query(
+            `INSERT INTO "Notification"(id,"userId",type,text,href,"createdAt","updatedAt") VALUES($1,$2,$3,$4,$5,now(),now())`,
+            ["dnot_" + randomUUID().replaceAll("-", ""), link.fo_user_id, type, text, href],
+          );
+        if (kind === "like") await insert("dating_like", "Dating: Someone liked you", "/dating/likes");
+        else if (kind === "match") await insert("dating_match", `Dating: You matched with ${name}`, "/dating/matches");
+        else {
+          const href = ctx.conversationId ? "/dating/messages/" + ctx.conversationId : "/dating/messages";
+          await transactionOnSocial(async (q) => {
+            // Serialise per person and conversation so concurrent messages count correctly.
+            await q("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", ["bell:" + link.fo_user_id + href]);
+            const open = (
+              await q(
+                `SELECT id,text FROM "Notification" WHERE "userId"=$1 AND type='dating_message' AND href=$2 AND "readAt" IS NULL ORDER BY "createdAt" DESC LIMIT 1`,
+                [link.fo_user_id, href],
+              )
+            ).rows[0];
+            const n = open ? Number(/(\d+) new message/.exec(open.text)?.[1] ?? 1) + 1 : 1;
+            const text = `Dating: ${plural(n)} from ${name}`;
+            if (open)
+              await q(`UPDATE "Notification" SET text=$2,"createdAt"=now(),"updatedAt"=now() WHERE id=$1`, [open.id, text]);
+            else
+              await q(
+                `INSERT INTO "Notification"(id,"userId",type,text,href,"createdAt","updatedAt") VALUES($1,$2,'dating_message',$3,$4,now(),now())`,
+                ["dnot_" + randomUUID().replaceAll("-", ""), link.fo_user_id, text, href],
+              );
+          });
+        }
+      } catch (e) {
+        console.error("dating bell mirror failed", (e as Error).message);
+      } finally {
+        resolve();
+      }
+    }),
+  );
+}
+async function transactionOnSocial<T>(fn: (q: (sql: string, params?: unknown[]) => Promise<pg.QueryResult>) => Promise<T>) {
+  const c = await social().connect();
+  try {
+    await c.query("BEGIN");
+    const r = await fn((sql, params) => c.query(sql, params));
+    await c.query("COMMIT");
+    return r;
+  } catch (e) {
+    await c.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
 }

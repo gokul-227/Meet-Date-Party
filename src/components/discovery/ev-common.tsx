@@ -134,6 +134,22 @@ export function fmtDate(iso: string, tz?: string, opts: Intl.DateTimeFormatOptio
     return new Date(iso).toLocaleString();
   }
 }
+/** "Today", "Tomorrow" or the weekday for the next 6 days (in the event's time zone), otherwise null. */
+export function relativeDay(iso: string, tz?: string, now = new Date()): string | null {
+  const key = (d: Date) => fmtDate(d.toISOString(), tz, { year: "numeric", month: "2-digit", day: "2-digit" });
+  const target = key(new Date(iso));
+  for (let i = 0; i < 7; i++) {
+    if (key(new Date(now.getTime() + i * 86400000)) !== target) continue;
+    return i === 0 ? "Today" : i === 1 ? "Tomorrow" : fmtDate(iso, tz, { weekday: "long" });
+  }
+  return null;
+}
+/** Card/list date line: "Today · 20:00" or "Sat 12 Dec · 20:00". */
+export function whenText(iso: string, tz?: string) {
+  const time = fmtDate(iso, tz, { hour: "2-digit", minute: "2-digit" });
+  const rel = relativeDay(iso, tz);
+  return `${rel ?? fmtDate(iso, tz, { weekday: "short", day: "numeric", month: "short" })} · ${time}`;
+}
 export function fmtMoney(cents: number, currency: string) {
   try {
     return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
@@ -183,11 +199,11 @@ export function EventCard({ e, adult }: { e: EventCardT; adult?: boolean }) {
       </Media>
       <div className="mdp-tile-body">
         <span className="mdp-kicker">
-          <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone)}</time>
+          <time dateTime={e.startsAt} suppressHydrationWarning>{whenText(e.startsAt, e.timezone)}</time>
         </span>
         <strong>{e.title}</strong>
         <span className="mdp-muted ev-line">
-          <MapPin size={14} aria-hidden /> {e.venueName || e.city?.name || "Venue to be announced"}
+          <MapPin size={14} aria-hidden /> {e.venueName ? (e.city?.name && !e.venueName.includes(e.city.name) ? `${e.venueName}, ${e.city.name}` : e.venueName) : e.city?.name || "Venue to be announced"}
           {e.distanceKm != null && ` · ${e.distanceKm} km`}
         </span>
         <span className="ev-line">

@@ -20,7 +20,7 @@ import { db } from "@/lib/db";
 import { resolveCitySlug } from "./geo";
 import { HttpError, assert, audit, rateLimit } from "@/lib/security";
 import { admin, body, httpUrl, ok, q, qFloat, qInt, signedIn, slugify, type Ctx, type Handler } from "../http";
-import { distanceKm, idsNear, validNear } from "../geo";
+import { distanceKm, idsInBox, idsNear, validBox, validNear } from "../geo";
 import { ADULT_VENUE_CATEGORIES, VENUE_CATEGORIES } from "../taxonomy";
 import { decodeOffset, encodeOffset } from "../events-dates";
 import { describeWeek, isOpenAt } from "../venues-hours";
@@ -85,7 +85,10 @@ async function listVenues(ctx: Ctx) {
   const city = citySlug ? await db.city.findUnique({ where: { slug: (await resolveCitySlug(citySlug)) ?? citySlug }, select: { id: true, lat: true, lng: true } }) : null;
   if (citySlug && !city) throw new HttpError(404, "City not found.");
   const where: Prisma.VenueWhereInput[] = [{ status: "ACTIVE" }];
-  if (city) where.push({ cityId: city.id });
+  // Map viewport (PostGIS). A viewport replaces the city filter, so panning past the city edge keeps showing places.
+  const box = validBox(...(["minLat", "minLng", "maxLat", "maxLng"].map((k) => qFloat(ctx, k)) as [number?, number?, number?, number?]));
+  if (box) where.push({ id: { in: await idsInBox("Venue", box) } });
+  else if (city) where.push({ cityId: city.id });
   if (!adultOk(ctx)) where.push({ adultOnly: false, category: { notIn: [...ADULT_VENUE_CATEGORIES] } });
   const cats = (q(ctx, "category", 300) ?? "").split(",").filter((c) => (CATEGORY_KEYS as string[]).includes(c)) as VenueCategory[];
   if (cats.length) where.push({ category: { in: cats } });
@@ -95,8 +98,6 @@ async function listVenues(ctx: Ctx) {
   if (rating !== undefined && rating > 0) where.push({ ratingAvg: { gte: Math.min(5, rating) }, ratingCount: { gt: 0 } });
   const text = q(ctx, "q", 100)?.trim();
   if (text) where.push({ OR: [{ name: { contains: text, mode: "insensitive" } }, { address: { contains: text, mode: "insensitive" } }, { tags: { has: text.toLowerCase() } }] });
-  const [minLat, minLng, maxLat, maxLng] = ["minLat", "minLng", "maxLat", "maxLng"].map((k) => qFloat(ctx, k));
-  if ([minLat, minLng, maxLat, maxLng].every((x) => x !== undefined)) where.push({ lat: { gte: minLat, lte: maxLat }, lng: { gte: minLng, lte: maxLng } });
 
   // Distance: from explicit lat/lng, otherwise from the city centre (maxKm filter or distance sort).
   const sort = (["rating", "distance", "name"] as const).find((s) => s === q(ctx, "sort", 20)) ?? "rating";

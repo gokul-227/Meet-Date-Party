@@ -159,6 +159,13 @@ export function activeSubscription(
     s.currentPeriodEnd > new Date()
   );
 }
+/** True when either user has blocked the other (social app or dating). */
+export async function isBlockedEitherWay(a: string, b: string) {
+  return !!(await db.userBlock.findFirst({
+    where: { OR: [{ blockerId: a, blockedId: b }, { blockerId: b, blockedId: a }] },
+    select: { id: true },
+  }));
+}
 export async function canViewProfile(authorId: string, user: User | null) {
   if (user?.id === authorId || user?.role === "ADMIN") return true;
   const author = await db.user.findUnique({
@@ -166,6 +173,8 @@ export async function canViewProfile(authorId: string, user: User | null) {
     include: { settings: true },
   });
   if (!author || author.suspended) return false;
+  // Blocks apply both ways and across the social app and dating (dating blocks are mirrored into UserBlock).
+  if (user && (await isBlockedEitherWay(user.id, authorId))) return false;
   if (!author.settings?.privateProfile) return true;
   if (!user) return false;
   return activeSubscription(

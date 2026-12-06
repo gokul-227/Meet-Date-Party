@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { api } from "@/lib/client";
 import { AdminIntegrations as SlackLinkPanel } from "./slack-link";
-import { Columns, Drawer, Failure, Head, Kpi, ListBody, Loading, Meter, Search, Select, Status, Table, Toolbar, money, useAdmin, useConfirm, useList, when } from "./kit";
+import { Columns, Drawer, Failure, Head, Kpi, ListBody, Loading, Masked, Meter, Search, Select, Status, Table, Toolbar, adminPost, useAdmin, useConfirm, useList, when } from "./kit";
 
 // ───────────── Dashboard ─────────────
 type Kpis = { users: number; signupsToday: number; signups7d: number; dau: number; eventsLive: number; venues: number; communities: number; posts: number; creators: number; datingProfiles: number | null; activeSubscriptions: number; revenue30dCents: number; queues: { openReports: number; pendingCreators: number; openTickets: number; openIncidents: number } };
@@ -27,21 +27,23 @@ export function AdminDashboard() {
       </Head>
       {!d ? <Loading /> : (
         <>
+          {/* Spec 9.1: only metrics with a verified definition and source (src/lib/admin/dashboard.ts kpis()).
+              Not shown: "daily active" (sessions are never touched after sign-in, so it only counted sign-ins),
+              dating profiles (separate database) and a combined revenue figure (mixed currencies; see Billing › Revenue). */}
           <div className="adm-kpi-grid">
-            <Kpi label="Users" value={d.users.toLocaleString()} hint={`${d.creators} creators`} />
-            <Kpi label="Sign-ups today" value={d.signupsToday} hint={`${d.signups7d} in 7 days`} />
-            <Kpi label="Daily active (est.)" value={d.dau} hint="distinct sessions, 24 h" />
-            <Kpi label="Live events" value={d.eventsLive.toLocaleString()} hint="upcoming, public" />
-            <Kpi label="Venues" value={d.venues.toLocaleString()} />
-            <Kpi label="Communities" value={d.communities} />
-            <Kpi label="Posts" value={d.posts.toLocaleString()} />
-            <Kpi label="Dating profiles" value={d.datingProfiles ?? "—"} hint="separate dating service" />
-            <Kpi label="Active subscriptions" value={d.activeSubscriptions} />
-            <Kpi label="Revenue, 30 days" value={money(d.revenue30dCents)} />
+            <Kpi label="Registered accounts" value={d.users.toLocaleString()} hint="All User rows, incl. staff and suspended" />
+            <Kpi label="New accounts today" value={d.signupsToday} hint={`Created since 00:00 UTC · ${d.signups7d} in the last 7 days`} />
+            <Kpi label="Sign-ins, last 24 h" value={d.dau} hint="Distinct users with a new session in 24 h" />
+            <Kpi label="Creators" value={d.creators.toLocaleString()} hint="Accounts with role CREATOR" />
+            <Kpi label="Upcoming public events" value={d.eventsLive.toLocaleString()} hint="Published, public, starting from now" />
+            <Kpi label="Active venues" value={d.venues.toLocaleString()} hint="Venue status ACTIVE" />
+            <Kpi label="Communities" value={d.communities.toLocaleString()} hint="Not removed by moderators" />
+            <Kpi label="Posts" value={d.posts.toLocaleString()} hint="Not removed by moderators" />
+            <Kpi label="Active creator subscriptions" value={d.activeSubscriptions} hint="Subscription status ACTIVE" />
           </div>
           <h2 className="adm-h2">Queues</h2>
           <div className="adm-kpi-grid">
-            <Link href="/admin/moderation"><Kpi label="Open reports" value={d.queues.openReports} tone={d.queues.openReports ? "warn" : "ok"} /></Link>
+            <Link href="/admin/queue"><Kpi label="Open reports (social + legacy)" hint="Report status OPEN · dating: see queue" value={d.queues.openReports} tone={d.queues.openReports ? "warn" : "ok"} /></Link>
             <Link href="/admin/creators"><Kpi label="Creators awaiting approval" value={d.queues.pendingCreators} tone={d.queues.pendingCreators ? "warn" : "ok"} /></Link>
             <Link href="/admin/support"><Kpi label="Open tickets" value={d.queues.openTickets} tone={d.queues.openTickets ? "warn" : "ok"} /></Link>
             <Link href="/admin/incidents"><Kpi label="Open incidents" value={d.queues.openIncidents} tone={d.queues.openIncidents ? "bad" : "ok"} /></Link>
@@ -100,7 +102,21 @@ export function AdminJobs() {
 }
 
 // ───────────── Support ─────────────
-type Ticket = { id: string; email: string; name: string; subject: string; message: string; status: string; assigneeId: string | null; notes: { at: string; by: string; text: string }[]; createdAt: string; updatedAt: string };
+type Ticket = { id: string; email: string; ip: string | null; name: string; subject: string; message: string; status: string; assigneeId: string | null; notes: { at: string; by: string; text: string }[]; createdAt: string; updatedAt: string };
+/** Masked sender email + IP; "Show contact details" calls the audited reveal endpoint once. */
+function TicketContact({ id, email, ip, subject }: { id: string; email: string; ip?: string | null; subject: string }) {
+  const [full, setFull] = useState<{ email: string; ip: string | null } | null>(null);
+  const [err, setErr] = useState("");
+  return (
+    <dl className="adm-dl">
+      <dt>Email</dt>
+      <dd>{full ? <a href={`mailto:${full.email}?subject=${encodeURIComponent("Re: " + subject)}`}>{full.email}</a> : <span className="adm-masked__v">{email}</span>}</dd>
+      <dt>IP</dt><dd>{full ? full.ip || "—" : <span className="adm-masked__v">{ip || "—"}</span>}</dd>
+      {!full && <><dt /><dd><Button size="sm" onClick={() => adminPost<{ email: string; ip: string | null }>(`console/support/${id}/reveal`, {}).then(setFull).catch((e: Error) => setErr(e.message))}>Show contact details (audited)</Button>{err && <span className="mdp-error"> {err}</span>}</dd></>}
+    </dl>
+  );
+}
+
 export function AdminSupport() {
   const list = useList<Ticket>("console/support", { status: "OPEN" });
   const [open, setOpen] = useState<Ticket | null>(null);
@@ -126,10 +142,11 @@ export function AdminSupport() {
         <Search label="Search tickets" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
       </Toolbar>
       <ListBody state={list} caption="Tickets" cols={["Received", "From", "Subject", "Status", ""]} empty="Inbox zero."
-        row={(t) => <tr key={t.id}><td>{when(t.createdAt)}</td><td>{t.name || "—"}<br /><span className="mdp-muted">{t.email}</span></td><td>{t.subject}</td><td><Status value={t.status} /></td><td><Button size="sm" onClick={() => { setNote(""); setOpen(t); }}>Open</Button></td></tr>} />
+        row={(t) => <tr key={t.id}><td>{when(t.createdAt)}</td><td>{t.name || "—"}<br /><Masked value={t.email} label="email" /></td><td>{t.subject}</td><td><Status value={t.status} /></td><td><Button size="sm" onClick={() => { setNote(""); setOpen(t); }}>Open</Button></td></tr>} />
       {open && (
         <Drawer title={open.subject} onClose={() => setOpen(null)}>
-          <p><strong>{open.name || open.email}</strong> · <a href={`mailto:${open.email}?subject=${encodeURIComponent("Re: " + open.subject)}`}>{open.email}</a> · {when(open.createdAt)}</p>
+          <p><strong>{open.name || "Anonymous"}</strong> · {when(open.createdAt)}</p>
+          <TicketContact id={open.id} email={open.email} ip={open.ip} subject={open.subject} />
           <pre className="adm-pre">{open.message}</pre>
           <h3>Notes</h3>
           <ul className="adm-timeline">{open.notes.length ? open.notes.map((n, i) => <li key={i}><time>{when(n.at)}</time> @{n.by}: {n.text}</li>) : <li className="mdp-muted">No notes yet.</li>}</ul>

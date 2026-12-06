@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { api } from "@/lib/client";
 import { ErrorBox, type UserCard, ago, useAction, useApi } from "./soc-ui";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type Story = { id: string; text: string; background: string; hasMedia: boolean; mime: string | null; expiresAt: string; createdAt: string; seen: boolean };
 type Group = { author: UserCard; stories: Story[]; unseen: number; isMe: boolean };
@@ -133,6 +134,7 @@ function StoryComposer({ onClose }: { onClose: (posted: boolean) => void }) {
 }
 
 function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: number; onClose: () => void }) {
+  const askConfirm = useConfirm();
   const [gi, setGi] = useState(start),
     [si, setSi] = useState(() => Math.max(0, groups[start].stories.findIndex((s) => !s.seen))),
     [progress, setProgress] = useState(0),
@@ -261,7 +263,7 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
               type="button"
               className="mdp-btn soc-danger"
               onClick={async () => {
-                if (confirm("Delete this story?")) {
+                if (await askConfirm({ title: "Delete this story?", message: "It disappears for everyone straight away.", confirmLabel: "Delete story", danger: true })) {
                   await api(`stories/${s.id}/delete`, {}).catch(() => {});
                   onClose();
                 }

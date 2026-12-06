@@ -14,6 +14,20 @@ import * as billing from "./billing";
 import * as platform from "./platform";
 import * as support from "./support";
 import { auditLog } from "./compliance";
+import { moderationQueue } from "./queue";
+import { STAFF_ROLES, STEP_UP, consolePermission, permissionsOf, requirePermission, staffTier } from "./permissions";
+import { consumeCode, issueCode } from "@/lib/login-code";
+import { sendLoginCode } from "@/lib/mail";
+
+// Step-up (SEC-007): dangerous actions need a fresh 6-digit code mailed to the acting admin. It reuses the login-code
+// table under a separate key ("stepup:<email>"), so it never interferes with sign-in codes.
+const stepKey = (email: string) => `stepup:${email}`;
+async function requireStepUp(ctx: Ctx, me: { email: string }) {
+  if (process.env.ADMIN_STEP_UP === "off") return;
+  const code = ctx.req.headers.get("x-step-up-code")?.trim();
+  if (!code || !/^\d{6}$/.test(code)) throw new HttpError(428, "This action needs a confirmation code. Send a code to your email first.");
+  await consumeCode(stepKey(me.email), code);
+}
 
 const reason = z.object({ reason: z.string().trim().max(500).default("") });
 const params = (ctx: Ctx) => Object.fromEntries(ctx.url.searchParams);
@@ -21,10 +35,12 @@ const num = (ctx: Ctx, k: string) => (ctx.url.searchParams.has(k) ? Number(ctx.u
 const pg = (ctx: Ctx) => ({ page: num(ctx, "page"), take: num(ctx, "take") });
 const str = (ctx: Ctx, k: string) => ctx.url.searchParams.get(k)?.slice(0, 100) || undefined;
 
-export const CONSOLE_MODULES = ["dashboard", "users", "staff", "creators", "blocks", "posts", "comments", "outings", "events", "communities", "jobs", "serpapi", "billing", "support", "flags", "announcements", "incidents", "integrations", "usage", "seo", "audit", "security"] as const;
+export const CONSOLE_MODULES = ["me", "queue", "dashboard", "users", "staff", "creators", "blocks", "posts", "comments", "outings", "events", "communities", "jobs", "serpapi", "billing", "support", "flags", "announcements", "incidents", "integrations", "usage", "seo", "audit", "security"] as const;
 
 async function get(ctx: Ctx, mod: string, id?: string): Promise<unknown> {
   switch (mod) {
+    case "me": return { id: ctx.user?.id, tier: staffTier(ctx.user), permissions: permissionsOf(ctx.user) };
+    case "queue": return moderationQueue({ status: str(ctx, "status"), source: str(ctx, "source"), take: num(ctx, "take") });
     case "dashboard": return id === "health" ? dash.health() : id === "charts" ? dash.charts() : dash.kpis();
     case "users": return id ? users.userDetail(idSchema.parse(id)) : users.listUsers(users.userFilter.parse(params(ctx)));
     case "staff": return users.staff();
@@ -64,9 +80,25 @@ async function post(ctx: Ctx, me: Actor, mod: string, id?: string, action?: stri
     case "users:unsuspend": return users.setSuspended(me, need(), false, await why());
     case "users:signout": return users.signOutEverywhere(me, need(), await why());
     case "users:role": {
-      const b = await body(ctx.req, reason.extend({ role: z.enum(["SUBSCRIBER", "CREATOR", "ADMIN"]) }));
-      return users.setRole(me, need(), b.role, b.reason);
+      const b = await body(ctx.req, reason.extend({ role: z.enum(["SUBSCRIBER", "CREATOR", "ADMIN"]), staffRole: z.enum(STAFF_ROLES).optional() }));
+      // Only an OWNER may grant, change or remove staff access (SEC-007).
+      if (b.staffRole || (await users.touchesStaff(need(), b.role))) {
+        requirePermission(ctx.user, "staff.manage");
+        await requireStepUp(ctx, ctx.user!);
+      }
+      return users.setRole(me, need(), b.role, b.reason, "console", b.staffRole ?? null);
     }
+    case "users:reveal": return users.revealEmail(me, need());
+    case "users:export": return users.exportUsers(me, users.userFilter.parse(await body(ctx.req, z.record(z.string(), z.string()))));
+    case "users:bulk": return users.bulk(me, await body(ctx.req, users.bulkInput));
+    case "users:step-up": {
+      const u = ctx.user!;
+      await rateLimit(`stepup:${u.id}`, 5, 3600);
+      const { code, resendIn } = await issueCode(stepKey(u.email));
+      if (code) await sendLoginCode(u.email, code, 10);
+      return { ok: true, resendIn };
+    }
+    case "support:reveal": return support.revealTicket(me, need());
     case "users:delete": {
       const b = await body(ctx.req, reason.extend({ confirm: z.string() }));
       if (b.confirm !== "DELETE") throw new HttpError(400, "Type DELETE to confirm.");
@@ -112,6 +144,9 @@ export const consoleHandler: Handler = async (ctx) => {
   if (ctx.path[0] !== "console") return null;
   const me = requireStaff(ctx.user); // 401/403 before routing, so module names do not leak
   const [, mod = "", id, action] = ctx.path;
+  // users/<id>/role is decided inside (it depends on whether staff access changes); everything else here.
+  requirePermission(ctx.user, consolePermission(ctx.method, mod, id, action));
+  if (ctx.method === "POST" && STEP_UP.has(`${mod}:${action ?? id ?? ""}`)) await requireStepUp(ctx, ctx.user!);
   const out = ctx.method === "GET" ? await get(ctx, mod, id) : await post(ctx, me, mod, id, action);
   if (out === null || out === undefined) throw new HttpError(404, "Endpoint not found.");
   return ok(out);

@@ -15,7 +15,10 @@ function apply(t: ThemeChoice) {
   } catch {
     /* storage blocked: theme still applies for this page view */
   }
+  // Keep every toggle on the page (account menu, drawer, /settings) in step.
+  window.dispatchEvent(new CustomEvent<ThemeChoice>(EVENT, { detail: t }));
 }
+const EVENT = "mdp-theme-change";
 
 /** Current theme choice and a setter that persists it. */
 export function useTheme(): [ThemeChoice, (t: ThemeChoice) => void] {
@@ -25,6 +28,9 @@ export function useTheme(): [ThemeChoice, (t: ThemeChoice) => void] {
     // Sync with the attribute the head script set before hydration.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTheme(a === "light" || a === "dark" ? a : "system");
+    const onChange = (e: Event) => setTheme((e as CustomEvent<ThemeChoice>).detail);
+    window.addEventListener(EVENT, onChange);
+    return () => window.removeEventListener(EVENT, onChange);
   }, []);
   return [
     theme,

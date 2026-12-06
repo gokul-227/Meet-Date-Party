@@ -65,7 +65,7 @@ export function FilterSheet({
         {children}
         {options.length > 0 && (
           <>
-            <input className="fs-search" aria-label={`Search ${title.toLowerCase()}`} placeholder={`Search ${title.toLowerCase()}`} value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input name="search" className="fs-search" aria-label={`Search ${title.toLowerCase()}`} placeholder={`Search ${title.toLowerCase()}`} value={search} onChange={(e) => setSearch(e.target.value)} />
             <div className="fs-sub">
               <span>
                 All {title.toLowerCase()} ({options.length})

@@ -12,7 +12,8 @@ import { CoverCredit } from "@/components/cover-credit";
 import { coverAlt, eventCover, type ImageCredit } from "@/lib/media/covers";
 import type { ModuleProps } from "./router";
 import { thingsToDoHref, topicForCategory } from "@/lib/things-to-do";
-import { Avatar, ErrorBox, EventCard, Loading, QrCode, Status, categoryLabel, fmtDate, genreLabel, gradientFor, priceText, rsvpLabel, useAdultPref, type EventCardT, type Person } from "./ev-common";
+import { setPageCity } from "./shell-widgets";
+import { Avatar, ErrorBox, EventCard, Loading, QrCode, Status, categoryLabel, fmtDate, relativeDay, genreLabel, gradientFor, priceText, rsvpLabel, useAdultPref, type EventCardT, type Person } from "./ev-common";
 
 type Detail = EventCardT & {
   imageCredit?: ImageCredit | null;
@@ -98,6 +99,12 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
   useGateReplayed((path) => {
     if (path.startsWith("events/")) setTick((t) => t + 1);
   });
+  // LIVE-011: the header city chip names this event's city while the page is open.
+  const eventCity = e?.city?.name ?? null;
+  useEffect(() => {
+    setPageCity(eventCity);
+    return () => setPageCity(null);
+  }, [eventCity]);
   const rsvp = async (status: "GOING" | "INTERESTED" | "NONE", flags: { showAttendance?: boolean; lookingForCompany?: boolean } = {}) => {
     if (!e) return;
     setBusy(true);
@@ -211,11 +218,15 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
         <div>
           <dt>Date</dt>
           <dd>
+            {relativeDay(e.startsAt, e.timezone) && (
+              <span className="ev-when-rel" suppressHydrationWarning>
+                {relativeDay(e.startsAt, e.timezone)}
+              </span>
+            )}
             <time dateTime={e.startsAt}>
               {fmtDate(e.startsAt, e.timezone, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
             </time>
-            <span className="mdp-muted">
-              {" "}
+            <span className="mdp-muted ev-when-time">
               {fmtDate(e.startsAt, e.timezone, { hour: "2-digit", minute: "2-digit" })}
               {e.endsAt && (
                 <>
@@ -236,10 +247,16 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
         <div>
           <dt>Interested</dt>
           <dd className="ev-meta-count">
-            <b>{e.counts.interested + e.counts.going}</b>
-            <span className="mdp-muted">
-              {e.counts.going} going · {e.lookingForCompanyCount} looking for company
-            </span>
+            {e.counts.interested + e.counts.going > 0 ? (
+              <>
+                <b>{e.counts.interested + e.counts.going}</b>
+                <span className="mdp-muted">
+                  {e.counts.going} going{e.lookingForCompanyCount > 0 && ` · ${e.lookingForCompanyCount} looking for company`}
+                </span>
+              </>
+            ) : (
+              <span className="mdp-muted">No responses yet</span>
+            )}
           </dd>
         </div>
       </dl>
@@ -304,10 +321,10 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
                   <fieldset className="ev-flags" disabled={busy}>
                     <legend className="mdp-muted">Your privacy (both off by default)</legend>
                     <label className="ev-check">
-                      <input type="checkbox" checked={my.showAttendance} onChange={(x) => rsvp(my.status === "INTERESTED" ? "INTERESTED" : "GOING", { showAttendance: x.target.checked })} /> Show me in the public attendee list
+                      <input name="showAttendance" type="checkbox" checked={my.showAttendance} onChange={(x) => rsvp(my.status === "INTERESTED" ? "INTERESTED" : "GOING", { showAttendance: x.target.checked })} /> Show me in the public attendee list
                     </label>
                     <label className="ev-check">
-                      <input type="checkbox" checked={my.lookingForCompany} onChange={(x) => rsvp(my.status === "INTERESTED" ? "INTERESTED" : "GOING", { lookingForCompany: x.target.checked })} /> I&apos;m looking for company (counted anonymously)
+                      <input name="lookingForCompany" type="checkbox" checked={my.lookingForCompany} onChange={(x) => rsvp(my.status === "INTERESTED" ? "INTERESTED" : "GOING", { lookingForCompany: x.target.checked })} /> I&apos;m looking for company (counted anonymously)
                     </label>
                   </fieldset>
                 )}
@@ -351,7 +368,14 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               <Handshake size={18} aria-hidden /> Go out together
             </h2>
             <p>
-              <b>{e.lookingForCompanyCount}</b> {e.lookingForCompanyCount === 1 ? "person is" : "people are"} looking for company for this event. Only people who opt in are shown, and never their location.
+              {e.lookingForCompanyCount > 0 ? (
+                <>
+                  <b>{e.lookingForCompanyCount}</b> {e.lookingForCompanyCount === 1 ? "person is" : "people are"} looking for company for this event.
+                </>
+              ) : (
+                <>Nobody is looking for company yet. Start a group and others can join you.</>
+              )}{" "}
+              Only people who opt in are shown, and never their location.
             </p>
             <div className="ev-actions">
               <AuthGate action="go-together" target={target} title={`Sign up to find people to go to ${e.title} with`} payload={{ kind: "nav", href: `/go-together/event/${e.id}` }}>
