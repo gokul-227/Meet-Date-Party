@@ -399,7 +399,7 @@ async function chats(ctx: Ctx) {
         contextId: p.conversation.contextId,
         link: chatHref(p.conversation),
         members: p.conversation._count.participants,
-        last: p.conversation.messages[0] ? { body: p.conversation.messages[0].body, at: p.conversation.messages[0].createdAt, sender: p.conversation.messages[0].sender } : null,
+        last: p.conversation.messages[0] ? { body: p.conversation.messages[0].deletedAt ? "Message deleted" : p.conversation.messages[0].body, at: p.conversation.messages[0].createdAt, sender: p.conversation.messages[0].sender } : null,
         unread: await db.message.count({ where: { conversationId: p.conversationId, createdAt: { gt: p.lastReadAt }, senderId: { not: user.id } } }),
         updatedAt: p.conversation.updatedAt,
       })),
@@ -442,7 +442,7 @@ async function chats(ctx: Ctx) {
       take: 51,
     });
     const more = !after && rows.length > 50;
-    const shown = (after ? rows : rows.slice(0, 50).reverse()).map((m) => ({ id: m.id, body: m.body, at: m.createdAt, sender: m.sender, mine: m.senderId === user.id }));
+    const shown = (after ? rows : rows.slice(0, 50).reverse()).map((m) => ({ id: m.id, body: m.body, deleted: !!m.deletedAt, at: m.createdAt, sender: m.sender, mine: m.senderId === user.id }));
     const members = await db.conversationParticipant.count({ where: { conversationId: a } });
     return ok({
       conversation: { id: a, kind: p.conversation.kind, title: p.conversation.title, link: chatHref(p.conversation), members },

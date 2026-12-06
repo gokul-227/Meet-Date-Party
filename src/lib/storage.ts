@@ -6,6 +6,7 @@ import {
   PutObjectCommand,
 } from "@aws-sdk/client-s3";
 import { fileTypeFromBuffer } from "file-type";
+import sharp from "sharp";
 import { db } from "./db";
 import { assert, token, HttpError, canRead, canViewProfile } from "./security";
 import { isExplicit } from "./discovery/adult-content";
@@ -17,6 +18,20 @@ const s3 = () =>
     endpoint: process.env.S3_ENDPOINT,
     forcePathStyle: true,
   });
+/**
+ * SEC-002: re-encode images so EXIF/GPS/XMP metadata is dropped (sharp keeps none unless asked) and pixels are
+ * auto-oriented first. Same format out as in; animated WebP keeps its frames. Videos are stored unchanged.
+ */
+export async function sanitizeImage(input: Buffer, mime: string) {
+  try {
+    const img = sharp(input, { limitInputPixels: 50_000_000, animated: mime === "image/webp" }).rotate();
+    if (mime === "image/jpeg") return await img.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+    if (mime === "image/png") return await img.png().toBuffer();
+    return await img.webp({ quality: 90 }).toBuffer();
+  } catch {
+    throw new HttpError(400, "The image could not be processed.");
+  }
+}
 export async function storeMedia(user: User, file: File, purpose: string) {
   assert(
     ["post", "message", "avatar", "cover"].includes(purpose),
@@ -30,8 +45,10 @@ export async function storeMedia(user: User, file: File, purpose: string) {
     400,
     "Upload must be smaller than 10 MB (5 MB for profile images).",
   );
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const type = await fileTypeFromBuffer(buffer);
+  const original = Buffer.from(await file.arrayBuffer());
+  // Type comes from the bytes (magic numbers), never from the client's name or Content-Type, so every file
+  // (image or video) passes this allow-list before it is stored.
+  const type = await fileTypeFromBuffer(original);
   assert(
     type &&
       [
@@ -49,6 +66,7 @@ export async function storeMedia(user: User, file: File, purpose: string) {
     400,
     "Profile images must be images.",
   );
+  const buffer = type.mime.startsWith("image/") ? await sanitizeImage(original, type.mime) : original;
   const key = token() + "." + type.ext;
   if (process.env.MEDIA_DRIVER === "s3") {
     assert(process.env.S3_BUCKET, 503, "Storage is not configured.");
@@ -75,7 +93,7 @@ export async function storeMedia(user: User, file: File, purpose: string) {
       ownerId: user.id,
       key,
       mime: type.mime,
-      size: file.size,
+      size: buffer.length,
       purpose,
       processingStatus: "READY",
     },
@@ -157,4 +175,35 @@ export async function readMedia(id: string, user: User | null) {
     if (e instanceof HttpError) throw e;
     throw new HttpError(404, "Media file unavailable.");
   }
+}
+
+/**
+ * Deletes stored media objects by key (account purge, SEC-003/SEC-010). Missing objects count as deleted.
+ * Returns the keys that could not be deleted so the caller can log/retry them. Does not touch Media rows.
+ */
+export async function deleteStoredObjects(keys: string[]): Promise<string[]> {
+  const failed: string[] = [];
+  if (!keys.length) return failed;
+  if (process.env.MEDIA_DRIVER === "s3") {
+    const { DeleteObjectCommand } = await import("@aws-sdk/client-s3");
+    const client = s3();
+    for (const key of keys) {
+      try {
+        await client.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }));
+      } catch {
+        failed.push(key);
+      }
+    }
+    return failed;
+  }
+  const { rm } = await import("node:fs/promises");
+  for (const key of keys) {
+    // Keys are server-generated (token + ext); refuse anything that could escape the media root.
+    if (!/^[A-Za-z0-9._-]+$/.test(key)) {
+      failed.push(key);
+      continue;
+    }
+    await rm(path.join(root(), key), { force: true }).catch(() => failed.push(key));
+  }
+  return failed;
 }

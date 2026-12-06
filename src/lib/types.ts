@@ -52,6 +52,8 @@ export interface Message {
   sender: Identity;
   body: string;
   media: Attachment | null;
+  /** Set when the sender deleted their account: show "Message deleted". */
+  deletedAt?: string | null;
   createdAt: string;
 }
 export interface Conversation {

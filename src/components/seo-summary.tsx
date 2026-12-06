@@ -182,7 +182,8 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
         <>
         <Ld data={{ "@context": "https://schema.org", ...breadcrumbJsonLd([["Communities", "/communities"], [m.name, `/communities/${m.slug}`]]) }} />
         <article className="sr-only">
-          <h1>{m.name}</h1>
+          {/* The visible community page has the one <h1> (LIVE-006). */}
+          <h2>{m.name}</h2>
           <p>
             {m.memberCount} members
             {m.city ? (

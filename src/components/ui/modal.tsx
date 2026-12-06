@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { IconButton } from "./button";
 
@@ -21,6 +21,7 @@ export function Modal({
   footer?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -31,7 +32,7 @@ export function Modal({
     <dialog
       ref={ref}
       className="ui-modal"
-      aria-labelledby="ui-modal-title"
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -43,7 +44,7 @@ export function Modal({
       {open && (
         <>
           <div className="ui-modal__head">
-            <h2 id="ui-modal-title">{title}</h2>
+            <h2 id={titleId}>{title}</h2>
             <IconButton label="Close" className="ui-modal__close" onClick={onClose}>
               <X size={20} />
             </IconButton>

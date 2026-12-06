@@ -402,7 +402,12 @@ function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
             </span>
             <h1>
               {c.name}
-              {isOfficial(c.owner) && <span className="mdp-badge soc-official-badge">Official</span>}
+              {isOfficial(c.owner) && (
+                <>
+                  {" "}
+                  <span className="mdp-badge soc-official-badge">Official</span>
+                </>
+              )}
             </h1>
             <p className="mdp-muted">
               {c.visibility === "PRIVATE" ? "Private" : "Public"} community ·{" "}

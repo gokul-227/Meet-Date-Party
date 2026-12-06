@@ -1,0 +1,247 @@
+/* ==========================================================================
+   Meet-Date-Party design tokens: the single source of truth.
+   Docs: docs/design/DESIGN_TOKENS.md (contrast table included).
+
+   Theme: light by default; dark follows prefers-color-scheme unless the user
+   picked one (html[data-theme="light" | "dark"], set by the inline head
+   script in app/layout.tsx and the ThemeToggle in Settings / account menu).
+
+   Naming: semantic tokens (--surface, --text-1, --brand ...) are what CSS
+   should read. The "Legacy aliases" block maps older names (--ink, --mdp-*)
+   onto them so existing CSS keeps working. Do not add new raw hex values in
+   component CSS; add or reuse a token here.
+   ========================================================================== */
+:root {
+  color-scheme: light;
+
+  /* ---- Colour: surfaces ---- */
+  --canvas: #f0f2f5;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-2: #f0f2f5; /* inputs, secondary buttons, hover inside cards */
+  --surface-3: #e4e6eb; /* pressed secondary, round icon buttons */
+  --surface-hover: #f2f2f2;
+  --overlay: rgba(0, 0, 0, 0.55);
+
+  /* ---- Colour: text (AA on --surface and --canvas, see docs) ---- */
+  --text-1: #050505;
+  --text-2: #65676b;
+  --text-3: #6a6d71;
+  --text-inverse: #ffffff;
+
+  /* ---- Colour: borders ---- */
+  --divider: #ced0d4;
+  --divider-soft: #e4e6eb;
+  --border-strong: #828589; /* form control outlines (3:1 non-text contrast) */
+
+  /* ---- Colour: brand (rose) ---- */
+  --brand: #e11d48;
+  --brand-hover: #be123c;
+  --brand-pressed: #9f1239;
+  --brand-text: #cc1240; /* brand-coloured text/icons on surfaces (AA) */
+  --brand-soft: #ffe4e6;
+  --brand-soft-text: #be123c;
+  --on-brand: #ffffff;
+  --focus-ring: #cc1240;
+
+  /* ---- Colour: status ---- */
+  --success: #14773a;
+  --success-soft: #dcfce7;
+  --success-solid: #15803d; /* filled success buttons, white text in both themes */
+  --success-solid-hover: #166534;
+  --on-success: #ffffff;
+  --warning: #a14a06;
+  --warning-soft: #fef3c7;
+  --danger: #c81e1e;
+  --danger-soft: #fee2e2;
+  --info: #1d4ed8;
+  --info-soft: #dbeafe;
+  --online: #31a24c;
+
+  /* ---- Typography ---- */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-xs: 11px;
+  --fs-small: 12px;
+  --fs-meta: 13px;
+  --fs-body: 15px;
+  --fs-h3: 17px;
+  --fs-h2: 20px;
+  --fs-h1: 24px;
+  --fs-display: 32px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --lh-tight: 1.2;
+  --lh-body: 1.34;
+  --lh-relaxed: 1.5;
+
+  /* ---- Spacing (4px grid) ---- */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 64px;
+
+  /* ---- Shape ---- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-card: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+
+  /* ---- Elevation ---- */
+  --shadow-none: none;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2); /* level 1: cards */
+  --shadow-bar: 0 1px 2px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.06); /* level 2: sticky bars */
+  --shadow-pop: 0 12px 28px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.1); /* level 3: menus, dialogs */
+
+  /* ---- Sizing ---- */
+  --tap-min: 44px; /* WCAG 2.5.5 target size for primary controls */
+  --control-h: 40px;
+  --control-h-sm: 32px;
+
+  /* ---- Breakpoints (reference only: CSS custom properties cannot be used in
+     @media; use these literal values, see RESPONSIVE_GUIDELINES.md) ----
+     --bp-xs 380px, --bp-sm 600px, --bp-md 760px, --bp-lg 900px (shell switch),
+     --bp-xl 1100px, --bp-2xl 1300px */
+  --bp-xs: 380px;
+  --bp-sm: 600px;
+  --bp-md: 760px;
+  --bp-lg: 900px;
+  --bp-xl: 1100px;
+  --bp-2xl: 1300px;
+
+  /* ---- Motion ---- */
+  --dur-instant: 80ms;
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ---- Z-index scale ---- */
+  --z-base: 0;
+  --z-raised: 1;
+  --z-sticky: 20; /* in-page sticky bars */
+  --z-header: 40; /* shell top bar / bottom bar */
+  --z-dropdown: 60; /* menus, popovers */
+  --z-overlay: 100; /* dialog/sheet scrim + panel */
+  --z-toast: 200;
+  --z-max: 300; /* skip link, emergency banners */
+
+  /* ---- Shell metrics ---- */
+  --topbar-h: 56px;
+  --sidebar-w: 300px;
+  --rail-w: 300px;
+  --feed-w: 680px;
+  --mdp-bottom-bar-h: 0px; /* height of the shell bottom tab bar (set < 900px in social.css) */
+
+  /* ---- Legacy aliases: older CSS reads these names; they resolve to tokens. ---- */
+  --ink: var(--text-1);
+  --muted: var(--text-2);
+  --violet: var(--brand-text);
+  --border: var(--divider-soft);
+  --line: var(--divider-soft);
+  --cream: var(--canvas);
+  --radius: var(--radius-card);
+  --rose: var(--brand);
+  --rose-dark: var(--brand-hover);
+  --mdp-blue: var(--brand-text);
+  --mdp-pink: var(--brand);
+  --mdp-night: #18191a;
+  --mdp-ink: var(--text-1);
+  --mdp-muted: var(--text-2);
+  --mdp-line: var(--divider-soft);
+  --mdp-panel: var(--surface);
+  --mdp-canvas: var(--surface-2);
+  --mdp-radius: var(--radius-card);
+  --mdp-shadow: var(--shadow-card);
+}
+
+/* Dark palette. Declared twice (system preference, explicit choice) because a
+   custom-property block cannot be shared between a media query and a selector. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --canvas: #18191a;
+    --surface: #242526;
+    --surface-raised: #2f3031;
+    --surface-2: #3a3b3c;
+    --surface-3: #4e4f50;
+    --surface-hover: #3a3b3c;
+    --overlay: rgba(0, 0, 0, 0.7);
+    --text-1: #e4e6eb;
+    --text-2: #b0b3b8;
+    --text-3: #a3a6ab;
+    --text-inverse: #050505;
+    --divider: #3e4042;
+    --divider-soft: #3a3b3c;
+    --border-strong: #7c7f84;
+    --brand-text: #fb7185;
+    --brand-soft: rgba(225, 29, 72, 0.2);
+    --brand-soft-text: #fda4af;
+    --focus-ring: #fb7185;
+    --success: #4ade80;
+    --success-soft: rgba(34, 197, 94, 0.18);
+    --warning: #fbbf24;
+    --warning-soft: rgba(245, 158, 11, 0.18);
+    --danger: #f87171;
+    --danger-soft: rgba(239, 68, 68, 0.2);
+    --info: #93c5fd;
+    --info-soft: rgba(59, 130, 246, 0.2);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-pop: 0 12px 28px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
+    --shadow-bar: 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #18191a;
+  --surface: #242526;
+  --surface-raised: #2f3031;
+  --surface-2: #3a3b3c;
+  --surface-3: #4e4f50;
+  --surface-hover: #3a3b3c;
+  --overlay: rgba(0, 0, 0, 0.7);
+  --text-1: #e4e6eb;
+  --text-2: #b0b3b8;
+  --text-3: #a3a6ab;
+  --text-inverse: #050505;
+  --divider: #3e4042;
+  --divider-soft: #3a3b3c;
+  --border-strong: #7c7f84;
+  --brand-text: #fb7185;
+  --brand-soft: rgba(225, 29, 72, 0.2);
+  --brand-soft-text: #fda4af;
+  --focus-ring: #fb7185;
+  --success: #4ade80;
+  --success-soft: rgba(34, 197, 94, 0.18);
+  --warning: #fbbf24;
+  --warning-soft: rgba(245, 158, 11, 0.18);
+  --danger: #f87171;
+  --danger-soft: rgba(239, 68, 68, 0.2);
+  --info: #93c5fd;
+  --info-soft: rgba(59, 130, 246, 0.2);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-pop: 0 12px 28px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-bar: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0ms;
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}

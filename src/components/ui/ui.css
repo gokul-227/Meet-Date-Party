@@ -981,3 +981,289 @@ a.ui-card-header__name:hover {
   font-size: var(--fs-small);
   color: var(--text-2);
 }
+
+/* ---- Phase 3 additions (docs/design/COMPONENT_GUIDELINES.md) ---- */
+/* Button states: loading, selected, danger */
+.ui-btn.is-loading {
+  cursor: progress;
+  opacity: 0.8;
+}
+.ui-btn.is-selected {
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+}
+.ui-btn--danger,
+.ui-btn--primary.ui-btn--danger {
+  background: var(--danger);
+  color: #fff;
+}
+.ui-btn--danger:hover {
+  filter: brightness(0.92);
+}
+.ui-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: ui-spin 0.7s linear infinite;
+}
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-spinner {
+    animation-duration: 2s;
+  }
+}
+@media (pointer: coarse) {
+  .ui-btn {
+    min-height: var(--tap-min);
+  }
+  .ui-btn--icon {
+    min-width: var(--tap-min);
+  }
+}
+
+/* Textarea / select */
+.ui-input--area {
+  min-height: 96px;
+  padding-top: var(--space-2);
+  resize: vertical;
+  line-height: var(--lh-relaxed);
+}
+.ui-field--invalid .ui-input {
+  border-color: var(--danger);
+}
+.ui-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Switch */
+.ui-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  margin-bottom: var(--space-2);
+  cursor: pointer;
+  color: var(--text-1);
+}
+.ui-switch__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.ui-switch__track {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+.ui-switch__track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--shadow-card);
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+.ui-switch__input:checked + .ui-switch__track {
+  background: var(--brand);
+}
+.ui-switch__input:checked + .ui-switch__track::after {
+  transform: translateX(18px);
+}
+.ui-switch__input:focus-visible + .ui-switch__track {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.ui-switch__input:disabled + .ui-switch__track {
+  opacity: 0.5;
+}
+
+/* Error state reuses .ui-empty layout */
+.ui-error .ui-empty__icon {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.ui-confirm__msg {
+  color: var(--text-2);
+  line-height: var(--lh-relaxed);
+}
+
+/* Toasts */
+.ui-toasts {
+  position: fixed;
+  z-index: var(--z-toast);
+  left: 50%;
+  bottom: calc(var(--mdp-bottom-bar-h) + var(--space-4) + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: grid;
+  gap: var(--space-2);
+  width: min(420px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.ui-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--text-1);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-pop);
+  font-size: var(--fs-body);
+}
+.ui-toast--success {
+  border-left: 4px solid var(--success);
+}
+.ui-toast--error {
+  border-left: 4px solid var(--danger);
+}
+.ui-toast__text {
+  flex: 1;
+}
+.ui-toast__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Public header for server-rendered SEO pages (mirrors .mdp-topbar) */
+.ui-pubbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--topbar-h);
+  padding: 0 var(--space-4);
+  background: var(--surface);
+  box-shadow: var(--shadow-bar);
+}
+.ui-pubbar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  border-radius: var(--radius-card);
+}
+.ui-pubbar__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+}
+.ui-pubbar__word {
+  color: var(--brand-text);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-pubbar__search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 14px 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-2);
+  min-width: 0;
+}
+.ui-pubbar__search input {
+  width: 200px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  outline: 0;
+  background: transparent;
+}
+.ui-pubbar__search:focus-within {
+  outline: 2px solid var(--focus-ring);
+}
+.ui-pubbar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.ui-pubbar__round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+.ui-pubbar__round:hover {
+  background: var(--divider);
+}
+.ui-pubbar__search-link {
+  display: none;
+}
+.ui-pubbar__login {
+  min-height: var(--tap-min);
+}
+@media (max-width: 900px) {
+  .ui-pubbar {
+    padding: 0 var(--space-3);
+  }
+  .ui-pubbar__search {
+    display: none;
+  }
+  .ui-pubbar__search-link {
+    display: inline-flex;
+  }
+  .ui-pubbar__mark {
+    display: none;
+  }
+  .ui-pubbar__word {
+    font-size: 21px;
+  }
+}
+@media (max-width: 420px) {
+  .ui-pubbar__mark {
+    display: inline-flex;
+  }
+  .ui-pubbar__word {
+    display: none;
+  }
+  .ui-pubbar__right {
+    gap: var(--space-1);
+  }
+}

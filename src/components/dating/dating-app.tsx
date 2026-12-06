@@ -100,8 +100,13 @@ function App() {
       );
       socket.current = ws;
       ws.onmessage = (e) => {
-        const d = JSON.parse(e.data);
-        if (d.type === "typing") {
+        let d: any;
+        try {
+          d = JSON.parse(e.data);
+        } catch {
+          return;
+        }
+        if (d?.type === "typing") {
           setTyping(d.conversationId);
           clearTimeout(typingTimer);
           typingTimer = setTimeout(() => setTyping(""), 3000);
@@ -288,22 +293,42 @@ function Empty({
     </div>
   );
 }
-function useLoad<T = any>(url: string) {
+/**
+ * Loads `url` (skipped when null). `loading` is true until the first response
+ * for the current url; `error` is cleared on success. CODE-004.
+ */
+function useLoad<T = any>(url: string | null) {
   const { revision } = useApp();
   const [data, setData] = useState<T | null>(null),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [loading, setLoading] = useState(url !== null);
   const reload = useCallback(async () => {
+    if (url === null) return;
+    setLoading(true);
     try {
       setData(await api(url));
       setError("");
     } catch (e: any) {
-      setError(e.message);
+      setError(e.message || "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
     }
   }, [url]);
   useEffect(() => {
     void reload();
   }, [reload, revision]);
-  return { data, error, reload };
+  return { data, error, loading: loading && data === null, reload };
+}
+/** Error with a retry button for failed loads. CODE-004. */
+function LoadError({ error, onRetry }: { error: string; onRetry: () => void }) {
+  return error ? (
+    <div className="error" role="alert">
+      {error}{" "}
+      <button type="button" className="text-button" onClick={onRetry}>
+        Try again
+      </button>
+    </div>
+  ) : null;
 }
 function Photo({ p, index = 0 }: { p: Profile; index?: number }) {
   return p.photos?.[index] ? (
@@ -459,7 +484,8 @@ function Discover() {
             </span>
             <Shield size={16} />
           </div>
-          <ErrorNote error={error || err} />
+          <ErrorNote error={err} />
+          <LoadError error={error} onRetry={reload} />
           {!data && !error ? (
             <ProfileCardSkeleton label="Finding connections" />
           ) : queue.length ? (
@@ -598,11 +624,16 @@ function MatchModal({ match, onClose }: { match: any; onClose: () => void }) {
 }
 function Person() {
   const { id } = useParams();
-  const { data, error } = useLoad<Profile>("/discovery/" + id);
+  const { data, error, loading, reload } = useLoad<Profile>("/discovery/" + id);
   return (
     <>
       <Heading title="A little more about them." />
-      <ErrorNote error={error} />
+      <LoadError error={error} onRetry={reload} />
+      {loading && !error && (
+        <div className="narrow">
+          <ProfileCardSkeleton label="Loading profile" />
+        </div>
+      )}
       {data && (
         <div className="narrow">
           <ProfileCard p={data} detail />
@@ -617,7 +648,7 @@ function Person() {
 function Likes() {
   const [tab, setTab] = useState("received"),
     [offset, setOffset] = useState(0);
-  const { data, error } = useLoad("/likes/" + tab + "?offset=" + offset);
+  const { data, error, reload } = useLoad("/likes/" + tab + "?offset=" + offset);
   return (
     <>
       <Heading
@@ -638,7 +669,7 @@ function Likes() {
           </button>
         ))}
       </div>
-      <ErrorNote error={error} />
+      <LoadError error={error} onRetry={reload} />
       {!data && !error ? (
         <div className="profile-grid">
           <ProfileCardSkeleton label="Loading likes" />
@@ -713,7 +744,7 @@ function Pager({
 }
 function Connections({ messages = false }: { messages?: boolean }) {
   const [offset, setOffset] = useState(0);
-  const { data, error } = useLoad("/matches?offset=" + offset);
+  const { data, error, reload } = useLoad("/matches?offset=" + offset);
   return (
     <>
       <Heading
@@ -727,7 +758,7 @@ function Connections({ messages = false }: { messages?: boolean }) {
             : "The feeling is mutual. Make the first move."
         }
       />
-      <ErrorNote error={error} />
+      <LoadError error={error} onRetry={reload} />
       {!data && !error ? (
         <div className="connection-list">
           <ListSkeleton rows={4} />
@@ -773,12 +804,13 @@ function Chat() {
   const chatNavigate = useNavigate();
   const { id } = useParams(),
     { me, socket, typing } = useApp();
-  const { data, error, reload } = useLoad(
+  const { data, error, loading: loadingMessages, reload } = useLoad(
     "/conversations/" + id + "/messages?limit=20",
   );
-  const { data: connections, reload: reloadMatches } =
-    useLoad("/matches?limit=50");
-  const match = connections?.items.find((m: any) => m.conversation_id === id);
+  // CODE-007: fetch this conversation's match directly (not via the first 50).
+  const { data: match, reload: reloadMatches } = useLoad<any>(
+    id ? "/conversations/" + id + "/match" : null,
+  );
   const [text, setText] = useState(""),
     [err, setErr] = useState(""),
     [older, setOlder] = useState<any[]>([]),
@@ -821,16 +853,26 @@ function Chat() {
         <Link to="/messages" aria-label="Back to messages">
           <ChevronLeft />
         </Link>
-        <span className="avatar">{match?.profile.name[0] || "♡"}</span>
-        <strong>{match?.profile.name || "Conversation"}</strong>
-        <Link to={"/safety?user=" + match?.peer_id}>Safety</Link>
+        <span className="avatar">{match?.profile?.name?.[0] || "♡"}</span>
+        <strong>{match?.profile?.name || "Conversation"}</strong>
+        <Link
+          to={
+            match?.peer_id
+              ? "/safety?user=" + encodeURIComponent(match.peer_id)
+              : "/safety"
+          }
+        >
+          Safety
+        </Link>
         <button className="text-button" onClick={() => setConfirm(true)}>
           Unmatch
         </button>
       </div>
-      <ErrorNote error={error || err} />
+      <ErrorNote error={err} />
+      <LoadError error={error} onRetry={reload} />
       <MatchStatus match={match} onChange={reloadMatches} />
       <div className="message-history">
+        {loadingMessages && !error && <ListSkeleton rows={3} />}
         {data?.items.length === 20 && (
           <button
             className="text-button"
@@ -858,7 +900,13 @@ function Chat() {
               key={m.id}
               className={"message " + (m.sender_id === me?.id ? "mine" : "")}
             >
-              <p style={{ whiteSpace: "pre-line" }}>{m.body}</p>
+              {m.deleted_at ? (
+                <p>
+                  <em>Message deleted</em>
+                </p>
+              ) : (
+                <p style={{ whiteSpace: "pre-line" }}>{m.body}</p>
+              )}
               <small>
                 {new Date(m.created_at).toLocaleTimeString([], {
                   hour: "2-digit",
@@ -1594,12 +1642,18 @@ function SettingsPage({ onLogout }: { onLogout: () => Promise<void> }) {
 }
 function Notifications() {
   const [offset, setOffset] = useState(0);
-  const { data, error, reload } = useLoad("/notifications?offset=" + offset);
+  const { data, error, loading, reload } = useLoad(
+    "/notifications?offset=" + offset,
+  );
   return (
     <>
       <Heading title="A little news for you." />
-      <ErrorNote error={error} />
-      {data?.items.length ? (
+      <LoadError error={error} onRetry={reload} />
+      {loading && !error ? (
+        <div className="notification-list">
+          <ListSkeleton rows={4} />
+        </div>
+      ) : error && !data ? null : data?.items.length ? (
         <div className="notification-list">
           {data.items.map((n: any) => (
             <div
@@ -1640,7 +1694,7 @@ function Notifications() {
   );
 }
 function Plans() {
-  const { data, error } = useLoad("/subscriptions");
+  const { data, error, reload } = useLoad("/subscriptions");
   const [err, setErr] = useState(""),
     [busy, setBusy] = useState(false);
   return (
@@ -1650,7 +1704,8 @@ function Plans() {
         title="Make room for more."
         sub="A little extra possibility. Always your choice."
       />
-      <ErrorNote error={error || err} />
+      <ErrorNote error={err} />
+      <LoadError error={error} onRetry={reload} />
       <div className="plans">
         {[
           [
@@ -1754,11 +1809,12 @@ function Plans() {
   );
 }
 function Checkout() {
-  const { data, error } = useLoad("/subscriptions");
+  const { data, error, loading, reload } = useLoad("/subscriptions");
   return (
     <>
       <Heading title="Checking your membership." />
-      <ErrorNote error={error} />
+      <LoadError error={error} onRetry={reload} />
+      {loading && !error && <ListSkeleton rows={2} />}
       <div className="form-panel">
         <h2>
           {data?.plan && data.plan !== "free"
@@ -1947,7 +2003,7 @@ function Account() {
       {confirm && (
         <Confirm
           title="Delete your dating profile?"
-          text="Your dating profile and matches will be removed. Your Meet-Date-Party account remains available."
+          text="Your dating profile is hidden right away and permanently deleted after 30 days (photos, matches, likes, date of birth; messages you sent show as 'Message deleted'). You can restore it from the dating page until then. Your Meet-Date-Party account remains available."
           onCancel={() => setConfirm(false)}
           onConfirm={async () => {
             try {
@@ -2058,20 +2114,35 @@ function Admin() {
   const [search, setSearch] = useState(""),
     [error, setError] = useState(""),
     [selected, setSelected] = useState<any>(null),
-    [reason, setReason] = useState("");
+    [reason, setReason] = useState(""),
+    [debouncedSearch, setDebouncedSearch] = useState("");
+  // CODE-006: debounce search so each keystroke does not refetch.
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+  const isAdmin = me?.role === "admin";
+  // CODE-006: only request admin data once the role is confirmed.
   const {
     data,
     error: loadError,
+    loading,
     reload,
-  } = useLoad("/admin/overview?search=" + encodeURIComponent(search));
-  if (me!.role !== "admin")
+  } = useLoad(
+    isAdmin
+      ? "/admin/overview?search=" + encodeURIComponent(debouncedSearch)
+      : null,
+  );
+  if (!isAdmin)
     return (
       <Empty title="Private area" text="Administrator access is required." />
     );
   return (
     <>
-      <Heading over="PAIRLY OPERATIONS" title="Care for the community." />
-      <ErrorNote error={error || loadError} />
+      <Heading over="Dating operations" title="Care for the community." />
+      <ErrorNote error={error} />
+      <LoadError error={loadError} onRetry={reload} />
+      {loading && !loadError && <ListSkeleton rows={5} />}
       {data && (
         <>
           <div className="stats">
@@ -2285,7 +2356,7 @@ class ErrorBoundary extends React.Component<
 function SharedAccountRedirect({ signup = false }: { signup?: boolean }) {
   const router = useNextRouter();
   useEffect(() => {
-    router.replace(signup ? "/register" : "/login");
+    router.replace((signup ? "/register" : "/login") + "?next=" + encodeURIComponent("/dating"));
   }, [router, signup]);
   return <p>Opening your shared account…</p>;
 }
@@ -2344,11 +2415,13 @@ function Enrollment({ onDone }: { onDone: () => void }) {
 export default function DatingApp({ socialUser }: { socialUser: SocialUser }) {
   const [ready, setReady] = useState(false),
     [enroll, setEnroll] = useState(false),
+    [pending, setPending] = useState<string | null>(null),
     [error, setError] = useState("");
   const bootstrap = useCallback(async () => {
     try {
       const d = await api("/unified/me");
       setEnroll(d.enrollmentRequired);
+      setPending(d.pendingDeletion?.scheduledFor ?? null);
       setReady(true);
       setError("");
     } catch (e: any) {
@@ -2362,7 +2435,7 @@ export default function DatingApp({ socialUser }: { socialUser: SocialUser }) {
   return (
     <SocialContext.Provider value={socialUser}>
       <ErrorBoundary>
-        {!ready || error || enroll ? (
+        {!ready || error || enroll || pending ? (
           <SocialShell user={socialUser} activeRoute="/dating/discover">
             {!ready ? (
               <div className="dating-loading">
@@ -2375,6 +2448,26 @@ export default function DatingApp({ socialUser }: { socialUser: SocialUser }) {
                   <a href="/login">Sign in to your shared account</a>
                 </p>
                 <button onClick={() => void bootstrap()}>Retry</button>
+              </div>
+            ) : pending ? (
+              <div className="dating-error" role="status">
+                Your dating profile is scheduled for deletion on{" "}
+                {new Date(pending).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" })}. It is
+                hidden until then.
+                <p>
+                  <button
+                    onClick={async () => {
+                      try {
+                        await post("/unified/restore", {});
+                        await bootstrap();
+                      } catch (e: any) {
+                        setError(e.message);
+                      }
+                    }}
+                  >
+                    Restore my dating profile
+                  </button>
+                </p>
               </div>
             ) : (
               <Enrollment onDone={() => void bootstrap()} />

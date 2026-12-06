@@ -194,10 +194,22 @@ export async function processPaymentEvent(
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
 }
+/**
+ * CODE-001/SEC-005: a signed-in user may only self-confirm or self-refund a payment in the local/dev sandbox.
+ * Defence in depth: production runs live Stripe, but even a misconfigured PAYMENT_MODE=sandbox in production
+ * must never let a client mark its own payment as paid or refunded.
+ */
+export function selfConfirmAllowed() {
+  return process.env.PAYMENT_MODE === "sandbox" && process.env.NODE_ENV !== "production";
+}
+export function assertSelfConfirmAllowed() {
+  assert(selfConfirmAllowed(), 403, "Payments are confirmed by the payment provider, not by the client.");
+}
 export async function sandboxEvent(
   transactionId: string,
   type: z.infer<typeof eventSchema>["type"],
 ) {
+  assertSelfConfirmAllowed();
   paymentProvider();
   const raw = JSON.stringify({
     id: crypto.randomUUID(),

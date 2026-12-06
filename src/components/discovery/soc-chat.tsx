@@ -6,7 +6,7 @@ import { Avatar } from "@/components/avatar";
 import { api } from "@/lib/client";
 import { ErrorBox, Skeleton, type UserCard, ago } from "./soc-ui";
 
-type Msg = { id: string; body: string; at: string; sender: UserCard; mine: boolean };
+type Msg = { id: string; body: string; deleted?: boolean; at: string; sender: UserCard; mine: boolean };
 type Page = { conversation: { id: string; kind: string; title: string; link: string | null; members: number }; items: Msg[]; nextCursor: string | null };
 
 export function ChatPanel({ conversationId, compact = false }: { conversationId: string; compact?: boolean }) {
@@ -126,7 +126,7 @@ export function ChatPanel({ conversationId, compact = false }: { conversationId:
             {!m.mine && <Avatar user={m.sender} />}
             <div>
               {!m.mine && <div className="soc-msg-name">{m.sender.name}</div>}
-              <div className="soc-bubble">{m.body}</div>
+              <div className="soc-bubble">{m.deleted ? <em>Message deleted</em> : m.body}</div>
               <div className="soc-msg-time">{ago(m.at)}</div>
             </div>
           </div>

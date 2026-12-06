@@ -325,7 +325,7 @@ export async function conversations(user: User) {
       return {
         id: c.id,
         other: c.participants.find((p) => p.userId !== user.id)?.user,
-        lastMessage: c.messages[0]?.body ?? "",
+        lastMessage: c.messages[0]?.deletedAt ? "Message deleted" : (c.messages[0]?.body ?? ""),
         updatedAt: c.updatedAt,
         unread,
       };

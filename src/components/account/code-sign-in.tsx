@@ -2,6 +2,7 @@
 // Passwordless "Log in or sign up": Google/Microsoft, or a one-time 6-digit email code.
 // Used by /login, /register and the landing page card.
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Mail } from "lucide-react";
 import { Button } from "@/components/ui";
@@ -109,6 +110,12 @@ export function CodeSignIn({
       {shownError && (
         <p role="alert" className="acc-error">
           {shownError}
+          {/suspended|deletion/i.test(shownError) && (
+            <>
+              {" "}
+              <Link href="/account/restore">Restore an account scheduled for deletion</Link>
+            </>
+          )}
         </p>
       )}
       {step === "email" ? (

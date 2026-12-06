@@ -1155,6 +1155,42 @@ body.mdp-noscroll {
     font-size: 18px;
   }
 }
+/* LIVE-003 / LIVE-014: header controls never overlap and are 44px tap targets on
+   touch layouts. The brand can shrink; on very narrow phones it collapses to the mark. */
+@media (max-width: 900px) {
+  .mdp-topbar .mdp-round,
+  .mdp-topbar .mdp-create > button,
+  .mdp-topbar .mdp-compose-shortcut,
+  .mdp-topbar .mdp-account__trigger {
+    width: var(--tap-min);
+    height: var(--tap-min);
+    min-width: var(--tap-min);
+  }
+  .mdp-topbar__left {
+    overflow: hidden;
+  }
+  .mdp-brand {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .mdp-brand__word {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 420px) {
+  .mdp-topbar__left:not(.is-searching) .mdp-brand__word {
+    display: none;
+  }
+  .mdp-topbar__left:not(.is-searching) .mdp-brand__mark {
+    display: inline-flex;
+    width: var(--tap-min);
+    height: var(--tap-min);
+  }
+  .mdp-topbar__right {
+    gap: var(--space-1);
+  }
+}
 .mdp-main img,
 .mdp-main video,
 .mdp-main iframe,
@@ -1360,4 +1396,12 @@ body.mdp-noscroll {
   .mdp-landing__points {
     display: none;
   }
+}
+/* LIVE-014: footer and sidebar footer links get a 24px+ target (WCAG 2.5.8) without changing the look. */
+.mdp-landing__footer a,
+.mdp-sidebar-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 0;
 }

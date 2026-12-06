@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   return (
     <article>
       <h1>Privacy Policy</h1>
-      <p className="updated">Last updated: 4 December 2026</p>
+      <p className="updated">Last updated: 6 December 2026</p>
       <p>
         This policy explains which personal data Meet-Date-Party (&quot;we&quot;) processes when you use
         meet-date-party.com, why, on which legal basis under the EU General Data Protection Regulation (GDPR), who
@@ -75,19 +75,30 @@ export default function PrivacyPage() {
 
       <h2>5. Retention</h2>
       <ul>
-        <li>Account and profile data: as long as your account exists. When you delete your account, we delete or anonymize it within 30 days.</li>
-        <li>Messages and content: until you or the other party delete them, or your account is deleted.</li>
+        <li>
+          Account and profile data: as long as your account exists. When you delete your account in Settings › Account, it is
+          hidden and signed out immediately and kept for a 30-day grace period so you can change your mind (sign in again at
+          /account/restore). After that we permanently delete your profile, posts, comments, RSVPs, uploaded photos and
+          videos, and your dating profile, photos, likes, date of birth and other dating details, and cancel any dating
+          subscription. Your user record is reduced to an anonymous &quot;Deleted user&quot; placeholder, which keeps events,
+          organizer pages and communities you created available to their members. The same 30-day grace period applies
+          when you delete only your dating profile; you can restore it from the dating page.
+        </li>
+        <li>Messages and content: until you or the other party delete them, or your account is deleted (when you delete your account, the text of messages you sent is erased and the other person sees &quot;Message deleted&quot;).</li>
         <li>Verification and password reset links: expire after 24 hours and 1 hour.</li>
         <li>Server and security logs: up to 30 days, longer only to investigate a specific incident.</li>
         <li>Reports and moderation records: up to 12 months after the case is closed, longer if needed for legal claims.</li>
-        <li>Payment and invoice records: as required by tax and commercial law (up to 10 years).</li>
+        <li>Payment and invoice records (payments, payouts, tips, purchases, subscriptions): as required by tax and commercial law (up to 10 years), linked only to the anonymous placeholder after your account is deleted.</li>
       </ul>
 
       <h2>6. Your rights</h2>
       <p>
         You have the right to access your data, to rectification, erasure, restriction of processing, data portability
         and to object to processing based on legitimate interests (Art. 15-21 GDPR). You can withdraw consent at any time
-        with effect for the future. Many changes can be made directly in your settings; for everything else write to {mail}.
+        with effect for the future. You can download a copy of your data as a JSON file (profile, posts, comments, messages
+        you sent, events, RSVPs, subscription and payment records, your dating profile and links to your media) and delete
+        your account yourself in Settings › Account. Many other changes can be made directly in your settings; for
+        everything else write to {mail}.
         You also have the right to lodge a complaint with a data protection supervisory authority, in particular in the EU
         member state where you live.
       </p>

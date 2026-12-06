@@ -1,4 +1,4 @@
-// Reusable UI primitives. Styles: ./ui.css (imported once in app/layout.tsx). Guide: docs/design/REDESIGN.md.
+// Reusable UI primitives. Styles: ./ui.css (imported once in app/layout.tsx). Guide: docs/design/COMPONENT_GUIDELINES.md.
 export { cx } from "./cx";
 export { Avatar, type AvatarUser } from "./avatar";
 export { Button, IconButton, type ButtonProps, type ButtonVariant } from "./button";
@@ -9,6 +9,11 @@ export { Skeleton, PostSkeleton, ListSkeleton } from "./skeleton";
 export { EmptyState } from "./empty-state";
 export { CoverHeader } from "./cover-header";
 export { FormField, FormCheckbox } from "./form-field";
+export { Input, Textarea, Select, Switch } from "./inputs";
+export { ErrorState } from "./error-state";
+export { ConfirmDialog, ConfirmProvider, useConfirm, type ConfirmOptions } from "./confirm-dialog";
+export { ToastProvider, useToast, type ToastTone } from "./toast";
+export { PublicHeader } from "./public-header";
 export { Modal } from "./modal";
 export { Dropdown, type MenuItem } from "./dropdown";
 export { Composer, type ComposerAction } from "./composer";

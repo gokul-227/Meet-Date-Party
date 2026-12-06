@@ -102,7 +102,7 @@
 }
 .ttd-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -113,12 +113,12 @@
 }
 .ttd-links {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: var(--space-3);
 }
 .ttd-linklist {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
   gap: var(--space-1) var(--space-3);
   margin: 0;
   padding: 0;
@@ -136,7 +136,7 @@
 }
 .ttd-cities {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -177,7 +177,7 @@
 }
 .ttd-foot ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
   gap: var(--space-1) var(--space-3);
   margin: 0 auto var(--space-4);
   padding: 0;
@@ -211,6 +211,7 @@
   margin: 0 0 var(--space-4);
   aspect-ratio: 16 / 5;
   min-height: 140px;
+  width: 100%; /* LIVE-001: with aspect-ratio, min-height would otherwise widen the box at 320px */
   overflow: hidden;
   border-radius: var(--radius-card);
   background: linear-gradient(135deg, #e8467c, #5b2a6e);
@@ -222,4 +223,10 @@
   .ttd-hero {
     aspect-ratio: 16 / 7;
   }
+}
+/* LIVE-014: footer links reach a 24px+ target. */
+.ttd-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
 }

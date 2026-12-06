@@ -4,7 +4,7 @@ The site now uses a social-app layout: a fixed top bar, a left shortcut sidebar,
 We borrow **layout patterns only**. Never use another network's name, logo, blue or icons. Brand colour is rose.
 Icons come from `lucide-react`.
 
-## 1. Tokens (`src/app/globals.css`)
+## 1. Tokens (`src/app/tokens.css`, see docs/design/DESIGN_TOKENS.md)
 
 Every colour, radius, shadow, space and font size is a CSS variable. Light is the default. Dark applies through
 `prefers-color-scheme` unless the user picked a theme (`<html data-theme="light|dark">`, set before first paint by the

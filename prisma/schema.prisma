@@ -104,6 +104,16 @@ model User {
   blocksMade       UserBlock[]               @relation("Blocker")
   blocksReceived   UserBlock[]               @relation("Blocked")
   eventInvites     EventInvite[]
+  // Self-service deletion (SEC-003): requested -> hidden + signed out; purged by the worker after the grace period.
+  deletionRequestedAt  DateTime?
+  deletionScheduledFor DateTime?
+  deletedAt            DateTime?
+  // Was the account already suspended when deletion was requested? Restoring never lifts an admin suspension.
+  suspendedBeforeDeletion Boolean @default(false)
+  // Purge done but the dating side could not be marked yet; retried by purgeDueAccounts.
+  datingPurgePending      Boolean @default(false)
+
+  @@index([deletionScheduledFor])
 }
 
 model CreatorProfile {
@@ -208,6 +218,8 @@ model Post {
   published        Boolean         @default(true)
   removed          Boolean         @default(false)
   consentConfirmed Boolean
+  // 18+ flag (SEC-004). Source of truth; the legacy "[18+]" preview prefix is still written for compatibility.
+  explicit         Boolean         @default(false)
   ppvPriceCents    Int?
   tierId           String?
   tier             MembershipTier? @relation(fields: [tierId], references: [id], onDelete: SetNull)
@@ -228,6 +240,7 @@ model Post {
   reports          Report[]
 
   @@index([authorId, createdAt])
+  @@index([authorId, explicit])
   @@index([published, removed, createdAt])
   @@index([communityId, createdAt])
 }
@@ -413,6 +426,8 @@ model Message {
   body           String
   mediaId        String?
   media          Media?       @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  // Sender's account was deleted: body is blanked and the UI shows "Message deleted".
+  deletedAt      DateTime?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 

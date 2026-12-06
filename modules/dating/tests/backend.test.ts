@@ -39,7 +39,9 @@ process.env.DATABASE_URL = scoped.toString();
 const { pool, query } = await import("../src/server/db.ts");
 const { buildApp } = await import("../src/server/app.ts");
 await query(await readFile("migrations/001_initial.sql", "utf8"));
+await query(await readFile("migrations/002_unified_identity.sql", "utf8")); // identity_links: account purge clears it
 await query(await readFile("migrations/003_intentions_prompts_safety.sql", "utf8"));
+await query(await readFile("migrations/004_account_deletion.sql", "utf8"));
 const app = await buildApp();
 const sockets: WebSocket[] = [];
 const origin = "http://127.0.0.1:5179";
@@ -781,14 +783,74 @@ try {
       (await req("GET", "/profile/me", undefined, client.cookie)).statusCode,
       401,
     );
-    assert.equal(
-      (
-        await query("SELECT name,visible FROM profiles WHERE user_id=$1", [
-          client.id,
-        ])
-      ).rows[0].visible,
-      false,
-    );
+    // Owner decision: hidden at once, purged after the 30-day grace period.
+    const pending = (
+      await query(
+        "SELECT u.status,u.deletion_scheduled_for,p.visible FROM users u JOIN profiles p ON p.user_id=u.id WHERE u.id=$1",
+        [client.id],
+      )
+    ).rows[0];
+    assert.equal(pending.status, "deleted");
+    assert.equal(pending.visible, false);
+    const days = (new Date(pending.deletion_scheduled_for).getTime() - Date.now()) / 86400000;
+    assert.ok(days > 29.9 && days <= 30);
+  });
+  await test("deletion restore keeps a moderation suspension and only works in the grace period", async () => {
+    const { requestDatingDeletion, restoreDatingAccount } = await import("../src/server/purge.ts");
+    const a = await create("restore-a");
+    await requestDatingDeletion(a.id);
+    assert.equal(await restoreDatingAccount(a.id), true);
+    assert.equal((await query("SELECT status FROM users WHERE id=$1", [a.id])).rows[0].status, "active");
+    assert.equal(await restoreDatingAccount(a.id), false);
+    const b = await create("restore-b");
+    await requestDatingDeletion(b.id);
+    await query("UPDATE users SET status='suspended' WHERE id=$1", [b.id]); // moderation during the grace period
+    assert.equal(await restoreDatingAccount(b.id), true);
+    assert.equal((await query("SELECT status FROM users WHERE id=$1", [b.id])).rows[0].status, "suspended");
+    const c = await create("restore-c");
+    await requestDatingDeletion(c.id);
+    await query("UPDATE users SET deletion_scheduled_for=now()-interval '1 minute' WHERE id=$1", [c.id]);
+    assert.equal(await restoreDatingAccount(c.id), false);
+  });
+  await test("purge cancels Stripe subscriptions, erases personal data, blanks messages and retries failures", async () => {
+    const { requestDatingDeletion, sweepDueDeletions } = await import("../src/server/purge.ts");
+    const gone = await create("purge-gone");
+    const peer = await create("purge-peer");
+    const [ua, ub] = [gone.id, peer.id].sort();
+    const match = (await query("INSERT INTO matches(user_a,user_b) VALUES($1,$2) RETURNING id", [ua, ub])).rows[0].id;
+    const conv = (await query("INSERT INTO conversations(match_id) VALUES($1) RETURNING id", [match])).rows[0].id;
+    await query("INSERT INTO messages(conversation_id,sender_id,body,client_id) VALUES($1,$2,'hello there',$3)", [conv, gone.id, randomUUID()]);
+    await query("INSERT INTO likes(actor_id,target_id) VALUES($1,$2)", [gone.id, peer.id]);
+    await query("INSERT INTO profile_photos(user_id,storage_key) VALUES($1,'purge-test-missing.webp')", [gone.id]);
+    const sub = "sub_purge_" + randomUUID().slice(0, 8);
+    await query("INSERT INTO subscriptions(user_id,provider_id,plan,status,expires_at) VALUES($1,$2,'plus','active',now()+interval '20 days')", [gone.id, sub]);
+    await requestDatingDeletion(gone.id);
+    await query("UPDATE users SET deletion_scheduled_for=now()-interval '1 minute' WHERE id=$1", [gone.id]);
+    const cancelled: string[] = [];
+    let failing = true;
+    const fake = () =>
+      ({
+        cancelSubscription: async (id: string) => {
+          if (failing) throw new Error("stripe down");
+          cancelled.push(id);
+        },
+      }) as any;
+    await sweepDueDeletions(500, fake); // Stripe fails: nothing purged, stays due
+    assert.equal((await query("SELECT purged_at FROM users WHERE id=$1", [gone.id])).rows[0].purged_at, null);
+    failing = false;
+    await sweepDueDeletions(500, fake); // retry succeeds
+    assert.deepEqual(cancelled, [sub]);
+    const u = (await query("SELECT dob,email,purged_at FROM users WHERE id=$1", [gone.id])).rows[0];
+    assert.equal(u.dob, null);
+    assert.ok(u.purged_at);
+    assert.ok(u.email.endsWith("@deleted.invalid"));
+    const msg = (await query("SELECT body,deleted_at FROM messages WHERE sender_id=$1", [gone.id])).rows[0];
+    assert.equal(msg.body.trim(), "");
+    assert.ok(msg.deleted_at);
+    assert.equal((await query("SELECT 1 FROM likes WHERE actor_id=$1", [gone.id])).rowCount, 0);
+    assert.equal((await query("SELECT 1 FROM profile_photos WHERE user_id=$1", [gone.id])).rowCount, 0);
+    assert.equal((await query("SELECT status FROM subscriptions WHERE provider_id=$1", [sub])).rows[0].status, "canceled");
+    assert.equal((await query("SELECT name FROM profiles WHERE user_id=$1", [gone.id])).rows[0].name, "Deleted user");
   });
   await test("billing webhook signatures are verified, replay protected and cannot activate live events", async () => {
     const key = process.env.STRIPE_SECRET_KEY,
@@ -964,6 +1026,7 @@ try {
         }),
         verifyEvent: (raw, signature) =>
           stripe.webhooks.constructEvent(raw, signature, secret),
+        cancelSubscription: async () => {},
         subscription: async () => {
           deliveries++;
           return {

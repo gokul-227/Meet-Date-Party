@@ -30,6 +30,8 @@ export interface BillingProvider {
   ): Promise<{ url: string | null }>;
   verifyEvent(raw: Buffer, signature: string): Stripe.Event;
   subscription(providerId: string): Promise<Stripe.Subscription>;
+  /** Cancels a subscription at once (account purge). The Stripe customer is kept. */
+  cancelSubscription(providerId: string): Promise<void>;
 }
 export class BillingUnavailableError extends Error {
   statusCode = 503;
@@ -105,6 +107,15 @@ export class StripeBillingProvider implements BillingProvider {
   }
   subscription(providerId: string) {
     return this.stripe.subscriptions.retrieve(providerId);
+  }
+  async cancelSubscription(providerId: string) {
+    try {
+      await this.stripe.subscriptions.cancel(providerId);
+    } catch (e) {
+      // Already cancelled or gone at Stripe: nothing left to stop.
+      if ((e as { code?: string }).code === "resource_missing") return;
+      throw e;
+    }
   }
 }
 /** @deprecated kept for existing imports; use StripeBillingProvider. */
