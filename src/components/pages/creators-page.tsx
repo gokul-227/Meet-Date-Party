@@ -46,7 +46,7 @@ export function CreatorsPage({ creators, loading, explore = false }: { creators:
             <Link href="/events"><CalendarDays size={18} aria-hidden="true" /> Events</Link>
             <Link href="/venues"><Store size={18} aria-hidden="true" /> Places</Link>
             <Link href="/communities"><UsersRound size={18} aria-hidden="true" /> Communities</Link>
-            <Link href="/search"><Search size={18} aria-hidden="true" /> Search everything</Link>
+            <Link href="/discover/search"><Search size={18} aria-hidden="true" /> Search everything</Link>
           </nav>
         )}
         <label className="pg-search">

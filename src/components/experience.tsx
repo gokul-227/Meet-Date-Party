@@ -15,7 +15,6 @@ import { NotificationsPage } from "./pages/notifications-page";
 import { MessagesPage } from "./pages/messages-page";
 import { ProfilePage } from "./pages/profile-page";
 import { BookmarksPage } from "./pages/bookmarks-page";
-import { SearchPage } from "./pages/search-page";
 import { ReportPostDialog } from "./pages/report-post-dialog";
 import { timeAgo } from "./pages/time";
 import { AuthPanel, AUTH_ROUTES } from "./account/auth";
@@ -57,6 +56,7 @@ import {
   Image as ImageIcon,
   CalendarDays,
   Handshake,
+  Heart,
 } from "lucide-react";
 import type {
   Account,
@@ -138,7 +138,7 @@ export default function Experience({
       setOauthError(oauthErrorMessage());
       setMe(u);
       // CODE-009: only the creator directory pages use the creator list.
-      if (["/creators", "/explore", "/search"].includes(route)) setCreators(await api<Creator[]>("creators"));
+      if (["/creators", "/explore"].includes(route)) setCreators(await api<Creator[]>("creators"));
       if (route === "/creator/settings" && u?.role === "SUBSCRIBER") return;
       if (route.startsWith("/creator/posts"))
         setData({ feed: await api<Page<Post>>(withAdult("feed?mine=true")) });
@@ -171,7 +171,6 @@ export default function Experience({
           "/privacy",
           "/creators",
           "/explore",
-          "/search",
           "/settings",
         ].includes(route)
       )
@@ -301,7 +300,7 @@ export default function Experience({
   const postsPage = data.feed ?? data.profile?.posts;
   const redesigned =
     !!creator ||
-    ["/explore", "/creators", "/search", "/notifications", "/messages", "/creator/messages", "/bookmarks"].includes(route);
+    ["/explore", "/creators", "/notifications", "/messages", "/creator/messages", "/bookmarks"].includes(route);
   const feed = (
     <>
       {(postsPage?.items ?? []).map((p) => {
@@ -533,6 +532,37 @@ export default function Experience({
       )}
     </>
   );
+  // Sign-in, sign-up and the other auth steps stand alone (no top bar, left menu or bottom bar), like RAP's
+  // sign-in page. AuthPanel carries its own logo link home and legal footer.
+  if (auth)
+    return (
+      <div className="acc-standalone">
+        {/* Phones show the card first, so the logo link home also sits on top there. */}
+        <Link href="/" className="acc-standalone__brand" aria-label="Meet-Date-Party home">
+          <Heart size={18} fill="currentColor" aria-hidden="true" /> Meet-Date-Party
+        </Link>
+        <main id="main-content">
+          {notice && (
+            <p role="status" className="notice">
+              {notice}
+            </p>
+          )}
+          {error && (
+            <div role="alert" className="error">
+              {error}
+            </div>
+          )}
+          <AuthPanel
+            route={route}
+            act={act}
+            setError={setError}
+            oauthError={oauthError}
+            oauthProviders={oauthProviders}
+            pendingUsername={pendingUsername}
+          />
+        </main>
+      </div>
+    );
   return (
     <SocialShell
       user={me}
@@ -565,7 +595,7 @@ export default function Experience({
         </Link>
       </header>
       )}
-      {me && !me.emailVerified && !auth && (
+      {me && !me.emailVerified && (
         <p className="notice">
           Verify your email to publish, subscribe, or send messages.{" "}
           <Link href="/settings">Email settings</Link>
@@ -589,22 +619,11 @@ export default function Experience({
         </div>
       )}
       {(route === "/creator" || route.startsWith("/creator/")) && <StudioHead route={route} />}
-      {auth && (
-        <AuthPanel
-          route={route}
-          act={act}
-          setError={setError}
-          oauthError={oauthError}
-          oauthProviders={oauthProviders}
-          pendingUsername={pendingUsername}
-        />
-      )}
-      {route === "/search" && <SearchPage creators={creators} loading={busy} />}
       {(route === "/explore" || route === "/creators") && (
         <CreatorsPage creators={creators} loading={busy} explore={route === "/explore"} />
       )}
       {busy && !["/home", "/feed", "/bookmarks"].includes(route) && !accountPage && !redesigned && <div className="skeleton">Loading…</div>}
-      {busy && accountPage && !auth && !data.dashboard && !data.subscriptions && !(route === "/settings" && me) && !route.startsWith("/creator/posts") && (
+      {busy && accountPage && !data.dashboard && !data.subscriptions && !(route === "/settings" && me) && !route.startsWith("/creator/posts") && (
         <AccountSkeleton />
       )}
       {["/home", "/feed"].includes(route) && me && (

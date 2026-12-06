@@ -282,7 +282,7 @@ export function ConfirmDialog({ spec, onClose, onDone }: { spec: ConfirmSpec; on
       title={spec.title}
       footer={
         <>
-          <Button onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button onClick={onClose} disabled={busy} data-autofocus={spec.danger ? "" : undefined}>Cancel</Button>
           <Button variant="primary" className={spec.danger ? "ui-btn--danger" : undefined} loading={busy} disabled={blocked} onClick={go}>
             {spec.label ?? "Confirm"}
           </Button>

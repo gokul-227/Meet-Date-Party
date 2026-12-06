@@ -904,3 +904,39 @@
     order: -1;
   }
 }
+
+/* Auth routes without the app shell (experience.tsx). */
+.acc-standalone {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--canvas);
+  color: var(--text-1);
+  padding: var(--space-4) 0;
+}
+.acc-standalone > main > .notice,
+.acc-standalone > main > .error {
+  max-width: 1080px;
+  margin: 0 auto var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.acc-standalone__brand {
+  display: none;
+}
+@media (max-width: 900px) {
+  .acc-standalone {
+    justify-content: flex-start;
+  }
+  .acc-standalone__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    align-self: center;
+    margin-bottom: var(--space-3);
+    color: var(--brand-text);
+    font-weight: 800;
+    font-size: var(--fs-h3);
+  }
+}

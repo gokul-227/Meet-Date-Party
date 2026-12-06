@@ -32,7 +32,6 @@ const subscriberRoutes = new Set([
   "/home",
   "/feed",
   "/explore",
-  "/search",
   "/notifications",
   "/messages",
   "/subscriptions",

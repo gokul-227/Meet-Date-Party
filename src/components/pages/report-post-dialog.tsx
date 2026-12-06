@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { Button, Modal, Textarea } from "../ui";
 
 /** Report a post: replaces the old window-style prompt. The server requires at least 10 characters. */
@@ -46,6 +47,9 @@ export function ReportPostDialog({ onClose, onSubmit }: { onClose: () => void; o
         error={error || undefined}
         onChange={(e) => setReason(e.target.value)}
       />
+      <p className="ui-confirm__msg">
+        <Link href="/safety#report">How reporting and blocking work</Link>
+      </p>
     </Modal>
   );
 }

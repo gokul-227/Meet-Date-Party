@@ -9,11 +9,10 @@
 }
 .acc-danger-zone h3 { margin: 0 0 4px; color: var(--danger); font-size: var(--fs-body); }
 .acc-danger-zone .acc-hint { margin: 0 0 var(--space-3); color: var(--text-1); }
-/* The shared .ui-btn--danger uses --danger as fill, which is a light red in dark mode (white text fails AA).
-   Account pages use a fixed deep red so the label stays readable in both themes. */
+/* Uses the shared --danger-solid token (the .ui-btn--danger fill), kept for the account pages. */
 .acc-danger-btn.ui-btn,
-.acc-danger-btn.ui-btn--danger { background: #b91c1c; color: #fff; }
-.acc-danger-btn.ui-btn:hover:not(:disabled) { background: #991b1b; filter: none; }
+.acc-danger-btn.ui-btn--danger { background: var(--danger-solid); color: var(--on-danger); }
+.acc-danger-btn.ui-btn:hover:not(:disabled) { background: var(--danger-solid-hover); filter: none; }
 .acc-restore { max-width: 480px; margin: var(--space-8) auto; padding: 0 var(--space-4); }
 .acc-restore__brand { display: inline-flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); color: var(--brand-text); font-weight: 800; font-size: var(--fs-h3); text-decoration: none; }
 .acc-restore__card { padding: var(--space-6); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); }
