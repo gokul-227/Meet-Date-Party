@@ -308,6 +308,7 @@ export function AuthPanel({
           <nav aria-label="Legal">
             <Link href="/terms">Terms</Link>
             <Link href="/privacy">Privacy</Link>
+            <Link href="/safety">Safety</Link>
             <Link href="/impressum">Impressum</Link>
           </nav>
           <p>Meet-Date-Party · 2026</p>

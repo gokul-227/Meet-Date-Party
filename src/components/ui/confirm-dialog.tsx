@@ -31,10 +31,18 @@ export function ConfirmDialog({
       title={title}
       footer={
         <>
-          <Button onClick={onCancel} disabled={busy}>
+          {/* Destructive dialogs start on Cancel, so Enter/Space never deletes by accident (owner decision, wave 4). */}
+          <Button onClick={onCancel} disabled={busy} autoFocus={!!danger} data-autofocus={danger ? "" : undefined}>
             {cancelLabel}
           </Button>
-          <Button variant="primary" className={danger ? "ui-btn--danger" : undefined} loading={busy} onClick={onConfirm} autoFocus>
+          <Button
+            variant="primary"
+            className={danger ? "ui-btn--danger" : undefined}
+            loading={busy}
+            onClick={onConfirm}
+            autoFocus={!danger}
+            data-autofocus={danger ? undefined : ""}
+          >
             {confirmLabel}
           </Button>
         </>

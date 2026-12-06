@@ -27,6 +27,7 @@ import {
 import { WEEKEND, thingsToDoHref, topicForCategory, whenPhrase } from "@/lib/things-to-do";
 import { cityHubs, landingCounts } from "@/lib/things-to-do-server";
 import { tidyName } from "@/lib/seo-descriptions";
+import { archiveCities, archiveHref } from "@/lib/event-archive";
 
 const LISTING_NAMES: Record<string, string> = {
   events: "Events",
@@ -40,6 +41,21 @@ const LISTING_NAMES: Record<string, string> = {
 };
 // SEO enrichment must never break the page: a failed query just omits the summary.
 const safe = <T,>(p: Promise<T>) => p.catch(() => null);
+
+/** "All events in <city>" for every city with an indexable event: page 1 of each archive links all its pages, so
+ *  every event is at most 3 clicks from the page that renders this (home → archive → archive page → event). */
+async function ArchiveLinks() {
+  const cities = (await safe(archiveCities())) ?? [];
+  return cities.length ? (
+    <nav aria-label="All events by city">
+      {cities.map((c) => (
+        <Link key={c.slug} href={archiveHref(c.slug)}>
+          All events in {c.name}{" "}
+        </Link>
+      ))}
+    </nav>
+  ) : null;
+}
 
 /** Cities with the most events this week (indexable "things to do" pages), for listing pages and the home page. */
 async function topCities(limit = 24) {
@@ -81,6 +97,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
                 ))}
               </nav>
             ) : null}
+            <ArchiveLinks />
           </div>
         </>
       );
@@ -93,15 +110,18 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       return (
         <>
           <Ld data={listingJsonLd(`/${head}`, LISTING_NAMES[head], items)} />
-          {items.length ? (
-            <nav className="sr-only" aria-label="City guides">
-              {items.map((x) => (
-                <Link key={x.path} href={x.path}>
-                  {x.name}{" "}
-                </Link>
-              ))}
-            </nav>
-          ) : null}
+          <div className="sr-only">
+            {items.length ? (
+              <nav aria-label="City guides">
+                {items.map((x) => (
+                  <Link key={x.path} href={x.path}>
+                    {x.name}{" "}
+                  </Link>
+                ))}
+              </nav>
+            ) : null}
+            {head === "cities" || head === "events" ? <ArchiveLinks /> : null}
+          </div>
         </>
       );
     }
@@ -217,7 +237,8 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
             <p>
               {c._count.events} upcoming events and {c._count.venues} venues in{" "}
               {c.name}.{" "}
-              <Link href={thingsToDoHref(c.slug)}>Things to do in {c.name} this week</Link>
+              <Link href={thingsToDoHref(c.slug)}>Things to do in {c.name} this week</Link>{" "}
+              <Link href={archiveHref(c.slug)}>All events in {c.name}</Link>
             </p>
             {hubs.length ? (
               <ul>
