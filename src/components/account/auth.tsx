@@ -1,8 +1,9 @@
 "use client";
 // Auth pages: passwordless "Log in or sign up" (/login, /register), verify email, complete profile.
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { CalendarDays, Heart, MailCheck, Users } from "lucide-react";
+import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { CalendarDays, CircleCheck, Heart, MailCheck, MailWarning, PartyPopper, Users } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { api as request } from "@/lib/client";
 import { oauthNext } from "@/lib/auth-messages";
@@ -91,8 +92,14 @@ export function AccountForm({
 }
 
 const COPY: Record<string, { title: string; lede: string }> = {
-  "/login": { title: "Log in or sign up", lede: "No password needed. Use Google, Microsoft or a code we email you." },
-  "/register": { title: "Log in or sign up", lede: "No password needed. Use Google, Microsoft or a code we email you." },
+  "/login": {
+    title: "Welcome back",
+    lede: "Continue with one of the accounts below, or sign in with an email code. No password needed.",
+  },
+  "/register": {
+    title: "Join Meet-Date-Party",
+    lede: "Create your free account with one of the accounts below, or with an email code. No password needed.",
+  },
   "/verify-email": { title: "Confirm your email", lede: "One tap and your account is fully active." },
   "/complete-profile": {
     title: "Finish signing up",
@@ -100,9 +107,80 @@ const COPY: Record<string, { title: string; lede: string }> = {
   },
 };
 
+/**
+ * /verify-email: confirms the email from the ?token link with one tap (an explicit tap, so link scanners in mail
+ * clients cannot use the token up). A missing or malformed token never reaches the API (CODE-011).
+ */
+function VerifyEmail() {
+  const token = useSearchParams().get("token") ?? "";
+  const valid = /^[A-Za-z0-9_-]{64}$/.test(token);
+  const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const [message, setMessage] = useState("");
+  if (!valid)
+    return (
+      <div className="acc-form">
+        <div className="acc-verify acc-verify--warn" role="alert">
+          <MailWarning size={22} aria-hidden="true" />
+          <p>
+            <b>This link is incomplete.</b> Open the newest verification email and tap the button in it, or request a
+            new link from your email settings.
+          </p>
+        </div>
+        <Button variant="primary" size="lg" block href="/settings#email">
+          Request a new link
+        </Button>
+      </div>
+    );
+  if (state === "done")
+    return (
+      <div className="acc-form">
+        <div className="acc-verify acc-verify--ok" role="status">
+          <CircleCheck size={22} aria-hidden="true" />
+          <p>
+            <b>Your email is confirmed.</b> You can now publish, subscribe and send messages.
+          </p>
+        </div>
+        <Button variant="primary" size="lg" block href="/home">
+          Continue
+        </Button>
+      </div>
+    );
+  return (
+    <div className="acc-form">
+      {state === "error" && (
+        <div className="acc-verify acc-verify--warn" role="alert">
+          <MailWarning size={22} aria-hidden="true" />
+          <p>
+            <b>{message || "This link is invalid or expired."}</b> Links work once and expire. Request a new one from
+            your <Link href="/settings#email">email settings</Link>.
+          </p>
+        </div>
+      )}
+      <Button
+        variant="primary"
+        size="lg"
+        block
+        loading={state === "busy"}
+        icon={<MailCheck size={20} />}
+        onClick={async () => {
+          setState("busy");
+          try {
+            await request("auth/verify", { token });
+            setState("done");
+          } catch (e) {
+            setMessage((e as Error).message);
+            setState("error");
+          }
+        }}
+      >
+        Verify email
+      </Button>
+    </div>
+  );
+}
+
 export function AuthPanel({
   route,
-  act,
   setError,
   oauthError,
   oauthProviders,
@@ -117,7 +195,6 @@ export function AuthPanel({
 }) {
   const router = useRouter();
   const copy = COPY[route] ?? COPY["/login"];
-  const token = () => new URLSearchParams(location.search).get("token");
   const done = (to: string) => {
     router.push(to);
     router.refresh();
@@ -139,46 +216,103 @@ export function AuthPanel({
         }}
       />
     ) : (
-      <div className="acc-form">
-        <Button variant="primary" size="lg" block icon={<MailCheck size={20} />} onClick={() => act("auth/verify", { token: token() })}>
-          Verify email
-        </Button>
-      </div>
+      <VerifyEmail />
     );
+  const isSignIn = route === "/login" || route === "/register";
+  const nextQ = (() => {
+    const n = oauthNext();
+    return n && n !== "/home" ? "?next=" + encodeURIComponent(n) : "";
+  })();
   return (
     <div className="acc-auth">
       <div className="acc-auth__intro">
-        <h1>Meet-Date-Party</h1>
-        <p>Find events, meet new people and make plans with friends, all in one place.</p>
+        <Link href="/" className="acc-auth__brand" aria-label="Meet-Date-Party home">
+          <span className="acc-auth__logo" aria-hidden="true">
+            <Heart size={26} fill="currentColor" />
+          </span>
+          <span>
+            <b>Meet-Date-Party</b>
+            <small>Go out. Meet people. Fall for someone.</small>
+          </span>
+        </Link>
+        <p className="acc-auth__headline">
+          Your city tonight.
+          <br />
+          Your people for life.
+        </p>
+        <p className="acc-auth__para">
+          Find what&apos;s on near you, go together with new friends, and date on your own terms, all in one place.
+        </p>
         <ul className="acc-auth__perks">
           <li>
-            <CalendarDays aria-hidden="true" /> Discover events and nightlife near you
+            <span className="acc-auth__perk-icon" aria-hidden="true">
+              <CalendarDays size={22} />
+            </span>
+            <span>
+              <b>Discover events and nightlife</b>
+              <small>Concerts, parties, workshops and venues in your city, updated every day.</small>
+            </span>
           </li>
           <li>
-            <Users aria-hidden="true" /> Join communities and go together
+            <span className="acc-auth__perk-icon" aria-hidden="true">
+              <Users size={22} />
+            </span>
+            <span>
+              <b>Go out together</b>
+              <small>Join communities and find people who want to go to the same event.</small>
+            </span>
           </li>
           <li>
-            <Heart aria-hidden="true" /> Date on your own terms
+            <span className="acc-auth__perk-icon" aria-hidden="true">
+              <PartyPopper size={22} />
+            </span>
+            <span>
+              <b>Date on your own terms</b>
+              <small>Meet people who share your plans, with safety tools built in.</small>
+            </span>
           </li>
         </ul>
       </div>
-      <Card className="acc-auth__card" aria-labelledby="acc-auth-title">
-        <h2 id="acc-auth-title">{copy.title}</h2>
-        <p className="acc-auth__lede">{copy.lede}</p>
-        {oauthError && route !== "/login" && route !== "/register" && (
-          <p role="alert" className="acc-error">
-            {oauthError}
-          </p>
-        )}
-        {body}
-        {route !== "/login" && route !== "/register" && (
+      <div className="acc-auth__side">
+        <Card className="acc-auth__card" aria-labelledby="acc-auth-title">
+          <h1 id="acc-auth-title">{copy.title}</h1>
+          <p className="acc-auth__lede">{copy.lede}</p>
+          {oauthError && !isSignIn && (
+            <p role="alert" className="acc-error">
+              {oauthError}
+            </p>
+          )}
+          {body}
           <div className="acc-auth__links">
-            <Link className="acc-link" href="/login">
-              Log in or sign up
-            </Link>
+            {route === "/login" ? (
+              <Link className="acc-link" href={"/register" + nextQ}>
+                New here? Create an account
+              </Link>
+            ) : route === "/register" ? (
+              <Link className="acc-link" href={"/login" + nextQ}>
+                Already have an account? Sign in
+              </Link>
+            ) : (
+              <Link className="acc-link" href="/login">
+                Sign in or create an account
+              </Link>
+            )}
+            {isSignIn && (
+              <Link className="acc-auth__help" href="/contact">
+                Having trouble signing in?
+              </Link>
+            )}
           </div>
-        )}
-      </Card>
+        </Card>
+        <footer className="acc-auth__foot">
+          <nav aria-label="Legal">
+            <Link href="/terms">Terms</Link>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/impressum">Impressum</Link>
+          </nav>
+          <p>Meet-Date-Party · 2026</p>
+        </footer>
+      </div>
     </div>
   );
 }

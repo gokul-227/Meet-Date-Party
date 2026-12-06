@@ -212,3 +212,22 @@ describe("Resend mail with Brevo fallback (MAIL_MODE=resend)", () => {
     await expect(sendResendWithFallback(msg, (async () => new Response("no", { status: 500 })) as never)).rejects.toMatchObject({ status: 502 });
   });
 });
+
+describe("Magic Auth friendly errors and admin-host existing-only", () => {
+  it("maps rate limits, expired and invalid codes, and outages", async () => {
+    const { magicAuthError, WorkOSError } = await import("@/lib/workos");
+    expect(magicAuthError("verify", new WorkOSError(429, "rate_limit_exceeded"))[0]).toBe(429);
+    expect(magicAuthError("send", new WorkOSError(429))[1]).toMatch(/Too many attempts/);
+    expect(magicAuthError("verify", new WorkOSError(400, "magic_auth_code_expired"))[1]).toMatch(/expired/);
+    expect(magicAuthError("verify", new WorkOSError(400, "invalid_grant"))).toEqual([400, "That code is invalid or has expired. Request a new code."]);
+    expect(magicAuthError("verify", new WorkOSError(500))[0]).toBe(503);
+    expect(magicAuthError("send", new Error("network"))[0]).toBe(502);
+  });
+  it("detects the admin host from Host / X-Forwarded-Host", async () => {
+    const { isAdminHostRequest } = await import("@/lib/workos");
+    process.env.ADMIN_HOST = "admin.example.test";
+    expect(isAdminHostRequest(new Request("http://x/api", { headers: { host: "admin.example.test:443" } }))).toBe(true);
+    expect(isAdminHostRequest(new Request("http://x/api", { headers: { "x-forwarded-host": "example.test" } }))).toBe(false);
+    delete process.env.ADMIN_HOST;
+  });
+});

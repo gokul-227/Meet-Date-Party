@@ -49,7 +49,7 @@ export function AccountSection() {
           {GRACE_DAYS} days to change your mind; after that your data is erased for good.
         </p>
         <Button
-          className="ui-btn--danger"
+          className="ui-btn--danger acc-danger-btn"
           icon={<Trash2 size={18} />}
           onClick={() => {
             setPurgeOn(longDate(new Date(Date.now() + GRACE_DAYS * 86_400_000)));
@@ -68,7 +68,7 @@ export function AccountSection() {
             <Button onClick={() => setOpen(false)} disabled={busy}>
               Keep my account
             </Button>
-            <Button variant="primary" className="ui-btn--danger" loading={busy} disabled={typed !== "DELETE"} onClick={confirmDelete}>
+            <Button variant="primary" className="ui-btn--danger acc-danger-btn" loading={busy} disabled={typed !== "DELETE"} onClick={confirmDelete}>
               Delete account
             </Button>
           </>

@@ -1,0 +1,167 @@
+"use client";
+import { RemoteImg } from "@/components/remote-img";
+import { communityCover } from "@/lib/media/covers";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { COMMUNITY_CATEGORIES } from "@/lib/discovery/taxonomy";
+import { isOfficial, memberText } from "@/lib/official";
+import { thingsToDoHref } from "@/lib/things-to-do";
+import type { ModuleProps } from "../router";
+import { useCity } from "../shell-widgets";
+import { Empty, ErrorBox, Skeleton, label, useApi } from "../soc-ui";
+import { type Community } from "./types";
+
+export function CommunityCard({ c }: { c: Community }) {
+  return (
+    <Link className="mdp-tile" href={`/communities/${c.slug}`}>
+      <div className="mdp-tile-media soc-comm-media" aria-hidden="true">
+        <RemoteImg src={communityCover(c, isOfficial(c.owner)).src} width={640} height={360} sizes="(max-width: 600px) 100vw, 360px" />
+      </div>
+      <div className="mdp-tile-body">
+        <span className="mdp-kicker">
+          {label(c.category)} · {label(c.kind)}
+        </span>
+        <strong>{c.name}</strong>
+        {isOfficial(c.owner) && <span className="mdp-badge soc-official-badge">Official</span>}
+        <span className="mdp-muted">
+          {memberText(c.memberCount)}
+          {c.city ? ` · ${c.city.name}` : ""} ·{" "}
+          {c.visibility === "PRIVATE" ? "Private" : "Public"}
+        </span>
+        {c.myStatus && (
+          <span className="mdp-badge soc-mine-badge">
+            {c.myStatus === "PENDING"
+              ? "Request pending"
+              : label(c.myRole ?? "member")}
+          </span>
+        )}
+      </div>
+    </Link>
+  );
+}
+
+export function Discover({ me }: { me: ModuleProps["me"] }) {
+  const city = useCity();
+  const [category, setCategory] = useState(""),
+    [kind, setKind] = useState(""),
+    [search, setSearch] = useState(""),
+    [q, setQ] = useState(""),
+    [anywhere, setAnywhere] = useState(false);
+  // Read ?category= and ?q= after mount: `window` does not exist during server rendering.
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search);
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time sync from the URL on mount */
+    setCategory(initial.get("category") ?? "");
+    setSearch(initial.get("q") ?? "");
+    setQ(initial.get("q") ?? "");
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+  const params = new URLSearchParams();
+  if (city && !anywhere) params.set("city", city.slug);
+  if (category) params.set("category", category);
+  if (kind) params.set("kind", kind);
+  if (q) params.set("q", q);
+  const { data, error, loading, reload } = useApi<{ items: Community[] }>(
+    `communities?${params}`,
+  );
+  return (
+    <div className="soc-page">
+      <header className="mdp-page-head">
+        <div>
+          <span className="mdp-kicker">Communities</span>
+          <h1>Find your people{city && !anywhere ? ` in ${city.name}` : ""}</h1>
+        </div>
+        <div className="soc-row">
+          {me && (
+            <Link className="mdp-btn" href="/groups">
+              My groups
+            </Link>
+          )}
+          <Link className="mdp-btn mdp-primary" href="/communities/new">
+            Create community
+          </Link>
+        </div>
+      </header>
+      <form
+        className="soc-row soc-search"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setQ(search.trim());
+        }}
+      >
+        <label className="soc-sr" htmlFor="comm-q">
+          Search communities
+        </label>
+        <input
+          id="comm-q"
+          className="soc-input soc-grow"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search communities"
+        />
+        <button className="mdp-btn">Search</button>
+        <label className="soc-check">
+          <input
+            type="checkbox"
+            checked={anywhere}
+            onChange={(e) => setAnywhere(e.target.checked)}
+          />{" "}
+          All cities
+        </label>
+      </form>
+      <div className="mdp-chips" role="group" aria-label="Category">
+        <button
+          type="button"
+          className="mdp-chip"
+          aria-pressed={!category}
+          onClick={() => setCategory("")}
+        >
+          All
+        </button>
+        {COMMUNITY_CATEGORIES.map((c) => (
+          <button
+            type="button"
+            key={c}
+            className="mdp-chip"
+            aria-pressed={category === c}
+            onClick={() => setCategory(c)}
+          >
+            {label(c)}
+          </button>
+        ))}
+      </div>
+      <div className="mdp-chips" role="group" aria-label="Type">
+        {["", "GROUP", "COMMUNITY", "PROFESSIONAL"].map((k) => (
+          <button
+            type="button"
+            key={k || "any"}
+            className="mdp-chip"
+            aria-pressed={kind === k}
+            onClick={() => setKind(k)}
+          >
+            {k ? label(k) : "Any type"}
+          </button>
+        ))}
+      </div>
+      {loading ? (
+        <Skeleton />
+      ) : error ? (
+        <ErrorBox error={error} onRetry={reload} />
+      ) : !data?.items.length ? (
+        <Empty title="No communities match yet">
+          {city && !anywhere ? <><Link href={thingsToDoHref(city.slug)}>See what&apos;s on in {city.name}</Link>, or </> : null}
+          Communities are created by members.{" "}
+          <Link href="/communities/new">Start the first one</Link>
+          {!anywhere && city ? " or search all cities." : "."}
+        </Empty>
+      ) : (
+        <div className="mdp-grid">
+          {data.items.map((c) => (
+            <CommunityCard key={c.id} c={c} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -14,6 +14,8 @@ export type Topic = {
   categories: EventCategory[] | null;
   /** When set, the title must also contain one of these words (case-insensitive). */
   titleWords?: string[];
+  /** Only free events (isFree). */
+  free?: boolean;
 };
 
 export const TOPICS: Topic[] = [
@@ -49,6 +51,7 @@ export const TOPICS: Topic[] = [
   { slug: "community", label: "Community and social", noun: "community and social events", categories: ["community", "social", "travel"] },
   { slug: "lgbtq", label: "LGBTQ+", noun: "LGBTQ+ events", categories: ["lgbtq"] },
   { slug: "singles", label: "Singles and speed dating", noun: "singles events", categories: ["singles", "speed-dating"] },
+  { slug: "free", label: "Free events", noun: "free events", categories: null, free: true },
 ];
 
 /** Pseudo-topic: everything starting today in the city's time zone. */
@@ -61,10 +64,12 @@ export const topicBySlug = (slug: string) => TOPICS.find((t) => t.slug === slug)
 
 /** The landing topic an event of this category belongs to (title-filtered topics excluded). */
 export const topicForCategory = (category: string) =>
-  TOPICS.find((t) => !t.titleWords && t.categories?.includes(category as EventCategory)) ?? null;
+  TOPICS.find((t) => !t.titleWords && !t.free && t.categories?.includes(category as EventCategory)) ?? null;
 
 /** A page is indexed (and listed in the sitemap) only with at least this many upcoming items. */
 export const MIN_ITEMS = 3;
+/** Topic × timeframe hubs ("Concerts in Berlin this weekend") are narrower, so they need at least this many. */
+export const HUB_MIN_ITEMS = 5;
 
 /** Cities with the most upcoming events, for footers. Slugs must be canonical City.slug values. */
 export const POPULAR_CITIES: [slug: string, name: string][] = [
@@ -82,5 +87,8 @@ export const POPULAR_CITIES: [slug: string, name: string][] = [
   ["chicago-us", "Chicago"],
 ];
 
-export const thingsToDoHref = (citySlug: string, topic?: string | null) =>
-  `/things-to-do/${citySlug}${topic ? `/${topic}` : ""}`;
+export const thingsToDoHref = (citySlug: string, topic?: string | null, when?: string | null) =>
+  `/things-to-do/${citySlug}${topic ? `/${topic}` : ""}${topic && when ? `/${when}` : ""}`;
+
+/** "this weekend" / "today": the phrase a timeframe adds to a heading. */
+export const whenPhrase = (when: string) => (when === WEEKEND ? "this weekend" : "today");

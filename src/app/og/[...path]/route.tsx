@@ -1,11 +1,13 @@
 // Dynamic Open Graph / Twitter card images (1200x630, next/og) for public pages:
 //   /og/landing/<city>[/<topic>]   "things to do" landing pages (city, topic, count)
-//   /og/event/<slug>  /og/venue/<slug>  /og/city/<slug>
+//   /og/landing/<city>/<topic>/<when>  topic × timeframe hubs
+//   /og/event/<slug>  /og/venue/<slug>  /og/city/<slug>  /og/community/<slug>  /og/organizer/<slug>  /og/artist/<slug>
+//   /og/page/<listing>  listing pages (/events, /venues ...)
 // Only public listing fields are drawn. Anything private, adult or unknown gets the generic site card.
 import { ImageResponse } from "next/og";
-import { isIndexableEvent, loadCity, loadEvent, loadVenue, shortDate, SITE_NAME } from "@/lib/seo";
-import { TONIGHT, WEEKEND, isPseudoTopic, topicBySlug } from "@/lib/things-to-do";
-import { landingCounts, loadLandingCity } from "@/lib/things-to-do-server";
+import { isIndexableEvent, LISTINGS, loadArtist, loadCity, loadCommunity, loadEvent, loadOrganizer, loadVenue, shortDate, SITE_NAME } from "@/lib/seo";
+import { TONIGHT, WEEKEND, isPseudoTopic, topicBySlug, whenPhrase } from "@/lib/things-to-do";
+import { landingCount, landingCounts, loadLandingCity } from "@/lib/things-to-do-server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,12 +17,28 @@ const humanize = (s: string) => s.replace(/[_-]+/g, " ").toLowerCase().replace(/
 const generic: Card = { kicker: "Events · Nightlife · Venues", title: SITE_NAME, lines: ["Find things to do and people to go with"] };
 
 async function card(path: string[]): Promise<Card> {
-  const [kind, a, b] = path;
+  const [kind, a, b, d] = path;
+  if (kind === "page" && a && LISTINGS[a]) return { kicker: SITE_NAME, title: LISTINGS[a][0], lines: [LISTINGS[a][1]] };
+  if (kind === "community" && a) {
+    const m = await loadCommunity(a);
+    if (!m || m.removed || m.visibility !== "PUBLIC") return generic;
+    return { kicker: `Community${m.city ? ` · ${m.city.name}` : ""}`, title: m.name, lines: [`${m.memberCount} members`] };
+  }
+  if ((kind === "organizer" || kind === "artist") && a) {
+    const o = kind === "organizer" ? await loadOrganizer(a) : await loadArtist(a);
+    if (!o) return generic;
+    const n = o.events.length;
+    return { kicker: kind === "organizer" ? "Organizer" : "Artist", title: o.name, lines: [n ? `${n}${n >= 20 ? "+" : ""} upcoming events` : "Upcoming events"] };
+  }
   if (kind === "landing" && a) {
     const city = await loadLandingCity(a);
     if (!city) return generic;
     const c = (await landingCounts()).get(city.slug);
     const t = b && !isPseudoTopic(b) ? topicBySlug(b) : null;
+    if (t && d && isPseudoTopic(d)) {
+      const n = landingCount(c, t.slug, d);
+      return { kicker: `${city.name}, ${city.country.name}`, title: `${t.label} in ${city.name} ${whenPhrase(d)}`, lines: [`${n} upcoming ${t.noun} ${whenPhrase(d)}`], badge: String(n) };
+    }
     const n = b === TONIGHT ? (c?.today ?? 0) : b === WEEKEND ? (c?.weekend ?? 0) : t ? (c?.topics[t.slug] ?? 0) : (c?.week ?? 0);
     const title = b === TONIGHT ? `Today in ${city.name}` : b === WEEKEND ? `This weekend in ${city.name}` : t ? `${t.label} in ${city.name}` : `Things to do in ${city.name}`;
     const span = b === TONIGHT ? "today" : b === WEEKEND ? "this weekend" : t ? "in the next 30 days" : "this week";

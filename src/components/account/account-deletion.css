@@ -1,4 +1,27 @@
-/* Account section (download data, delete account) and /account/restore. Minimal; reuses ui/account styles. */
-.acc-danger-list { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 4px; }
-.acc-danger-zone { border-top: 1px solid var(--border, rgba(127, 127, 127, 0.25)); margin-top: 16px; padding-top: 16px; }
-.acc-restore { max-width: 460px; margin: 48px auto; padding: 0 16px; }
+/* Account section (download data, delete account) and /account/restore. Tokens only; light and dark. */
+.acc-danger-list { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 6px; line-height: 1.45; }
+.acc-danger-zone {
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--danger-soft) 50%, transparent);
+}
+.acc-danger-zone h3 { margin: 0 0 4px; color: var(--danger); font-size: var(--fs-body); }
+.acc-danger-zone .acc-hint { margin: 0 0 var(--space-3); color: var(--text-1); }
+/* The shared .ui-btn--danger uses --danger as fill, which is a light red in dark mode (white text fails AA).
+   Account pages use a fixed deep red so the label stays readable in both themes. */
+.acc-danger-btn.ui-btn,
+.acc-danger-btn.ui-btn--danger { background: #b91c1c; color: #fff; }
+.acc-danger-btn.ui-btn:hover:not(:disabled) { background: #991b1b; filter: none; }
+.acc-restore { max-width: 480px; margin: var(--space-8) auto; padding: 0 var(--space-4); }
+.acc-restore__brand { display: inline-flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); color: var(--brand-text); font-weight: 800; font-size: var(--fs-h3); text-decoration: none; }
+.acc-restore__card { padding: var(--space-6); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); }
+.acc-restore__card h1 { margin: 0 0 var(--space-2); font-size: var(--fs-h1); }
+.acc-restore__card .acc-form { margin-top: var(--space-4); }
+.acc-restore__steps { display: flex; gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none; font-size: var(--fs-small); color: var(--text-2); }
+.acc-restore__steps li { padding: 2px 10px; border-radius: var(--radius-pill); background: var(--surface-2); }
+.acc-restore__steps li[aria-current="step"] { background: var(--brand-soft); color: var(--brand-soft-text); font-weight: var(--fw-bold); }
+.acc-restore__links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-4); font-size: var(--fs-meta); }
+.acc-restore__links button, .acc-restore__links a { padding: 0; border: 0; background: none; color: var(--brand-text); font: inherit; font-weight: 600; cursor: pointer; }
+.acc-restore__links button:disabled { color: var(--text-2); cursor: default; }

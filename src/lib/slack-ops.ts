@@ -98,7 +98,7 @@ export async function seoReport(now = new Date()) {
   const files = await sitemapFiles(now);
   const sections: Record<string, number> = {};
   for (const f of files) {
-    const s = f.name.replace(/-\d+$/, "");
+    const s = f.name.split(/[-_]/)[0];
     sections[s] = (sections[s] ?? 0) + 1;
   }
   const [events, venues, cities] = await Promise.all([

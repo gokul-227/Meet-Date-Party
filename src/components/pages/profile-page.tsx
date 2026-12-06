@@ -18,11 +18,10 @@ import {
   UserPlus,
 } from "lucide-react";
 import type { Account, Act, Creator } from "@/lib/types";
-import { Avatar, Button, Card, CardTitle, EmptyState, Tabs } from "../ui";
+import { Avatar, Button, Card, CardTitle, EmptyState, Tabs, useConfirm } from "../ui";
 import { CreatorExtras } from "../discovery/creator-extras";
 import "./pages.css";
 
-type Ask = (label: string, confirmOnly?: boolean) => Promise<string | null>;
 const price = (c: Creator) => (c.monthlyPriceCents ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free");
 
 /**
@@ -36,7 +35,6 @@ export function ProfilePage({
   route,
   busy,
   act,
-  ask,
   children,
 }: {
   creator: Creator;
@@ -44,7 +42,6 @@ export function ProfilePage({
   route: string;
   busy: boolean;
   act: Act;
-  ask: Ask;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -53,9 +50,17 @@ export function ProfilePage({
   const [view, setView] = useState(routed);
   const self = creator.id === me?.id;
   const gate = useRequireAuth();
+  const confirm = useConfirm();
   const subscribe = async () => {
     if (!me) return gate({ action: "subscribe", target: `to ${creator.name}` });
-    if (!(await ask("Start a sandbox subscription? No real money will be charged.", true))) return;
+    if (
+      !(await confirm({
+        title: `Subscribe to ${creator.name}?`,
+        message: `${price(creator)}. This is a sandbox subscription: no card is charged and no money moves. You can cancel any time from Subscriptions.`,
+        confirmLabel: "Start subscription",
+      }))
+    )
+      return;
     const t = await act("subscriptions/checkout", { creatorId: creator.id, idempotencyKey: crypto.randomUUID() });
     if (t) await act("subscriptions/confirm", { transactionId: t.transactionId });
   };

@@ -1,5 +1,7 @@
 // Sitemap data (SEO). The index at /sitemap.xml lists one file per section chunk, served by
-// src/app/sitemaps/sitemap/[file]/route.ts at /sitemaps/sitemap/<section>-<n>.xml. Each chunk holds at most
+// src/app/sitemaps/sitemap/[file]/route.ts at /sitemaps/sitemap/<section>-<n>.xml. Events are segmented by city and
+// start month instead: /sitemaps/sitemap/events_<city>_<yyyy-mm>_<n>.xml, so a file changes only when that city's
+// month changes, and finished events disappear from it once the cleanup job deletes them. Each chunk holds at most
 // SITEMAP_CHUNK URLs (10,000, well under the sitemaps.org limit of 50,000, so each file stays small and fast on
 // Render free). Only public, indexable pages are listed: no adult content, no
 // private/unlisted/draft events, no events that are over, and only cities with upcoming events or venues
@@ -17,6 +19,8 @@ export const SITEMAP_SECTIONS = [
   "venues",
   "communities",
   "guides",
+  "organizers",
+  "artists",
 ] as const;
 export type SitemapSection = (typeof SITEMAP_SECTIONS)[number];
 
@@ -68,6 +72,17 @@ const venueWhere = (): Prisma.VenueWhereInput => ({
     { events: { some: { visibility: "PUBLIC", status: "PUBLISHED", isAdult: false, startsAt: { gte: new Date() } } } },
   ],
 });
+// Organizer and artist pages are indexed only while they have upcoming events (seo.ts: otherwise noindex).
+const upcomingEventFilter = (now: Date): Prisma.EventWhereInput => ({
+  visibility: "PUBLIC",
+  status: "PUBLISHED",
+  isAdult: false,
+  NOT: { venue: { adultOnly: true } },
+  startsAt: { gte: now },
+});
+const organizerWhere = (now: Date): Prisma.OrganizerWhereInput => ({ name: { not: "" }, events: { some: upcomingEventFilter(now) } });
+const artistWhere = (now: Date): Prisma.ArtistWhereInput => ({ name: { not: "" }, events: { some: { event: upcomingEventFilter(now) } } });
+
 const communityWhere: Prisma.CommunityWhereInput = {
   visibility: "PUBLIC",
   removed: false,
@@ -137,7 +152,61 @@ async function sectionStats(
       );
     case "guides":
       return landingSitemapStats();
+    case "organizers":
+      return pick(await db.organizer.aggregate({ where: organizerWhere(now), _count: { _all: true }, _max: { updatedAt: true } }));
+    case "artists":
+      return pick(await db.artist.aggregate({ where: artistWhere(now), _count: { _all: true }, _max: { updatedAt: true } }));
   }
+}
+
+const monthKey = (d: Date) => d.toISOString().slice(0, 7);
+/** Event sitemap segments: one per city and start month (UTC), each split into SITEMAP_CHUNK-sized files. */
+export async function eventSegments(now = new Date()) {
+  const rows = await db.event.findMany({
+    where: upcomingPublicEventWhere(now),
+    select: { startsAt: true, updatedAt: true, city: { select: { slug: true } } },
+  });
+  const segs = new Map<string, { city: string; month: string; count: number; lastmod: Date }>();
+  for (const r of rows) {
+    const key = `${r.city.slug}_${monthKey(r.startsAt)}`;
+    const s = segs.get(key);
+    if (!s) segs.set(key, { city: r.city.slug, month: monthKey(r.startsAt), count: 1, lastmod: r.updatedAt });
+    else {
+      s.count++;
+      if (r.updatedAt > s.lastmod) s.lastmod = r.updatedAt;
+    }
+  }
+  return [...segs.values()].sort((a, b) => a.city.localeCompare(b.city) || a.month.localeCompare(b.month));
+}
+export const eventSegmentFile = (city: string, month: string, n: number) => `events_${city}_${month}_${n}`;
+
+/** Parse "events_berlin-de_2026-12_0" into a city slug, a UTC month and a chunk index. */
+export function parseEventSegment(file: string): { city: string; month: string; chunk: number } | null {
+  const m = /^events_([a-z0-9-]{1,120})_(\d{4}-\d{2})_(\d{1,4})(?:\.xml)?$/.exec(file);
+  return m ? { city: m[1], month: m[2], chunk: Number(m[3]) } : null;
+}
+
+const eventEntry = (e: { slug: string; updatedAt: Date; imageUrl: string }): Entry => ({
+  loc: `/events/${e.slug}`,
+  lastmod: e.updatedAt,
+  changefreq: "daily",
+  priority: 0.6,
+  image: httpsUrl(e.imageUrl) ?? absUrl(`/og/event/${e.slug}`),
+});
+
+/** The entries of one city/month event file. */
+export async function eventSegmentEntries(city: string, month: string, chunk: number, now = new Date()) {
+  const start = new Date(`${month}-01T00:00:00Z`);
+  if (Number.isNaN(start.getTime())) return [];
+  const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+  const rows = await db.event.findMany({
+    where: { AND: [upcomingPublicEventWhere(now), { city: { slug: city }, startsAt: { gte: start, lt: end } }] },
+    orderBy: { id: "asc" },
+    skip: chunk * SITEMAP_CHUNK,
+    take: SITEMAP_CHUNK,
+    select: { slug: true, updatedAt: true, imageUrl: true },
+  });
+  return rows.map(eventEntry);
 }
 
 /** Every sitemap file the index lists: one per section chunk (at least one per section). */
@@ -150,12 +219,22 @@ export async function sitemapFiles(now = new Date()) {
   const today = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
   );
+  const segments = await eventSegments(now);
   return SITEMAP_SECTIONS.flatMap((section, i) => {
     // Empty sections are left out: Search Console flags empty sitemaps.
     if (stats[i].count === 0) return [];
+    if (section === "events")
+      return segments.flatMap((s) =>
+        Array.from({ length: Math.ceil(s.count / SITEMAP_CHUNK) }, (_, n) => ({
+          name: eventSegmentFile(s.city, s.month, n),
+          // Deleting finished events changes the current (and earlier, for long-running events) month's file
+          // without bumping updatedAt, so those files are never dated before today.
+          lastmod: s.month <= monthKey(now) && s.lastmod < today ? today : s.lastmod,
+        })),
+      );
     const chunks = Math.ceil(stats[i].count / SITEMAP_CHUNK);
     let lastmod = stats[i].lastmod;
-    if (section === "events" || section === "cities")
+    if (section === "cities")
       lastmod = lastmod && lastmod > today ? lastmod : today;
     return Array.from({ length: chunks }, (_, n) => ({
       name: `${section}-${n}`,
@@ -198,18 +277,28 @@ async function sectionEntries(
         priority: 0.7,
       }));
     case "events":
+      // Legacy id-ordered chunks (events-0 …): no longer listed in the index, still served for crawlers that
+      // remember them.
       return (
         await db.event.findMany({
           where: upcomingPublicEventWhere(now),
           ...page,
           select: { slug: true, updatedAt: true, imageUrl: true },
         })
-      ).map((e) => ({
-        loc: `/events/${e.slug}`,
-        lastmod: e.updatedAt,
-        changefreq: "daily",
-        priority: 0.6,
-        image: httpsUrl(e.imageUrl) ?? absUrl(`/og/event/${e.slug}`),
+      ).map(eventEntry);
+    case "organizers":
+      return (await db.organizer.findMany({ where: organizerWhere(now), ...page, ...sel })).map((o) => ({
+        loc: `/organizers/${o.slug}`,
+        lastmod: o.updatedAt,
+        changefreq: "weekly",
+        priority: 0.4,
+      }));
+    case "artists":
+      return (await db.artist.findMany({ where: artistWhere(now), ...page, ...sel })).map((a) => ({
+        loc: `/artists/${a.slug}`,
+        lastmod: a.updatedAt,
+        changefreq: "weekly",
+        priority: 0.4,
       }));
     case "venues":
       return (
@@ -279,7 +368,15 @@ export function sitemapIndexXml(files: { name: string; lastmod: Date | null }[])
   );
 }
 
-/** The entries (relative loc) of one sitemap chunk; used by scripts/indexnow-submit.ts. */
+/** The entries of one file listed by the index (either naming scheme); used by scripts/indexnow-submit.ts. */
+export async function sitemapFileEntries(name: string, now = new Date()) {
+  const seg = parseEventSegment(name);
+  if (seg) return eventSegmentEntries(seg.city, seg.month, seg.chunk, now);
+  const p = parseSitemapFile(name);
+  return p ? sectionEntries(p.section, p.chunk, now) : [];
+}
+
+/** The entries (relative loc) of one sitemap chunk. */
 export const sitemapChunkEntries = (
   section: SitemapSection,
   chunk: number,

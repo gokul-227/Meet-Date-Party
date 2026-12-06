@@ -1,7 +1,7 @@
 "use client";
 
 import { HomeForYou } from "@/components/onboarding/home-for-you";
-import { useEffect, useEffectEvent, useState, useRef } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import Link from "next/link";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { SocialShell } from "./social-shell";
@@ -15,6 +15,8 @@ import { NotificationsPage } from "./pages/notifications-page";
 import { MessagesPage } from "./pages/messages-page";
 import { ProfilePage } from "./pages/profile-page";
 import { BookmarksPage } from "./pages/bookmarks-page";
+import { SearchPage } from "./pages/search-page";
+import { ReportPostDialog } from "./pages/report-post-dialog";
 import { timeAgo } from "./pages/time";
 import { AuthPanel, AUTH_ROUTES } from "./account/auth";
 import {
@@ -33,7 +35,11 @@ import {
   Card,
   Composer as PostPrompt,
   EmptyState,
+  ErrorState,
   FeedPost,
+  Modal,
+  useConfirm,
+  useToast,
   PostSkeleton,
   shareLink,
   type MenuItem,
@@ -105,20 +111,10 @@ export default function Experience({
       ? "Your people. Your space."
       : (route.split("/").filter(Boolean).at(-1)?.replaceAll("-", " ") ??
         "Home");
-  const modalRef = useRef<HTMLDialogElement>(null);
-  const [dialog, setDialog] = useState<{
-    label: string;
-    resolve: (v: string | null) => void;
-    confirmOnly?: boolean;
-  } | null>(null);
-  function ask(label: string, confirmOnly = false) {
-    return new Promise<string | null>((resolve) =>
-      setDialog({ label, resolve, confirmOnly }),
-    );
-  }
-  useEffect(() => {
-    if (dialog && !modalRef.current?.open) modalRef.current?.showModal();
-  }, [dialog]);
+  const confirm = useConfirm();
+  const toast = useToast();
+  const [reporting, setReporting] = useState<Post | null>(null);
+  const [commentBusy, setCommentBusy] = useState("");
   const auth = AUTH_ROUTES.includes(route);
   // Account pages render their own header card and loading state (components/account).
   const accountPage =
@@ -141,7 +137,8 @@ export default function Experience({
     try {
       setOauthError(oauthErrorMessage());
       setMe(u);
-      setCreators(await api<Creator[]>("creators"));
+      // CODE-009: only the creator directory pages use the creator list.
+      if (["/creators", "/explore", "/search"].includes(route)) setCreators(await api<Creator[]>("creators"));
       if (route === "/creator/settings" && u?.role === "SUBSCRIBER") return;
       if (route.startsWith("/creator/posts"))
         setData({ feed: await api<Page<Post>>(withAdult("feed?mine=true")) });
@@ -271,6 +268,34 @@ export default function Experience({
       setBusy(false);
     }
   }
+  /** Updates one post in the feed or profile list in place (likes, saves, comment counts) without a page reload. */
+  function patchPost(id: string, fn: (p: Post) => Post | null) {
+    const apply = (pg?: Page<Post>) =>
+      pg && { ...pg, items: pg.items.flatMap((x) => (x.id === id ? (fn(x) ?? []) : [x])) };
+    setData((d) => ({
+      ...d,
+      feed: apply(d.feed),
+      profile: d.profile && { ...d.profile, posts: apply(d.profile.posts)! },
+    }));
+  }
+  async function toggleLike(p: Post) {
+    patchPost(p.id, (x) => ({ ...x, liked: !p.liked, likeCount: x.likeCount + (p.liked ? -1 : 1) }));
+    try {
+      await api("posts/" + p.id + "/like", {});
+    } catch (e) {
+      patchPost(p.id, (x) => ({ ...x, liked: p.liked, likeCount: p.likeCount }));
+      toast((e as Error).message, "error");
+    }
+  }
+  async function toggleSave(p: Post) {
+    try {
+      await api("posts/" + p.id + "/bookmark", {});
+      patchPost(p.id, (x) => (route === "/bookmarks" && p.bookmarked ? null : { ...x, bookmarked: !p.bookmarked }));
+      toast(p.bookmarked ? "Removed from saved." : "Post saved.", "success");
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+  }
   const creator = data.profile?.creator;
   const dashboard = data.dashboard;
   const postsPage = data.feed ?? data.profile?.posts;
@@ -294,15 +319,12 @@ export default function Experience({
           {
             label: p.bookmarked ? "Remove from saved" : "Save post",
             icon: <Bookmark size={18} />,
-            onSelect: () => act("posts/" + p.id + "/bookmark", {}),
+            onSelect: () => toggleSave(p),
           },
           {
             label: "Report post",
             icon: <Flag size={18} />,
-            onSelect: async () => {
-              const reason = await ask("Describe the concern (at least 10 characters)");
-              if (reason) act("reports", { postId: p.id, reason });
-            },
+            onSelect: () => setReporting(p),
           },
           ...(mine
             ? ([
@@ -313,7 +335,22 @@ export default function Experience({
                   icon: <Trash2 size={18} />,
                   danger: true,
                   onSelect: async () => {
-                    if (await ask("Delete this post?", true)) await act("posts/" + p.id + "/delete", {});
+                    if (
+                      await confirm({
+                        title: "Delete this post?",
+                        message: "It will be removed from your profile and every feed. This cannot be undone.",
+                        confirmLabel: "Delete post",
+                        danger: true,
+                      })
+                    ) {
+                      try {
+                        await api("posts/" + p.id + "/delete", {});
+                        patchPost(p.id, () => null);
+                        toast("Post deleted.", "success");
+                      } catch (e) {
+                        toast((e as Error).message, "error");
+                      }
+                    }
                   },
                 },
               ] as MenuItem[])
@@ -326,7 +363,9 @@ export default function Experience({
             authorHref={"/" + p.author.username}
             meta={
               <>
-                <span>{timeAgo(p.createdAt)}</span>
+                <time dateTime={String(p.createdAt)} title={new Date(p.createdAt).toLocaleString()}>
+                  {timeAgo(p.createdAt)}
+                </time>
                 <span aria-hidden="true">·</span>
                 {p.visibility === "PUBLIC" ? (
                   <Globe size={12} aria-label="Public" />
@@ -336,12 +375,13 @@ export default function Experience({
               </>
             }
             badges={p.explicit ? <Badge tone="danger">18+</Badge> : undefined}
-            text={p.body ?? p.preview}
+            text={p.ageGated ? null : (p.body ?? p.preview)}
             media={
               p.ageGated ? (
-                <div className="locked" role="group" aria-label="Age-restricted post">
-                  <Lock />
+                <div className="locked locked--adult" role="group" aria-label="Age-restricted post">
+                  <Lock aria-hidden="true" />
                   <b>This post is marked 18+</b>
+                  <span>Its text and media stay hidden until you confirm your age for this browser tab.</span>
                   {me ? (
                     <Button
                       variant="secondary"
@@ -357,8 +397,8 @@ export default function Experience({
                   )}
                 </div>
               ) : p.locked ? (
-                <div className="locked">
-                  <Lock />
+                <div className="locked" role="group" aria-label="Subscribers-only post">
+                  <Lock aria-hidden="true" />
                   <b>A little something for the inner circle</b>
                   {p.ppvPriceCents ? <span>Unlock once for €{(p.ppvPriceCents / 100).toFixed(2)}</span> : null}
                   {p.tier ? (
@@ -377,11 +417,11 @@ export default function Experience({
             likeCount={p.likeCount}
             commentCount={p.commentCount}
             liked={p.liked}
-            onLike={() => act("posts/" + p.id + "/like", {})}
+            onLike={() => (me ? toggleLike(p) : router.push("/login"))}
             onComment={loadComments}
             onShare={async () => {
               const r = await shareLink("/" + p.author.username + "/posts", p.author.name);
-              if (r === "copied") setNotice("Link copied to clipboard.");
+              if (r === "copied") toast("Link copied to clipboard.", "success");
             }}
             menu={me ? menu : undefined}
           >
@@ -391,9 +431,14 @@ export default function Experience({
                 {comments[p.id].map((c) => (
                   <div className="post-comment" key={c.id}>
                     <UIAvatar user={c.author} size={32} />
-                    <div className="post-comment__bubble">
-                      <b>{c.author.name}</b>
-                      {c.body}
+                    <div>
+                      <div className="post-comment__bubble">
+                        <Link href={"/" + c.author.username}>{c.author.name}</Link>
+                        {c.body}
+                      </div>
+                      <time className="post-comment__time" dateTime={String(c.createdAt)}>
+                        {timeAgo(c.createdAt)}
+                      </time>
                     </div>
                   </div>
                 ))}
@@ -402,14 +447,25 @@ export default function Experience({
                     className="post-comment-form"
                     onSubmit={async (e) => {
                       e.preventDefault();
-                      const body = String(new FormData(e.currentTarget).get("comment"));
-                      await act("posts/" + p.id + "/comments", { body });
-                      await loadComments();
+                      const form = e.currentTarget;
+                      const body = String(new FormData(form).get("comment")).trim();
+                      if (!body) return;
+                      setCommentBusy(p.id);
+                      try {
+                        await api("posts/" + p.id + "/comments", { body });
+                        form.reset();
+                        patchPost(p.id, (x) => ({ ...x, commentCount: x.commentCount + 1 }));
+                        await loadComments();
+                      } catch (err) {
+                        toast((err as Error).message, "error");
+                      } finally {
+                        setCommentBusy("");
+                      }
                     }}
                   >
                     <UIAvatar user={me} size={32} />
-                    <input name="comment" required maxLength={1000} aria-label="Write a comment" placeholder="Write a comment..." />
-                    <Button type="submit" variant="ghost" size="sm" aria-label="Post comment" icon={<SendHorizontal size={18} />} />
+                    <input name="comment" required maxLength={1000} aria-label="Write a comment" placeholder="Write a comment..." autoFocus />
+                    <Button type="submit" variant="ghost" size="sm" aria-label="Post comment" loading={commentBusy === p.id} icon={<SendHorizontal size={18} />} />
                   </form>
                 )}
               </section>
@@ -488,48 +544,15 @@ export default function Experience({
         router.refresh();
       }}
     >
-      {dialog && (
-        <div className="modal-backdrop">
-          <dialog
-            ref={modalRef}
-            aria-modal="true"
-            aria-labelledby="dialog-title"
-            onCancel={() => {
-              dialog.resolve(null);
-              setDialog(null);
-            }}
-          >
-            <h2 id="dialog-title">{dialog.label}</h2>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                dialog.resolve(
-                  dialog.confirmOnly
-                    ? "yes"
-                    : String(new FormData(e.currentTarget).get("answer")),
-                );
-                setDialog(null);
-              }}
-            >
-              {!dialog.confirmOnly && (
-                <label>
-                  Response
-                  <input autoFocus required name="answer" />
-                </label>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  dialog.resolve(null);
-                  setDialog(null);
-                }}
-              >
-                Cancel
-              </button>{" "}
-              <button className="primary">Confirm</button>
-            </form>
-          </dialog>
-        </div>
+      {reporting && (
+        <ReportPostDialog
+          onClose={() => setReporting(null)}
+          onSubmit={async (reason) => {
+            await api("reports", { postId: reporting.id, reason });
+            setReporting(null);
+            toast("Thanks. Our moderators will review this post.", "success");
+          }}
+        />
       )}
       {!["/home", "/feed"].includes(route) && !accountPage && !redesigned && (
       <header>
@@ -553,7 +576,13 @@ export default function Experience({
           {notice}
         </p>
       )}
-      {error && (
+      {error && ["/home", "/feed", "/bookmarks"].includes(route) && !postsPage && !busy ? (
+        <Card>
+          <ErrorState title="We couldn't load posts" onRetry={reload}>
+            {error}
+          </ErrorState>
+        </Card>
+      ) : error && (
         <div role="alert" className="error">
           {error} <button onClick={reload}>Retry</button>
           {!me && <Link href="/login"> Sign in</Link>}
@@ -570,7 +599,10 @@ export default function Experience({
           pendingUsername={pendingUsername}
         />
       )}
-      {["/explore", "/creators", "/search"].includes(route) && <CreatorsPage creators={creators} loading={busy} />}
+      {route === "/search" && <SearchPage creators={creators} loading={busy} />}
+      {(route === "/explore" || route === "/creators") && (
+        <CreatorsPage creators={creators} loading={busy} explore={route === "/explore"} />
+      )}
       {busy && !["/home", "/feed", "/bookmarks"].includes(route) && !accountPage && !redesigned && <div className="skeleton">Loading…</div>}
       {busy && accountPage && !auth && !data.dashboard && !data.subscriptions && !(route === "/settings" && me) && !route.startsWith("/creator/posts") && (
         <AccountSkeleton />
@@ -578,7 +610,6 @@ export default function Experience({
       {["/home", "/feed"].includes(route) && me && (
         <>
           {route === "/home" && <HomeStories />}
-          {route === "/home" && <HomeForYou />}
           <PostPrompt
             id="composer"
             user={me}
@@ -595,7 +626,11 @@ export default function Experience({
               { label: "Go together", icon: <Handshake size={22} />, color: "#e11d48", href: "/go-together/new" },
             ]}
           />
+          {route === "/home" && <HomeForYou />}
           {route === "/home" && <HomeExtras stories={false} communities={false} />}
+          {route === "/home" && postsPage && postsPage.items.length > 0 && (
+            <h2 className="feed-heading">Latest posts</h2>
+          )}
         </>
       )}
       {["/home", "/feed", "/bookmarks"].includes(route) && busy && !postsPage && <PostSkeleton count={2} />}
@@ -613,7 +648,7 @@ export default function Experience({
         </Card>
       )}
       {creator ? (
-        <ProfilePage creator={creator} me={me} route={route} busy={busy} act={act} ask={ask}>
+        <ProfilePage creator={creator} me={me} route={route} busy={busy} act={act}>
           {!busy && postsPage?.items.length === 0 && (
             <Card>
               <EmptyState icon={<Sparkles size={28} />} title="No posts yet">
@@ -630,10 +665,9 @@ export default function Experience({
       )}
       {route === "/creator/posts/new" && <Composer act={act} />}{" "}
       {editing && (
-        <section className="panel">
-          <button onClick={() => setEditing(null)}>Close editor</button>
+        <Modal open onClose={() => setEditing(null)} title="Edit post">
           <Composer key={editing.id} act={act} initial={editing} />
-        </section>
+        </Modal>
       )}
       {route === "/settings" && me && <SettingsPage me={me} act={act} setError={setError} />}
       {route === "/creator/settings" && <StudioSettings dashboard={dashboard} act={act} />}

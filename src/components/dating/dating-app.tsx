@@ -58,7 +58,7 @@ import { SocialShell, type SocialUser } from "../social-shell";
 import { SwipeDeck, type SwipeKind } from "./swipe-deck";
 import { ProfileCardSkeleton } from "./skeleton";
 import { ListSkeleton } from "@/components/ui";
-import { useConfirm } from "@/components/ui/confirm-dialog";
+import { ConfirmDialog, useConfirm } from "@/components/ui/confirm-dialog";
 import { useRouter as useNextRouter } from "next/navigation";
 const SocialContext = createContext<SocialUser | null>(null);
 type Context = {
@@ -970,6 +970,7 @@ function Chat() {
     </div>
   );
 }
+/** Destructive confirmation on the shared ConfirmDialog primitive (focus trap, Escape, scrim). */
 function Confirm({
   title,
   text,
@@ -979,19 +980,26 @@ function Confirm({
   title: string;
   text: string;
   onCancel: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
 }) {
+  const [busy, setBusy] = useState(false);
   return (
-    <div className="modal-backdrop">
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
-        <h2>{title}</h2>
-        <p>{text}</p>
-        <button onClick={onConfirm}>Confirm</button>
-        <button className="outline" autoFocus onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
-    </div>
+    <ConfirmDialog
+      open
+      danger
+      busy={busy}
+      title={title}
+      message={text}
+      onCancel={onCancel}
+      onConfirm={async () => {
+        setBusy(true);
+        try {
+          await onConfirm();
+        } finally {
+          setBusy(false);
+        }
+      }}
+    />
   );
 }
 function OwnProfile() {

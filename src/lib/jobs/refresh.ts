@@ -12,7 +12,7 @@ import { db } from "@/lib/db";
 import { createJob, jsonLog, reapOrphanJobs, runJob, withSourceLock } from "@/lib/aggregation/pipeline";
 import { importYield } from "@/lib/request-load";
 import { getConnector } from "@/lib/aggregation/registry";
-import { eventUrl, submitIndexNow } from "@/lib/indexnow";
+import { cityUrl, eventUrl, submitIndexNow, venueUrl } from "@/lib/indexnow";
 import { upcomingPublicEventWhere } from "@/lib/sitemap";
 import { refreshFailed, runScheduledReports } from "@/lib/slack-ops";
 
@@ -269,15 +269,34 @@ export async function executeRun(runId: string, opts: RunOptions = {}) {
       remaining = ordered.length - processed;
     }
     let indexNow: { submitted: number; status?: number[]; skipped?: string } | null = null;
-    if (results.some((r) => r.created + r.updated > 0)) {
-      // Tell IndexNow engines (Bing etc.) about events created or updated by this run. Never fails the run.
+    if (results.some((r) => r.created + r.updated > 0) || (cleanup?.events ?? 0) > 0) {
+      // Tell IndexNow engines (Bing etc.) what this run changed: new/updated events, venues touched by the import,
+      // the city pages of both, and events the cleanup removed (their URLs now 301 via EventTombstone, so engines
+      // recrawl and drop them). Only changed URLs: resubmitting unchanged ones gets the key throttled. Never fails
+      // the run.
       try {
-        const changed = await db.event.findMany({
-          where: { ...upcomingPublicEventWhere(), updatedAt: { gte: new Date(started) } },
-          select: { slug: true },
-          take: 10_000,
-        });
-        const r = changed.length ? await submitIndexNow(changed.map((e) => eventUrl(e.slug))) : { submitted: 0, batches: [] };
+        const since = new Date(started);
+        const [changed, venues, removed] = await Promise.all([
+          db.event.findMany({
+            where: { ...upcomingPublicEventWhere(), updatedAt: { gte: since } },
+            select: { slug: true, city: { select: { slug: true } } },
+            take: 8_000,
+          }),
+          db.venue.findMany({
+            where: { status: "ACTIVE", adultOnly: false, name: { not: "" }, updatedAt: { gte: since } },
+            select: { slug: true, city: { select: { slug: true } } },
+            take: 1_000,
+          }),
+          db.eventTombstone.findMany({ where: { deletedAt: { gte: since } }, select: { slug: true }, take: 1_000 }),
+        ]);
+        const cities = new Set([...changed, ...venues].map((x) => x.city.slug));
+        const urls = [
+          ...changed.map((e) => eventUrl(e.slug)),
+          ...venues.map((v) => venueUrl(v.slug)),
+          ...[...cities].map(cityUrl),
+          ...removed.map((e) => eventUrl(e.slug)),
+        ];
+        const r = urls.length ? await submitIndexNow(urls) : { submitted: 0, batches: [] };
         indexNow = { submitted: r.submitted, status: r.batches.map((b) => b.status), skipped: r.skipped };
         log("info", "indexnow submitted", { runId, ...indexNow });
       } catch (e) {

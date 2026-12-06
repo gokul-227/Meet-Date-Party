@@ -2,6 +2,8 @@
 // Data and limits live in src/lib/sitemap.ts.
 import { notFound } from "next/navigation";
 import {
+  eventSegmentEntries,
+  parseEventSegment,
   parseSitemapFile,
   sitemapChunkXml,
   SITEMAP_HEADERS,
@@ -14,11 +16,15 @@ export async function GET(
   _req: Request,
   { params }: { params: Promise<{ file: string }> },
 ) {
-  const parsed = parseSitemapFile((await params).file);
-  if (!parsed) notFound();
+  const file = (await params).file;
+  const seg = parseEventSegment(file);
+  const parsed = seg ? null : parseSitemapFile(file);
+  if (!seg && !parsed) notFound();
   let body: string;
   try {
-    body = await sitemapChunkXml(parsed.section, parsed.chunk);
+    body = seg
+      ? urlsetXml(await eventSegmentEntries(seg.city, seg.month, seg.chunk))
+      : await sitemapChunkXml(parsed!.section, parsed!.chunk);
   } catch {
     // Database unavailable: an empty sitemap is better than a 500 for crawlers; do not let it be cached long.
     return new Response(urlsetXml([]), {

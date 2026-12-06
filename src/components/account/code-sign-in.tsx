@@ -126,7 +126,7 @@ export function CodeSignIn({
                 {oauthProviders.map((p) => (
                   <a
                     key={p.id}
-                    className="ui-btn ui-btn--secondary ui-btn--lg ui-btn--block"
+                    className="ui-btn ui-btn--secondary ui-btn--lg ui-btn--block acc-oauth__btn"
                     href={`/api/auth/oauth/${p.id}/start?next=${encodeURIComponent(next)}`}
                   >
                     <ProviderIcon id={p.id} />
@@ -161,11 +161,8 @@ export function CodeSignIn({
               />
             </label>
             <Button type="submit" variant="primary" size="lg" block disabled={busy} icon={<Mail size={18} />}>
-              {busy ? "Sending code…" : "Continue with email"}
+              {busy ? "Sending code…" : "Email me a sign-in code"}
             </Button>
-            <p className="acc-hint acc-code__note">
-              We&apos;ll email you a 6-digit code. New here? The same code creates your account.
-            </p>
           </form>
         </>
       ) : (

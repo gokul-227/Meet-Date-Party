@@ -6,6 +6,9 @@ import { Avatar } from "@/components/avatar";
 import { api } from "@/lib/client";
 import type { ModuleProps } from "./router";
 import { ChatPanel } from "./soc-chat";
+import { Bookmark, CalendarDays, Handshake, Store, UsersRound } from "lucide-react";
+import { Button, Card, Chip, EmptyState, ErrorState, ListSkeleton, PillRow, useToast } from "@/components/ui";
+import "@/components/pages/pages.css";
 import { Empty, ErrorBox, SignInPrompt, Skeleton, type UserCard, ago, label, useAction, useApi, when } from "./soc-ui";
 
 export function SocialModule(props: ModuleProps) {
@@ -191,54 +194,114 @@ type SavedData = {
   outings: { id: string; title: string; startsAt: string; status: string; kind: string; city: { name: string } }[];
   bookmarks: number;
 };
+const SAVED_TABS = [
+  ["all", "All", Bookmark],
+  ["EVENT", "Events", CalendarDays],
+  ["VENUE", "Places", Store],
+  ["COMMUNITY", "Communities", UsersRound],
+  ["OUTING", "Outings", Handshake],
+] as const;
 function Saved() {
   const { data, error, loading, reload } = useApi<SavedData>("saved");
   const act = useAction();
-  const [tab, setTab] = useState<"all" | "EVENT" | "VENUE" | "COMMUNITY" | "OUTING">("all");
-  if (loading) return <Skeleton />;
-  if (error || !data) return <ErrorBox error={error || "Could not load saved items."} onRetry={reload} />;
-  async function unsave(targetType: string, targetId: string) {
-    if (await act.run("saved/toggle", { targetType, targetId })) reload();
+  const toast = useToast();
+  const [tab, setTab] = useState<(typeof SAVED_TABS)[number][0]>("all");
+  const [removed, setRemoved] = useState<string[]>([]);
+  const head = (sub: string) => (
+    <Card pad className="pg-head">
+      <div className="pg-head__row">
+        <span className="pg-head__icon" aria-hidden="true">
+          <Bookmark size={22} />
+        </span>
+        <div>
+          <h1>Saved</h1>
+          <p>{sub}</p>
+        </div>
+      </div>
+    </Card>
+  );
+  if (loading && !data)
+    return (
+      <div className="pg-stack pg-saved-page">
+        {head("Events, places, communities and outings you saved.")}
+        <Card pad aria-busy="true">
+          <ListSkeleton rows={4} />
+        </Card>
+      </div>
+    );
+  if (error || !data)
+    return (
+      <div className="pg-stack pg-saved-page">
+        {head("Events, places, communities and outings you saved.")}
+        <Card>
+          <ErrorState title="We couldn't load your saved items" onRetry={reload}>
+            {error || "Please try again."}
+          </ErrorState>
+        </Card>
+      </div>
+    );
+  async function unsave(targetType: string, targetId: string, title: string) {
+    if (await act.run("saved/toggle", { targetType, targetId })) {
+      setRemoved((r) => [...r, targetType + targetId]);
+      toast(`Removed “${title}” from saved.`, "success");
+    } else toast("Could not remove it. Please try again.", "error");
   }
-  const rows: { type: string; id: string; href: string; title: string; sub: string }[] = [
+  const all: { type: string; id: string; href: string; title: string; sub: string }[] = [
     ...data.events.map((e) => ({ type: "EVENT", id: e.id, href: `/events/${e.slug}`, title: e.title, sub: `${when(e.startsAt)} · ${[e.venueName, e.city?.name].filter(Boolean).join(", ")}` })),
-    ...data.venues.map((v) => ({ type: "VENUE", id: v.id, href: `/venues/${v.slug}`, title: v.name, sub: `${label(v.category)} · ${v.city?.name ?? ""}` })),
+    ...data.venues.map((v) => ({ type: "VENUE", id: v.id, href: `/venues/${v.slug}`, title: v.name, sub: [label(v.category), v.city?.name].filter(Boolean).join(" · ") })),
     ...data.communities.map((c) => ({ type: "COMMUNITY", id: c.id, href: `/communities/${c.slug}`, title: c.name, sub: `${label(c.category)} · ${c.memberCount} members` })),
     ...data.outings.map((o) => ({ type: "OUTING", id: o.id, href: `/outings/${o.id}`, title: o.title, sub: `${when(o.startsAt)} · ${o.city.name} · ${o.status.toLowerCase()}` })),
-  ].filter((r) => tab === "all" || r.type === tab);
+  ].filter((r) => !removed.includes(r.type + r.id));
+  const rows = all.filter((r) => tab === "all" || r.type === tab);
+  const icon = (t: string) => {
+    const I = SAVED_TABS.find(([k]) => k === t)?.[2] ?? Bookmark;
+    return <I size={18} />;
+  };
   return (
-    <div className="soc-page">
-      <header className="mdp-page-head">
-        <h1>Saved</h1>
-        <Link className="mdp-btn" href="/bookmarks">
-          Bookmarked posts ({data.bookmarks})
+    <div className="pg-stack pg-saved-page">
+      {head(`${all.length} saved item${all.length === 1 ? "" : "s"}. Only you can see these.`)}
+      <Card pad>
+        <PillRow label="Filter saved items">
+          {SAVED_TABS.map(([t, name]) => {
+            const n = t === "all" ? all.length : all.filter((r) => r.type === t).length;
+            return (
+              <Chip key={t} active={tab === t} onClick={() => setTab(t)}>
+                {name} {n ? `· ${n}` : ""}
+              </Chip>
+            );
+          })}
+        </PillRow>
+        <Link className="pg-saved__posts" href="/bookmarks">
+          <Bookmark size={16} aria-hidden="true" /> Saved posts ({data.bookmarks})
         </Link>
-      </header>
-      <div className="mdp-chips" role="group" aria-label="Filter saved items">
-        {(["all", "EVENT", "VENUE", "COMMUNITY", "OUTING"] as const).map((t) => (
-          <button key={t} type="button" className="mdp-chip" aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t === "all" ? "All" : label(t) + "s"}
-          </button>
-        ))}
-      </div>
-      <ErrorBox error={act.error} />
+      </Card>
       {rows.length === 0 ? (
-        <Empty title="Nothing saved yet">Use the Save button on events, venues, communities and outings to collect them here.</Empty>
+        <Card>
+          <EmptyState icon={<Bookmark size={28} />} title={tab === "all" ? "Nothing saved yet" : "Nothing saved here yet"} action={{ label: "Browse events", href: "/events" }}>
+            Tap Save on events, places, communities and outings to collect them here.
+          </EmptyState>
+        </Card>
       ) : (
-        <ul className="soc-list">
-          {rows.map((r) => (
-            <li key={r.type + r.id} className="mdp-card soc-row">
-              <span className="mdp-badge">{label(r.type)}</span>
-              <Link className="soc-grow" href={r.href}>
-                <strong>{r.title}</strong>
-                <div className="mdp-muted">{r.sub}</div>
-              </Link>
-              <button className="mdp-btn" disabled={act.busy} onClick={() => unsave(r.type, r.id)}>
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
+        <Card>
+          <ul className="pg-results__list pg-saved__list">
+            {rows.map((r) => (
+              <li key={r.type + r.id}>
+                <Link href={r.href}>
+                  <span className="pg-results__icon" aria-hidden="true">
+                    {icon(r.type)}
+                  </span>
+                  <span>
+                    <strong>{r.title}</strong>
+                    <small>{r.sub}</small>
+                  </span>
+                </Link>
+                <Button size="sm" variant="ghost" disabled={act.busy} onClick={() => unsave(r.type, r.id, r.title)} aria-label={`Remove ${r.title} from saved`}>
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
     </div>
   );

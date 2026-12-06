@@ -49,7 +49,9 @@
 /* Hero header card (community, outing) */
 .soc-hero { padding: 0; overflow: hidden; }
 .soc-hero-cover { height: clamp(120px, 22vw, 220px); background: radial-gradient(120% 140% at 0% 0%, var(--brand) 0%, var(--brand-pressed) 45%, var(--text-1) 130%); }
-.soc-hero .soc-comm-head { padding: 0 var(--space-5) var(--space-4); margin-top: -40px; align-items: flex-end; }
+.soc-hero .soc-comm-head { padding: 0 var(--space-5) var(--space-4); align-items: flex-end; }
+/* Only the avatar overlaps the cover; the title stays below it so long names never sit on the image. */
+.soc-hero .soc-comm-cover { margin-top: -40px; }
 .soc-hero-tabs { margin: 0 var(--space-4); border-top: 1px solid var(--divider-soft); border-bottom: 0; }
 
 /* Outings and people */
@@ -219,7 +221,8 @@
   .soc-two { grid-template-columns: 1fr; }
   .soc-line { flex-wrap: wrap; }
   .soc-msg { max-width: 90%; }
-  .soc-hero .soc-comm-head { padding: 0 var(--space-4) var(--space-3); margin-top: -32px; }
+  .soc-hero .soc-comm-head { padding: 0 var(--space-4) var(--space-3); }
+  .soc-hero .soc-comm-cover { margin-top: -32px; }
   .soc-comm-cover { width: 76px; height: 76px; font-size: 32px; }
   .soc-hero-tabs { margin: 0; padding: 0 var(--space-2); }
   .soc-videos, .soc-video { height: calc(100dvh - var(--topbar-h) - 64px); border-radius: 0; }

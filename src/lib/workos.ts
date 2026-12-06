@@ -142,3 +142,22 @@ export function checkState(cookie: string | undefined, returned: string | null, 
   if (a.length !== b.length || !timingSafeEqual(a, b)) throw new WorkOSError(400, "state_mismatch");
   return s;
 }
+
+/** True when the request came in on the staff/admin host (sign-in there is for existing accounts only, like RAP's existingOnly). */
+export function isAdminHostRequest(req: Request) {
+  const adminHost = (process.env.ADMIN_HOST || "admin.meet-date-party.com").toLowerCase();
+  const host = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "").split(",")[0].trim().toLowerCase();
+  return !!host && host.replace(/:\d+$/, "") === adminHost;
+}
+
+/** Friendly, non-revealing messages for WorkOS Magic Auth failures. Returns [httpStatus, message]. */
+export function magicAuthError(step: "send" | "verify", e: unknown): [number, string] {
+  const status = e instanceof WorkOSError ? e.status : 0;
+  const code = e instanceof WorkOSError ? e.code.toLowerCase() : "";
+  if (status === 429 || code.includes("rate_limit"))
+    return [429, "Too many attempts. Please wait a minute, then try again."];
+  if (step === "send") return [502, "We couldn't send your code right now. Please try again in a moment."];
+  if (code.includes("expired")) return [400, "That code has expired. Request a new code."];
+  if (status >= 400 && status < 500) return [400, "That code is invalid or has expired. Request a new code."];
+  return [503, "Sign-in is temporarily unavailable. Please try again shortly."];
+}

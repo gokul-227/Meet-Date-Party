@@ -751,6 +751,11 @@
   border-radius: var(--radius-card);
   background: var(--surface-2);
 }
+.dating-app .dating-prompt .eyebrow,
+.dating-app .dating-prompt .text-button {
+  /* --brand-text is 4.17:1 on --surface-2 in dark; the soft-text tone keeps the rose hue at AA in both themes. */
+  color: var(--brand-soft-text);
+}
 .dating-app .dating-prompt p {
   margin: 4px 0;
   white-space: pre-line;
