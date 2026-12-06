@@ -4,20 +4,22 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BadgeCheck, Search, Users } from "lucide-react";
+import { BadgeCheck, CalendarDays, Compass, Search, Store, Users, UsersRound } from "lucide-react";
 import type { Creator } from "@/lib/types";
 import { Avatar, Card, Chip, EmptyState, ListSkeleton, PillRow } from "../ui";
 import "./pages.css";
 
-const CATEGORIES = ["All", "Art & design", "Photography", "Music", "Wellness", "Food"];
+const BASE_CATEGORIES = ["Art & design", "Photography", "Music", "Wellness", "Food"];
 
-/** /explore, /creators and /search: searchable creator grid with category chips. */
-export function CreatorsPage({ creators, loading }: { creators: Creator[]; loading: boolean }) {
+/** /creators and /explore: searchable creator grid with category chips. /explore adds shortcuts to the rest of the app. */
+export function CreatorsPage({ creators, loading, explore = false }: { creators: Creator[]; loading: boolean; explore?: boolean }) {
   const params = useSearchParams();
   // Seeded from ?q= on mount; the route change remounts this component, so no effect is needed.
   const [q, setQ] = useState(() => params.get("q") ?? "");
   const [cat, setCat] = useState("All");
   const needle = q.trim().toLowerCase();
+  // Chips: the usual categories plus any category a creator actually uses.
+  const CATEGORIES = ["All", ...new Set([...BASE_CATEGORIES, ...creators.map((c) => c.category).filter(Boolean)])];
   const rows = creators.filter(
     (c) =>
       (cat === "All" || c.category === cat) &&
@@ -28,17 +30,29 @@ export function CreatorsPage({ creators, loading }: { creators: Creator[]; loadi
       <Card pad className="pg-head">
         <div className="pg-head__row">
           <span className="pg-head__icon" aria-hidden="true">
-            <Users size={22} />
+            {explore ? <Compass size={22} /> : <Users size={22} />}
           </span>
           <div>
-            <h1>Creators</h1>
-            <p>Find people who make things you love, then follow or subscribe.</p>
+            <h1>{explore ? "Explore" : "Creators"}</h1>
+            <p>
+              {explore
+                ? "Creators to follow, plus what's on around you."
+                : "Find people who make things you love, then follow or subscribe."}
+            </p>
           </div>
         </div>
+        {explore && (
+          <nav className="pg-shortcuts" aria-label="Explore more">
+            <Link href="/events"><CalendarDays size={18} aria-hidden="true" /> Events</Link>
+            <Link href="/venues"><Store size={18} aria-hidden="true" /> Places</Link>
+            <Link href="/communities"><UsersRound size={18} aria-hidden="true" /> Communities</Link>
+            <Link href="/search"><Search size={18} aria-hidden="true" /> Search everything</Link>
+          </nav>
+        )}
         <label className="pg-search">
           <Search size={18} aria-hidden="true" />
           <span className="pg-sr">Search creators</span>
-          <input type="search" placeholder="Search creators" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" name="q" placeholder="Search creators" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <PillRow label="Categories">
           {CATEGORIES.map((c) => (
@@ -54,8 +68,12 @@ export function CreatorsPage({ creators, loading }: { creators: Creator[]; loadi
         </Card>
       ) : rows.length === 0 ? (
         <Card>
-          <EmptyState icon={<Search size={28} />} title="No creators match">
-            Try another name or clear the category filter.
+          <EmptyState
+            icon={<Search size={28} />}
+            title={creators.length ? "No creators match" : "No creators yet"}
+            action={needle || cat !== "All" ? { label: "Clear filters", onClick: () => { setQ(""); setCat("All"); } } : undefined}
+          >
+            {creators.length ? "Try another name or clear the category filter." : "Creators who join will show up here."}
           </EmptyState>
         </Card>
       ) : (

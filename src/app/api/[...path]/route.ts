@@ -37,7 +37,7 @@ import {
 } from "@/lib/queries";
 import { sendAccountMail, sendLoginCode } from "@/lib/mail";
 import { clientIp, loginRateLimits, mutationBuckets, CODE_TTL_MINUTES, consumeCode, issueCode, revokeCode, userForVerifiedEmail } from "@/lib/login-code";
-import { sendMagicAuthCode, workosActive, verifyMagicAuthCode, WorkOSError } from "@/lib/workos";
+import { isAdminHostRequest, magicAuthError, sendMagicAuthCode, workosActive, verifyMagicAuthCode, WorkOSError } from "@/lib/workos";
 import { linkWorkOSUser } from "@/lib/workos-link";
 import { storeMedia } from "@/lib/storage";
 import { sandboxEvent } from "@/lib/payments";
@@ -294,13 +294,18 @@ async function handler(
         for (const [key, max, win] of loginRateLimits("code", email, clientIp(req))) await rateLimit(key, max, win);
         if (workosActive()) {
           // WorkOS AuthKit Magic Auth emails the code. Same answer whether or not an account exists.
+          // Admin host: existing accounts only (no code is sent for unknown addresses; same answer either way).
+          const skip = isAdminHostRequest(req) && !(await db.user.findUnique({ where: { email }, select: { id: true } }));
           try {
-            await sendMagicAuthCode(email);
+            if (!skip) await sendMagicAuthCode(email);
           } catch (e) {
             const status = e instanceof WorkOSError ? e.status : 0;
             console.error("workos magic auth: send failed", status, e instanceof WorkOSError ? e.code : "");
-            if (status === 0 || status >= 500 || status === 429)
-              throw new HttpError(502, "We couldn't send your code right now. Please try again in a moment.");
+            // A 4xx other than rate limiting (e.g. an address WorkOS rejects) keeps the neutral answer.
+            if (status === 0 || status >= 500 || status === 429) {
+              const [st, msg] = magicAuthError("send", e);
+              throw new HttpError(st, msg);
+            }
           }
           return NextResponse.json({
             ok: true,
@@ -309,6 +314,8 @@ async function handler(
             expiresIn: CODE_TTL_MINUTES * 60,
           });
         }
+        if (isAdminHostRequest(req) && !(await db.user.findUnique({ where: { email }, select: { id: true } })))
+          return NextResponse.json({ ok: true, message: "We sent a 6-digit code to " + email + ".", resendIn: 60, expiresIn: CODE_TTL_MINUTES * 60 });
         const { code, resendIn } = await issueCode(email);
         // Every address gets a code (new addresses sign up), so the answer never reveals whether an account exists.
         if (code) {
@@ -342,10 +349,17 @@ async function handler(
           try {
             wu = await verifyMagicAuthCode(data.email, data.code);
           } catch (e) {
-            if (e instanceof WorkOSError && e.status < 500)
-              throw new HttpError(400, "That code is invalid or has expired. Request a new code.");
-            throw new HttpError(503, "Sign-in is temporarily unavailable. Please try again shortly.");
+            const [st, msg] = magicAuthError("verify", e);
+            throw new HttpError(st, msg);
           }
+          // Same checks as the builtin path before any session: pending deletion, admin-host existing-only.
+          const existing = await db.user.findUnique({ where: { email: wu.email } });
+          assert(
+            !(existing?.deletionRequestedAt && !existing.deletedAt),
+            403,
+            "This account is scheduled for deletion. To cancel, restore it at /account/restore.",
+          );
+          assert(existing || !isAdminHostRequest(req), 403, "There is no staff account for this email.");
           // Magic Auth proves the address: link by verified email (roles such as ADMIN are kept).
           ({ user, created } = await linkWorkOSUser(db, { ...wu, emailVerified: true }));
           assert(!user.suspended, 403, "This account is suspended.");
@@ -353,6 +367,11 @@ async function handler(
             user = await db.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
         } else {
           await consumeCode(data.email, data.code);
+          assert(
+            !isAdminHostRequest(req) || (await db.user.findUnique({ where: { email: data.email }, select: { id: true } })),
+            403,
+            "There is no staff account for this email.",
+          );
           ({ user, created } = await userForVerifiedEmail(data.email));
         }
         await createSession(user.id); // rotates any previous session cookie

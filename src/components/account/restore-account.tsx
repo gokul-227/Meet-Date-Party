@@ -1,5 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Heart } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Button, Card, Input } from "@/components/ui";
 import { api } from "@/lib/client";
@@ -18,6 +20,12 @@ export function RestoreAccount() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -32,8 +40,15 @@ export function RestoreAccount() {
   }
 
   return (
-    <main className="acc-restore">
-      <Card className="acc-section">
+    <main className="acc-restore" id="main-content">
+      <Link href="/" className="acc-restore__brand">
+        <Heart size={20} fill="currentColor" aria-hidden="true" /> Meet-Date-Party
+      </Link>
+      <Card className="acc-restore__card">
+        <ol className="acc-restore__steps" aria-label="Steps">
+          <li aria-current={step === "email" ? "step" : undefined}>1. Email</li>
+          <li aria-current={step === "code" ? "step" : undefined}>2. Code</li>
+        </ol>
         <h1>{scheduled ? "Your account is scheduled for deletion" : "Restore your account"}</h1>
         <p className="acc-hint">
           {scheduled ? `It will be permanently deleted on ${scheduled}. ` : ""}
@@ -53,10 +68,11 @@ export function RestoreAccount() {
               void run(async () => {
                 await api("auth/code/request", { email: email.trim() });
                 setStep("code");
+                setWait(60);
               });
             }}
           >
-            <Input label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            <Input label="Email address" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
             <Button variant="primary" type="submit" loading={busy}>
               Send code
             </Button>
@@ -72,12 +88,37 @@ export function RestoreAccount() {
               });
             }}
           >
-            <Input label="6-digit code" inputMode="numeric" required value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" />
+            <Input label="6-digit code" inputMode="numeric" required maxLength={6} pattern="\d{6}" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} autoComplete="one-time-code" />
+            <p className="acc-hint">We sent a 6-digit code to {email.trim()}. It expires in 10 minutes.</p>
             <Button variant="primary" type="submit" loading={busy}>
               Cancel deletion and sign in
             </Button>
           </form>
         )}
+        <div className="acc-restore__links">
+          {step === "code" ? (
+            <>
+              <button type="button" onClick={() => (setStep("email"), setCode(""), setError(""))}>
+                Use a different email
+              </button>
+              <button
+                type="button"
+                disabled={wait > 0 || busy}
+                aria-live="polite"
+                onClick={() =>
+                  void run(async () => {
+                    await api("auth/code/request", { email: email.trim() });
+                    setWait(60);
+                  })
+                }
+              >
+                {wait > 0 ? `Resend code in ${wait}s` : "Resend code"}
+              </button>
+            </>
+          ) : (
+            <Link href="/login">Back to sign in</Link>
+          )}
+        </div>
       </Card>
     </main>
   );

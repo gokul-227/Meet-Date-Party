@@ -7,7 +7,7 @@
 import { db } from "@/lib/db";
 import { submitIndexNow } from "@/lib/indexnow";
 import { absUrl } from "@/lib/seo";
-import { sitemapChunkEntries, sitemapFiles } from "@/lib/sitemap";
+import { sitemapFileEntries, sitemapFiles } from "@/lib/sitemap";
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
@@ -17,9 +17,9 @@ const only = si >= 0 ? args[si + 1] : null;
 async function main() {
   const urls: string[] = [];
   for (const f of await sitemapFiles()) {
-    const [section, n] = f.name.split("-");
+    const section = f.name.split(/[-_]/)[0];
     if (only && section !== only) continue;
-    const entries = await sitemapChunkEntries(section as never, Number(n));
+    const entries = await sitemapFileEntries(f.name);
     urls.push(...entries.map((e) => absUrl(e.loc)));
     console.log(`${f.name}: ${entries.length} URLs`);
   }
