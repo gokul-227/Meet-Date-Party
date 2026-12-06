@@ -20,16 +20,48 @@ export function sameHash(a: string, b: string) {
   return x.length === y.length && x.length > 0 && timingSafeEqual(x, y);
 }
 
-/** Client IP behind Render's proxy (first X-Forwarded-For hop), for rate limiting only. */
+/**
+ * Client IP for rate limiting only (SEC-006). Production sits behind Cloudflare Tunnel, which sets
+ * cf-connecting-ip itself, so only that header is trusted. X-Forwarded-For / X-Real-IP are client-controlled
+ * unless a proxy we run overwrites them, so they are read only when TRUST_PROXY=1 (or "true").
+ */
 export function clientIp(req: Request) {
-  return (
-    req.headers.get("cf-connecting-ip") ||
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    "local"
-  );
+  const cf = req.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf.slice(0, 64);
+  if (["1", "true"].includes((process.env.TRUST_PROXY ?? "").toLowerCase())) {
+    const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip")?.trim();
+    if (fwd) return fwd.slice(0, 64);
+  }
+  return "unknown";
 }
 
+/**
+ * Rate-limit buckets for the email-code sign-in (SEC-014). The tight limit is per email+IP so an attacker cannot
+ * lock a victim out from another address; a per-IP limit stops spraying many emails; a higher per-email ceiling
+ * still caps distributed abuse of one inbox. Returns [key, max, windowSeconds] tuples for rateLimit().
+ */
+export function loginRateLimits(kind: "code" | "verify", email: string, ip: string): Array<[string, number, number]> {
+  const e = email.trim().toLowerCase();
+  if (kind === "code")
+    return [
+      ["login-code-ip:" + hash(ip), 30, 3600],
+      ["login-code-email-ip:" + hash(e + "|" + ip), 5, 3600],
+      ["login-code-email:" + hash(e), 20, 3600],
+    ];
+  return [
+    ["login-verify-ip:" + hash(ip), 60, 900],
+    ["login-verify-email-ip:" + hash(e + "|" + ip), 20, 900],
+    ["login-verify-email:" + hash(e), 60, 900],
+  ];
+}
+
+/** Per-client mutation buckets (SEC-001/SEC-011), used by the API router; see mutationRateLimit there. */
+export function mutationBuckets(userId: string | null, ip: string): Array<[string, number, number]> {
+  return [
+    [userId ? "mutation-user:" + userId : "mutation-ip:" + hash(ip), userId ? 120 : 60, 60],
+    ["mutation-global", 5000, 60],
+  ];
+}
 /**
  * Issues a code unless one was sent in the last 60 s. Returns the seconds until another can be requested
  * and the code to mail (null while cooling down). Same behaviour whether or not the account exists.
@@ -101,6 +133,11 @@ export async function consumeCode(email: string, code: string) {
 export async function userForVerifiedEmail(email: string) {
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) {
+    assert(
+      !(existing.deletionRequestedAt && !existing.deletedAt),
+      403,
+      "This account is scheduled for deletion. To cancel, restore it at /account/restore.",
+    );
     assert(!existing.suspended, 403, "This account is suspended.");
     const user = existing.emailVerifiedAt
       ? existing

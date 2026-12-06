@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
 import { notifySecurity } from "@/lib/slack";
+import { purgeUser } from "@/lib/account/deletion";
 import { type Actor, ci, notSelf, paged, paging, writeAudit } from "./core";
 
 export const userFilter = z.object({
@@ -56,7 +57,7 @@ export async function userDetail(id: string) {
 }
 
 async function target(id: string) {
-  const u = await db.user.findUnique({ where: { id }, select: { id: true, username: true, role: true, suspended: true } });
+  const u = await db.user.findUnique({ where: { id }, select: { id: true, username: true, role: true, suspended: true, deletionRequestedAt: true, deletedAt: true } });
   if (!u) throw new HttpError(404, "User not found.");
   return u;
 }
@@ -65,7 +66,11 @@ export async function setSuspended(actor: Actor, id: string, suspended: boolean,
   notSelf(actor, id);
   const u = await target(id);
   await db.$transaction([
-    db.user.update({ where: { id }, data: { suspended } }),
+    // Pending self-deletion: the account stays hidden; the admin decision is remembered for a later restore.
+    db.user.update({
+      where: { id },
+      data: u.deletionRequestedAt && !u.deletedAt ? { suspended: true, suspendedBeforeDeletion: suspended } : { suspended },
+    }),
     ...(suspended ? [db.session.deleteMany({ where: { userId: id } })] : []),
   ]);
   await writeAudit(actor, suspended ? "admin.user.suspend" : "admin.user.unsuspend", id, `@${u.username} ${reason}`.trim(), via);
@@ -99,12 +104,10 @@ export async function deleteUser(actor: Actor, id: string, reason = "", via = "c
   notSelf(actor, id);
   const u = await target(id);
   if (u.role === "ADMIN") throw new HttpError(409, "Demote an admin before deleting it.");
-  try {
-    await db.$transaction([db.slackIdentity.deleteMany({ where: { userId: id } }), db.user.delete({ where: { id } })]);
-  } catch {
-    throw new HttpError(409, `@${u.username} has payments, reports or owned content that must be kept; suspend instead.`);
-  }
-  await writeAudit(actor, "admin.user.delete", id, `@${u.username} ${reason}`.trim(), via);
+  // SEC-010: same anonymise-and-purge routine as self-service deletion (financial/report rows are kept,
+  // anonymised; media objects are deleted from storage), so it no longer fails for real users.
+  const r = await purgeUser(id, { actorId: actor.id, reason: `admin @${actor.username} ${reason}`.trim() });
+  await writeAudit(actor, "admin.user.delete", id, `@${u.username} ${reason}${r.mediaFailed.length ? ` (${r.mediaFailed.length} media objects left)` : ""}`.trim(), via);
   notifySecurity("Account deleted", { user: `@${u.username}`, by: `@${actor.username}`, via });
   return { ok: true };
 }

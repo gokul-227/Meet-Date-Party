@@ -160,7 +160,7 @@ export function MessagesPage({
                   <div className={"pg-msg" + (mine ? " is-mine" : "")} key={m.id}>
                     {!mine && <Avatar user={m.sender} size={28} />}
                     <div className="pg-msg__bubble" title={new Date(m.createdAt).toLocaleString()}>
-                      {m.body && <p>{m.body}</p>}
+                      {m.deletedAt ? <p><em>Message deleted</em></p> : m.body && <p>{m.body}</p>}
                       {m.media &&
                         (m.media.mime.startsWith("video") ? (
                           <video controls src={"/api/media/" + m.media.id} />

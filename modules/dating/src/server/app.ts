@@ -1,4 +1,4 @@
-import {unifiedEnabled,unifiedUser,unifiedBootstrap,enrollUnified,sharedEligibleIds} from "./unified.ts";
+import {unifiedEnabled,unifiedUser,unifiedBootstrap,enrollUnified,sharedEligibleIds,unifiedRestore} from "./unified.ts";
 import Fastify, { type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
@@ -23,6 +23,7 @@ import {
   type BillingProvider,
 } from "./billing.ts";
 import { photoModerator } from "./moderation.ts";
+import { requestDatingDeletion, restoreDatingAccount } from "./purge.ts";
 import {
   intentionSchema,
   promptsSchema,
@@ -151,6 +152,9 @@ export async function profiles(
   const mine = viewer
     ? (await q("SELECT * FROM profiles WHERE user_id=$1", [viewer])).rows[0]
     : null;
+  // Return profiles in the order of `ids` (the caller's ranking), not DB order.
+  const position = new Map(ids.map((x, i) => [x, i]));
+  rows.sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
   return rows.map((p) => {
     const km =
       mine?.location_consent &&
@@ -171,6 +175,19 @@ export async function profiles(
   });
 }
 export async function eligible(q: typeof query, user: string, target?: string) {
+  return (await eligibleCandidates(q, user, target)).map((c) => c.id);
+}
+/**
+ * Eligible candidates with their intention, in the same order `eligible`
+ * returns ids. With `excludeSeen` the caller's likes/passes are excluded in SQL
+ * (CODE-008) instead of loading them into memory and filtering with includes.
+ */
+async function eligibleCandidates(
+  q: typeof query,
+  user: string,
+  target?: string,
+  excludeSeen = false,
+): Promise<{ id: string; intention: any }[]> {
   const mine = (
     await q(
       `SELECT p.*,u.dob,u.email_verified,u.status,d.min_age,d.max_age,d.distance_km,d.genders FROM profiles p JOIN users u ON u.id=p.user_id JOIN discovery_preferences d ON d.user_id=p.user_id WHERE p.user_id=$1`,
@@ -184,14 +201,15 @@ export async function eligible(q: typeof query, user: string, target?: string) {
     mine.status !== "active"
   )
     return [];
+  // Same outcome as the per-candidate check below, without querying candidates.
+  if (!mine.location_consent || mine.latitude === null) return [];
   const candidates = (
     await q(
-      `SELECT p.*,u.dob,d.min_age,d.max_age,d.distance_km,d.genders FROM profiles p JOIN users u ON u.id=p.user_id JOIN discovery_preferences d ON d.user_id=p.user_id WHERE u.id<>$1 AND ($2::uuid IS NULL OR u.id=$2) AND u.status='active' AND u.email_verified AND p.complete AND p.visible AND NOT EXISTS(SELECT 1 FROM blocks WHERE (actor_id=$1 AND target_id=u.id) OR (actor_id=u.id AND target_id=$1)) AND NOT EXISTS(SELECT 1 FROM matches WHERE (user_a=least($1::uuid,u.id) AND user_b=greatest($1::uuid,u.id)))`,
-      [user, target || null],
+      `/* Stable tie-break (owner decision 2026-12-06): last active desc, then id. Last active = latest of profile update and newest session. */ SELECT p.*,u.dob,d.min_age,d.max_age,d.distance_km,d.genders FROM profiles p JOIN users u ON u.id=p.user_id JOIN discovery_preferences d ON d.user_id=p.user_id WHERE u.id<>$1 AND ($2::uuid IS NULL OR u.id=$2) AND u.status='active' AND u.email_verified AND p.complete AND p.visible AND NOT EXISTS(SELECT 1 FROM blocks WHERE (actor_id=$1 AND target_id=u.id) OR (actor_id=u.id AND target_id=$1)) AND NOT EXISTS(SELECT 1 FROM matches WHERE (user_a=least($1::uuid,u.id) AND user_b=greatest($1::uuid,u.id))) AND p.location_consent AND p.latitude IS NOT NULL AND (NOT $3::boolean OR (NOT EXISTS(SELECT 1 FROM likes sl WHERE sl.actor_id=$1 AND sl.target_id=u.id) AND NOT EXISTS(SELECT 1 FROM passes sp WHERE sp.actor_id=$1 AND sp.target_id=u.id))) ORDER BY GREATEST(p.updated_at,(SELECT max(s.created_at) FROM user_sessions s WHERE s.user_id=u.id)) DESC NULLS LAST,u.id`,
+      [user, target || null, excludeSeen],
     )
   ).rows;
-  return sharedEligibleIds(candidates
-    .filter(
+  const kept = candidates.filter(
       (p) =>
         age(p.dob) >= mine.min_age &&
         age(p.dob) <= mine.max_age &&
@@ -205,8 +223,13 @@ export async function eligible(q: typeof query, user: string, target?: string) {
         p.latitude !== null &&
         distance(mine.latitude, mine.longitude, p.latitude, p.longitude) <=
           Math.min(mine.distance_km, p.distance_km),
-    )
-    .map((p) => p.user_id as string));
+  );
+  const allowed = new Set(
+    await sharedEligibleIds(kept.map((p) => p.user_id as string)),
+  );
+  return kept
+    .filter((p) => allowed.has(p.user_id))
+    .map((p) => ({ id: p.user_id as string, intention: p.intention || null }));
 }
 const PROMPT_TEXT = PROMPTS;
 /**
@@ -364,6 +387,7 @@ export async function buildApp(
       },
     });
   route('GET','/unified/me',async(r:FastifyRequest)=>{if(!unifiedEnabled())fail(404,'Unified identity is not enabled');return unifiedBootstrap(r);},false);
+  route('POST','/unified/restore',async(r:FastifyRequest)=>{if(!unifiedEnabled())fail(404,'Unified identity is not enabled');return unifiedRestore(r,restoreDatingAccount);},false);
   route('POST','/unified/enroll',async(r:FastifyRequest)=>{if(!unifiedEnabled())fail(404,'Unified identity is not enabled');const d=z.object({dob:z.iso.date()}).parse(body(r));return enrollUnified(r,d.dob);},false);
   route(
     "GET",
@@ -682,37 +706,19 @@ export async function buildApp(
   });
   route("GET", "/discovery", async (r: FastifyRequest, _p: any, u: any) => {
     const [limit, offset] = page(r);
-    const ids = await eligible(query, u.id);
-    const seen = (
-      await query(
-        "SELECT target_id FROM likes WHERE actor_id=$1 UNION SELECT target_id FROM passes WHERE actor_id=$1",
-        [u.id],
-      )
-    ).rows.map((x) => x.target_id);
-    const unseen = ids.filter((x) => !seen.includes(x));
-    const pref = (
-      await query(
+    // CODE-008: likes/passes are excluded in SQL and intentions come from the
+    // same candidate query. Ranking (rankByIntent) is unchanged.
+    const [unseen, pref] = await Promise.all([
+      eligibleCandidates(query, u.id, undefined, true),
+      query(
         "SELECT p.intention,d.intentions,d.only_matching_intentions FROM profiles p JOIN discovery_preferences d ON d.user_id=p.user_id WHERE p.user_id=$1",
         [u.id],
-      )
-    ).rows[0];
-    const intents = (
-      await query(
-        "SELECT user_id AS id,intention FROM profiles WHERE user_id=ANY($1::uuid[])",
-        [unseen],
-      )
-    ).rows;
-    const ranked = rankByIntent(
-      pref?.intention || null,
-      unseen.map((x) => ({
-        id: x,
-        intention: intents.find((i) => i.id === x)?.intention || null,
-      })),
-      {
-        onlyMatching: pref?.only_matching_intentions,
-        wanted: pref?.intentions,
-      },
-    ).map((x) => x.id);
+      ).then((x) => x.rows[0]),
+    ]);
+    const ranked = rankByIntent(pref?.intention || null, unseen, {
+      onlyMatching: pref?.only_matching_intentions,
+      wanted: pref?.intentions,
+    }).map((x) => x.id);
     return {
       items: await profiles(query, ranked.slice(offset, offset + limit), u.id),
     };
@@ -943,6 +949,25 @@ export async function buildApp(
       )[0],
     };
   });
+  // CODE-007: resolve the match (and peer) for a conversation id, so the chat
+  // header works regardless of how many matches the user has.
+  route(
+    "GET",
+    "/conversations/:id/match",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      const m = (
+        await query(
+          `SELECT m.*,c.id conversation_id,(SELECT count(*)::int FROM messages mc WHERE mc.conversation_id=c.id) message_count,(SELECT message_first FROM profiles WHERE user_id=m.user_a) a_first,(SELECT message_first FROM profiles WHERE user_id=m.user_b) b_first,CASE WHEN m.user_a=$2 THEN m.user_b ELSE m.user_a END peer_id,(SELECT count(*)::int FROM messages msg WHERE msg.conversation_id=c.id AND msg.sender_id<>$2 AND NOT EXISTS(SELECT 1 FROM message_receipts mr WHERE mr.message_id=msg.id AND mr.user_id=$2 AND mr.read_at IS NOT NULL)) unread FROM matches m JOIN conversations c ON c.match_id=m.id WHERE c.id=$1 AND $2 IN(m.user_a,m.user_b) AND m.status='active'`,
+          [id(r), u.id],
+        )
+      ).rows[0];
+      if (!m) fail(404, "Match unavailable");
+      const profile = (await profiles(query, [m.peer_id], u.id))[0];
+      if (!profile) fail(404, "Match unavailable");
+      const { a_first: _a, b_first: _b, ...rest } = m;
+      return { ...rest, ...describeMatch(m, u.id), profile };
+    },
+  );
   route(
     "POST",
     "/matches/:id/extend",
@@ -1297,27 +1322,12 @@ export async function buildApp(
       })
       .parse(body(r));
     // Accounts are passwordless: the session plus the typed "DELETE" confirmation is the re-confirmation.
-    await transaction(async (q) => {
-      await q(
-        "UPDATE users SET status='deleted',email=id::text||'@deleted.invalid',password_hash='' WHERE id=$1",
-        [u.id],
-      );
-      await q(
-        "UPDATE profiles SET name='Deleted member',bio='',interests='{}',attributes='{}',latitude=NULL,longitude=NULL,complete=false,visible=false WHERE user_id=$1",
-        [u.id],
-      );
-      await q("DELETE FROM user_sessions WHERE user_id=$1", [u.id]);
-      await q("DELETE FROM auth_tokens WHERE user_id=$1", [u.id]);
-      await q(
-        "UPDATE matches SET status='deleted',ended_at=now() WHERE $1 IN(user_a,user_b)",
-        [u.id],
-      );
-      if(unifiedEnabled())await q("DELETE FROM identity_links WHERE dating_user_id=$1",[u.id]);
-      await audit(q, u.id, "account.delete", u.id);
-    });
+    // SEC-009 + owner decision: hidden at once, purged after a 30-day grace period (see ./purge.ts).
+    await audit(query, u.id, "account.delete", u.id);
+    const { scheduledFor } = await requestDatingDeletion(u.id);
     for (const s of sockets.get(u.id) || []) s.close();
     reply.clearCookie("sid", { path: "/" });
-    return { ok: true };
+    return { ok: true, scheduledFor };
   });
   route("GET", "/subscriptions", async (_r: any, _p: any, u: any) => ({
     plan: await plan(u.id),

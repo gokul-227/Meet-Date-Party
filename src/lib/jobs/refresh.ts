@@ -220,6 +220,14 @@ export async function executeRun(runId: string, opts: RunOptions = {}) {
       } catch (e) {
         errors.push(`cleanup: ${(e as Error).message.slice(0, 300)}`);
       }
+      // Account deletion (SEC-003/SEC-017): purge accounts whose 30-day grace period has ended.
+      try {
+        const { purgeDueAccounts } = await import("@/lib/account/deletion");
+        const purge = await purgeDueAccounts();
+        if (purge.due) log("info", "account purge", purge);
+      } catch (e) {
+        errors.push(`account purge: ${(e as Error).message.slice(0, 300)}`);
+      }
     }
     let remaining = 0;
     if (opts.imports !== false) {

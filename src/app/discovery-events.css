@@ -359,3 +359,24 @@
 /* Hero image credit / "Illustration" label (components/cover-credit.tsx). */
 .cover-credit { position: absolute; right: var(--space-3, 12px); top: var(--space-3, 12px); z-index: 1; max-width: min(70%, 520px); padding: 2px 8px; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; font-size: 11px; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; backdrop-filter: blur(4px); }
 .cover-credit a { color: inherit; text-decoration: underline; }
+
+/* LIVE-013: on phone event pages the ticket/RSVP bar is the one bottom bar. The sign-up strip and the
+   shell tab bar step aside so fixed chrome stays near 15% of the viewport (top bar 56px + ticket bar ~60px). */
+@media (max-width: 720px) {
+  body:has(.ev-stickybar) { --mdp-bottom-bar-h: 0px; }
+  body:has(.ev-stickybar) .mdp-bottom-nav.mobile-nav,
+  body:has(.ev-detail) .gate-bar { display: none; }
+  .ev-stickybar { padding: var(--space-2) var(--space-3); padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); }
+}
+/* LIVE-002: city header, tab bar and search never exceed the viewport at 320px. */
+.ev-cityhead, .nl-head, .ev-bar { max-width: 100%; min-width: 0; }
+.ev-bar > *, .ev-cityhead > * { min-width: 0; max-width: 100%; }
+@media (max-width: 420px) {
+  .ev-cityhead { grid-template-columns: minmax(0, 1fr); padding: var(--space-3); }
+  .ev-cityhead .ev-citybadge { display: none; }
+  .ev-cityhead .ev-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .nl-head { padding: var(--space-4) var(--space-3); }
+  .ev-bar { margin: 0; padding: 0 var(--space-1); }
+  .ev-bar .ev-tabs { max-width: 100%; }
+  .ev-bar input, .ev-bar .mdp-search, .ev-bar form { width: 100%; max-width: 100%; min-width: 0; }
+}

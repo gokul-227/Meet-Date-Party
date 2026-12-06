@@ -34,7 +34,7 @@ import {
   ownData,
 } from "@/lib/queries";
 import { sendAccountMail, sendLoginCode } from "@/lib/mail";
-import { clientIp, CODE_TTL_MINUTES, consumeCode, issueCode, revokeCode, userForVerifiedEmail } from "@/lib/login-code";
+import { clientIp, loginRateLimits, mutationBuckets, CODE_TTL_MINUTES, consumeCode, issueCode, revokeCode, userForVerifiedEmail } from "@/lib/login-code";
 import { sendMagicAuthCode, workosActive, verifyMagicAuthCode, WorkOSError } from "@/lib/workos";
 import { linkWorkOSUser } from "@/lib/workos-link";
 import { storeMedia } from "@/lib/storage";
@@ -119,6 +119,23 @@ async function notification(
 ) {
   await db.notification.create({ data: { userId, type, text, href } });
 }
+/**
+ * SEC-001/SEC-011: per-client mutation buckets (session user id when signed in, else client IP) plus a generous
+ * overall ceiling, so one noisy client cannot exhaust everyone's budget. The payment webhook has its own bucket
+ * in src/app/api/webhooks/payments/route.ts. Rows live in the RateLimit table; expired rows are pruned here
+ * occasionally so the table stays bounded.
+ */
+async function mutationRateLimit(req: Request) {
+  const user = await viewer();
+  for (const [key, max, win] of mutationBuckets(user?.id ?? null, clientIp(req))) await rateLimit(key, max, win);
+  if (Math.random() < 0.01) {
+    try {
+      await db.rateLimit.deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - 3600_000) } } });
+    } catch {
+      // Best-effort housekeeping; never fail the request over it.
+    }
+  }
+}
 async function handler(
   req: Request,
   context: { params: Promise<{ path: string[] }> },
@@ -130,7 +147,7 @@ async function handler(
     const mutating = req.method !== "GET";
     if (mutating) {
       checkOrigin(req);
-      await rateLimit("mutation-global", 600);
+      await mutationRateLimit(req);
     }
     // Sign-up gate, server side: every mutation needs a signed-in user unless it is part of signing in or one of
     // the few deliberately public endpoints. Checked before any lookup, so anonymous callers always get 401
@@ -272,8 +289,7 @@ async function handler(
         const { email } = z
           .object({ email: z.email().max(254).transform((v) => v.trim().toLowerCase()) })
           .parse(await json(req));
-        await rateLimit("login-code-ip:" + hash(clientIp(req)), 30, 3600);
-        await rateLimit("login-code-email:" + hash(email), 5, 3600);
+        for (const [key, max, win] of loginRateLimits("code", email, clientIp(req))) await rateLimit(key, max, win);
         if (workosActive()) {
           // WorkOS AuthKit Magic Auth emails the code. Same answer whether or not an account exists.
           try {
@@ -317,8 +333,7 @@ async function handler(
             code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code."),
           })
           .parse(await json(req));
-        await rateLimit("login-verify-ip:" + hash(clientIp(req)), 60, 900);
-        await rateLimit("login-verify-email:" + hash(data.email), 20, 900);
+        for (const [key, max, win] of loginRateLimits("verify", data.email, clientIp(req))) await rateLimit(key, max, win);
         let user, created;
         if (workosActive()) {
           let wu;
@@ -624,7 +639,8 @@ async function handler(
             })
           : null;
         if (data.id) assert(existingPost, 403, "You cannot edit this post.");
-        // Owner rule: 18+ posts are allowed but never monetizable (no PPV, tier, subscribers-only or tips).
+        // Owner rule: 18+ posts are allowed but never monetizable (no PPV price, no tier). Subscribers-only
+        // visibility IS allowed (owner decision 2026-12-04). Tips are refused per creator in the tips handler.
         assertNotMonetizable(data.explicit, {
           ppvPriceCents: data.ppvPriceCents ?? existingPost?.ppvPriceCents,
           tierId: data.tierId ?? existingPost?.tierId,
@@ -661,6 +677,7 @@ async function handler(
         const fields = {
           body: data.body,
           preview: markPreview(data.preview, data.explicit),
+          explicit: data.explicit,
           visibility: data.visibility,
           published: data.published,
           consentConfirmed: true,

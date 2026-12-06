@@ -9,6 +9,7 @@ import { jsonLog } from "@/lib/aggregation/pipeline";
 import { maybeSendDigest } from "@/lib/slack-digest";
 import { fillAiCovers } from "@/lib/media/ai-cover-gen";
 import { backfillCommons } from "@/lib/media/commons";
+import { purgeDueAccounts } from "@/lib/account/deletion";
 
 let stopping = false;
 for (const s of ["SIGTERM", "SIGINT"] as const)
@@ -22,6 +23,7 @@ async function main() {
   let lastDigest = 0;
   let lastCovers = 0;
   let lastCommons = 0;
+  let lastPurge = 0;
   while (!stopping) {
     try {
       const runId = await popRefresh(20);
@@ -31,6 +33,13 @@ async function main() {
           jsonLog("info", "job worker run", { runId });
           await executeRun(runId, { trigger: "queue" });
         } else jsonLog("warn", "job worker skipped run", { runId, status: run?.status ?? "missing" });
+      }
+      if (Date.now() - lastPurge > 3_600_000) {
+        // Account deletion: hourly purge of accounts past their 30-day grace period (also runs with each refresh).
+        lastPurge = Date.now();
+        await purgeDueAccounts()
+          .then((r) => r.due && jsonLog("info", "account purge", r))
+          .catch((e) => jsonLog("error", "account purge failed", { error: (e as Error).message }));
       }
       if (Date.now() - lastDigest > 3_600_000) {
         lastDigest = Date.now();

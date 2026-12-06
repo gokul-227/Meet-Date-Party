@@ -9,7 +9,7 @@ export default function TermsPage() {
   return (
     <article>
       <h1>Terms of Service</h1>
-      <p className="updated">Last updated: 4 December 2026</p>
+      <p className="updated">Last updated: 6 December 2026</p>
       <p>
         These terms apply to your use of Meet-Date-Party (meet-date-party.com). By creating an account you accept them.
         Questions: {mail}.
@@ -73,7 +73,9 @@ export default function TermsPage() {
 
       <h2>8. Termination</h2>
       <p>
-        You can delete your account at any time in your settings or by writing to {mail}. We may suspend or close accounts
+        You can delete your account at any time in Settings › Account or by writing to {mail}. Your account is hidden and
+        signed out at once; you can cancel within 30 days by signing in again at /account/restore, after which your data is
+        permanently deleted as described in the privacy policy. We may suspend or close accounts
         and remove content that breaks these terms or the law, or that puts others at risk. Where reasonable we will tell you
         why and give you the chance to respond. You can contest moderation decisions by email.
       </p>

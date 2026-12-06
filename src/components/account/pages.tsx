@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Avatar, Button, Card, CardTitle, EmptyState, Skeleton, Tabs } from "@/components/ui";
 import { SettingsForm, CreatorSettings } from "@/components/workspace-forms";
+import { AccountSection } from "./account-deletion";
 import type { Account, Act, DashboardDTO, SubscriptionDTO } from "@/lib/types";
 import "./account.css";
 
@@ -113,6 +114,9 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
           <Link href="/subscriptions">
             <CreditCard size={20} aria-hidden="true" /> Subscriptions
           </Link>
+          <a href="#account">
+            <Settings size={20} aria-hidden="true" /> Account
+          </a>
         </Card>
         <div>
           <Card className="acc-section" id="profile" aria-labelledby="acc-profile">
@@ -149,6 +153,9 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
                 Become a creator
               </Button>
             </div>
+          </Card>
+          <Card className="acc-section" id="account" aria-labelledby="acc-account">
+            <AccountSection />
           </Card>
         </div>
       </div>
