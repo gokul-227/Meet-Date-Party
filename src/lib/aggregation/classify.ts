@@ -50,6 +50,16 @@ const RULES: Rule[] = [
   { category: "community", re: /\b(community|communaute|comunitat|comunidad|debate|debat|talk|lecture|conferencia|rencontre|neighbou?rhood|volunteer\w*|library|bibliotheque|biblioteca|kirjasto)\b/ },
 ];
 
+// LIVE-010: last-resort rules, tried only when nothing above (title, source categories or description) matched,
+// so they can move an event out of "other" but never change an existing classification. They cover the open-data
+// library and civic programmes (kulturdaten Berlin, Linked Events Helsinki, Barcelona) that dominate "other".
+const FALLBACK_RULES: Rule[] = [
+  { category: "family", re: /\b(family|families|familien?|famille|familias?|kids|children|kinder\w*|enfants|ninos|nens|lapset|lasten|babies|vauva\w*|toddlers?|bilderbuch\w*|kita)\b/ },
+  { category: "community", re: /\b(lectures?|lesung\w*|vorlese\w*|vorlesen|reading|book clubs?|lukupiiri\w*|literature|literatur|libraries|bibliothek\w*|information events?|infoveranstaltung\w*|sprechstunde\w*|beratung|guidance|politics|participation|peer support|conversation|language cafes?|sprachcafe|kielikahvila\w*|xerrad\w*|col\.?·?loquis?|taules rodones|charla\w*|older people|senior\w*|neighbourhood|stadtteil\w*)\b/ },
+  { category: "social", re: /\b(games|spieleabend\w*|spielen|schach\w*|chess|board games?|lautapel\w*)\b/ },
+  { category: "workshop", re: /\b(handicrafts?|handarbeit\w*|stricken|knitting|homework help|hausaufgabenhilfe|malstunde|crafts?)\b/ },
+];
+
 /** Tags derived independently of the winning category (several can apply). */
 const TAG_RULES: [string, RegExp][] = [
   ["tech", /\b(tech|technology|technologie|tecnologia|teknologia|software|developer\w*|startup\w*|hackathon\w*|ai|coding)\b/],
@@ -88,7 +98,7 @@ export function classifyEvent(input: ClassifyInput, fallback: EventCategory = "o
   }
   if (!category) {
     const hit = RULES.find((r) => r.re.test(desc.slice(0, 400)));
-    category = hit?.category ?? fallback;
+    category = hit?.category ?? FALLBACK_RULES.find((r) => r.re.test(primary))?.category ?? fallback;
   }
   if (isAdult) tags.add("18+");
   return { category, tags: [...tags].slice(0, 30), isAdult: isAdult || ADULT_EVENT_CATEGORIES.includes(category) };

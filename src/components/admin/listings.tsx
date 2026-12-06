@@ -167,36 +167,3 @@ export function AdminOrganizers() {
   );
 }
 
-type ComRow = { id: string; slug: string; name: string; category: string; visibility: string; memberCount: number; removed: boolean; owner: UserCard; city: { name: string } | null };
-export function AdminCommunities() {
-  const [removed, setRemoved] = useState<"" | "0" | "1">("0");
-  const [search, setSearch] = useState("");
-  const qs = new URLSearchParams({ ...(removed && { removed }), ...(search && { q: search }) });
-  const { data, error, loading, reload } = useAdmin<{ rows: ComRow[] }>(`admin-v2/communities?${qs}`);
-  return (
-    <section>
-      <Head title="Communities" sub="Remove communities that break the rules, or restore them.">
-        <Search value={search} onChange={setSearch} label="Search communities" />
-      </Head>
-      <Filter label="Community state" value={removed} options={[["0", "Live"], ["1", "Removed"], ["", "All"]] as const} onChange={setRemoved} />
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !data?.rows.length ? (
-        <Empty>No communities here. Communities are created by users at /communities/new.</Empty>
-      ) : (
-        <Table caption="Communities" head={["Community", "Category", "Members", "Owner", "State", "Actions"]}>
-          {data.rows.map((c) => (
-            <tr key={c.id}>
-              <td><a href={`/communities/${c.slug}`}>{c.name}</a><div className="adm-meta">{c.visibility.toLowerCase()} · {c.city?.name ?? "online"}</div></td>
-              <td>{c.category}</td>
-              <td>{c.memberCount}</td>
-              <td>{who(c.owner)}</td>
-              <td><Status value={c.removed ? "REMOVED" : "LIVE"} /></td>
-              <td>
-                <RowActions base={`admin-v2/communities/${c.id}`} actions={[c.removed ? { key: "restore", label: "Restore", tone: "primary" } : { key: "remove", label: "Remove", tone: "danger" }]} onDone={reload} />
-              </td>
-            </tr>
-          ))}
-        </Table>
-      )}
-    </section>
-  );
-}

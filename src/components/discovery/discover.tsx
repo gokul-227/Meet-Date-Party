@@ -166,8 +166,41 @@ function AdultToggle({ me, on, set }: { me: ModuleProps["me"]; on: boolean; set:
   if (!me) return <span className="mdp-muted dsc-adult-note">18+ listings are hidden. Sign in to choose to see them.</span>;
   return (
     <label className="dsc-adult-toggle">
-      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /> Show 18+ listings (I am 18 or older)
+      <input name="adult" type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /> Show 18+ listings (I am 18 or older)
     </label>
+  );
+}
+
+// Top categories first (busiest), "Other" last, empty ones hidden; the long tail sits behind a toggle.
+const TOP_CATEGORIES = 8;
+function CategoryBrowser({ categories }: { categories: Hub["categories"] }) {
+  const [all, setAll] = useState(false);
+  const listId = useId();
+  const live = categories
+    .filter((c) => c.count > 0)
+    .sort((a, b) => Number(a.slug === "other") - Number(b.slug === "other") || b.count - a.count);
+  if (!live.length) return <Empty title="No upcoming events in the next 30 days">Try another city, or check back after the next import.</Empty>;
+  const shown = all ? live : live.slice(0, TOP_CATEGORIES);
+  const max = live.reduce((m, c) => Math.max(m, c.count), 1);
+  return (
+    <>
+      <ul className="dsc-cats" id={listId}>
+        {shown.map((c) => (
+          <li key={c.slug}>
+            <Link href={c.href} className="dsc-catrow">
+              <strong>{c.label}</strong>
+              <span className="dsc-catrow__n">{c.count.toLocaleString("en-GB")}</span>
+              <i aria-hidden className="dsc-catrow__bar" style={{ inlineSize: `${Math.max(4, Math.round((c.count / max) * 100))}%` }} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {live.length > TOP_CATEGORIES && (
+        <button type="button" className="mdp-btn dsc-cats-more" aria-expanded={all} aria-controls={listId} onClick={() => setAll(!all)}>
+          {all ? "Show fewer categories" : `Show all ${live.length} categories`}
+        </button>
+      )}
+    </>
   );
 }
 
@@ -197,16 +230,11 @@ function HubView({ me, city }: { me: ModuleProps["me"]; city: { slug: string; na
           <section aria-labelledby="dsc-cats">
             <div className="dsc-head">
               <h2 id="dsc-cats">Browse by category</h2>
-              <span className="mdp-muted">{d.totalUpcoming} upcoming in the next 30 days</span>
+              <span className="mdp-muted">
+                {d.totalUpcoming.toLocaleString("en-GB")} events · next 30 days{city ? ` in ${city.name}` : ""}
+              </span>
             </div>
-            <div className="dsc-tiles">
-              {d.categories.map((c) => (
-                <Link key={c.slug} href={c.href} className={"dsc-cat" + (c.count ? "" : " dsc-cat-empty")}>
-                  <strong>{c.label}</strong>
-                  <span>{c.count ? `${c.count} upcoming` : "Nothing yet"}</span>
-                </Link>
-              ))}
-            </div>
+            <CategoryBrowser categories={d.categories} />
           </section>
 
           <section aria-labelledby="dsc-trend">

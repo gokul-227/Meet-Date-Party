@@ -17,7 +17,15 @@ if [ "$BUILD" = 1 ]; then
   WT="$(mktemp -d)/mdp-build"; git -C "$ROOT" worktree add -q --detach "$WT" "$REF"
   trap 'git -C "$ROOT" worktree remove --force "$WT" 2>/dev/null || true' EXIT
   echo "== building meet-date-party:$MDP_TAG (linux/arm64) on this machine"
-  docker buildx build --platform linux/arm64 --build-arg GIT_SHA="$(git -C "$ROOT" rev-parse "$REF")" --load -t "meet-date-party:$MDP_TAG" "$WT"
+  # Optional Sentry source-map upload: SENTRY_AUTH_TOKEN / SENTRY_ORG / SENTRY_PROJECT from this shell (e.g.
+  # `infisical run --env=prod -- ops/vm/deploy.sh`) go in as BuildKit secrets, never as build args or image layers.
+  SECRETS=()
+  for v in SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT; do
+    if [ -n "${!v:-}" ]; then SECRETS+=(--secret "id=$(echo "$v" | tr A-Z a-z),env=$v"); fi
+  done
+  if [ -n "${SENTRY_AUTH_TOKEN:-}" ]; then echo "== Sentry source maps: upload on"; else echo "== Sentry source maps: skipped (no SENTRY_AUTH_TOKEN)"; fi
+  docker buildx build --platform linux/arm64 --build-arg GIT_SHA="$(git -C "$ROOT" rev-parse "$REF")" ${SECRETS[@]+"${SECRETS[@]}"} \
+    --load -t "meet-date-party:$MDP_TAG" "$WT"
   echo "== shipping image (nice/ionice on the VM so the load step stays background priority)"
   # Rate-limited (SHIP_KBPS, default 4000 KB/s): an unthrottled 1.8 GB load made dockerd's layer extraction lift RAP's
   # TTFB from ~330 to ~720 ms on 2026-12-05. The VM-side nice/ionice does not reach dockerd, the throttle does.

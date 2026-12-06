@@ -161,6 +161,8 @@
 .ev-meta dd { margin: 0; display: grid; gap: 2px; font-weight: 600; }
 .ev-meta dd a:hover { text-decoration: underline; }
 .ev-meta address { font-style: normal; color: var(--text-2); font-size: var(--fs-meta); font-weight: 400; }
+.ev-when-rel { justify-self: start; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--brand-soft); color: var(--brand-soft-text); font-size: var(--fs-small); font-weight: 700; }
+.ev-when-time { font-size: var(--fs-meta); font-weight: 400; }
 .ev-meta-count b { font-size: 28px; color: var(--brand-text); line-height: 1; }
 .ev-meta-count .mdp-muted { font-size: var(--fs-meta); font-weight: 400; }
 .ev-columns { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }
@@ -248,7 +250,7 @@
 .vn-card-body address { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vn-star { color: var(--warning); fill: currentColor; }
 .vn-open { background: var(--success-soft) !important; color: var(--success) !important; }
-.vn-closed { background: var(--danger-soft) !important; color: var(--danger) !important; }
+.vn-closed { background: var(--danger-soft) !important; color: var(--text-1) !important; } /* --danger on its tint is 4.47:1 in dark */
 .vn-linkbtn { border: 0; background: none; color: var(--brand-text); cursor: pointer; font-weight: 600; padding: 0; }
 .vn-linkbtn:hover { text-decoration: underline; }
 .vn-hero { border-radius: var(--radius-card); color: #fff; padding: var(--space-6); min-height: 280px; display: flex; flex-direction: column; justify-content: end; gap: var(--space-2); background-size: cover; background-position: center; box-shadow: var(--shadow-card); }
@@ -380,3 +382,11 @@
   .ev-bar .ev-tabs { max-width: 100%; }
   .ev-bar input, .ev-bar .mdp-search, .ev-bar form { width: 100%; max-width: 100%; min-width: 0; }
 }
+
+/* Wave 2: long titles scale down on narrow phones; long source credits stay on one truncated line. */
+.ev-hero h1 { font-size: clamp(22px, 6.2vw, 40px); overflow-wrap: break-word; hyphens: auto; }
+.ev-hero .ev-badges .mdp-badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vn-more { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-4) 0; }
+.vn-more p { margin: 0; font-size: var(--fs-meta); }
+.ev-srcbadge { max-width: min(100%, 280px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vn-panel .ev-search button { white-space: nowrap; flex: none; }

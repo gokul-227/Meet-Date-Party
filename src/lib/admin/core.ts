@@ -1,10 +1,11 @@
 // Shared admin service primitives (admin console API and Slack /mdp). Every mutation is authorised with
 // requireStaff() and recorded with writeAudit(); services throw HttpError so both callers map errors the same way.
-import type { User } from "@prisma/client";
+import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
 
-export type Actor = Pick<User, "id" | "username" | "role">;
+export type Actor = Pick<User, "id" | "username" | "role"> & { staffRole?: User["staffRole"] };
+type Tx = Prisma.TransactionClient;
 
 /** 401 when signed out, 403 unless ADMIN (suspended admins are refused too). */
 export function requireStaff<T extends Pick<User, "role" | "suspended">>(user: T | null | undefined): T {
@@ -13,10 +14,27 @@ export function requireStaff<T extends Pick<User, "role" | "suspended">>(user: T
   return user;
 }
 
-/** One AuditLog row per admin mutation. `via` distinguishes the console from Slack. */
-export async function writeAudit(actor: Pick<User, "id"> | null, action: string, targetId: string, detail = "", via = "console") {
+/** One AuditLog row per admin mutation. `via` distinguishes the console from Slack. Pass `tx` (SEC-012) so the row
+ *  commits or rolls back with the mutation it records. */
+export async function writeAudit(actor: Pick<User, "id"> | null, action: string, targetId: string, detail = "", via = "console", tx: Tx = db) {
   const text = [via && `[${via}]`, detail].filter(Boolean).join(" ").slice(0, 2000);
-  return db.auditLog.create({ data: { actorId: actor?.id ?? null, action, targetId, detail: text } });
+  return tx.auditLog.create({ data: { actorId: actor?.id ?? null, action, targetId, detail: text } });
+}
+
+/** SEC-012: run `mutate` and its audit row in one transaction. The audit detail may depend on the mutation result. */
+export async function audited<T>(
+  actor: Pick<User, "id"> | null,
+  action: string,
+  targetId: string,
+  via: string,
+  mutate: (tx: Tx) => Promise<T>,
+  detail: string | ((r: T) => string) = "",
+): Promise<T> {
+  return db.$transaction(async (tx) => {
+    const r = await mutate(tx);
+    await writeAudit(actor, action, targetId, typeof detail === "function" ? detail(r) : detail, via, tx);
+    return r;
+  });
 }
 
 export function notSelf(actor: Actor, targetId: string) {

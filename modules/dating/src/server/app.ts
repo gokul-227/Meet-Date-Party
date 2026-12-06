@@ -1,4 +1,4 @@
-import {unifiedEnabled,unifiedUser,unifiedBootstrap,enrollUnified,sharedEligibleIds,unifiedRestore} from "./unified.ts";
+import {unifiedEnabled,unifiedUser,unifiedBootstrap,enrollUnified,sharedEligibleIds,unifiedRestore,shareBlock,shareUnblock,mirrorToBell,type BellContext} from "./unified.ts";
 import Fastify, { type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
@@ -39,6 +39,7 @@ import {
   ORIENTATIONS,
 } from "./features.ts";
 import { query, transaction } from "./db.ts";
+import { captureRequestError } from "./sentry.ts";
 import {
   hash,
   token,
@@ -80,11 +81,14 @@ export async function notify(
   user: string,
   kind: string,
   text: string,
+  bell: BellContext = {},
 ) {
-  await q(
+  const r = await q(
     `INSERT INTO notifications(user_id,kind,body) SELECT $1,$2,$3 FROM profiles WHERE user_id=$1 AND COALESCE((notification_preferences->>$2)::boolean,true)`,
     [user, kind, text],
   );
+  // Same preference gate: only notifications the person gets in dating are copied to the main bell.
+  if (r.rowCount) void mirrorToBell(user, kind, bell);
 }
 async function audit(
   q: typeof query,
@@ -349,7 +353,7 @@ export async function buildApp(
         fail(403, "Request origin rejected");
     }
   });
-  app.setErrorHandler((e: any, _r, reply) => {
+  app.setErrorHandler((e: any, r, reply) => {
     if (e instanceof z.ZodError)
       return reply
         .code(400)
@@ -361,7 +365,10 @@ export async function buildApp(
           })),
         });
     const code = e.code === "23505" ? 409 : e.statusCode || 500;
-    if (code >= 500) app.log.error({ code: e.code }, "Request failed");
+    if (code >= 500) {
+      app.log.error({ code: e.code }, "Request failed");
+      captureRequestError(e, r);
+    }
     return reply
       .code(code)
       .send({
@@ -862,6 +869,7 @@ export async function buildApp(
                 who,
                 "match",
                 "A new connection! You have a mutual match.",
+                { peer: who === u.id ? target : u.id },
               );
             return { matched: true, matchId: m.id, conversationId: c.id };
           }
@@ -1109,7 +1117,7 @@ export async function buildApp(
           return { msg: old, peer: m.user_a === u.id ? m.user_b : m.user_a };
         }
         const peer = m.user_a === u.id ? m.user_b : m.user_a;
-        await notify(q, peer, "message", "You have a new message");
+        await notify(q, peer, "message", "You have a new message", { peer: u.id, conversationId: cid });
         return { msg, peer };
       });
       emit(result.peer, { type: "message", conversationId: cid });
@@ -1154,6 +1162,7 @@ export async function buildApp(
         );
         await audit(q, u.id, "block", target);
       });
+      await shareBlock(u.id, target);
       emit(target, { type: "refresh" });
       return { ok: true };
     },
@@ -1174,6 +1183,7 @@ export async function buildApp(
         u.id,
         id(r),
       ]);
+      await shareUnblock(u.id, id(r));
       return { ok: true };
     },
   );

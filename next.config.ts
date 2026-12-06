@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+// Sentry release = git SHA: GIT_SHA (Dockerfile build arg, exported as ENV in the build stage), else Render's
+// RENDER_GIT_COMMIT. Inlined for the browser SDK as NEXT_PUBLIC_SENTRY_RELEASE; server/edge/dating/workers read it too.
+const release = process.env.GIT_SHA || process.env.RENDER_GIT_COMMIT || process.env.SOURCE_COMMIT || "";
 const config: NextConfig = {
   poweredByHeader: false,
-  // Sentry release = git SHA (Render sets RENDER_GIT_COMMIT at build time); inlined for the browser SDK.
-  env: { NEXT_PUBLIC_SENTRY_RELEASE: process.env.RENDER_GIT_COMMIT || process.env.SOURCE_COMMIT || "" },
+  env: { NEXT_PUBLIC_SENTRY_RELEASE: release },
   // Metadata (title, description, canonical) is resolved before streaming and rendered in <head> for every client,
   // not streamed into <body> (Next's default for non-bot user agents), so audits and all crawlers see it in <head>.
   htmlLimitedBots: /.*/,
@@ -57,14 +59,15 @@ const config: NextConfig = {
   },
 };
 // Browser events are tunnelled through our own origin (instrumentation-client tunnel + server serveTunnelIntegration).
-// Source maps upload only when SENTRY_AUTH_TOKEN is set at build time, and are deleted from the public bundle.
+// Source maps upload only when SENTRY_AUTH_TOKEN is set at build time (a BuildKit secret on the VM build, see
+// docs/ops/SENTRY.md), and are deleted from the public bundle. SENTRY_ORG / SENTRY_PROJECT override the defaults.
 export default withSentryConfig(config, {
-  org: "meet-date-party",
-  project: "meet-date-party",
+  org: process.env.SENTRY_ORG || "meet-date-party",
+  project: process.env.SENTRY_PROJECT || "meet-date-party",
   sentryUrl: "https://de.sentry.io/",
   authToken: process.env.SENTRY_AUTH_TOKEN,
   silent: !process.env.CI,
-  release: { name: process.env.RENDER_GIT_COMMIT || undefined, create: !!process.env.SENTRY_AUTH_TOKEN },
+  release: { name: release || undefined, create: !!process.env.SENTRY_AUTH_TOKEN },
   sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN, deleteSourcemapsAfterUpload: true },
   telemetry: false,
 });

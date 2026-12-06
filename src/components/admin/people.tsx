@@ -1,10 +1,13 @@
 "use client";
-// Users (directory, detail drawer, suspend / sign out / role / delete / entitlements) and Staff.
+// Users (directory with search/filter/sort/paging, bulk actions, CSV export, detail drawer) and Staff (tiers).
+// Emails arrive masked from the API; "Show" calls the audited reveal endpoint. Buttons are hidden by permission,
+// and every action is re-checked server-side (src/lib/admin/permissions.ts).
 import { useState } from "react";
+import { Download } from "lucide-react";
 import { Button } from "@/components/ui";
-import { Drawer, Failure, Head, ListBody, Loading, Search, Select, Status, Table, Toolbar, useAdmin, useConfirm, useList, when, money } from "./kit";
+import { adminPost, download, Drawer, Failure, Head, ListBody, Loading, Masked, Search, Select, Status, Table, Toolbar, useAdmin, useConfirm, useList, usePerms, when, money } from "./kit";
 
-type U = { id: string; username: string; name: string; email: string; role: string; suspended: boolean; emailVerifiedAt: string | null; createdAt: string; _count?: { sessions: number; posts: number } };
+type U = { id: string; username: string; name: string; email: string; role: string; staffRole: string | null; suspended: boolean; emailVerifiedAt: string | null; createdAt: string; _count?: { sessions: number; posts: number } };
 type Detail = {
   user: U & { creator: { verification: string } | null; oauthAccounts: { provider: string }[]; _count: Record<string, number> };
   lastSession: { createdAt: string } | null;
@@ -14,25 +17,37 @@ type Detail = {
   slackLinks: number;
 };
 
+const TIERS = [["SUPPORT", "Support (read, tickets, sign-outs)"], ["MODERATOR", "Moderator (+ suspend, content, reports)"], ["ADMIN", "Admin (+ billing, platform, data, delete)"], ["OWNER", "Owner (+ manage staff)"]] as const;
+const roleLabel = (u: Pick<U, "role" | "staffRole">) => (u.role === "ADMIN" ? `STAFF · ${u.staffRole ?? "ADMIN"}` : u.role);
+
 function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const { data, error, reload } = useAdmin<Detail>(`console/users/${id}`);
   const { ask, dialog } = useConfirm(() => (reload(), onChanged()));
+  const perms = usePerms();
   const [role, setRole] = useState("");
   if (error) return <Drawer title="User" onClose={onClose}><Failure error={error} retry={reload} /></Drawer>;
   if (!data) return <Drawer title="User" onClose={onClose}><Loading /></Drawer>;
   const u = data.user;
   const base = `console/users/${u.id}`;
+  const staff = u.role === "ADMIN";
+  const self = perms.me === u.id;
+  const roleOptions: [string, string][] = [["", "Change role…"], ["SUBSCRIBER", "Subscriber"], ["CREATOR", "Creator"]];
+  if (perms.can("staff.manage")) for (const [t, l] of TIERS) roleOptions.push([`ADMIN:${t}`, `Staff: ${l}`]);
   return (
     <Drawer title={`@${u.username}`} onClose={onClose}>
+      <div className="adm-user-head">
+        <div>
+          <strong className="adm-user-name">{u.name}</strong>
+          <div className="adm-badges"><Status value={roleLabel(u)} /> <Status value={u.suspended ? "SUSPENDED" : "ACTIVE"} /></div>
+        </div>
+      </div>
       <dl className="adm-dl">
-        <dt>Name</dt><dd>{u.name}</dd>
-        <dt>Email</dt><dd>{u.email}</dd>
-        <dt>Role</dt><dd><Status value={u.role} /></dd>
-        <dt>Status</dt><dd><Status value={u.suspended ? "SUSPENDED" : "ACTIVE"} /></dd>
-        <dt>Verified</dt><dd>{when(u.emailVerifiedAt)}</dd>
+        <dt>Email</dt><dd><Masked value={u.email} reveal={perms.can("users.pii") ? `${base}/reveal` : undefined} label="email" /></dd>
+        <dt>User id</dt><dd><code>{u.id}</code></dd>
+        <dt>Email verified</dt><dd>{when(u.emailVerifiedAt)}</dd>
         <dt>Joined</dt><dd>{when(u.createdAt)}</dd>
         <dt>Last sign-in</dt><dd>{when(data.lastSession?.createdAt)}</dd>
-        <dt>Sessions</dt><dd>{u._count.sessions}</dd>
+        <dt>Active sessions</dt><dd>{u._count.sessions}</dd>
         <dt>Sign-in methods</dt><dd>Email code{u.oauthAccounts.map((o) => `, ${o.provider}`).join("")}</dd>
         <dt>Creator</dt><dd>{u.creator?.verification ?? "—"}</dd>
         <dt>Content</dt><dd>{u._count.posts} posts · {u._count.comments} comments · {u._count.eventsCreated} events · {u._count.communitiesOwned} communities</dd>
@@ -40,22 +55,40 @@ function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
         <dt>Slack links</dt><dd>{data.slackLinks}</dd>
       </dl>
       <h3>Actions</h3>
+      {self ? <p className="mdp-muted">This is your own account. Another staff member has to change it.</p> : (
       <div className="adm-actions adm-wrap">
-        {u.suspended
-          ? <Button size="sm" onClick={() => ask({ title: `Unsuspend @${u.username}?`, path: `${base}/unsuspend` })}>Unsuspend</Button>
-          : <Button size="sm" onClick={() => ask({ title: `Suspend @${u.username}?`, text: "Signs them out everywhere and blocks sign-in.", path: `${base}/suspend`, danger: true, reason: "required", label: "Suspend" })}>Suspend</Button>}
-        <Button size="sm" onClick={() => ask({ title: `Sign @${u.username} out everywhere?`, path: `${base}/signout`, label: "Sign out" })}>Sign out everywhere</Button>
-        <Select label="New role" value={role} onChange={(v) => { setRole(""); if (v) ask({ title: `Change role to ${v}?`, text: v === "ADMIN" ? "Grants full staff console access." : undefined, path: `${base}/role`, body: { role: v }, danger: v === "ADMIN", reason: "required", label: "Change role" }); }}
-          options={[["", "Change role…"], ["SUBSCRIBER", "Subscriber"], ["CREATOR", "Creator"], ["ADMIN", "Admin"]]} />
-        <Button size="sm" className="adm-danger" onClick={() => ask({ title: `Delete @${u.username} permanently?`, text: "This cannot be undone. Accounts with payments or reports cannot be deleted; suspend them instead.", path: `${base}/delete`, danger: true, reason: "required", typeToConfirm: "DELETE", label: "Delete account" })}>Delete</Button>
-      </div>
+        {perms.can("users.suspend") && (u.suspended
+          ? <Button size="sm" onClick={() => ask({ title: `Unsuspend @${u.username}?`, consequences: ["They can sign in again.", "Their content becomes visible again where it was not removed separately."], path: `${base}/unsuspend`, reason: "required", label: "Unsuspend" })}>Unsuspend</Button>
+          : <Button size="sm" onClick={() => ask({ title: `Suspend @${u.username}?`, consequences: ["All their sessions end now, on every device.", "They cannot sign in until unsuspended.", "Nothing is deleted; this is reversible."], path: `${base}/suspend`, danger: true, reason: "required", label: "Suspend account" })}>Suspend</Button>)}
+        {perms.can("users.signout") && <Button size="sm" onClick={() => ask({ title: `Sign @${u.username} out everywhere?`, consequences: [`Ends ${u._count.sessions} active session(s).`, "They can sign in again with an email code."], path: `${base}/signout`, label: "Sign out" })}>Sign out everywhere</Button>}
+        {(perms.can("users.role") || perms.can("staff.manage")) && (
+          <Select label="New role" value={role} options={roleOptions} onChange={(v) => {
+            setRole("");
+            if (!v) return;
+            const [r, tier] = v.split(":");
+            const consequences = tier
+              ? [`Grants staff console access with the ${tier} permission set.`, "They can reach the admin host and its APIs.", "Recorded in the audit log and posted to the security channel."]
+              : staff
+                ? ["Removes staff console access immediately.", "Unlinks their Slack /mdp identity.", r === "SUBSCRIBER" ? "Their creator subscriptions stop renewing." : "They keep a normal account."]
+                : r === "SUBSCRIBER" ? ["Their creator subscriptions are cancelled and stop renewing.", "They can no longer post as a creator."] : ["They can apply to post as a creator."];
+            ask({ title: tier ? `Make @${u.username} staff (${tier})?` : `Change @${u.username} to ${r}?`, consequences, path: `${base}/role`, body: { role: r, ...(tier ? { staffRole: tier } : {}) }, danger: !!tier || staff, reason: "required", label: "Change role", stepUp: !!tier || staff });
+          }} />
+        )}
+        {perms.can("users.delete") && !staff && (
+          <Button size="sm" className="ui-btn--danger" onClick={() => ask({
+            title: `Delete @${u.username}?`,
+            consequences: ["Personal data is anonymised and their media files are deleted from storage.", "Payments and reports are kept, anonymised, for accounting and safety records.", "All sessions end. This cannot be undone.", "If you only need to stop them, suspend instead."],
+            path: `${base}/delete`, danger: true, reason: "required", typeToConfirm: "DELETE", label: "Delete account", stepUp: true,
+          })}>Delete…</Button>
+        )}
+      </div>)}
       <h3>Entitlements</h3>
       <p className="mdp-muted">{data.entitlements.activeSubscribers} active subscribers · {data.entitlements.tips} tips sent · {data.entitlements.purchases.length} pay-per-view purchases</p>
       <Table caption="Subscriptions held" head={["Creator", "Status", "Price", "Renews", ""]}>
         {data.entitlements.subscriptions.length ? data.entitlements.subscriptions.map((s) => (
           <tr key={s.id}>
             <td>@{s.creator.username}</td><td><Status value={s.status} /></td><td>{money(s.priceCents, s.currency)}</td><td>{when(s.currentPeriodEnd)}</td>
-            <td>{s.status === "ACTIVE" && <Button size="sm" onClick={() => ask({ title: "Revoke this subscription?", text: "Cancels access now. Refunds are issued in Billing.", path: `${base}/revoke-subscription`, body: { subscriptionId: s.id }, danger: true, label: "Revoke" })}>Revoke</Button>}</td>
+            <td>{s.status === "ACTIVE" && perms.can("billing.manage") && <Button size="sm" onClick={() => ask({ title: "Revoke this subscription?", consequences: [`@${u.username} loses access to @${s.creator.username}'s content now.`, "It will not renew.", "No money is refunded; refunds are issued in Billing."], path: `${base}/revoke-subscription`, body: { subscriptionId: s.id }, danger: true, reason: "required", label: "Revoke" })}>Revoke</Button>}</td>
           </tr>
         )) : <tr><td colSpan={5} className="mdp-muted">No subscriptions.</td></tr>}
       </Table>
@@ -70,25 +103,71 @@ function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
 
 export function AdminUsers() {
   const list = useList<U>("console/users");
+  const perms = usePerms();
   const [open, setOpen] = useState<string | null>(null);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [msg, setMsg] = useState("");
+  const { ask, dialog } = useConfirm(() => { setSel(new Set()); list.reload(); });
+  const rows = list.data?.rows ?? [];
+  const allOn = rows.length > 0 && rows.every((r) => sel.has(r.id));
+  const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const bulk = (action: "suspend" | "unsuspend" | "signout") => ask({
+    title: `${action === "signout" ? "Sign out" : action === "suspend" ? "Suspend" : "Unsuspend"} ${sel.size} account(s)?`,
+    consequences: action === "suspend"
+      ? [`${sel.size} accounts are suspended and signed out everywhere.`, "Staff accounts in the selection are skipped unless you are an owner.", "Each account gets its own audit row."]
+      : action === "unsuspend" ? [`${sel.size} accounts can sign in again.`, "Each account gets its own audit row."]
+      : [`Every session of ${sel.size} accounts ends.`, "Each account gets its own audit row."],
+    path: "console/users/bulk", body: { ids: [...sel], action }, danger: action === "suspend", reason: "required", label: "Apply to selection", stepUp: true,
+  });
+  async function exportCsv() {
+    setMsg("");
+    try {
+      const { q = "", role = "", status = "", sort = "" } = list.params;
+      const r = await adminPost<{ csv: string; rows: number }>("console/users/export", Object.fromEntries(Object.entries({ q, role, status, sort }).filter(([, v]) => v)));
+      download(`users-${new Date().toISOString().slice(0, 10)}.csv`, r.csv);
+      setMsg(`Exported ${r.rows} rows (emails masked). The export is in the audit log.`);
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  }
   return (
     <section>
-      <Head title="User directory" sub="Search by name, username, email or id. Open a row for details and actions." />
+      <Head title="User directory" sub="Search by name, username, email or id. Emails are masked; revealing one is audited.">
+        {perms.can("users.export") && <Button size="sm" icon={<Download size={16} />} onClick={exportCsv}>Export CSV</Button>}
+      </Head>
       <Toolbar>
         <Search label="Search users" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
-        <Select label="Role" value={list.params.role ?? ""} onChange={(v) => list.set("role", v)} options={[["", "All roles"], ["SUBSCRIBER", "Subscribers"], ["CREATOR", "Creators"], ["ADMIN", "Admins"]]} />
+        <Select label="Role" value={list.params.role ?? ""} onChange={(v) => list.set("role", v)} options={[["", "All roles"], ["SUBSCRIBER", "Subscribers"], ["CREATOR", "Creators"], ["ADMIN", "Staff"]]} />
         <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["", "Any status"], ["active", "Active"], ["suspended", "Suspended"], ["unverified", "Unverified email"]]} />
+        <Select label="Sort" value={list.params.sort ?? ""} onChange={(v) => list.set("sort", v)} options={[["", "Newest first"], ["oldest", "Oldest first"], ["username", "Username A–Z"], ["name", "Name A–Z"]]} />
       </Toolbar>
-      <ListBody state={list} caption="Users" cols={["User", "Email", "Role", "Status", "Joined", "Sessions", ""]} empty="No users match."
+      {msg && <p className="mdp-muted" role="status">{msg}</p>}
+      {perms.can("users.suspend") && sel.size > 0 && (
+        <div className="adm-bulkbar" role="region" aria-label="Bulk actions">
+          <strong>{sel.size} selected</strong>
+          <Button size="sm" onClick={() => bulk("signout")}>Sign out</Button>
+          <Button size="sm" onClick={() => bulk("unsuspend")}>Unsuspend</Button>
+          <Button size="sm" className="ui-btn--danger" onClick={() => bulk("suspend")}>Suspend</Button>
+          <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>Clear</Button>
+        </div>
+      )}
+      <ListBody state={list} caption="Users" empty="No users match these filters."
+        cols={[...(perms.can("users.suspend") ? [""] : []), "User", "Email", "Role", "Status", "Joined", "Sessions", ""]}
         row={(u) => (
-          <tr key={u.id}>
+          <tr key={u.id} aria-selected={sel.has(u.id)}>
+            {perms.can("users.suspend") && <td className="adm-check"><input type="checkbox" aria-label={`Select @${u.username}`} checked={sel.has(u.id)} onChange={() => toggle(u.id)} /></td>}
             <td><strong>{u.name}</strong><br /><span className="mdp-muted">@{u.username}</span></td>
-            <td>{u.email}</td><td><Status value={u.role} /></td><td><Status value={u.suspended ? "SUSPENDED" : "ACTIVE"} /></td>
+            <td><Masked value={u.email} reveal={perms.can("users.pii") ? `console/users/${u.id}/reveal` : undefined} label={`email of @${u.username}`} /></td>
+            <td><Status value={roleLabel(u)} /></td><td><Status value={u.suspended ? "SUSPENDED" : "ACTIVE"} /></td>
             <td>{when(u.createdAt)}</td><td>{u._count?.sessions ?? 0}</td>
             <td><Button size="sm" onClick={() => setOpen(u.id)}>View</Button></td>
           </tr>
         )} />
+      {perms.can("users.suspend") && rows.length > 0 && (
+        <label className="adm-selectall"><input type="checkbox" checked={allOn} onChange={() => setSel(allOn ? new Set() : new Set(rows.map((r) => r.id)))} /> Select all on this page</label>
+      )}
       {open && <UserDrawer id={open} onClose={() => setOpen(null)} onChanged={list.reload} />}
+      {dialog}
     </section>
   );
 }
@@ -96,15 +175,21 @@ export function AdminUsers() {
 type Staff = U & { slackLinks: number; lastAction: string | null; actions: number };
 export function AdminStaff() {
   const { data, error, reload } = useAdmin<{ rows: Staff[] }>("console/staff");
+  const perms = usePerms();
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section>
-      <Head title="Staff & roles" sub="Accounts with the ADMIN role. Grant or remove it from the user directory." />
+      <Head title="Staff & roles" sub={`Staff tiers: Support < Moderator < Admin < Owner. Only owners grant or change staff access.${perms.tier ? ` You are ${perms.tier}.` : ""}`} />
+      <dl className="adm-tiers">
+        {TIERS.map(([t, l]) => <div key={t}><dt><Status value={t} /></dt><dd>{l.replace(/^[^(]+\(|\)$/g, "")}</dd></div>)}
+      </dl>
       {error ? <Failure error={error} retry={reload} /> : !data ? <Loading /> : (
-        <Table caption="Staff" head={["Staff member", "Email", "Status", "Slack", "Admin actions", "Last action", ""]}>
+        <Table caption="Staff" head={["Staff member", "Email", "Tier", "Status", "Slack", "Admin actions", "Last action", ""]}>
           {data.rows.map((s) => (
             <tr key={s.id}>
-              <td><strong>{s.name}</strong><br /><span className="mdp-muted">@{s.username}</span></td><td>{s.email}</td>
+              <td><strong>{s.name}</strong><br /><span className="mdp-muted">@{s.username}</span></td>
+              <td><Masked value={s.email} reveal={perms.can("users.pii") ? `console/users/${s.id}/reveal` : undefined} label={`email of @${s.username}`} /></td>
+              <td><Status value={s.staffRole ?? "ADMIN"} /></td>
               <td><Status value={s.suspended ? "SUSPENDED" : "ACTIVE"} /></td><td>{s.slackLinks ? `${s.slackLinks} linked` : "—"}</td>
               <td>{s.actions}</td><td>{when(s.lastAction)}</td><td><Button size="sm" onClick={() => setOpen(s.id)}>View</Button></td>
             </tr>

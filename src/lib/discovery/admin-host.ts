@@ -9,10 +9,15 @@ export function hostOnly(host: string | null | undefined) {
   return (host ?? "").toLowerCase().split(",")[0].trim().replace(/:\d+$/, "");
 }
 
+/** SEC-008: staff APIs. On any host other than ADMIN_HOST they answer 404 (the server-side role checks stay too). */
+const ADMIN_API = /^\/api\/(?:console|admin-v2|admin-sources|admin|dating\/v1\/admin)(?:\/|$)/i;
+export const isAdminApi = (pathname: string) => ADMIN_API.test(pathname);
+
 export function adminHostDecision(host: string | null | undefined, pathname: string, adminHost = DEFAULT_ADMIN_HOST): HostDecision {
   if (!adminHost || hostOnly(host) !== hostOnly(adminHost)) {
     // The console is internal: on every other host /admin, /dating/admin and their sub-paths render the ordinary 404 page.
     if (adminHost && /^\/(?:dating\/)?admin(?:\/|$)/i.test(pathname)) return { kind: "hidden" };
+    if (adminHost && isAdminApi(pathname)) return { kind: "notFound" };
     return { kind: "next" };
   }
   // "/" and the public post-login default "/home" both open the console.

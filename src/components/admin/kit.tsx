@@ -2,6 +2,7 @@
 // Shared admin UI helpers (creator-admin agent).
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { Button, EmptyState, ErrorState, Modal, Skeleton } from "@/components/ui";
 
 export function useAdmin<T>(path: string) {
   const [data, setData] = useState<T | null>(null);
@@ -27,21 +28,18 @@ export const money = (cents: number, currency = "USD") =>
   new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100);
 export const when = (d: string | Date | null | undefined) => (d ? new Date(d).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");
 
-export function Loading() {
-  return <div className="mdp-skeleton" aria-busy="true" aria-label="Loading" />;
-}
-export function Failure({ error, retry }: { error: string; retry: () => void }) {
+export function Loading({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="mdp-error" role="alert">
-      {error}{" "}
-      <button className="mdp-btn" onClick={retry}>
-        Retry
-      </button>
+    <div className="adm-loading" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => <Skeleton key={i} height={18} width={i % 2 ? "82%" : "100%"} />)}
     </div>
   );
 }
-export function Empty({ children }: { children: React.ReactNode }) {
-  return <div className="mdp-empty">{children}</div>;
+export function Failure({ error, retry }: { error: string; retry: () => void }) {
+  return <ErrorState title="Could not load this view" onRetry={retry} headingLevel={3}>{error}</ErrorState>;
+}
+export function Empty({ children, title = "Nothing here" }: { children?: React.ReactNode; title?: string }) {
+  return <EmptyState title={title} headingLevel={3}>{children}</EmptyState>;
 }
 
 export function Head({ title, children, sub }: { title: string; sub?: string; children?: React.ReactNode }) {
@@ -220,63 +218,152 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
 export type ConfirmSpec = {
   title: string;
   text?: string;
+  /** Spelled-out consequences (spec 9.2), shown as a list above the reason field. */
+  consequences?: string[];
   path: string;
   body?: Record<string, unknown>;
   danger?: boolean;
   reason?: "optional" | "required" | "none";
   typeToConfirm?: string; // e.g. DELETE
   label?: string;
+  /** Needs a fresh email code (SEC-007 step-up); the server decides, this only shows the field up front. */
+  stepUp?: boolean;
 };
 
-/** Confirm dialog for every mutation: reason for the audit log, optional type-to-confirm for destructive ones. */
+/** POST to /api/<path>, optionally with a step-up code header. Errors carry the HTTP status. */
+export async function adminPost<T = unknown>(path: string, data: unknown, stepUpCode?: string): Promise<T> {
+  const r = await fetch("/api/" + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(stepUpCode ? { "x-step-up-code": stepUpCode } : {}) },
+    body: JSON.stringify(data ?? {}),
+  });
+  const v = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(Error((v as { error?: string }).error || `Request failed (${r.status}).`), { status: r.status });
+  return v as T;
+}
+
+/** Confirm dialog for every mutation (ui Modal): consequences, reason for the audit log, type-to-confirm, step-up code. */
 export function ConfirmDialog({ spec, onClose, onDone }: { spec: ConfirmSpec; onClose: () => void; onDone: (result: unknown) => void }) {
   const [reason, setReason] = useState("");
   const [typed, setTyped] = useState("");
+  const [code, setCode] = useState("");
+  const [needCode, setNeedCode] = useState(!!spec.stepUp);
+  const [sent, setSent] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const need = spec.reason ?? "optional";
-  const blocked = (need === "required" && reason.trim().length < 5) || (!!spec.typeToConfirm && typed !== spec.typeToConfirm);
+  const blocked = (need === "required" && reason.trim().length < 5) || (!!spec.typeToConfirm && typed !== spec.typeToConfirm) || (needCode && !/^\d{6}$/.test(code));
+  async function sendCode() {
+    setErr("");
+    try {
+      await adminPost("console/users/step-up", {});
+      setSent("We emailed you a 6-digit code. It expires in 10 minutes.");
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
   async function go() {
     setBusy(true);
     setErr("");
     try {
-      const r = await api(spec.path, { ...(spec.body ?? {}), ...(need !== "none" ? { reason } : {}), ...(spec.typeToConfirm ? { confirm: typed } : {}) });
+      const r = await adminPost(spec.path, { ...(spec.body ?? {}), ...(need !== "none" ? { reason } : {}), ...(spec.typeToConfirm ? { confirm: typed } : {}) }, needCode ? code : undefined);
       onDone(r);
     } catch (e) {
+      if ((e as { status?: number }).status === 428) setNeedCode(true);
       setErr((e as Error).message || "Failed.");
     } finally {
       setBusy(false);
     }
   }
   return (
-    <div className="adm-drawer-wrap adm-center" onClick={(e) => e.target === e.currentTarget && !busy && onClose()}>
-      <div className="adm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="adm-dlg-t">
-        <h2 id="adm-dlg-t">{spec.title}</h2>
+    <Modal
+      open
+      onClose={() => !busy && onClose()}
+      title={spec.title}
+      footer={
+        <>
+          <Button onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="primary" className={spec.danger ? "ui-btn--danger" : undefined} loading={busy} disabled={blocked} onClick={go}>
+            {spec.label ?? "Confirm"}
+          </Button>
+        </>
+      }
+    >
+      <div className="adm-confirm-body">
         {spec.text && <p className="mdp-muted">{spec.text}</p>}
+        {spec.consequences?.length ? (
+          <div className={`adm-consequences ${spec.danger ? "adm-consequences--danger" : ""}`}>
+            <strong>What happens</strong>
+            <ul>{spec.consequences.map((c) => <li key={c}>{c}</li>)}</ul>
+          </div>
+        ) : null}
         {need !== "none" && (
           <label className="adm-field">
             Reason {need === "required" ? "(required, recorded in the audit log)" : "(optional, recorded in the audit log)"}
-            <textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+            <textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
         )}
         {spec.typeToConfirm && (
           <label className="adm-field">
-            Type <code>{spec.typeToConfirm}</code> to confirm
-            <input value={typed} onChange={(e) => setTyped(e.target.value)} />
+            <span>Type <code>{spec.typeToConfirm}</code> to confirm</span>
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
           </label>
         )}
+        {needCode && (
+          <div className="adm-stepup">
+            <label className="adm-field">
+              Confirmation code from your email
+              <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+            </label>
+            <Button size="sm" onClick={sendCode} disabled={busy}>{sent ? "Send a new code" : "Email me a code"}</Button>
+            {sent && <p className="mdp-muted" role="status">{sent}</p>}
+          </div>
+        )}
         {err && <p className="mdp-error" role="alert">{err}</p>}
-        <div className="adm-actions">
-          <button className="mdp-btn" disabled={busy} onClick={onClose}>
-            Cancel
-          </button>
-          <button className={`mdp-btn ${spec.danger ? "adm-danger" : "mdp-primary"}`} disabled={busy || blocked} onClick={go}>
-            {busy ? "Working…" : (spec.label ?? "Confirm")}
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
+}
+
+// ── Permissions (from GET console/me). Only hides controls; every API re-checks server-side. ──
+type Me = { id?: string; tier: string | null; permissions: string[] };
+let meCache: Promise<Me> | null = null;
+export function usePerms() {
+  const [me, setMe] = useState<Me | null>(null);
+  useEffect(() => {
+    let live = true;
+    (meCache ??= api<Me>("console/me").catch(() => ({ tier: null, permissions: [] })))
+      .then((m) => live && setMe(m));
+    return () => { live = false; };
+  }, []);
+  return { me: me?.id ?? null, tier: me?.tier ?? null, can: (p: string) => !!me?.permissions.includes(p), ready: !!me };
+}
+
+/** Masked value (email / IP). "Show" calls an audited reveal endpoint; the full value is never in list payloads. */
+export function Masked({ value, reveal, field = "email", label }: { value: string; reveal?: string; field?: string; label: string }) {
+  const [full, setFull] = useState<string | null>(null);
+  const [err, setErr] = useState("");
+  if (!value) return <span className="mdp-muted">—</span>;
+  return (
+    <span className="adm-masked">
+      <span className={full ? "" : "adm-masked__v"}>{full ?? value}</span>
+      {reveal && !full && (
+        <button type="button" className="adm-link" aria-label={`Show ${label}`} title="Reveal (recorded in the audit log)"
+          onClick={() => adminPost<Record<string, string>>(reveal, {}).then((r) => setFull(r[field] ?? "")).catch((e: Error) => setErr(e.message))}>
+          Show
+        </button>
+      )}
+      {err && <span className="mdp-error">{err}</span>}
+    </span>
+  );
+}
+
+/** Download text as a file (CSV export). */
+export function download(name: string, text: string, type = "text/csv") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** Hook: `ask(spec)` opens a ConfirmDialog; `dialog` must be rendered. */
@@ -378,7 +465,7 @@ export function ListBody<T>({ state, cols, empty, row, caption }: { state: Retur
         <Table caption={caption} head={cols}>
           {data.rows.length ? data.rows.map(row) : (
             <tr>
-              <td colSpan={cols.length} className="mdp-muted">{empty}</td>
+              <td colSpan={cols.length} className="adm-empty-cell"><Empty title={empty} /></td>
             </tr>
           )}
         </Table>

@@ -4,7 +4,24 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
 import { notifySecurity } from "@/lib/slack";
-import { type Actor, ci, paged, paging, writeAudit } from "./core";
+import { type Actor, audited, ci, paged, paging, writeAudit } from "./core";
+import { maskEmail } from "./users";
+
+/** 203.0.113.42 → 203.0.•.•; IPv6 keeps the first two groups. */
+export function maskIp(ip: string | null) {
+  if (!ip) return "";
+  if (ip.includes(":")) return ip.split(":").slice(0, 2).join(":") + ":•";
+  const p = ip.split(".");
+  return p.length === 4 ? `${p[0]}.${p[1]}.•.•` : "•";
+}
+
+/** Full email and IP of a ticket; audited (spec 9.3 masking). */
+export async function revealTicket(actor: Actor, id: string, via = "console") {
+  const t = await db.supportTicket.findUnique({ where: { id }, select: { email: true, ip: true } });
+  if (!t) throw new HttpError(404, "Ticket not found.");
+  await writeAudit(actor, "admin.pii.reveal", id, "support ticket email+ip", via);
+  return { email: t.email, ip: t.ip };
+}
 
 export const contactInput = z.object({
   name: z.string().trim().max(100).default(""),
@@ -26,7 +43,7 @@ export async function listTickets(f: z.infer<typeof ticketFilter>) {
   const p = paging(f);
   const where: Prisma.SupportTicketWhereInput = { status: f.status, OR: f.q ? [{ email: ci(f.q) }, { subject: ci(f.q) }, { message: ci(f.q) }] : undefined };
   const [rows, total, counts] = await Promise.all([
-    db.supportTicket.findMany({ where, orderBy: { createdAt: "desc" }, take: p.take, skip: p.skip }),
+    db.supportTicket.findMany({ where, orderBy: { createdAt: "desc" }, take: p.take, skip: p.skip }).then((rows) => rows.map((r) => ({ ...r, email: maskEmail(r.email), ip: maskIp(r.ip) }))),
     db.supportTicket.count({ where }),
     db.supportTicket.groupBy({ by: ["status"], _count: true }),
   ]);
@@ -40,10 +57,10 @@ export async function updateTicket(actor: Actor, id: string, input: z.infer<type
   if (!t) throw new HttpError(404, "Ticket not found.");
   const notes = [...((t.notes as unknown[]) ?? [])];
   if (input.note) notes.push({ at: new Date().toISOString(), by: actor.username, text: input.note });
-  const row = await db.supportTicket.update({
+  const status = input.status ?? t.status;
+  const row = await audited(actor, "admin.ticket.update", id, via, (tx) => tx.supportTicket.update({
     where: { id },
-    data: { status: input.status ?? t.status, notes: notes as Prisma.InputJsonValue, ...(input.assignToMe ? { assigneeId: actor.id } : {}) },
-  });
-  await writeAudit(actor, "admin.ticket.update", id, `${t.status} → ${row.status}${input.note ? ": " + input.note.slice(0, 200) : ""}`, via);
+    data: { status, notes: notes as Prisma.InputJsonValue, ...(input.assignToMe ? { assigneeId: actor.id } : {}) },
+  }), `${t.status} → ${status}${input.note ? ": " + input.note.slice(0, 200) : ""}`);
   return row;
 }

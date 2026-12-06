@@ -9,11 +9,11 @@ current look; keep the social-style shell, the rose brand, and every route and d
 | Surface | Breakpoint | Items (in order) |
 | --- | --- | --- |
 | Top bar, left | all | Brand (to `/home` signed in, `/` signed out), search pill (`/discover/search?q=`). Under 900px the pill becomes a Search icon that expands. |
-| Top bar, centre icon tabs | 900px and up | Home `/home`, Events `/events`, Discover places `/discover` (also active for `/venues`, `/nightlife`, `/cities`), Dating `/dating/discover`, Go Together `/go-together` (`/outings`), Communities `/communities` (`/groups`, `/networking`) |
-| Top bar, right | all | City selector (600px and up), Menu (drawer, 900px and up only), Create "+" (menu: Post, Story, Event, Outing, Community; signed out opens the sign-up gate), Messages (hidden under 380px), Notifications (hidden under 900px), Account menu (profile, settings, theme, legal, log out) or Log in |
+| Top bar, centre icon tabs | 900px and up | Home `/home`, Events `/events`, Dating `/dating/discover`, Discover places `/discover` (also active for `/venues`, `/nightlife`, `/cities`), Go Together `/go-together` (`/outings`), Communities `/communities` (`/groups`, `/networking`) |
+| Top bar, right | all | City selector (600px and up), Menu (drawer, 900px and up only), Create "+" (menu: Post, Story, Event, Outing, Community; signed out opens the sign-up gate), Messages (900px and up; the bottom bar has it below), Notifications bell (all widths), Account menu (profile, settings, theme, legal, log out) or Log in |
 | Left sidebar | 1100px and up (drawer below) | Profile or "Create your account", the six tabs, then "See more": Nightlife, Venues, Groups, Messages, Saved, Videos, Creators (`/explore`), Notifications, Settings & privacy. Shortcuts: Creator studio / Become a creator, Dating membership, Safety center. Footer: popular "things to do" cities, legal links |
 | Right rail | 1260px and up | Upcoming events, communities, contacts |
-| Bottom tab bar | under 900px | Home, Events, Together, Dating, Alerts (`/notifications`), Menu (drawer) |
+| Bottom tab bar | under 900px | Home, Events, Dating, Messages (unread badge), Menu (drawer; Go Together and everything else live there). The bell with its unread badge is in the header at every width. (Wave 2, 2026-12-06) |
 | Public SEO pages | all | `/about`, `/terms`, `/privacy`, `/contact`, `/impressum` and `/things-to-do/**` now use `PublicHeader` (same brand, search, round buttons, Log in), server-rendered. No bottom bar: they are entry pages, not app pages. |
 | Admin | admin host | Separate console (`components/admin/console.tsx`); out of scope here. |
 

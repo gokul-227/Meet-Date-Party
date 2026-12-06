@@ -8,7 +8,7 @@ import { SocialShell } from "./social-shell";
 import { MediaAttachment } from "./media-attachment";
 import { api as request } from "@/lib/client";
 import { oauthErrorMessage } from "@/lib/auth-messages";
-import { Composer, AdminPanel } from "./workspace-forms";
+import { Composer } from "./workspace-forms";
 import { useRouter } from "next/navigation";
 import { CreatorsPage } from "./pages/creators-page";
 import { NotificationsPage } from "./pages/notifications-page";
@@ -59,7 +59,6 @@ import type {
   Comment,
   Page,
   DashboardDTO,
-  AdminDTO,
   NotificationDTO,
   SubscriptionDTO,
   Conversation,
@@ -70,7 +69,6 @@ type RouteData = {
   feed?: Page<Post>;
   profile?: ProfileData;
   dashboard?: DashboardDTO;
-  admin?: AdminDTO;
   notifications?: NotificationDTO[];
   subscriptions?: SubscriptionDTO[];
   conversations?: Conversation[];
@@ -128,8 +126,7 @@ export default function Experience({
     route === "/settings" ||
     route === "/subscriptions" ||
     route === "/creator" ||
-    route.startsWith("/creator/") ||
-    route.startsWith("/admin");
+    route.startsWith("/creator/");
   // Reset route state while rendering when the route changes, so the loading effect sets no state synchronously
   // (react-hooks/set-state-in-effect). Initial state already matches a fresh route.
   const [loadedRoute, setLoadedRoute] = useState(route);
@@ -152,8 +149,6 @@ export default function Experience({
         setData({ conversations: await api<Conversation[]>("conversations") });
       else if (route.startsWith("/creator/"))
         setData({ dashboard: await api<DashboardDTO>("dashboard") });
-      else if (route.startsWith("/admin"))
-        setData({ admin: await api<AdminDTO>("admin") });
       else if (["/home", "/feed", "/bookmarks"].includes(route))
         setData({
           feed: await api<Page<Post>>(
@@ -577,7 +572,7 @@ export default function Experience({
       )}
       {["/explore", "/creators", "/search"].includes(route) && <CreatorsPage creators={creators} loading={busy} />}
       {busy && !["/home", "/feed", "/bookmarks"].includes(route) && !accountPage && !redesigned && <div className="skeleton">Loading…</div>}
-      {busy && accountPage && !auth && !data.dashboard && !data.admin && !data.subscriptions && !(route === "/settings" && me) && !route.startsWith("/creator/posts") && (
+      {busy && accountPage && !auth && !data.dashboard && !data.subscriptions && !(route === "/settings" && me) && !route.startsWith("/creator/posts") && (
         <AccountSkeleton />
       )}
       {["/home", "/feed"].includes(route) && me && (
@@ -649,9 +644,6 @@ export default function Experience({
       {route === "/notifications" && <NotificationsPage rows={data.notifications} act={act} />}
       {(route === "/messages" || route === "/creator/messages") && (
         <MessagesPage rows={data.conversations ?? []} me={me} act={act} loading={busy} />
-      )}
-      {route.startsWith("/admin") && data.admin && (
-        <AdminPanel route={route} data={data.admin} act={act} />
       )}
       <footer className="legal">
         {LEGAL_LINKS.map((l) => (

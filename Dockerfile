@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # One public Next.js frontend, with the dating domain bound privately inside the container.
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
 WORKDIR /app
@@ -6,7 +7,18 @@ RUN npm ci
 COPY prisma ./prisma
 RUN npm run db:generate
 COPY . .
-RUN npm run build
+# Git SHA = Sentry release (server, client bundle, dating service, workers) and /api/version. Declared after npm ci
+# so a new SHA does not invalidate the dependency layer.
+ARG GIT_SHA=
+ENV GIT_SHA=$GIT_SHA
+# Sentry source-map upload: optional BuildKit secrets (docs/ops/SENTRY.md). They are mounted only for this RUN and
+# never written to a layer or the image; without sentry_auth_token the build skips the upload.
+RUN --mount=type=secret,id=sentry_auth_token,required=false \
+    --mount=type=secret,id=sentry_org,required=false \
+    --mount=type=secret,id=sentry_project,required=false \
+    for n in auth_token org project; do f=/run/secrets/sentry_$n; \
+      [ -s "$f" ] && export "SENTRY_$(echo $n | tr a-z A-Z)=$(cat "$f")"; done; \
+    npm run build
 
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime
 WORKDIR /app
