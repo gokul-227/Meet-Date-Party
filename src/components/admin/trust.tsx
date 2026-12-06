@@ -101,36 +101,6 @@ export function AdminAge() {
   );
 }
 
-type PayRow = { id: string; kind: string; amountCents: number; currency: string; status: string; provider: string; payer: UserCard; payee: UserCard; createdAt: string };
-export function AdminPayments() {
-  const [kind, setKind] = useState<"" | "SUBSCRIPTION" | "PPV" | "TIP">("");
-  const { data, error, loading, reload } = useAdmin<{ rows: PayRow[]; mode: string }>("admin-v2/payments?take=100");
-  const rows = data?.rows.filter((r) => !kind || r.kind === kind) ?? [];
-  return (
-    <section>
-      <Head title="Payments" sub="Subscriptions, pay-per-view and tips, processed by Stripe." />
-      {data && <p className="adm-note" role="note">Payment mode: <strong>{data.mode}</strong>. Real payments need the owner&apos;s provider-compliance approval (docs/program/TRUST_AND_SAFETY.md).</p>}
-      <Filter label="Payment type" value={kind} options={[["", "All"], ["SUBSCRIPTION", "Subscriptions"], ["PPV", "Pay-per-view"], ["TIP", "Tips"]] as const} onChange={setKind} />
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !rows.length ? (
-        <Empty>No transactions yet. They appear when members subscribe, unlock posts or tip creators in sandbox mode.</Empty>
-      ) : (
-        <Table caption="Transactions" head={["Type", "Amount", "Status", "Payer", "Creator", "Created"]}>
-          {rows.map((r) => (
-            <tr key={r.kind + r.id}>
-              <td>{r.kind}</td>
-              <td>{money(r.amountCents, r.currency)}</td>
-              <td><Status value={r.status} /></td>
-              <td>{who(r.payer)}</td>
-              <td>{who(r.payee)}</td>
-              <td>{when(r.createdAt)}</td>
-            </tr>
-          ))}
-        </Table>
-      )}
-    </section>
-  );
-}
-
 type PayoutRow = { id: string; amountCents: number; currency: string; status: string; createdAt: string; user: UserCard };
 export function AdminPayouts() {
   const [status, setStatus] = useState<"PENDING_REVIEW" | "APPROVED" | "REJECTED" | "">("PENDING_REVIEW");

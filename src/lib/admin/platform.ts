@@ -8,7 +8,7 @@ import { indexNowKey } from "@/lib/indexnow";
 import { enabledProviders as builtinProviders } from "@/lib/oauth";
 import { authProvider, workosProviders } from "@/lib/workos";
 import { seoReport, usage, pct } from "@/lib/slack-ops";
-import { type Actor, paged, paging, stripeConfigured, writeAudit } from "./core";
+import { type Actor, audited, paged, paging, stripeConfigured, writeAudit } from "./core";
 
 // ── feature flags ──
 export const flagKey = z.string().trim().min(2).max(80).regex(/^[a-z][a-z0-9._-]+$/, "Use lowercase letters, digits, dots, dashes.");
@@ -26,20 +26,20 @@ export const listFlags = () => db.featureFlag.findMany({ orderBy: { key: "asc" }
 
 export async function upsertFlag(actor: Actor, input: { key: string; enabled: boolean; description?: string }, via = "console") {
   const prev = await db.featureFlag.findUnique({ where: { key: input.key } });
-  const row = await db.featureFlag.upsert({
+  const row = await audited(actor, prev ? "admin.flag.set" : "admin.flag.create", input.key, via, (tx) => tx.featureFlag.upsert({
     where: { key: input.key },
     create: { key: input.key, enabled: input.enabled, description: input.description ?? "", updatedBy: actor.id },
     update: { enabled: input.enabled, ...(input.description !== undefined ? { description: input.description } : {}), updatedBy: actor.id },
-  });
-  await writeAudit(actor, prev ? "admin.flag.set" : "admin.flag.create", input.key, `${prev?.enabled ?? "new"} → ${input.enabled}`, via);
+  }), `${prev?.enabled ?? "new"} → ${input.enabled}`);
   notifySecurity("Feature flag changed", { flag: input.key, value: input.enabled, by: `@${actor.username}`, via });
   return row;
 }
 
 export async function deleteFlag(actor: Actor, key: string, via = "console") {
-  const { count } = await db.featureFlag.deleteMany({ where: { key } });
-  if (!count) throw new HttpError(404, "Flag not found.");
-  await writeAudit(actor, "admin.flag.delete", key, "", via);
+  await audited(actor, "admin.flag.delete", key, via, async (tx) => {
+    const { count } = await tx.featureFlag.deleteMany({ where: { key } });
+    if (!count) throw new HttpError(404, "Flag not found."); // rolls back the audit row too
+  });
   return { ok: true };
 }
 
@@ -58,14 +58,12 @@ export async function announcements() {
 export async function createAnnouncement(actor: Actor, text: string, via = "console") {
   const value = text.trim().slice(0, 300);
   if (!value) throw new HttpError(400, "Write the announcement text.");
-  await db.platformSetting.upsert({ where: { key: BANNER_KEY }, create: { key: BANNER_KEY, value, updatedBy: actor.id }, update: { value, updatedBy: actor.id } });
-  await writeAudit(actor, "admin.announcement.create", BANNER_KEY, value, via);
+  await audited(actor, "admin.announcement.create", BANNER_KEY, via, (tx) => tx.platformSetting.upsert({ where: { key: BANNER_KEY }, create: { key: BANNER_KEY, value, updatedBy: actor.id }, update: { value, updatedBy: actor.id } }), value);
   return { ok: true };
 }
 
 export async function endAnnouncement(actor: Actor, via = "console") {
-  await db.platformSetting.deleteMany({ where: { key: BANNER_KEY } });
-  await writeAudit(actor, "admin.announcement.end", BANNER_KEY, "cleared", via);
+  await audited(actor, "admin.announcement.end", BANNER_KEY, via, (tx) => tx.platformSetting.deleteMany({ where: { key: BANNER_KEY } }), "cleared");
   return { ok: true };
 }
 
@@ -85,8 +83,11 @@ export async function listIncidents(f: { status?: string; page?: number; take?: 
 
 export async function openIncident(actor: Actor, input: z.infer<typeof incidentInput>, via = "console") {
   const first: Upd = { at: new Date().toISOString(), by: actor.username, status: "INVESTIGATING", text: input.summary || "Incident opened." };
-  const row = await db.incident.create({ data: { ...input, createdById: actor.id, updates: [first] } });
-  await writeAudit(actor, "admin.incident.open", row.id, `${input.severity} ${input.title}`, via);
+  const row = await db.$transaction(async (tx) => {
+    const r = await tx.incident.create({ data: { ...input, createdById: actor.id, updates: [first] } });
+    await writeAudit(actor, "admin.incident.open", r.id, `${input.severity} ${input.title}`, via, tx);
+    return r;
+  });
   notifySecurity(`Incident opened (${input.severity})`, { title: input.title, by: `@${actor.username}` });
   return row;
 }
@@ -95,8 +96,7 @@ export async function updateIncident(actor: Actor, id: string, input: z.infer<ty
   const inc = await db.incident.findUnique({ where: { id } });
   if (!inc) throw new HttpError(404, "Incident not found.");
   const updates = [...((inc.updates as Upd[]) ?? []), { at: new Date().toISOString(), by: actor.username, status: input.status, text: input.text }];
-  const row = await db.incident.update({ where: { id }, data: { status: input.status, updates, resolvedAt: input.status === "RESOLVED" ? new Date() : null } });
-  await writeAudit(actor, input.status === "RESOLVED" ? "admin.incident.resolve" : "admin.incident.update", id, `${input.status}: ${input.text}`, via);
+  const row = await audited(actor, input.status === "RESOLVED" ? "admin.incident.resolve" : "admin.incident.update", id, via, (tx) => tx.incident.update({ where: { id }, data: { status: input.status, updates, resolvedAt: input.status === "RESOLVED" ? new Date() : null } }), `${input.status}: ${input.text}`);
   return row;
 }
 

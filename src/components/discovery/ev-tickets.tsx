@@ -101,9 +101,9 @@ export function EventCalendar({ me }: ModuleProps) {
       {loading && <Loading label="Loading calendar" />}
       {!loading && (
         <>
-          <div className="ev-cal" role="grid" aria-label="Month">
+          <div className="ev-cal" aria-label="Month">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-              <div key={d} className="ev-cal-h" role="columnheader">
+              <div key={d} className="ev-cal-h" aria-hidden="true">
                 {d}
               </div>
             ))}
@@ -114,7 +114,7 @@ export function EventCalendar({ me }: ModuleProps) {
               const d = i + 1,
                 list = byDay.get(d) ?? [];
               return (
-                <div key={d} className={"ev-cal-d" + (d === today ? " ev-cal-today" : "")} role="gridcell">
+                <div key={d} className={"ev-cal-d" + (d === today ? " ev-cal-today" : "")}>
                   <span className="ev-cal-n">{d}</span>
                   {list.map((it) => (
                     <Link key={it.event.id} href={`/events/${it.event.slug}`} className={"ev-cal-e ev-st-" + it.status.toLowerCase()} title={`${it.event.title} (${rsvpLabel(it.status)})`}>

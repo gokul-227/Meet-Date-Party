@@ -32,6 +32,7 @@ import {
   useApi,
   when,
 } from "./soc-ui";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type Community = {
   id: string;
@@ -346,6 +347,7 @@ function NewCommunity({ me }: { me: ModuleProps["me"] }) {
 }
 
 function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
+  const askConfirm = useConfirm();
   const {
     data: c,
     error,
@@ -500,9 +502,7 @@ function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
                 className="mdp-btn soc-danger"
                 onClick={async () => {
                   if (
-                    confirm(
-                      "Delete this community? Members will lose access.",
-                    ) &&
+                    (await askConfirm({ title: "Delete this community?", message: "Members will lose access. This cannot be undone.", confirmLabel: "Delete community", danger: true })) &&
                     (await act.run(`communities/${slug}/delete`))
                   )
                     window.location.href = "/communities";

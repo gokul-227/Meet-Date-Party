@@ -25,7 +25,7 @@ const social = new pg.Pool({
   connectionString: process.env.UNIFIED_DATABASE_URL,
 });
 await social.query(
-  `CREATE TABLE "User"(id text PRIMARY KEY,email text NOT NULL,name text NOT NULL,role text DEFAULT 'SUBSCRIBER',"emailVerifiedAt" timestamptz,"ageConfirmedAt" timestamptz DEFAULT now(),suspended boolean NOT NULL DEFAULT false);CREATE TABLE "Session"(id text PRIMARY KEY,"userId" text REFERENCES "User", "tokenHash" text UNIQUE,"expiresAt" timestamptz)`,
+  `CREATE TABLE "User"(id text PRIMARY KEY,email text NOT NULL,name text NOT NULL,role text DEFAULT 'SUBSCRIBER',"emailVerifiedAt" timestamptz,"ageConfirmedAt" timestamptz DEFAULT now(),suspended boolean NOT NULL DEFAULT false);CREATE TABLE "Session"(id text PRIMARY KEY,"userId" text REFERENCES "User", "tokenHash" text UNIQUE,"expiresAt" timestamptz);CREATE TABLE "UserBlock"(id text PRIMARY KEY,"blockerId" text NOT NULL REFERENCES "User" ON DELETE CASCADE,"blockedId" text NOT NULL REFERENCES "User" ON DELETE CASCADE,"createdAt" timestamptz NOT NULL DEFAULT now(),"updatedAt" timestamptz NOT NULL,UNIQUE("blockerId","blockedId"));CREATE TABLE "Notification"(id text PRIMARY KEY,"userId" text NOT NULL REFERENCES "User" ON DELETE CASCADE,type text NOT NULL,text text NOT NULL,href text NOT NULL,"readAt" timestamptz,"createdAt" timestamptz NOT NULL DEFAULT now(),"updatedAt" timestamptz NOT NULL)`,
 );
 const { query, pool } = await import("../src/server/db.ts");
 const { hash, passwordHash } = await import("../src/server/security.ts");
@@ -36,11 +36,14 @@ const {
   sharedIdentity,
   sharedEligibleIds,
   closeUnifiedPool,
+  backfillSharedBlocks,
+  mirrorToBell,
 } = await import("../src/server/unified.ts");
 await query(await readFile("migrations/001_initial.sql", "utf8"));
 await query(await readFile("migrations/002_unified_identity.sql", "utf8"));
 await query(await readFile("migrations/003_intentions_prompts_safety.sql", "utf8"));
 await query(await readFile("migrations/004_account_deletion.sql", "utf8"));
+await query(await readFile("migrations/005_shared_blocks.sql", "utf8"));
 const password = "ControlledIdentity!2026";
 async function person(
   email = "social-" + randomUUID() + "@example.test",
@@ -324,4 +327,110 @@ test("revoked shared session closes its dating WebSocket before a new private ev
     socket.close();
     await app.close();
   }
+});
+
+// ---- Unified blocks and the shared bell (migration 005) ----
+async function matchedPair() {
+  const a = await person(),
+    b = await person();
+  const ua = await enrollUnified(a.req, "1995-01-01"),
+    ub = await enrollUnified(b.req, "1995-01-01");
+  const m = (
+    await query(
+      "INSERT INTO matches(user_a,user_b) VALUES(least($1::uuid,$2::uuid),greatest($1::uuid,$2::uuid)) RETURNING id",
+      [ua.id, ub.id],
+    )
+  ).rows[0];
+  const c = (await query("INSERT INTO conversations(match_id) VALUES($1) RETURNING id", [m.id])).rows[0];
+  return { a, b, ua: ua.id as string, ub: ub.id as string, matchId: m.id as string, cid: c.id as string };
+}
+const sharedBlocks = async (blocker: string, blocked: string) =>
+  (await social.query('SELECT 1 FROM "UserBlock" WHERE "blockerId"=$1 AND "blockedId"=$2', [blocker, blocked])).rowCount;
+const localBlocks = async (actor: string, target: string) =>
+  (await query("SELECT 1 FROM blocks WHERE actor_id=$1 AND target_id=$2", [actor, target])).rowCount;
+
+test("a block made in the social app blocks dating messages both ways, and unblocking there lifts it", async () => {
+  const { buildApp } = await import("../src/server/app.ts");
+  const app = await buildApp();
+  const origin = process.env.APP_ORIGIN || "http://127.0.0.1:5179";
+  const p = await matchedPair();
+  const send = (who: typeof p.a) =>
+    app.inject({
+      method: "POST",
+      url: `/api/v1/conversations/${p.cid}/messages`,
+      headers: { origin, cookie: "fo_session=" + who.sid },
+      payload: { body: "hello", clientId: randomUUID() },
+    });
+  try {
+    assert.equal((await send(p.a)).statusCode, 201);
+    await social.query(`INSERT INTO "UserBlock" VALUES($1,$2,$3,now(),now())`, [randomUUID(), p.a.id, p.b.id]);
+    // The blocked person is refused too (sync runs on their own request), not only the blocker.
+    assert.equal((await send(p.b)).statusCode, 404);
+    assert.equal((await send(p.a)).statusCode, 404);
+    assert.equal(await localBlocks(p.ua, p.ub), 1);
+    const profile = await app.inject({ method: "GET", url: `/api/v1/discovery/${p.ua}`, headers: { origin, cookie: "fo_session=" + p.b.sid } });
+    assert.notEqual(profile.statusCode, 200);
+    await social.query('DELETE FROM "UserBlock" WHERE "blockerId"=$1', [p.a.id]);
+    await unifiedUser(p.a.req);
+    assert.equal(await localBlocks(p.ua, p.ub), 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test("a block made in dating is written to the shared UserBlock table and an unblock removes it", async () => {
+  const { buildApp } = await import("../src/server/app.ts");
+  const app = await buildApp();
+  const origin = process.env.APP_ORIGIN || "http://127.0.0.1:5179";
+  const p = await matchedPair();
+  const headers = { origin, cookie: "fo_session=" + p.b.sid };
+  try {
+    let r = await app.inject({ method: "POST", url: `/api/v1/users/${p.ua}/block`, headers, payload: {} });
+    assert.equal(r.statusCode, 200, r.body);
+    assert.equal(await sharedBlocks(p.b.id, p.a.id), 1);
+    // A later sync must keep it (it is synced, and present in UserBlock).
+    await unifiedUser(p.a.req);
+    assert.equal(await localBlocks(p.ub, p.ua), 1);
+    r = await app.inject({ method: "DELETE", url: `/api/v1/users/${p.ua}/block`, headers });
+    assert.equal(r.statusCode, 200, r.body);
+    assert.equal(await sharedBlocks(p.b.id, p.a.id), 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test("backfill copies existing blocks in both directions and never drops pre-migration dating blocks", async () => {
+  const p = await matchedPair(),
+    q = await matchedPair();
+  // Pre-migration dating block (shared_synced_at NULL) and a social-only block.
+  await query("INSERT INTO blocks(actor_id,target_id) VALUES($1,$2)", [p.ua, p.ub]);
+  await social.query(`INSERT INTO "UserBlock" VALUES($1,$2,$3,now(),now())`, [randomUUID(), q.b.id, q.a.id]);
+  await backfillSharedBlocks();
+  assert.equal(await sharedBlocks(p.a.id, p.b.id), 1);
+  assert.equal(await localBlocks(p.ua, p.ub), 1);
+  assert.equal(await localBlocks(q.ub, q.ua), 1);
+  assert.equal((await query("SELECT status FROM matches WHERE id=$1", [q.matchId])).rows[0].status, "blocked");
+  await backfillSharedBlocks(); // idempotent
+  assert.equal((await social.query('SELECT count(*)::int n FROM "UserBlock" WHERE "blockerId"=$1', [p.a.id])).rows[0].n, 1);
+});
+
+test("shared bell: anonymous likes, named matches, one grouped item per dating conversation", async () => {
+  const p = await matchedPair();
+  await query("UPDATE profiles SET name='Alex' WHERE user_id=$1", [p.ub]);
+  await mirrorToBell(p.ua, "like", { peer: p.ub });
+  await mirrorToBell(p.ua, "match", { peer: p.ub });
+  for (let i = 0; i < 3; i++) await mirrorToBell(p.ua, "message", { peer: p.ub, conversationId: p.cid });
+  await mirrorToBell(p.ua, "account");
+  const rows = async () =>
+    (await social.query('SELECT type,href,text FROM "Notification" WHERE "userId"=$1 ORDER BY type', [p.a.id])).rows;
+  assert.deepEqual(await rows(), [
+    { type: "dating_like", href: "/dating/likes", text: "Dating: Someone liked you" },
+    { type: "dating_match", href: "/dating/matches", text: "Dating: You matched with Alex" },
+    { type: "dating_message", href: "/dating/messages/" + p.cid, text: "Dating: 3 new messages from Alex" },
+  ]);
+  // Once read, the next message starts a fresh item.
+  await social.query(`UPDATE "Notification" SET "readAt"=now() WHERE "userId"=$1`, [p.a.id]);
+  await mirrorToBell(p.ua, "message", { peer: p.ub, conversationId: p.cid });
+  const unread = (await social.query(`SELECT text FROM "Notification" WHERE "userId"=$1 AND "readAt" IS NULL`, [p.a.id])).rows;
+  assert.deepEqual(unread, [{ text: "Dating: 1 new message from Alex" }]);
 });

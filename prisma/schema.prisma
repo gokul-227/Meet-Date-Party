@@ -15,6 +15,14 @@ enum Role {
   ADMIN
 }
 
+/// SEC-007: staff tier for users with role ADMIN (least privilege). Null on non-staff. See src/lib/admin/permissions.ts.
+enum StaffRole {
+  SUPPORT
+  MODERATOR
+  ADMIN
+  OWNER
+}
+
 enum VerificationStatus {
   NOT_SUBMITTED
   PENDING
@@ -53,6 +61,7 @@ model User {
   username         String                    @unique
   name             String
   role             Role                      @default(SUBSCRIBER)
+  staffRole        StaffRole?
   emailVerifiedAt  DateTime?
   ageConfirmedAt   DateTime?
   suspended        Boolean                   @default(false)

@@ -1,9 +1,8 @@
 "use client";
 // Analytics, SEO, categories, platform configuration and audit log (creator-admin agent).
-import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { Empty, Failure, Filter, Head, Loading, Search, Status, Table, useAdmin, when } from "./kit";
+import { Empty, Failure, Filter, Head, Loading, Table, useAdmin, when } from "./kit";
 
 type Analytics = {
   days: number;
@@ -108,38 +107,6 @@ export function AdminAnalytics() {
           <GateFunnel days={days} />
           <div className="mdp-card"><h2>Matches</h2><p>{data.matches.note} <a href={data.matches.href}>Open dating admin</a></p></div>
         </>
-      )}
-    </section>
-  );
-}
-
-type SeoCity = { slug: string; name: string; countryCode: string; events: number; venues: number; communities: number; indexable: boolean; path: string };
-export function AdminSeo() {
-  const { data, error, loading, reload } = useAdmin<{ minEvents: number; cities: SeoCity[]; sitemap: string; robots: string }>("admin-v2/seo");
-  const [only, setOnly] = useState<"" | "1" | "0">("");
-  const rows = data?.cities.filter((c) => !only || (only === "1") === c.indexable) ?? [];
-  return (
-    <section>
-      <Head title="SEO" sub="City page index status. The sitemap is generated on request from live data.">
-        <a className="mdp-btn" href="/sitemap.xml" target="_blank" rel="noreferrer">View sitemap.xml</a>
-        <a className="mdp-btn" href="/robots.txt" target="_blank" rel="noreferrer">View robots.txt</a>
-      </Head>
-      {data && <p className="adm-note" role="note">A city page is indexable with at least {data.minEvents} upcoming public event(s). Change this with <code>seo.indexMinEvents</code> in <Link href="/admin/config">Config</Link>. Adult (18+) events and venues are never listed in the sitemap.</p>}
-      <Filter label="Index status" value={only} options={[["", "All"], ["1", "Indexable"], ["0", "Noindex"]] as const} onChange={setOnly} />
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !rows.length ? (
-        <Empty>No city pages yet. Cities appear once geo data is imported (/admin/geo) and they have events or venues.</Empty>
-      ) : (
-        <Table caption="City pages" head={["City", "Upcoming events", "Venues", "Communities", "Index"]}>
-          {rows.map((c) => (
-            <tr key={c.slug}>
-              <td><a href={c.path}>{c.name}</a> <span className="mdp-muted">{c.countryCode}</span></td>
-              <td>{c.events}</td>
-              <td>{c.venues}</td>
-              <td>{c.communities}</td>
-              <td><Status value={c.indexable ? "INDEX" : "NOINDEX"} /></td>
-            </tr>
-          ))}
-        </Table>
       )}
     </section>
   );
@@ -302,38 +269,3 @@ function JsonSettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) 
   );
 }
 
-type AuditRow = { id: string; action: string; targetId: string; detail: string; createdAt: string; actor: { username: string; name: string } | null };
-export function AdminAudit() {
-  const [search, setSearch] = useState("");
-  const [cursor, setCursor] = useState<string[]>([]);
-  const qs = new URLSearchParams({ take: "50", ...(search && { q: search }), ...(cursor.length && { cursor: cursor[cursor.length - 1] }) });
-  const { data, error, loading, reload } = useAdmin<{ rows: AuditRow[]; nextCursor: string | null }>(`admin-v2/audit?${qs}`);
-  return (
-    <section>
-      <Head title="Audit log" sub="Every administrative and payment action. Search by action, target id, detail or actor username.">
-        <Search value={search} onChange={(v) => { setCursor([]); setSearch(v); }} label="Search audit log" />
-      </Head>
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !data?.rows.length ? (
-        <Empty>No audit entries match.</Empty>
-      ) : (
-        <>
-          <Table caption="Audit log" head={["When", "Actor", "Action", "Target", "Detail"]}>
-            {data.rows.map((r) => (
-              <tr key={r.id}>
-                <td>{when(r.createdAt)}</td>
-                <td>{r.actor ? `@${r.actor.username}` : "system"}</td>
-                <td><code>{r.action}</code></td>
-                <td><code>{r.targetId}</code></td>
-                <td className="adm-wrap">{r.detail}</td>
-              </tr>
-            ))}
-          </Table>
-          <div className="adm-actions adm-pager">
-            <button className="mdp-btn" disabled={!cursor.length} onClick={() => setCursor(cursor.slice(0, -1))}>Newer</button>
-            <button className="mdp-btn" disabled={!data.nextCursor} onClick={() => data.nextCursor && setCursor([...cursor, data.nextCursor])}>Older</button>
-          </div>
-        </>
-      )}
-    </section>
-  );
-}

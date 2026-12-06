@@ -35,7 +35,8 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
   const fan = await playwright.request.newContext({ baseURL: origin });
   const stranger = await playwright.request.newContext({ baseURL: origin });
   const guest = await playwright.request.newContext({ baseURL: origin });
-  const admin = await playwright.request.newContext({ baseURL: origin });
+  // SEC-008: admin APIs answer only on the admin host (the edge proxy sets X-Forwarded-Host in production).
+  const admin = await playwright.request.newContext({ baseURL: origin, extraHTTPHeaders: { "x-forwarded-host": process.env.ADMIN_HOST || "admin.meet-date-party.com" } });
   let fixtureCreatorId: string | undefined;
   const suffix = Date.now().toString(36);
   try {
@@ -81,7 +82,7 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
     const me = await checked(await creator.get("/api/me"));
     expect(me.emailVerified).toBe(true);
     expect(me.passwordHash).toBeUndefined();
-    expect((await fan.get("/api/admin")).status()).toBe(403);
+    expect((await fan.get("/api/admin")).status()).toBe(404); // public host: staff APIs do not exist (SEC-008)
     expect((await fan.get("/api/dashboard")).status()).toBe(403);
     await post(creator, "creator/profile", {
       bio: "A clearly fictional QA creator.",

@@ -6,6 +6,7 @@ import { api } from "@/lib/client";
 import type { ModuleProps } from "./router";
 import { Avatar, Empty, ErrorBox, Loading, NeedSignIn, Status, fmtDate, rsvpLabel, useApi, type EventCardT, type Person } from "./ev-common";
 import { EventForm, formFromEvent, toPayload } from "./ev-form";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type ManageData = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -16,6 +17,7 @@ type ManageData = {
 };
 
 export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
+  const askConfirm = useConfirm();
   const { data, error, loading, reload } = useApi<ManageData>(me ? `events/${encodeURIComponent(slug)}/manage` : null);
   const [tab, setTab] = useState<"overview" | "guests" | "invites" | "edit">("overview");
   const [msg, setMsg] = useState<{ ok?: string; err?: string }>({}),
@@ -99,7 +101,7 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
             <section className="mdp-card">
               <h2>Cancel event</h2>
               <p className="mdp-muted">Everyone who RSVPed is notified. This cannot be undone.</p>
-              <button className="mdp-btn ev-danger" disabled={busy} onClick={() => confirm("Cancel this event and notify guests?") && act(async () => (await api(`events/${e.id}/cancel`, {}), "Event canceled."))}>
+              <button className="mdp-btn ev-danger" disabled={busy} onClick={async () => (await askConfirm({ title: "Cancel this event?", message: "Everyone who RSVPed is notified. This cannot be undone.", confirmLabel: "Cancel event", cancelLabel: "Keep event", danger: true })) && act(async () => (await api(`events/${e.id}/cancel`, {}), "Event canceled."))}>
                 Cancel event
               </button>
             </section>
@@ -168,7 +170,7 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
           >
             <label>
               Usernames (comma or space separated)
-              <input value={usernames} onChange={(x) => setUsernames(x.target.value)} placeholder="@friend, @colleague" required />
+              <input name="usernames" value={usernames} onChange={(x) => setUsernames(x.target.value)} placeholder="@friend, @colleague" required />
             </label>
             <button className="mdp-btn mdp-primary" disabled={busy}>
               Send invites
@@ -301,7 +303,7 @@ export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
           submit(code);
         }}
       >
-        <input autoFocus aria-label="Ticket code" placeholder="MDP-XXXX-XXXX-XXXX" value={code} onChange={(x) => setCode(x.target.value)} autoCapitalize="characters" />
+        <input name="code" autoFocus aria-label="Ticket code" placeholder="MDP-XXXX-XXXX-XXXX" value={code} onChange={(x) => setCode(x.target.value)} autoCapitalize="characters" />
         <button className="mdp-btn mdp-primary">Check in</button>
       </form>
       <div className="ev-actions">
@@ -381,15 +383,15 @@ export function OrganizerDashboard({ slug, me }: ModuleProps & { slug: string })
         >
           <label>
             Name
-            <input required minLength={2} maxLength={100} value={edit.name} onChange={(x) => setEdit({ ...edit, name: x.target.value })} />
+            <input name="name" required minLength={2} maxLength={100} value={edit.name} onChange={(x) => setEdit({ ...edit, name: x.target.value })} />
           </label>
           <label>
             Bio
-            <textarea maxLength={2000} value={edit.bio} onChange={(x) => setEdit({ ...edit, bio: x.target.value })} />
+            <textarea name="bio" maxLength={2000} value={edit.bio} onChange={(x) => setEdit({ ...edit, bio: x.target.value })} />
           </label>
           <label>
             Website
-            <input type="url" value={edit.website} onChange={(x) => setEdit({ ...edit, website: x.target.value })} />
+            <input name="website" type="url" value={edit.website} onChange={(x) => setEdit({ ...edit, website: x.target.value })} />
           </label>
           <button className="mdp-btn mdp-primary">Save</button>
         </form>

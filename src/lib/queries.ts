@@ -312,24 +312,41 @@ export async function conversations(user: User) {
     orderBy: { updatedAt: "desc" },
     take: 100,
   });
+  // Hide conversations with anyone blocked either way (social app or dating).
+  const blocks = await db.userBlock.findMany({
+    where: { OR: [{ blockerId: user.id }, { blockedId: user.id }] },
+    select: { blockerId: true, blockedId: true },
+  });
+  const hidden = new Set(
+    blocks.map((b) => (b.blockerId === user.id ? b.blockedId : b.blockerId)),
+  );
   return Promise.all(
-    rows.map(async (c) => {
-      const participant = c.participants.find((p) => p.userId === user.id)!;
-      const unread = await db.message.count({
-        where: {
-          conversationId: c.id,
-          senderId: { not: user.id },
-          createdAt: { gt: participant.lastReadAt },
-        },
-      });
-      return {
-        id: c.id,
-        other: c.participants.find((p) => p.userId !== user.id)?.user,
-        lastMessage: c.messages[0]?.deletedAt ? "Message deleted" : (c.messages[0]?.body ?? ""),
-        updatedAt: c.updatedAt,
-        unread,
-      };
-    }),
+    rows
+      .filter(
+        (c) =>
+          !c.participants.some(
+            (p) => p.userId !== user.id && hidden.has(p.userId),
+          ),
+      )
+      .map(async (c) => {
+        const participant = c.participants.find((p) => p.userId === user.id)!;
+        const unread = await db.message.count({
+          where: {
+            conversationId: c.id,
+            senderId: { not: user.id },
+            createdAt: { gt: participant.lastReadAt },
+          },
+        });
+        return {
+          id: c.id,
+          other: c.participants.find((p) => p.userId !== user.id)?.user,
+          lastMessage: c.messages[0]?.deletedAt
+            ? "Message deleted"
+            : (c.messages[0]?.body ?? ""),
+          updatedAt: c.updatedAt,
+          unread,
+        };
+      }),
   );
 }
 export async function thread(user: User, id: string, cursor?: string) {

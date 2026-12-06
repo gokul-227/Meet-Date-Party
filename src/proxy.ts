@@ -44,7 +44,10 @@ export function proxy(request: NextRequest) {
     url.search = "";
     return NextResponse.rewrite(url);
   }
-  if (decision.kind === "notFound") return new NextResponse("Not found", { status: 404 });
+  if (decision.kind === "notFound")
+    return request.nextUrl.pathname.startsWith("/api/")
+      ? NextResponse.json({ error: "Endpoint not found." }, { status: 404 })
+      : new NextResponse("Not found", { status: 404 });
   const url = request.nextUrl.clone();
   url.pathname = decision.pathname;
   const res = NextResponse.rewrite(url);

@@ -44,7 +44,8 @@ export async function LandingLive() {
           <div className="hfy-head">
             <h2 id="lnd-live-h">This week in {city.name}</h2>
             <Link href={thingsToDoHref(city.slug)}>
-              All {city.week || all.length} events
+              {/* LIVE-009: scope the number (this week), like "next 30 days" on Discover and "all upcoming" on Events. */}
+              All {(city.week || all.length).toLocaleString("en-GB")} events this week
             </Link>
           </div>
           <div className="hfy-evs">

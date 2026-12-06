@@ -42,6 +42,7 @@ await query(await readFile("migrations/001_initial.sql", "utf8"));
 await query(await readFile("migrations/002_unified_identity.sql", "utf8")); // identity_links: account purge clears it
 await query(await readFile("migrations/003_intentions_prompts_safety.sql", "utf8"));
 await query(await readFile("migrations/004_account_deletion.sql", "utf8"));
+await query(await readFile("migrations/005_shared_blocks.sql", "utf8"));
 const app = await buildApp();
 const sockets: WebSocket[] = [];
 const origin = "http://127.0.0.1:5179";

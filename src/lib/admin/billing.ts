@@ -69,6 +69,9 @@ export const refundInput = z.object({
 export async function refund(actor: Actor, input: z.infer<typeof refundInput>, via = "console") {
   const form: Record<string, string> = { [input.paymentId.startsWith("pi_") ? "payment_intent" : "charge"]: input.paymentId, "metadata[via]": via, "metadata[admin]": actor.username };
   if (input.amountCents) form.amount = String(input.amountCents);
+  // Stripe is outside our database, so this cannot share a transaction: record the intent first (an unaudited
+  // refund is impossible), then the outcome.
+  await writeAudit(actor, "admin.billing.refund.request", input.paymentId, `${input.amountCents ?? "full"}: ${input.reason}`, via);
   const r = await stripe<{ id: string; amount: number; currency: string; status: string }>("refunds", form);
   await writeAudit(actor, "admin.billing.refund", input.paymentId, `${r.id} ${r.amount} ${r.currency} ${r.status}: ${input.reason}`, via);
   notifyPayment("refund issued", { refund: r.id, amount: `${(r.amount / 100).toFixed(2)} ${r.currency.toUpperCase()}`, by: `@${actor.username}`, via });

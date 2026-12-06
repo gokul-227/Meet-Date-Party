@@ -4,6 +4,9 @@
 import { db } from "@/lib/db";
 import { createJob, jsonLog, runJob, withSourceLock, activeJob } from "@/lib/aggregation/pipeline";
 import { maybeSendDigest } from "@/lib/slack-digest";
+import { captureJobFailure, flushSentry, initWorkerSentry } from "@/lib/sentry-node";
+
+initWorkerSentry("worker");
 
 const interval = Math.max(5, Number(process.env.WORKER_INTERVAL_SECONDS ?? 60) || 60) * 1000;
 const ctrl = new AbortController();
@@ -37,6 +40,7 @@ async function tick() {
       if (!locked) jsonLog("info", "source locked elsewhere, skipped", { source: s.key });
     } catch (e) {
       jsonLog("error", "worker run error", { source: s.key, error: (e as Error).message });
+      captureJobFailure("import-source", e, { source: s.key });
     }
   }
 }
@@ -48,6 +52,7 @@ async function main() {
       await tick();
     } catch (e) {
       jsonLog("error", "worker tick failed", { error: (e as Error).message });
+      captureJobFailure("import-tick", e);
     }
     await maybeSendDigest(db);
     if (stopping) break;
@@ -60,6 +65,7 @@ async function main() {
     });
   }
   await db.$disconnect();
+  await flushSentry();
   jsonLog("info", "worker stopped");
 }
 

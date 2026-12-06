@@ -13,6 +13,7 @@ import { AdminEvents, AdminNightlife, AdminOrganizers, AdminVenues } from "./lis
 import { AdminAge, AdminModeration, AdminPayouts } from "./trust";
 import { AdminAnalytics, AdminCategories, AdminConfig } from "./insights";
 import { AdminStaff, AdminUsers } from "./people";
+import { AdminQueue } from "./queue";
 import { AdminBlocks, AdminComments, AdminCommunitiesV3, AdminCreators, AdminOutings, AdminPosts } from "./content";
 import { AdminPlans, AdminPurchases, AdminRefunds, AdminRevenue, AdminSubscriptionsV3 } from "./billing";
 import { AdminAnnouncements, AdminAuditV3, AdminDashboard, AdminFlags, AdminIncidents, AdminIntegrationsV3, AdminJobs, AdminSeoV3, AdminSupport, AdminUsage } from "./ops";
@@ -27,7 +28,7 @@ export const SECTIONS: Section[] = [
   {
     name: "Trust & Safety", tab: "Safety", blurb: "Reports, approvals and restrictions",
     groups: [
-      { label: "Moderation", items: [["moderation", "Review queue & history", "openReports"], ["blocks", "Blocks"]] },
+      { label: "Moderation", items: [["queue", "Unified queue (all stores)"], ["moderation", "Social reports: act", "openReports"], ["blocks", "Blocks"]] },
       { label: "Verification", items: [["creators", "Creator approvals", "pendingCreators"], ["age", "Age verification", "pendingAge"]] },
       { label: "Dating", items: [["dating", "Dating safety reports"]] },
     ],
@@ -83,6 +84,7 @@ function Screen({ mod }: { mod: string }) {
     case "": return <AdminDashboard />;
     case "users": return <AdminUsers />;
     case "staff": return <AdminStaff />;
+    case "queue": return <AdminQueue />;
     case "moderation": case "reports": return <AdminModeration />;
     case "blocks": return <AdminBlocks />;
     case "creators": return <AdminCreators />;

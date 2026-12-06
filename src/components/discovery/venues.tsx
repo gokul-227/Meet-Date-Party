@@ -22,6 +22,9 @@ export function VenuesModule(props: ModuleProps) {
   return <VenueDetail {...props} slug={a} />;
 }
 
+const VENUE_PAGE = 24;
+/** Most places one map view loads; zooming in narrows the area (LIVE-018 follow-up). */
+const VENUE_MAP_CAP = 100;
 type ListResp = { items: VenueItemT[]; total: number; nextCursor: string | null; center: { lat: number; lng: number } | null };
 
 export function VenueSearch({ me, presetCategories, title }: ModuleProps & { presetCategories?: string[]; title?: string }) {
@@ -29,9 +32,8 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
   const [adult, setAdult] = useAdultPref(!!me);
   const [f, setF] = useState({ q: "", category: presetCategories ?? ([] as string[]), openNow: false, price: [] as number[], rating: 0, maxKm: "", sort: "rating" });
   const [qInput, setQInput] = useState("");
+  // The list and markers follow the visible map area (PostGIS bbox on the server; the map debounces moves by 400 ms).
   const [bbox, setBbox] = useState<Bounds | null>(null),
-    [follow, setFollow] = useState(false),
-    [pending, setPending] = useState<Bounds | null>(null),
     [selected, setSelected] = useState<string | null>(null),
     [panel, setPanel] = useState(true);
   const [data, setData] = useState<ListResp | null>(null),
@@ -39,7 +41,7 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
     [loading, setLoading] = useState(true),
     [tick, setTick] = useState(0);
   const query = useMemo(() => {
-    const p = new URLSearchParams({ limit: "200" });
+    const p = new URLSearchParams({ limit: String(VENUE_MAP_CAP) });
     if (city) p.set("city", city.slug);
     if (f.q) p.set("q", f.q);
     if (f.category.length) p.set("category", f.category.join(","));
@@ -70,6 +72,11 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const center = city ? { lat: city.lat, lng: city.lng } : (data?.center ?? { lat: 48.8566, lng: 2.3522 });
   const items = data?.items ?? [];
+  // LIVE-018: the map plots every result, the list renders a page at a time (was ~200 cards and images at once).
+  const [shown, setShown] = useState(VENUE_PAGE);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- new results start again at the first page
+  useEffect(() => setShown(VENUE_PAGE), [query]);
+  const visible = items.slice(0, shown);
   return (
     <div className="vn-page">
       <header className="mdp-page-head">
@@ -100,7 +107,7 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
               set({ q: qInput.trim() });
             }}
           >
-            <input aria-label="Search places" placeholder="Search places" value={qInput} onChange={(e) => setQInput(e.target.value)} />
+            <input name="q" type="search" aria-label="Search places" placeholder="Search places" value={qInput} onChange={(e) => setQInput(e.target.value)} />
             <button className="mdp-btn">Search</button>
           </form>
           <div className="mdp-chips" role="group" aria-label="Quick filters">
@@ -120,7 +127,7 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
           <div className="ev-row">
             <label>
               Type
-              <select value={f.category.length === 1 ? f.category[0] : f.category.length ? "__multi" : ""} onChange={(e) => set({ category: e.target.value ? [e.target.value] : (presetCategories ?? []) })}>
+              <select name="category" value={f.category.length === 1 ? f.category[0] : f.category.length ? "__multi" : ""} onChange={(e) => set({ category: e.target.value ? [e.target.value] : (presetCategories ?? []) })}>
                 <option value="">{presetCategories ? "All nightlife" : "All types"}</option>
                 {f.category.length > 1 && <option value="__multi">Several types</option>}
                 {VENUE_CATEGORIES.filter(([k]) => !presetCategories || presetCategories.includes(k)).map(([k, l]) => (
@@ -132,7 +139,7 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
             </label>
             <label>
               From centre
-              <select value={f.maxKm} disabled={!city} onChange={(e) => set({ maxKm: e.target.value })}>
+              <select name="maxKm" value={f.maxKm} disabled={!city} onChange={(e) => set({ maxKm: e.target.value })}>
                 <option value="">Any distance</option>
                 {[1, 2, 5, 10, 25].map((k) => (
                   <option key={k} value={k}>
@@ -143,7 +150,7 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
             </label>
             <label>
               Sort
-              <select value={f.sort} onChange={(e) => set({ sort: e.target.value })}>
+              <select name="sort" value={f.sort} onChange={(e) => set({ sort: e.target.value })}>
                 <option value="rating">Top rated</option>
                 <option value="distance" disabled={!city}>
                   Nearest to centre
@@ -153,12 +160,9 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
             </label>
           </div>
           <p className="ev-count" aria-live="polite">
-            {loading ? "Searching…" : `${data?.total ?? 0} places${bbox ? " in this map area" : ""}`}
-            {bbox && (
-              <button className="vn-linkbtn" onClick={() => setBbox(null)}>
-                Clear map area
-              </button>
-            )}
+            {loading
+              ? "Searching…"
+              : `${(data?.total ?? 0).toLocaleString("en-GB")}${(data?.total ?? 0) >= 1000 ? "+" : ""} places ${bbox ? "in this map area" : city ? `in ${city.name}` : ""}${(data?.total ?? 0) > items.length ? ` · top ${items.length} by rating shown, zoom in for more` : ""}`}
           </p>
           {error && <ErrorBox error={error} retry={() => setTick((t) => t + 1)} />}
           {loading && !data ? (
@@ -169,12 +173,22 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
             </Empty>
           ) : (
             <ul className="vn-results">
-              {items.map((v) => (
+              {visible.map((v) => (
                 <li key={v.id} id={`vn-${v.id}`}>
                   <VenueCard v={v} selected={selected === v.id} onSelect={() => setSelected(v.id)} />
                 </li>
               ))}
             </ul>
+          )}
+          {items.length > shown && (
+            <div className="vn-more">
+              <p className="mdp-muted">
+                Showing {shown} of {items.length} on the map
+              </p>
+              <button type="button" className="mdp-btn" onClick={() => setShown((n) => n + VENUE_PAGE)}>
+                Show more places
+              </button>
+            </div>
           )}
         </section>
         <div className="vn-mapwrap">
@@ -189,20 +203,17 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
             selectedId={selected}
             onSelect={(id) => {
               setSelected(id);
+              // A marker for a card not rendered yet: grow the list to include it, then scroll to it.
+              const at = items.findIndex((v) => v.id === id);
+              if (at >= shown) {
+                setShown(Math.ceil((at + 1) / VENUE_PAGE) * VENUE_PAGE);
+                requestAnimationFrame(() => document.getElementById(`vn-${id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+                return;
+              }
               document.getElementById(`vn-${id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
             }}
-            onViewChange={(b) => (follow ? setBbox(b) : setPending(b))}
+            onViewChange={setBbox}
           />
-          <div className="vn-mapctl">
-            <label className="ev-check">
-              <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Search as I move the map
-            </label>
-            {!follow && pending && (
-              <button className="mdp-btn" onClick={() => setBbox(pending)}>
-                Search this area
-              </button>
-            )}
-          </div>
         </div>
       </div>
     </div>
@@ -449,7 +460,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
                 >
                   <label>
                     How are you connected to this place?
-                    <textarea required minLength={10} maxLength={1000} value={claimMsg} onChange={(e) => setClaimMsg(e.target.value)} />
+                    <textarea name="claimMsg" required minLength={10} maxLength={1000} value={claimMsg} onChange={(e) => setClaimMsg(e.target.value)} />
                   </label>
                   <button className="mdp-btn" disabled={busy}>
                     Request to claim
@@ -512,7 +523,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
                 </fieldset>
                 <label>
                   Review (optional)
-                  <textarea maxLength={3000} value={text} onChange={(e) => setText(e.target.value)} />
+                  <textarea name="text" maxLength={3000} value={text} onChange={(e) => setText(e.target.value)} />
                 </label>
                 <div className="ev-actions">
                   <button className="mdp-btn mdp-primary" disabled={busy || !rating}>
@@ -652,11 +663,11 @@ function VenueSubmit({ me }: ModuleProps) {
         >
           <label>
             Name
-            <input required minLength={2} maxLength={140} value={v.name} onChange={(e) => set({ name: e.target.value })} />
+            <input name="name" required minLength={2} maxLength={140} value={v.name} onChange={(e) => set({ name: e.target.value })} />
           </label>
           <label>
             Type
-            <select value={v.category} onChange={(e) => set({ category: e.target.value })}>
+            <select name="category" value={v.category} onChange={(e) => set({ category: e.target.value })}>
               {VENUE_CATEGORIES.map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
@@ -671,24 +682,24 @@ function VenueSubmit({ me }: ModuleProps) {
           </div>
           <label>
             Address
-            <input maxLength={300} value={v.address} onChange={(e) => set({ address: e.target.value })} />
+            <input name="address" maxLength={300} value={v.address} onChange={(e) => set({ address: e.target.value })} />
           </label>
           <label>
             Opening hours (OpenStreetMap format)
-            <input maxLength={500} placeholder="Mo-Fr 09:00-17:00; Sa 10:00-14:00" value={v.openingHours} onChange={(e) => set({ openingHours: e.target.value })} />
+            <input name="openingHours" maxLength={500} placeholder="Mo-Fr 09:00-17:00; Sa 10:00-14:00" value={v.openingHours} onChange={(e) => set({ openingHours: e.target.value })} />
           </label>
           <div className="ev-row">
             <label>
               Website
-              <input type="url" value={v.website} onChange={(e) => set({ website: e.target.value })} />
+              <input name="website" type="url" value={v.website} onChange={(e) => set({ website: e.target.value })} />
             </label>
             <label>
               Phone
-              <input type="tel" maxLength={40} value={v.phone} onChange={(e) => set({ phone: e.target.value })} />
+              <input name="phone" type="tel" maxLength={40} value={v.phone} onChange={(e) => set({ phone: e.target.value })} />
             </label>
             <label>
               Price level
-              <select value={v.priceLevel} onChange={(e) => set({ priceLevel: e.target.value })}>
+              <select name="priceLevel" value={v.priceLevel} onChange={(e) => set({ priceLevel: e.target.value })}>
                 <option value="">Unknown</option>
                 {[1, 2, 3, 4].map((n) => (
                   <option key={n} value={n}>
@@ -700,15 +711,15 @@ function VenueSubmit({ me }: ModuleProps) {
           </div>
           <label>
             Description
-            <textarea maxLength={4000} value={v.description} onChange={(e) => set({ description: e.target.value })} />
+            <textarea name="description" maxLength={4000} value={v.description} onChange={(e) => set({ description: e.target.value })} />
           </label>
           <label>
             Photo URL (https, optional)
-            <input type="url" value={v.imageUrl} onChange={(e) => set({ imageUrl: e.target.value })} />
+            <input name="imageUrl" type="url" value={v.imageUrl} onChange={(e) => set({ imageUrl: e.target.value })} />
           </label>
           <label>
             Tags (comma-separated)
-            <input value={v.tags} onChange={(e) => set({ tags: e.target.value })} />
+            <input name="tags" value={v.tags} onChange={(e) => set({ tags: e.target.value })} />
           </label>
           <Status msg={msg} />
           <button className="mdp-btn mdp-primary" disabled={busy}>

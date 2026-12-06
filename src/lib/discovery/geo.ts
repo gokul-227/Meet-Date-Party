@@ -17,6 +17,27 @@ export async function idsNear(table: "Venue" | "Event" | "City", near: Near, lim
   return rows;
 }
 
+export type Box = { minLat: number; minLng: number; maxLat: number; maxLng: number };
+/** A map viewport, clamped to valid coordinates; null when incomplete or inverted. Wider than 3 degrees is refused. */
+export function validBox(minLat?: number, minLng?: number, maxLat?: number, maxLng?: number): Box | null {
+  if ([minLat, minLng, maxLat, maxLng].some((x) => x === undefined || !Number.isFinite(x))) return null;
+  const b = { minLat: Math.max(-90, minLat!), maxLat: Math.min(90, maxLat!), minLng: Math.max(-180, minLng!), maxLng: Math.min(180, maxLng!) };
+  if (b.minLat >= b.maxLat || b.minLng >= b.maxLng) return null;
+  if (b.maxLat - b.minLat > 3 || b.maxLng - b.minLng > 3) return null;
+  return b;
+}
+
+/** IDs of rows whose PostGIS point lies in the box (uses the GiST index on "geog"). table is a fixed identifier. */
+export async function idsInBox(table: "Venue" | "Event", box: Box, limit = 2000) {
+  const env = Prisma.sql`ST_MakeEnvelope(${box.minLng}, ${box.minLat}, ${box.maxLng}, ${box.maxLat}, 4326)`;
+  // "&&" on geography uses the GiST index but compares padded boxes; the planar check makes the edge exact.
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM ${Prisma.raw(`"${table}"`)}
+    WHERE "geog" IS NOT NULL AND "geog" && ${env}::geography AND ST_Covers(${env}, "geog"::geometry)
+    LIMIT ${limit}`;
+  return rows.map((r) => r.id);
+}
+
 export function validNear(lat?: number, lng?: number, radiusKm?: number): Near | undefined {
   if (lat === undefined || lng === undefined) return undefined;
   if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return undefined;

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
-import { type Actor, ci, paged, paging, writeAudit } from "./core";
+import { type Actor, audited, ci, paged, paging } from "./core";
 
 export const listFilter = z.object({
   q: z.string().max(100).optional(),
@@ -30,8 +30,7 @@ export async function listPosts(f: F) {
 export async function setPostRemoved(actor: Actor, id: string, removed: boolean, reason = "", via = "console") {
   const post = await db.post.findUnique({ where: { id }, select: { id: true } });
   if (!post) throw new HttpError(404, "Post not found.");
-  await db.post.update({ where: { id }, data: { removed } });
-  await writeAudit(actor, removed ? "admin.post.remove" : "admin.post.restore", id, reason, via);
+  await audited(actor, removed ? "admin.post.remove" : "admin.post.restore", id, via, (tx) => tx.post.update({ where: { id }, data: { removed } }), reason);
   return { ok: true };
 }
 
@@ -48,8 +47,7 @@ export async function listComments(f: F) {
 export async function deleteComment(actor: Actor, id: string, reason = "", via = "console") {
   const c = await db.comment.findUnique({ where: { id }, select: { id: true, body: true, authorId: true } });
   if (!c) throw new HttpError(404, "Comment not found.");
-  await db.comment.delete({ where: { id } });
-  await writeAudit(actor, "admin.comment.delete", id, `by ${c.authorId}: "${c.body.slice(0, 120)}" ${reason}`.trim(), via);
+  await audited(actor, "admin.comment.delete", id, via, (tx) => tx.comment.delete({ where: { id } }), `by ${c.authorId}: "${c.body.slice(0, 120)}" ${reason}`.trim());
   return { ok: true };
 }
 
@@ -69,20 +67,18 @@ export async function listOutings(f: F) {
 export async function cancelOuting(actor: Actor, id: string, reason = "", via = "console") {
   const o = await db.outing.findUnique({ where: { id }, select: { id: true, title: true } });
   if (!o) throw new HttpError(404, "Outing not found.");
-  await db.outing.update({ where: { id }, data: { status: "CANCELED" } });
-  await writeAudit(actor, "admin.outing.cancel", id, `${o.title} ${reason}`.trim(), via);
+  await audited(actor, "admin.outing.cancel", id, via, (tx) => tx.outing.update({ where: { id }, data: { status: "CANCELED" } }), `${o.title} ${reason}`.trim());
   return { ok: true };
 }
 
 export async function deleteEvent(actor: Actor, id: string, reason = "", via = "console") {
   const ev = await db.event.findUnique({ where: { id }, select: { id: true, title: true } });
   if (!ev) throw new HttpError(404, "Event not found.");
-  await db.$transaction([
-    db.savedItem.deleteMany({ where: { targetType: "EVENT", targetId: ev.id } }),
-    db.sourceRecord.deleteMany({ where: { entityType: "EVENT", entityId: ev.id } }),
-    db.event.delete({ where: { id: ev.id } }),
-  ]);
-  await writeAudit(actor, "admin.event.delete", id, `${ev.title} ${reason}`.trim(), via);
+  await audited(actor, "admin.event.delete", id, via, async (tx) => {
+    await tx.savedItem.deleteMany({ where: { targetType: "EVENT", targetId: ev.id } });
+    await tx.sourceRecord.deleteMany({ where: { entityType: "EVENT", entityId: ev.id } });
+    await tx.event.delete({ where: { id: ev.id } });
+  }, `${ev.title} ${reason}`.trim());
   return { ok: true };
 }
 
@@ -101,8 +97,7 @@ export async function setCommunityFeatured(actor: Actor, id: string, featured: b
   if (featured) cur.add(id);
   else cur.delete(id);
   const value = [...cur].slice(0, 100);
-  await db.platformSetting.upsert({ where: { key: FEATURED_COMMUNITIES }, create: { key: FEATURED_COMMUNITIES, value, updatedBy: actor.id }, update: { value, updatedBy: actor.id } });
-  await writeAudit(actor, featured ? "admin.community.feature" : "admin.community.unfeature", id, `${c.name} ${reason}`.trim(), via);
+  await audited(actor, featured ? "admin.community.feature" : "admin.community.unfeature", id, via, (tx) => tx.platformSetting.upsert({ where: { key: FEATURED_COMMUNITIES }, create: { key: FEATURED_COMMUNITIES, value, updatedBy: actor.id }, update: { value, updatedBy: actor.id } }), `${c.name} ${reason}`.trim());
   return { ok: true };
 }
 
@@ -116,8 +111,7 @@ export async function makeCommunityOfficial(actor: Actor, id: string, reason = "
   if (!c) throw new HttpError(404, "Community not found.");
   if (!official) throw new HttpError(409, "The official account does not exist yet.");
   if (c.ownerId === official.id) return { ok: true, unchanged: true };
-  await db.community.update({ where: { id }, data: { ownerId: official.id } });
-  await writeAudit(actor, "admin.community.official", id, `${c.name}: owner ${c.ownerId} → official ${reason}`.trim(), via);
+  await audited(actor, "admin.community.official", id, via, (tx) => tx.community.update({ where: { id }, data: { ownerId: official.id } }), `${c.name}: owner ${c.ownerId} → official ${reason}`.trim());
   return { ok: true };
 }
 
@@ -139,8 +133,7 @@ export async function listCommunities(f: F) {
 export async function setCommunityRemoved(actor: Actor, id: string, removed: boolean, reason = "", via = "console") {
   const c = await db.community.findUnique({ where: { id }, select: { name: true } });
   if (!c) throw new HttpError(404, "Community not found.");
-  await db.community.update({ where: { id }, data: { removed } });
-  await writeAudit(actor, removed ? "admin.community.remove" : "admin.community.restore", id, `${c.name} ${reason}`.trim(), via);
+  await audited(actor, removed ? "admin.community.remove" : "admin.community.restore", id, via, (tx) => tx.community.update({ where: { id }, data: { removed } }), `${c.name} ${reason}`.trim());
   return { ok: true };
 }
 
@@ -161,9 +154,8 @@ export async function listCreators(f: F) {
 export async function decideCreator(actor: Actor, userId: string, approve: boolean, note: string, via = "console") {
   const c = await db.creatorProfile.findUnique({ where: { userId }, select: { id: true } });
   if (!c) throw new HttpError(404, "Creator profile not found.");
-  await db.creatorProfile.update({ where: { userId }, data: { verification: approve ? "APPROVED" : "REJECTED", verificationNote: note } });
+  await audited(actor, approve ? "admin.creator.approve" : "admin.creator.reject", userId, via, (tx) => tx.creatorProfile.update({ where: { userId }, data: { verification: approve ? "APPROVED" : "REJECTED", verificationNote: note } }), note);
   await db.notification.create({ data: { userId, type: "creator", text: approve ? "Your creator account is approved. You can post now." : `Your creator application was not approved. ${note}`.trim(), href: "/creator/settings" } }).catch(() => {});
-  await writeAudit(actor, approve ? "admin.creator.approve" : "admin.creator.reject", userId, note, via);
   return { ok: true };
 }
 
@@ -181,7 +173,6 @@ export async function listBlocks(f: F) {
 export async function removeBlock(actor: Actor, id: string, reason = "", via = "console") {
   const b = await db.userBlock.findUnique({ where: { id }, select: { blockerId: true, blockedId: true } });
   if (!b) throw new HttpError(404, "Block not found.");
-  await db.userBlock.delete({ where: { id } });
-  await writeAudit(actor, "admin.block.remove", id, `${b.blockerId} → ${b.blockedId} ${reason}`.trim(), via);
+  await audited(actor, "admin.block.remove", id, via, (tx) => tx.userBlock.delete({ where: { id } }), `${b.blockerId} → ${b.blockedId} ${reason}`.trim());
   return { ok: true };
 }

@@ -188,7 +188,7 @@ export function EventsDiscover({ me }: ModuleProps) {
           }}
         >
           <Search size={16} aria-hidden />
-          <input aria-label="Search events" placeholder="Search events, venues, tags" value={qInput} onChange={(e) => setQInput(e.target.value)} maxLength={100} />
+          <input name="q" type="search" aria-label="Search events" placeholder="Search events, venues, tags" value={qInput} onChange={(e) => setQInput(e.target.value)} maxLength={100} />
         </form>
         <AdultToggle signedIn={!!me} on={adult} set={setAdult} />
         <div className="ev-viewtoggle" role="group" aria-label="View">
@@ -201,7 +201,8 @@ export function EventsDiscover({ me }: ModuleProps) {
         </div>
       </div>
       <p className="ev-count" aria-live="polite">
-        {loading ? "Counting…" : total !== null ? `${total.toLocaleString()} event${total === 1 ? "" : "s"}${city ? "" : " worldwide (choose a city in the top bar for local listings)"}` : ""}
+        {/* LIVE-009: always say which window the number covers ("all upcoming" here, "next 30 days" on Discover). */}
+        {loading ? "Counting…" : total !== null ? `${total.toLocaleString()} event${total === 1 ? "" : "s"} · ${f.preset === "upcoming" ? "all upcoming" : f.preset === "custom" ? "selected dates" : dateLabel.toLowerCase()}${city ? ` in ${city.name}` : " worldwide (choose a city in the top bar for local listings)"}` : ""}
       </p>
 
       {popular.length > 0 && tab === "all" && !f.q && (
@@ -280,14 +281,14 @@ export function EventsDiscover({ me }: ModuleProps) {
           <div className="mdp-form">
             <label>
               Maximum price (in the event&apos;s currency)
-              <input type="number" min={0} inputMode="decimal" placeholder="Any" value={f.priceMax} onChange={(e) => set({ priceMax: e.target.value })} />
+              <input name="priceMax" type="number" min={0} inputMode="decimal" placeholder="Any" value={f.priceMax} onChange={(e) => set({ priceMax: e.target.value })} />
             </label>
             <label className="ev-check">
-              <input type="checkbox" checked={f.free} onChange={(e) => set({ free: e.target.checked })} /> Free events only
+              <input name="free" type="checkbox" checked={f.free} onChange={(e) => set({ free: e.target.checked })} /> Free events only
             </label>
             <label>
               Distance from the city centre (applies to the Near centre feed)
-              <select value={f.radiusKm} disabled={!city} onChange={(e) => set({ radiusKm: e.target.value, sort: "distance" })}>
+              <select name="radiusKm" value={f.radiusKm} disabled={!city} onChange={(e) => set({ radiusKm: e.target.value, sort: "distance" })}>
                 <option value="">50 km</option>
                 {[2, 5, 10, 25].map((k) => (
                   <option key={k} value={k}>
@@ -334,11 +335,11 @@ function DateSheet({ f, onApply, onClose, countFor }: { f: F; onApply: (p: Parti
           <div className="mdp-form">
             <label>
               From
-              <input type="date" value={d.from} onChange={(e) => setD({ ...d, from: e.target.value })} />
+              <input name="from" type="date" value={d.from} onChange={(e) => setD({ ...d, from: e.target.value })} />
             </label>
             <label>
               To
-              <input type="date" value={d.to} min={d.from || undefined} onChange={(e) => setD({ ...d, to: e.target.value })} />
+              <input name="to" type="date" value={d.to} min={d.from || undefined} onChange={(e) => setD({ ...d, to: e.target.value })} />
             </label>
           </div>
         )}

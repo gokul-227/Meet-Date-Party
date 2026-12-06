@@ -1,9 +1,15 @@
 "use client";
 import Link from "next/link";
+import { captureClientError } from "@/lib/sentry-client";
+import { useEffect } from "react";
 import { RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui";
 
-export default function ErrorPage({ reset }: { reset: () => void }) {
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  // CODE-016: report route-segment render errors (server errors arrive with only a digest; onRequestError has the rest).
+  useEffect(() => {
+    captureClientError(error);
+  }, [error]);
   return (
     <main className="standalone-state" id="main-content">
       <section className="state-card" role="alert" aria-labelledby="state-title">

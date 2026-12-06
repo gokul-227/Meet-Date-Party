@@ -184,11 +184,11 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { init
         <legend>Basics</legend>
         <label>
           Title
-          <input required minLength={3} maxLength={140} value={v.title} onChange={(e) => set({ title: e.target.value })} />
+          <input name="title" required minLength={3} maxLength={140} value={v.title} onChange={(e) => set({ title: e.target.value })} />
         </label>
         <label>
           Category
-          <select value={v.category} onChange={(e) => set({ category: e.target.value })}>
+          <select name="category" value={v.category} onChange={(e) => set({ category: e.target.value })}>
             {EVENT_CATEGORIES.map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
@@ -215,19 +215,19 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { init
         </div>
         <label>
           Description
-          <textarea rows={6} maxLength={8000} value={v.description} onChange={(e) => set({ description: e.target.value })} />
+          <textarea name="description" rows={6} maxLength={8000} value={v.description} onChange={(e) => set({ description: e.target.value })} />
         </label>
         <label>
           Line-up (artist names, comma-separated)
-          <input maxLength={2000} value={v.artists} onChange={(e) => set({ artists: e.target.value })} placeholder="e.g. DJ Example, Live Band" />
+          <input name="artists" maxLength={2000} value={v.artists} onChange={(e) => set({ artists: e.target.value })} placeholder="e.g. DJ Example, Live Band" />
         </label>
         <label>
           Tags (comma-separated)
-          <input maxLength={400} value={v.tags} onChange={(e) => set({ tags: e.target.value })} />
+          <input name="tags" maxLength={400} value={v.tags} onChange={(e) => set({ tags: e.target.value })} />
         </label>
         <label>
           Cover image URL (https, optional)
-          <input type="url" maxLength={2000} value={v.imageUrl} onChange={(e) => set({ imageUrl: e.target.value })} />
+          <input name="imageUrl" type="url" maxLength={2000} value={v.imageUrl} onChange={(e) => set({ imageUrl: e.target.value })} />
         </label>
       </fieldset>
 
@@ -236,16 +236,16 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { init
         <div className="ev-row">
           <label>
             Starts
-            <input type="datetime-local" required value={v.start} onChange={(e) => set({ start: e.target.value })} />
+            <input name="start" type="datetime-local" required value={v.start} onChange={(e) => set({ start: e.target.value })} />
           </label>
           <label>
             Ends (optional)
-            <input type="datetime-local" min={v.start || undefined} value={v.end} onChange={(e) => set({ end: e.target.value })} />
+            <input name="end" type="datetime-local" min={v.start || undefined} value={v.end} onChange={(e) => set({ end: e.target.value })} />
           </label>
         </div>
         <label>
           Repeats (optional RRULE)
-          <input value={v.recurrence} onChange={(e) => set({ recurrence: e.target.value })} placeholder="FREQ=WEEKLY;BYDAY=FR" aria-invalid={!rrOk} aria-describedby="rr-help" />
+          <input name="recurrence" value={v.recurrence} onChange={(e) => set({ recurrence: e.target.value })} placeholder="FREQ=WEEKLY;BYDAY=FR" aria-invalid={!rrOk} aria-describedby="rr-help" />
         </label>
         <small id="rr-help" className={rrOk ? "mdp-muted" : "mdp-error"}>
           {rr ? (rrOk ? describeRrule(rr) : "Use a rule such as FREQ=WEEKLY;BYDAY=FR or FREQ=MONTHLY;BYDAY=-1SA.") : "Shown on the event page and in calendar files. Dates are not expanded into separate events."}
@@ -261,11 +261,11 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { init
         </p>
         <label>
           Find a venue in this city
-          <input value={venueQ} onChange={(e) => setVenueQ(e.target.value)} placeholder="Search venues" disabled={!v.city} />
+          <input name="venueQ" value={venueQ} onChange={(e) => setVenueQ(e.target.value)} placeholder="Search venues" disabled={!v.city} />
         </label>
         <label>
           Venue
-          <select value={v.venueId} onChange={(e) => set({ venueId: e.target.value })} disabled={!v.city}>
+          <select name="venueId" value={v.venueId} onChange={(e) => set({ venueId: e.target.value })} disabled={!v.city}>
             <option value="">Not listed (type the place below)</option>
             {venues.map((x) => (
               <option key={x.id} value={x.id}>
@@ -278,11 +278,11 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { init
           <>
             <label>
               Place name
-              <input maxLength={140} value={v.venueName} onChange={(e) => set({ venueName: e.target.value })} />
+              <input name="venueName" maxLength={140} value={v.venueName} onChange={(e) => set({ venueName: e.target.value })} />
             </label>
             <label>
               Address
-              <input maxLength={300} value={v.address} onChange={(e) => set({ address: e.target.value })} />
+              <input name="address" maxLength={300} value={v.address} onChange={(e) => set({ address: e.target.value })} />
             </label>
             <small className="mdp-muted">
               Missing venue? <Link href="/venues/new">Submit it</Link> for review.
@@ -294,39 +294,39 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { init
       <fieldset>
         <legend>Tickets & capacity</legend>
         <label className="ev-check">
-          <input type="checkbox" checked={v.isFree} onChange={(e) => set({ isFree: e.target.checked })} /> Free event
+          <input name="isFree" type="checkbox" checked={v.isFree} onChange={(e) => set({ isFree: e.target.checked })} /> Free event
         </label>
         {!v.isFree && (
           <div className="ev-row">
             <label>
               Price from (e.g. 4.99)
-              <input type="text" inputMode="decimal" pattern={EURO_PATTERN} title="Amount with at most 2 decimals, for example 4.99" placeholder="4.99" value={v.priceMin} onChange={(e) => set({ priceMin: e.target.value })} />
+              <input name="priceMin" type="text" inputMode="decimal" pattern={EURO_PATTERN} title="Amount with at most 2 decimals, for example 4.99" placeholder="4.99" value={v.priceMin} onChange={(e) => set({ priceMin: e.target.value })} />
             </label>
             <label>
               Price up to
-              <input type="text" inputMode="decimal" pattern={EURO_PATTERN} title="Amount with at most 2 decimals, for example 4.99" placeholder="19.99" value={v.priceMax} onChange={(e) => set({ priceMax: e.target.value })} />
+              <input name="priceMax" type="text" inputMode="decimal" pattern={EURO_PATTERN} title="Amount with at most 2 decimals, for example 4.99" placeholder="19.99" value={v.priceMax} onChange={(e) => set({ priceMax: e.target.value })} />
             </label>
             <label>
               Currency
-              <input maxLength={3} pattern="[A-Za-z]{3}" value={v.currency} onChange={(e) => set({ currency: e.target.value })} />
+              <input name="currency" maxLength={3} pattern="[A-Za-z]{3}" value={v.currency} onChange={(e) => set({ currency: e.target.value })} />
             </label>
           </div>
         )}
         <label>
           External ticket link (optional)
-          <input type="url" maxLength={2000} value={v.ticketUrl} onChange={(e) => set({ ticketUrl: e.target.value })} placeholder="https://" />
+          <input name="ticketUrl" type="url" maxLength={2000} value={v.ticketUrl} onChange={(e) => set({ ticketUrl: e.target.value })} placeholder="https://" />
         </label>
         <small className="mdp-muted">Payments are not taken on Meet-Date-Party: link to your ticket provider, or use free RSVPs with QR tickets.</small>
         <div className="ev-row">
           <label>
             Capacity (optional)
-            <input type="number" min={1} value={v.capacity} onChange={(e) => set({ capacity: e.target.value })} />
+            <input name="capacity" type="number" min={1} value={v.capacity} onChange={(e) => set({ capacity: e.target.value })} />
           </label>
           <label className="ev-check">
-            <input type="checkbox" checked={v.waitlist} onChange={(e) => set({ waitlist: e.target.checked })} /> Waitlist when full
+            <input name="waitlist" type="checkbox" checked={v.waitlist} onChange={(e) => set({ waitlist: e.target.checked })} /> Waitlist when full
           </label>
           <label className="ev-check">
-            <input type="checkbox" checked={v.requireApproval} onChange={(e) => set({ requireApproval: e.target.checked })} /> Approve each guest
+            <input name="requireApproval" type="checkbox" checked={v.requireApproval} onChange={(e) => set({ requireApproval: e.target.checked })} /> Approve each guest
           </label>
         </div>
       </fieldset>
@@ -335,19 +335,19 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { init
         <legend>Audience</legend>
         <label>
           Visibility
-          <select value={v.visibility} onChange={(e) => set({ visibility: e.target.value as EventFormValue["visibility"] })}>
+          <select name="visibility" value={v.visibility} onChange={(e) => set({ visibility: e.target.value as EventFormValue["visibility"] })}>
             <option value="PUBLIC">Public: listed in discovery and search</option>
             <option value="UNLISTED">Unlisted: anyone with the invite link</option>
             <option value="PRIVATE">Private: invited guests and invite-link holders only</option>
           </select>
         </label>
         <label className="ev-check">
-          <input type="checkbox" checked={v.isAdult} onChange={(e) => set({ isAdult: e.target.checked })} /> 18+ content (reviewed by moderators before it goes live)
+          <input name="isAdult" type="checkbox" checked={v.isAdult} onChange={(e) => set({ isAdult: e.target.checked })} /> 18+ content (reviewed by moderators before it goes live)
         </label>
         {v.category === "private-party" && v.visibility === "PUBLIC" && <p className="mdp-muted">Public private-party listings are reviewed by moderators before they go live.</p>}
         <label>
           Publish as
-          <select value={v.organizerId} onChange={(e) => set({ organizerId: e.target.value })}>
+          <select name="organizerId" value={v.organizerId} onChange={(e) => set({ organizerId: e.target.value })}>
             <option value="">Myself (no organizer profile)</option>
             {orgs.map((o) => (
               <option key={o.id} value={o.id}>
@@ -360,7 +360,7 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { init
         {v.organizerId === "__new" && (
           <label>
             Organizer name
-            <input required minLength={2} maxLength={100} value={v.newOrganizer} onChange={(e) => set({ newOrganizer: e.target.value })} />
+            <input name="newOrganizer" required minLength={2} maxLength={100} value={v.newOrganizer} onChange={(e) => set({ newOrganizer: e.target.value })} />
           </label>
         )}
       </fieldset>

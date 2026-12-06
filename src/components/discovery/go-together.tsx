@@ -24,6 +24,7 @@ import {
   useApi,
   when,
 } from "./soc-ui";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 export type Outing = {
   id: string;
@@ -788,6 +789,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
 }
 
 function BlockedList() {
+  const askConfirm = useConfirm();
   const { data, reload } = useApi<{ items: { user: UserCard }[] }>("blocks");
   const act = useAction();
   const [name, setName] = useState("");
@@ -838,7 +840,16 @@ function BlockedList() {
           <button
             className="mdp-btn"
             disabled={act.busy}
-            onClick={() => run(b.user.username, "unblock")}
+            onClick={async () => {
+              if (
+                await askConfirm({
+                  title: `Unblock ${b.user.name}?`,
+                  message: "This also unblocks them in Dating.",
+                  confirmLabel: "Unblock",
+                })
+              )
+                run(b.user.username, "unblock");
+            }}
           >
             Unblock
           </button>
@@ -983,6 +994,7 @@ function EventCompanions({
 }
 
 function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) {
+  const askConfirm = useConfirm();
   const { data: o, error, loading, reload } = useApi<Outing>(`outings/${id}`);
   const act = useAction();
   const [message, setMessage] = useState(""),
@@ -1106,8 +1118,8 @@ function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) {
               <button
                 className="mdp-btn soc-danger"
                 disabled={act.busy}
-                onClick={() => {
-                  if (confirm("Cancel this outing for everyone?")) go("cancel");
+                onClick={async () => {
+                  if (await askConfirm({ title: "Cancel this outing?", message: "It is canceled for everyone who joined.", confirmLabel: "Cancel outing", cancelLabel: "Keep outing", danger: true })) go("cancel");
                 }}
               >
                 Cancel outing
