@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { absUrl, breadcrumbJsonLd, jsonLd, SITE_NAME } from "@/lib/seo";
 import { MIN_ITEMS, TOPICS, thingsToDoHref } from "@/lib/things-to-do";
 import { landingCounts } from "@/lib/things-to-do-server";
+import { archiveCities, archiveHref } from "@/lib/event-archive";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,8 @@ export const metadata: Metadata = {
 export default async function Page() {
   const counts = await landingCounts().catch(() => new Map());
   const cities = [...counts.values()].filter((c) => c.week >= MIN_ITEMS).sort((a, b) => b.week - a.week);
+  // Every city with an indexable event, including quiet ones without a weekly guide (crawl path to all events).
+  const archives = await archiveCities().catch(() => []);
   const ld = {
     "@context": "https://schema.org",
     "@graph": [
@@ -54,7 +57,7 @@ export default async function Page() {
                 <Link href={thingsToDoHref(c.slug)}>Things to do in {c.name}</Link>
               </h2>
               <p className="ttd-muted">
-                {c.week} events this week · {c.countryCode}
+                {c.week} events this week · {c.countryCode} · <Link href={archiveHref(c.slug)}>All upcoming events</Link>
               </p>
               <p className="ttd-topiclinks">
                 {TOPICS.filter((t) => (c.topics[t.slug] ?? 0) >= MIN_ITEMS)
@@ -69,6 +72,18 @@ export default async function Page() {
           </li>
         ))}
       </ul>
+      {archives.length ? (
+        <section className="ttd-section" aria-labelledby="ttd-all-h">
+          <h2 id="ttd-all-h">All events, city by city</h2>
+          <p className="ttd-topiclinks">
+            {archives.map((c) => (
+              <Link key={c.slug} href={archiveHref(c.slug)}>
+                {c.name} · {c.count}
+              </Link>
+            ))}
+          </p>
+        </section>
+      ) : null}
     </>
   );
 }

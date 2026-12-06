@@ -994,11 +994,12 @@ a.ui-card-header__name:hover {
 }
 .ui-btn--danger,
 .ui-btn--primary.ui-btn--danger {
-  background: var(--danger);
-  color: #fff;
+  background: var(--danger-solid);
+  color: var(--on-danger);
 }
-.ui-btn--danger:hover {
-  filter: brightness(0.92);
+.ui-btn--danger:hover:not(:disabled) {
+  background: var(--danger-solid-hover);
+  filter: none;
 }
 .ui-spinner {
   width: 16px;

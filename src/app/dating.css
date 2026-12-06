@@ -118,8 +118,8 @@
 }
 .dating-app button.danger,
 .dating-app .button.danger {
-  background: var(--danger);
-  color: var(--on-brand);
+  background: var(--danger-solid);
+  color: var(--on-danger);
 }
 .dating-app button.icon-button {
   width: 32px;
@@ -1036,8 +1036,8 @@
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-pill);
-  background: var(--danger);
-  color: var(--on-brand);
+  background: var(--danger-solid);
+  color: var(--on-danger);
   font-size: var(--fs-small);
   font-weight: 700;
 }

@@ -154,4 +154,13 @@ describe("SEC-004 tips blocked for 18+ creators (database)", () => {
     }
     expect(await db.tip.count({ where: { senderId: users[2] } })).toBe(0);
   });
+  it("GET /tiers reports tipsAllowed=false for 18+ creators (hides the tip form)", async () => {
+    if (!ready) return;
+    const fan = await db.user.findUniqueOrThrow({ where: { id: users[2] } });
+    for (const n of ["a", "b"]) {
+      const u = new URL(`http://x/api/tiers?creator=${P}${n}`);
+      const res = await creatorHandler({ req: new Request(u), method: "GET", path: ["tiers"], route: "tiers", url: u, user: fan });
+      expect((await res!.json()).tipsAllowed).toBe(false);
+    }
+  });
 });

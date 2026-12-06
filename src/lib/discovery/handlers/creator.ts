@@ -56,14 +56,17 @@ async function tiersRoutes(ctx: Ctx) {
     const username = q(ctx, "creator", 40);
     assert(username, 400, "Choose a creator.");
     const c = await findCreator(username, ctx.user);
-    const [tiers, sub] = await Promise.all([
+    const [tiers, sub, explicitPost] = await Promise.all([
       db.membershipTier.findMany({ where: { creatorId: c.id, active: true }, orderBy: [{ position: "asc" }, { priceCents: "asc" }] }),
       ctx.user
         ? db.subscription.findUnique({ where: { subscriberId_creatorId: { subscriberId: ctx.user.id, creatorId: c.id } } })
         : null,
+      db.post.findFirst({ where: { authorId: c.id, ...explicitPostWhere() }, select: { id: true } }),
     ]);
     return ok({
       creator: c,
+      // SEC-004: false for creators with any 18+ post. Only hides the tip form; POST /tips still rejects them.
+      tipsAllowed: !explicitPost,
       isOwner: ctx.user?.id === c.id,
       subscription: sub ? { status: sub.status, priceCents: sub.priceCents, currentPeriodEnd: sub.currentPeriodEnd, active: activeSubscription(sub) } : null,
       tiers: tiers.map((t) => ({ ...t, unlocked: tierGrants(sub, t.priceCents) })),

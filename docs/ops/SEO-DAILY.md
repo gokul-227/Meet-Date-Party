@@ -49,9 +49,30 @@ page was indexed on 2026-12-05).
 9. https://meet-date-party.com/things-to-do/berlin-de/comedy
 10. https://meet-date-party.com/things-to-do/berlin-de/theatre
 
-## Day 4 onwards
+## Day 4 (hub pages, wave 4)
 
-- The `/tonight` and `/this-weekend` page of each city listed above, in the same order.
+The "All events in <city>" archives are the crawl path to every event (each event is at most 3 clicks from home),
+so their first pages come first. Before spending quota on a topic × timeframe hub, check that it still has at
+least 5 events today (`npx tsx scripts/seo-daily-queue.ts` does this from the database).
+
+1. https://meet-date-party.com/things-to-do/berlin-de/all
+2. https://meet-date-party.com/things-to-do/barcelona-es/all
+3. https://meet-date-party.com/things-to-do/helsinki-fi/all
+4. https://meet-date-party.com/things-to-do/nantes-fr/all
+5. https://meet-date-party.com/things-to-do/madrid-es/all
+6. https://meet-date-party.com/things-to-do/paris-fr/all
+7. https://meet-date-party.com/things-to-do/berlin-de/nightlife/this-weekend
+8. https://meet-date-party.com/things-to-do/berlin-de/concerts/this-weekend
+9. https://meet-date-party.com/things-to-do/barcelona-es/concerts/this-weekend
+10. https://meet-date-party.com/safety
+
+## Day 5 onwards
+
+- Run `npx tsx scripts/seo-daily-queue.ts` (read-only; needs `DATABASE_URL`). It prints at most 10 URLs: the
+  next archive first pages and hubs with live counts that are not yet in the log below. Request those, then log them.
+- Archive pages 2 and later (`/all/2` …) are never requested: they change daily and the sitemap lists them.
+
+- When the script has nothing left: the `/tonight` and `/this-weekend` page of each city listed above, in the same order.
 - Then the topic pages (`concerts`, `nightlife`, `comedy`, `food-drink`, `art`) of the top 8 cities.
 - Do not spend the quota on single event pages. They expire within days, the sitemap lists all of them, and
   Google discovers them through the city and topic pages. One exception: a big, long-running event (a festival or

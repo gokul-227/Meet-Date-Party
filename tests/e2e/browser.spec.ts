@@ -104,7 +104,6 @@ test("all specified routes load without runtime or API error states for their au
         "/home",
         "/feed",
         "/explore",
-        "/search",
         "/notifications",
         "/messages",
         "/subscriptions",

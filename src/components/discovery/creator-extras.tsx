@@ -11,6 +11,8 @@ type Tier = { id: string; name: string; priceCents: number; currency: string; be
 type TiersResp = {
   creator: { id: string; username: string; name: string };
   isOwner: boolean;
+  /** False for creators with 18+ posts (SEC-004); the server also rejects tips to them. */
+  tipsAllowed?: boolean;
   subscription: { status: string; priceCents: number; currentPeriodEnd: string | null; active: boolean } | null;
   tiers: Tier[];
 };
@@ -172,6 +174,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
         )}
       </section>
 
+      {t.tipsAllowed !== false && (
       <section className="mdp-card" aria-labelledby="cx-tip-h">
         <h2 id="cx-tip-h">Send a tip</h2>
         {!signedIn ? <GateButton action="tip" title={`Sign up to tip ${t.creator.name}`} className="mdp-btn">Send a tip</GateButton> : (
@@ -189,6 +192,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
           </form>
         )}
       </section>
+      )}
     </>
   );
 }

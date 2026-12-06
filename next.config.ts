@@ -24,6 +24,10 @@ const config: NextConfig = {
       (hostname) => ({ protocol: "https" as const, hostname }),
     ),
   },
+  // One search page (owner decision, wave 4): /search is a 308 to /discover/search; the query string is kept.
+  async redirects() {
+    return [{ source: "/search", destination: "/discover/search", permanent: true }];
+  },
   async rewrites() {
     return {
       beforeFiles: [

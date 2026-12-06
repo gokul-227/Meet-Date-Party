@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, Info, Mail, Scale, ShieldCheck } from "lucide-react";
+import { FileText, Info, LifeBuoy, Mail, Scale, ShieldCheck } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal";
 
 const ICONS: Record<string, React.ReactNode> = {
   "/about": <Info size={20} />,
   "/terms": <FileText size={20} />,
   "/privacy": <ShieldCheck size={20} />,
+  "/safety": <LifeBuoy size={20} />,
   "/impressum": <Scale size={20} />,
   "/contact": <Mail size={20} />,
 };

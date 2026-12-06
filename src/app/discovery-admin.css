@@ -113,8 +113,8 @@
   min-width: 20px;
   padding: 1px 7px;
   border-radius: var(--radius-pill);
-  background: var(--danger);
-  color: var(--text-inverse);
+  background: var(--danger-solid);
+  color: var(--on-danger);
   font-size: var(--fs-small);
   font-weight: 700;
   text-align: center;

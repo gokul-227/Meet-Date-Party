@@ -54,6 +54,11 @@
   --warning-soft: #fef3c7;
   --danger: #c81e1e;
   --danger-soft: #fee2e2;
+  /* Filled danger buttons/badges: a fixed deep red with white text in both themes (6.5:1, WCAG AA). --danger
+     itself turns light red in dark mode for text on dark surfaces, so it must not be a fill under white text. */
+  --danger-solid: #b91c1c;
+  --danger-solid-hover: #991b1b;
+  --on-danger: #ffffff;
   --info: #1d4ed8;
   --info-soft: #dbeafe;
   --online: #31a24c;

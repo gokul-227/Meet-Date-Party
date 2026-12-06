@@ -142,7 +142,7 @@ export function ChatPanel({ conversationId, compact = false }: { conversationId:
           Send
         </button>
       </form>
-      <p className="soc-safety">Meet in public places and tell a friend where you are going. Use Report on a profile if anything feels wrong.</p>
+      <p className="soc-safety">Meet in public places and tell a friend where you are going. Use Report on a profile if anything feels wrong. <Link href="/safety">Safety tips</Link></p>
     </section>
   );
 }

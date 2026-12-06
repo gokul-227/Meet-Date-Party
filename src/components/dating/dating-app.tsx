@@ -1872,9 +1872,15 @@ function Safety() {
             If you are in immediate danger, contact your local emergency
             services.
           </p>
+          <p>
+            <a href="/safety">Read the full Meet-Date-Party safety guide</a>
+          </p>
         </div>
         <div className="form-panel">
           <h2>Report a concern</h2>
+          <p>
+            Only moderators see reports. <a href="/safety#report">How reporting works</a>
+          </p>
           <form
             onSubmit={async (e) => {
               e.preventDefault();

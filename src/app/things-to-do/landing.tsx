@@ -11,6 +11,7 @@ import { Pill } from "@/components/ui/pill";
 import { Card, CardTitle } from "@/components/ui/card";
 import { absUrl, breadcrumbJsonLd, fitTitle, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
 import { tidyName } from "@/lib/seo-descriptions";
+import { archiveHref } from "@/lib/event-archive";
 import { HUB_MIN_ITEMS, MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, thingsToDoHref, topicBySlug, whenPhrase } from "@/lib/things-to-do";
 import {
   cityHubs,
@@ -369,8 +370,8 @@ export async function LandingPage({ params }: { params: LandingParams }) {
             </ul>
             {s.events.length > PER_SECTION ? (
               <p className="ttd-more">
-                <Link className="ui-btn ui-btn--secondary ui-btn--sm" href={`/cities/${city.slug}`}>
-                  See all events in {city.name}
+                <Link className="ui-btn ui-btn--secondary ui-btn--sm" href={archiveHref(city.slug, t ? t.slug : null)}>
+                  See all {t ? t.noun : "events"} in {city.name}
                 </Link>
               </p>
             ) : null}
@@ -382,6 +383,14 @@ export async function LandingPage({ params }: { params: LandingParams }) {
         <Card pad>
           <CardTitle action={{ label: `All of ${city.name}`, href: `/cities/${city.slug}` }}>More in {city.name}</CardTitle>
           <ul className="ttd-linklist">
+            <li>
+              <Link href={archiveHref(city.slug, t ? t.slug : null)}>{t ? `All upcoming ${t.noun} in ${city.name}` : `All upcoming events in ${city.name}`}</Link>
+            </li>
+            {t ? (
+              <li>
+                <Link href={archiveHref(city.slug)}>All upcoming events in {city.name}</Link>
+              </li>
+            ) : null}
             {topic ? (
               <li>
                 <Link href={thingsToDoHref(city.slug)}>Things to do in {city.name} this week</Link>
