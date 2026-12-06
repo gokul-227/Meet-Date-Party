@@ -322,7 +322,93 @@ export const loadCommunity = cache(memoPublic(async (slug: string) =>
   120_000,
 ));
 
+const upcomingEventsWhere = () => ({
+  visibility: "PUBLIC" as const,
+  status: "PUBLISHED" as const,
+  isAdult: false,
+  NOT: { venue: { adultOnly: true } },
+  startsAt: { gte: new Date() },
+});
+const eventTeaser = {
+  orderBy: { startsAt: "asc" as const },
+  take: 20,
+  select: {
+    slug: true,
+    title: true,
+    startsAt: true,
+    timezone: true,
+    venueName: true,
+    city: { select: { slug: true, name: true } },
+  },
+};
+
+export const loadOrganizer = cache(memoPublic(async (slug: string) =>
+  db.organizer.findUnique({
+    where: { slug },
+    select: {
+      slug: true,
+      name: true,
+      bio: true,
+      website: true,
+      updatedAt: true,
+      city: { select: { slug: true, name: true } },
+      events: { where: upcomingEventsWhere(), ...eventTeaser },
+    },
+  }),
+  120_000,
+));
+
+export const loadArtist = cache(memoPublic(async (slug: string) => {
+  const a = await db.artist.findUnique({
+    where: { slug },
+    select: {
+      slug: true,
+      name: true,
+      bio: true,
+      genres: true,
+      updatedAt: true,
+      events: {
+        where: { event: upcomingEventsWhere() },
+        orderBy: { event: { startsAt: "asc" } },
+        take: 20,
+        select: { event: { select: eventTeaser.select } },
+      },
+    },
+  });
+  return a ? { ...a, events: a.events.map((x) => x.event) } : null;
+}, 120_000));
+
 // ── formatting ──
+/**
+ * ISO 8601 with the local UTC offset of the event's time zone ("2026-12-12T20:00:00+01:00"), as Google's Event
+ * rich results recommend. Falls back to UTC ("Z") for an unknown zone.
+ */
+export function isoWithOffset(d: Date, timeZone: string) {
+  try {
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23",
+      })
+        .formatToParts(d)
+        .map((x) => [x.type, x.value]),
+    );
+    const local = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+    const off = Math.round((local - Math.floor(d.getTime() / 1000) * 1000) / 60_000);
+    const sign = off < 0 ? "-" : "+";
+    const hh = String(Math.floor(Math.abs(off) / 60)).padStart(2, "0");
+    const mm = String(Math.abs(off) % 60).padStart(2, "0");
+    return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${sign}${hh}:${mm}`;
+  } catch {
+    return d.toISOString().replace(/\.\d{3}Z$/, "Z");
+  }
+}
 export function shortDate(d: Date, timeZone: string) {
   try {
     return new Intl.DateTimeFormat("en-GB", {
@@ -406,9 +492,9 @@ function pageMeta(
   };
 }
 
-const LISTINGS: Record<string, [string, string]> = {
+export const LISTINGS: Record<string, [string, string]> = {
   discover: [
-    "Discover events, places and people near you",
+    "Discover events, places and people nearby",
     "Find what is on tonight: events, nightlife, venues and communities in your city.",
   ],
   events: [
@@ -441,6 +527,46 @@ const LISTINGS: Record<string, [string, string]> = {
   ],
 };
 
+/**
+ * Event page title: "<Event> – <Venue>, <City> · <Day Date>" within 60 characters. Parts are dropped from the right
+ * (venue first, then city) until it fits; the site-name suffix is only added when there is room.
+ */
+export function eventTitle(e: Pick<SeoEvent, "title" | "venueName" | "startsAt" | "timezone"> & {
+  venue: { name: string } | null;
+  city: { name: string };
+}) {
+  const name = e.title.replace(/\s+/g, " ").trim();
+  const place = tidyName(e.venue?.name || e.venueName || "");
+  const date = shortDate(e.startsAt, e.timezone);
+  const city = name.toLowerCase().includes(e.city.name.toLowerCase()) ? "" : e.city.name;
+  const venue = place && !name.toLowerCase().includes(place.toLowerCase()) && place !== e.city.name ? place : "";
+  const where = (v: string, c: string) => [v, c].filter(Boolean).join(", ");
+  // Long names: keep the date (people search "<event> <date>") and clip the name instead.
+  const clipped = `${clip(name, 60 - date.length - 3)} · ${date}`;
+  return fitTitle(
+    ...[where(venue, city), city, ""].map((w) => `${name}${w ? ` – ${w}` : ""} · ${date}`),
+    clipped,
+  ).absolute;
+}
+
+/**
+ * Meta description for an event: leads with the facts people search for (date, venue, city) and then the listing's
+ * own text, so "<event> <city>" queries match the snippet. Within 155 characters.
+ */
+export function eventMetaDescription(
+  e: Pick<SeoEvent, "title" | "venueName" | "startsAt" | "timezone" | "isFree" | "status"> & {
+    venue: { name: string } | null;
+    city: { name: string };
+  },
+  body: string,
+) {
+  const place = tidyName(e.venue?.name || e.venueName || "");
+  const lead = `${e.status === "CANCELED" ? "Cancelled: " : ""}${shortDate(e.startsAt, e.timezone)}${place ? ` at ${place}` : ""}, ${e.city.name}${e.isFree ? " · free entry" : ""}. `;
+  // The auto description already starts with these facts; do not repeat them.
+  const text = body.replace(/\s+/g, " ").trim();
+  return clip(text.includes(e.city.name) && text.includes(e.title) ? text : lead + text, 155);
+}
+
 // Returned when a detail URL names an entity that does not exist (e.g. a past event the cleanup job deleted).
 export const MISSING = Symbol("missing");
 // Second segments that are app pages, not entity slugs (/events/tickets, /venues/favorites ...).
@@ -453,24 +579,15 @@ export async function discoveryMetadata(
   const [head, slug, extra] = segments;
   const path = "/" + segments.join("/");
   if (!slug && LISTINGS[head])
-    return pageMeta(LISTINGS[head][0], LISTINGS[head][1], path);
+    return pageMeta(LISTINGS[head][0], LISTINGS[head][1], path, undefined, "website", `/og/page/${head}`);
   if (!slug || extra || NON_ENTITY.has(slug)) return null;
   if (head === "events") {
     const e = await loadEvent(slug);
     if (!e) return MISSING;
     if (!isIndexableEvent(e))
       return { title: e.isAdult ? "Event" : e.title, ...NOINDEX };
-    const place = tidyName(e.venue?.name || e.venueName || "");
-    const date = shortDate(e.startsAt, e.timezone);
-    const at = place && !e.title.includes(place) ? ` at ${place}` : "";
-    const city = e.title.includes(e.city.name) ? "" : `, ${e.city.name}`;
-    const title = fitTitle(
-      `${e.title}${at}${city ? ` —${city.slice(1)}` : ""}, ${date}`,
-      `${e.title}${city ? ` —${city.slice(1)}` : ""}, ${date}`,
-      `${e.title}, ${date}`,
-      e.title,
-    );
-    const desc = clip(await eventDescription(e), 155);
+    const title = { absolute: eventTitle(e) };
+    const desc = eventMetaDescription(e, await eventDescription(e));
     const meta = pageMeta(
       title,
       desc,
@@ -548,7 +665,38 @@ export async function discoveryMetadata(
       ),
       desc,
       `/communities/${m.slug}`,
+      undefined,
+      "website",
+      `/og/community/${m.slug}`,
     );
+  }
+  if (head === "organizers" || head === "artists") {
+    const o = head === "organizers" ? await loadOrganizer(slug) : await loadArtist(slug);
+    if (!o) return MISSING;
+    const name = tidyName(o.name) || o.name;
+    const n = o.events.length;
+    const cities = [...new Set(o.events.map((e) => e.city.name))].slice(0, 3);
+    const next = o.events[0];
+    const desc = clip(
+      n
+        ? `Upcoming events ${head === "organizers" ? "by" : "with"} ${name}${cities.length ? ` in ${cities.join(", ")}` : ""}: ${n}${n >= 20 ? "+" : ""} listed, next ${next.title} on ${shortDate(next.startsAt, next.timezone)}. Dates, venues and tickets.`
+        : (o.bio || `${name} on ${SITE_NAME}. No upcoming events are listed right now.`),
+      155,
+    );
+    const meta = pageMeta(
+      fitTitle(
+        head === "organizers" ? `${name} events and tickets` : `${name}: upcoming shows and tickets`,
+        head === "organizers" ? `${name} events` : `${name} live`,
+        name,
+      ),
+      desc,
+      `/${head}/${o.slug}`,
+      undefined,
+      "website",
+      `/og/${head === "organizers" ? "organizer" : "artist"}/${o.slug}`,
+    );
+    // A profile with no upcoming events is thin: kept out of the index, links still followed.
+    return n ? meta : { ...meta, ...NOINDEX_FOLLOW };
   }
   return null;
 }
@@ -683,7 +831,8 @@ export function eventJsonLd(e: SeoEvent, description?: string) {
   const id = url + "#event";
   const place = e.venue?.name || e.venueName || e.city.name;
   // Listing photo first; the dynamic 1200x630 card (src/app/og) otherwise, so every Event has an image.
-  const image = httpsImage(e.imageUrl) || absUrl(`/og/event/${e.slug}`);
+  // Listing photo (size unknown) plus the 1200x630 card, so Google always has an image at least 1200px wide.
+  const images = [httpsImage(e.imageUrl), absUrl(`/og/event/${e.slug}`)].filter(Boolean) as string[];
   const offerUrl = httpsImage(e.ticketUrl) || httpsImage(e.externalUrl) || url;
   const availability =
     e.status === "CANCELED"
@@ -717,8 +866,8 @@ export function eventJsonLd(e: SeoEvent, description?: string) {
     "@id": id,
     name: e.title,
     url,
-    startDate: e.startsAt.toISOString(),
-    ...(e.endsAt ? { endDate: e.endsAt.toISOString() } : {}),
+    startDate: isoWithOffset(e.startsAt, e.timezone),
+    ...(e.endsAt && e.endsAt > e.startsAt ? { endDate: isoWithOffset(e.endsAt, e.timezone) } : {}),
     eventStatus:
       e.status === "CANCELED"
         ? "https://schema.org/EventCancelled"
@@ -736,7 +885,7 @@ export function eventJsonLd(e: SeoEvent, description?: string) {
       address: postal(e.address || e.venue?.address || "", e.city),
       ...geo(e.lat ?? e.venue?.lat, e.lng ?? e.venue?.lng),
     },
-    ...(image ? { image: [image] } : {}),
+    image: images,
     description: clip(description ?? (e.description || `${humanize(e.category)} in ${e.city.name}`), 500),
     ...(e.isFree ? { isAccessibleForFree: true } : {}),
     ...(e.organizer
@@ -826,16 +975,8 @@ export function venueJsonLd(v: SeoVenue) {
           },
         }
       : {}),
-    ...(v.events.length
-      ? {
-          event: v.events.map((e) => ({
-            "@type": "Event",
-            name: e.title,
-            url: absUrl(`/events/${e.slug}`),
-            startDate: e.startsAt.toISOString(),
-          })),
-        }
-      : {}),
+    // Upcoming events are linked in the page, not nested here: nested Event stubs (no location/image) showed up as
+    // incomplete Event items in Search Console.
   };
   const crumbs: Crumb[] = [
     ["Cities", "/cities"],
@@ -908,3 +1049,80 @@ export function cityJsonLd(c: SeoCity) {
 /** Serialize JSON-LD for a <script> tag; `<` is escaped so data can never close the tag. */
 export const jsonLd = (data: unknown) =>
   JSON.stringify(data).replace(/</g, "\\u003c");
+
+type SeoProfile = NonNullable<Awaited<ReturnType<typeof loadOrganizer>>> | NonNullable<Awaited<ReturnType<typeof loadArtist>>>;
+/** Organizer / artist page JSON-LD: Organization or Person + ItemList of upcoming event pages + BreadcrumbList. */
+export function profileJsonLd(kind: "organizers" | "artists", o: SeoProfile) {
+  const path = `/${kind}/${o.slug}`;
+  const url = absUrl(path);
+  const id = url + (kind === "organizers" ? "#organization" : "#performer");
+  const website = "website" in o ? httpsImage(o.website) : undefined;
+  const name = tidyName(o.name) || o.name;
+  return graph(
+    {
+      "@type": kind === "organizers" ? "Organization" : "PerformingGroup",
+      "@id": id,
+      name,
+      url,
+      ...(o.bio ? { description: clip(o.bio, 500) } : {}),
+      ...(website ? { sameAs: [website] } : {}),
+      ...("genres" in o && o.genres.length ? { genre: o.genres } : {}),
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": url + "#webpage",
+      url,
+      name,
+      inLanguage: "en",
+      isPartOf: { "@id": siteUrl() + "/#website" },
+      mainEntity: { "@id": id },
+      breadcrumb: { "@id": url + "#breadcrumb" },
+      ...(o.events.length
+        ? {
+            hasPart: {
+              "@type": "ItemList",
+              numberOfItems: o.events.length,
+              itemListElement: o.events.map((e, i) => ({
+                "@type": "ListItem",
+                position: i + 1,
+                url: absUrl(`/events/${e.slug}`),
+                name: e.title,
+              })),
+            },
+          }
+        : {}),
+    },
+    {
+      ...breadcrumbJsonLd([
+        [kind === "organizers" ? "Organizers" : "Artists", `/${kind}`],
+        [name, path],
+      ]),
+      "@id": url + "#breadcrumb",
+    },
+  );
+}
+
+/** ItemList JSON-LD for a listing page (/events, /venues ...): the first items it shows, as links. */
+export function listingJsonLd(path: string, name: string, items: { name: string; path: string }[]) {
+  const url = absUrl(path);
+  return graph(
+    {
+      "@type": "CollectionPage",
+      "@id": url + "#webpage",
+      url,
+      name,
+      isPartOf: { "@id": siteUrl() + "/#website" },
+      breadcrumb: { "@id": url + "#breadcrumb" },
+      ...(items.length
+        ? {
+            mainEntity: {
+              "@type": "ItemList",
+              numberOfItems: items.length,
+              itemListElement: items.map((x, i) => ({ "@type": "ListItem", position: i + 1, url: absUrl(x.path), name: x.name })),
+            },
+          }
+        : {}),
+    },
+    { ...breadcrumbJsonLd([[name, path]]), "@id": url + "#breadcrumb" },
+  );
+}

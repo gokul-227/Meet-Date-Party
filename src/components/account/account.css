@@ -152,72 +152,6 @@
   font-size: var(--fs-meta);
 }
 
-/* ---- Auth ------------------------------------------------------------- */
-.acc-auth {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 400px;
-  gap: var(--space-8);
-  align-items: center;
-  max-width: 980px;
-  margin: var(--space-6) auto;
-}
-.acc-auth__intro h1 {
-  margin: 0 0 var(--space-3);
-  font-size: 40px;
-  line-height: 1.1;
-  font-weight: 800;
-  color: var(--brand-text);
-  letter-spacing: -0.02em;
-}
-.acc-auth__intro p {
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.35;
-  color: var(--text-1);
-  max-width: 460px;
-}
-.acc-auth__perks {
-  list-style: none;
-  padding: 0;
-  margin: var(--space-6) 0 0;
-  display: grid;
-  gap: var(--space-3);
-}
-.acc-auth__perks li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--text-2);
-  font-size: var(--fs-body);
-}
-.acc-auth__perks svg {
-  flex-shrink: 0;
-  padding: 8px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--brand-soft);
-  color: var(--brand-soft-text);
-}
-.acc-auth__card {
-  padding: var(--space-5) var(--space-4) var(--space-4);
-  margin: 0;
-  box-shadow: var(--shadow-pop);
-}
-.acc-auth__card h2 {
-  margin: 0;
-  font-size: var(--fs-h2);
-  text-align: center;
-}
-.acc-auth__lede {
-  margin: 4px 0 var(--space-4);
-  text-align: center;
-  color: var(--text-2);
-  font-size: var(--fs-meta);
-}
-.acc-auth__card .acc-error {
-  margin-bottom: var(--space-3);
-}
 .acc-divider {
   display: flex;
   align-items: center;
@@ -237,20 +171,6 @@
   display: grid;
   gap: var(--space-2);
 }
-.acc-auth__links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2) var(--space-4);
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--divider-soft);
-  font-size: var(--fs-meta);
-}
-.acc-auth__links .ui-btn {
-  width: 100%;
-}
-
 /* ---- Settings --------------------------------------------------------- */
 .acc-settings {
   display: grid;
@@ -597,25 +517,6 @@
 
 /* ---- Responsive ------------------------------------------------------- */
 @media (max-width: 900px) {
-  .acc-auth {
-    grid-template-columns: 1fr;
-    gap: var(--space-5);
-    max-width: 440px;
-    margin-top: var(--space-4);
-  }
-  .acc-auth__intro {
-    text-align: center;
-  }
-  .acc-auth__intro h1 {
-    font-size: 30px;
-  }
-  .acc-auth__intro p {
-    font-size: 17px;
-    margin: 0 auto;
-  }
-  .acc-auth__perks {
-    display: none;
-  }
   .acc-settings {
     grid-template-columns: 1fr;
   }
@@ -776,4 +677,230 @@
   font-size: 20px;
   font-weight: 700;
   text-align: center;
+}
+
+/* ---- Auth (/login, /register, /verify-email, /complete-profile): RAP-style two columns ---- */
+.acc-auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  gap: var(--space-10);
+  align-items: center;
+  max-width: 1080px;
+  margin: var(--space-8) auto;
+  padding: 0 var(--space-4);
+}
+.acc-auth__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-1);
+  text-decoration: none;
+}
+.acc-auth__logo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.acc-auth__brand b {
+  display: block;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--brand-text);
+}
+.acc-auth__brand small {
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+}
+.acc-auth__headline {
+  margin: var(--space-7) 0 var(--space-4);
+  font-size: clamp(30px, 4.2vw, 52px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--text-1);
+}
+.acc-auth__para {
+  margin: 0;
+  max-width: 520px;
+  font-size: 19px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.acc-auth__perks {
+  display: grid;
+  gap: var(--space-5);
+  margin: var(--space-7) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.acc-auth__perks li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.acc-auth__perk-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--brand-text);
+  box-shadow: var(--shadow-card);
+}
+.acc-auth__perks b {
+  display: block;
+  color: var(--text-1);
+  font-size: var(--fs-h3);
+}
+.acc-auth__perks small {
+  color: var(--text-2);
+  font-size: var(--fs-body);
+  line-height: 1.4;
+}
+.acc-auth__card {
+  margin: 0;
+  padding: var(--space-7) var(--space-6) var(--space-6);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-pop);
+}
+.acc-auth__card h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text-1);
+}
+.acc-auth__lede {
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--text-2);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+}
+.acc-auth__card .acc-error {
+  margin-bottom: var(--space-3);
+}
+.acc-auth__card .acc-oauth__btn,
+.acc-auth__card .acc-form .ui-btn--primary {
+  border-radius: var(--radius-pill);
+  min-height: 50px;
+}
+.acc-auth__card .acc-oauth__btn {
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  color: var(--text-1);
+}
+.acc-auth__card .acc-oauth__btn:hover {
+  background: var(--surface-hover);
+}
+.acc-auth__links {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--divider-soft);
+  font-size: var(--fs-body);
+}
+.acc-auth__help {
+  color: var(--text-2);
+}
+.acc-auth__help:hover {
+  color: var(--text-1);
+  text-decoration: underline;
+}
+.acc-auth__foot {
+  margin-top: var(--space-5);
+  text-align: center;
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+}
+.acc-auth__foot nav {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-5);
+}
+.acc-auth__foot a {
+  color: var(--text-2);
+}
+.acc-auth__foot a:hover {
+  color: var(--text-1);
+}
+.acc-auth__foot p {
+  margin: var(--space-3) 0 0;
+}
+.acc-verify {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  font-size: var(--fs-meta);
+  line-height: 1.45;
+  color: var(--text-1);
+}
+.acc-verify p {
+  margin: 0;
+}
+.acc-verify svg {
+  flex: none;
+}
+.acc-verify--warn {
+  background: var(--warning-soft);
+}
+.acc-verify--warn svg {
+  color: var(--warning);
+}
+.acc-verify--ok {
+  background: var(--success-soft);
+}
+.acc-verify--ok svg {
+  color: var(--success);
+}
+.acc-verify a {
+  color: var(--brand-text);
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .acc-auth {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    max-width: 520px;
+    margin: var(--space-4) auto;
+  }
+  .acc-auth__headline {
+    margin-top: var(--space-5);
+  }
+  .acc-auth__perks {
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+  }
+}
+@media (max-width: 420px) {
+  .acc-auth {
+    padding: 0 var(--space-2);
+  }
+  .acc-auth__card {
+    padding: var(--space-5) var(--space-4);
+  }
+  .acc-auth__card h1 {
+    font-size: 26px;
+  }
+  .acc-auth__para {
+    font-size: 16px;
+  }
+  .acc-auth__brand b {
+    font-size: 22px;
+  }
+}
+/* Phones: the sign-in card comes first; the pitch follows below it. */
+@media (max-width: 600px) {
+  .acc-auth__side {
+    order: -1;
+  }
 }

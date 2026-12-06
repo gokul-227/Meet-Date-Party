@@ -9,7 +9,11 @@ import {
   eventJsonLd,
   isIndexableEvent,
   jsonLd,
+  listingJsonLd,
+  loadArtist,
   loadCity,
+  loadOrganizer,
+  profileJsonLd,
   loadCommunity,
   loadEvent,
   loadVenue,
@@ -20,7 +24,8 @@ import {
   SITE_DESCRIPTION,
   SITE_NAME,
 } from "@/lib/seo";
-import { thingsToDoHref, topicForCategory } from "@/lib/things-to-do";
+import { WEEKEND, thingsToDoHref, topicForCategory, whenPhrase } from "@/lib/things-to-do";
+import { cityHubs, landingCounts } from "@/lib/things-to-do-server";
 import { tidyName } from "@/lib/seo-descriptions";
 
 const LISTING_NAMES: Record<string, string> = {
@@ -35,6 +40,12 @@ const LISTING_NAMES: Record<string, string> = {
 };
 // SEO enrichment must never break the page: a failed query just omits the summary.
 const safe = <T,>(p: Promise<T>) => p.catch(() => null);
+
+/** Cities with the most events this week (indexable "things to do" pages), for listing pages and the home page. */
+async function topCities(limit = 24) {
+  const counts = await safe(landingCounts());
+  return counts ? [...counts.values()].filter((c) => c.week >= 3).sort((a, b) => b.week - a.week).slice(0, limit) : [];
+}
 const Ld = ({ data }: { data: unknown }) => (
   <script
     type="application/ld+json"
@@ -46,6 +57,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
   const [head, slug, extra] = segments;
   {
     if (!head) {
+      const cities = await topCities(12);
       return (
         <>
           <Ld data={organizationJsonLd()} />
@@ -57,13 +69,65 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
               <Link href="/venues">Venues</Link>{" "}
               <Link href="/nightlife">Nightlife</Link>{" "}
               <Link href="/communities">Communities</Link>{" "}
-              <Link href="/cities">Cities</Link>
+              <Link href="/cities">Cities</Link>{" "}
+              <Link href="/things-to-do">Things to do</Link>
             </nav>
+            {cities.length ? (
+              <nav aria-label="Popular cities">
+                {cities.map((c) => (
+                  <Link key={c.slug} href={thingsToDoHref(c.slug)}>
+                    Things to do in {c.name}{" "}
+                  </Link>
+                ))}
+              </nav>
+            ) : null}
           </div>
         </>
       );
     }
-    if (!slug && LISTING_NAMES[head]) return <Ld data={{ "@context": "https://schema.org", ...breadcrumbJsonLd([[LISTING_NAMES[head], `/${head}`]]) }} />;
+    if (!slug && LISTING_NAMES[head]) {
+      // Listing pages are client-rendered lists; the server copy links the busiest city guides (crawl path to
+      // every event: home → listing → city guide → event).
+      const cities = await topCities();
+      const items = cities.map((c) => ({ name: `Things to do in ${c.name}`, path: thingsToDoHref(c.slug) }));
+      return (
+        <>
+          <Ld data={listingJsonLd(`/${head}`, LISTING_NAMES[head], items)} />
+          {items.length ? (
+            <nav className="sr-only" aria-label="City guides">
+              {items.map((x) => (
+                <Link key={x.path} href={x.path}>
+                  {x.name}{" "}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+        </>
+      );
+    }
+    if ((head === "organizers" || head === "artists") && !extra) {
+      const o = head === "organizers" ? await safe(loadOrganizer(slug)) : await safe(loadArtist(slug));
+      if (!o) return null;
+      return (
+        <>
+          <Ld data={profileJsonLd(head, o)} />
+          <article className="sr-only">
+            <h2>{tidyName(o.name)}</h2>
+            {o.bio ? <p>{o.bio.slice(0, 2000)}</p> : null}
+            {o.events.length ? (
+              <ul>
+                {o.events.map((e) => (
+                  <li key={e.slug}>
+                    <Link href={`/events/${e.slug}`}>{e.title}</Link> — {longDateTime(e.startsAt, e.timezone)}
+                    {e.venueName ? ` at ${e.venueName}` : ""}, <Link href={`/cities/${e.city.slug}`}>{e.city.name}</Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </article>
+        </>
+      );
+    }
     if (!slug || extra) return null;
     if (head === "events") {
       const e = await safe(loadEvent(slug));
@@ -93,7 +157,14 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
                 More {topicForCategory(e.category)!.label.toLowerCase()} in {e.city.name}
               </Link>
             ) : null}{" "}
-            <Link href={thingsToDoHref(e.city.slug)}>Things to do in {e.city.name} this week</Link>
+            <Link href={thingsToDoHref(e.city.slug)}>Things to do in {e.city.name} this week</Link>{" "}
+            <Link href={thingsToDoHref(e.city.slug, WEEKEND)}>{e.city.name} this weekend</Link>{" "}
+            {e.organizer ? <Link href={`/organizers/${e.organizer.slug}`}>More events by {e.organizer.name}</Link> : null}{" "}
+            {e.artists.map(({ artist }) => (
+              <Link key={artist.slug} href={`/artists/${artist.slug}`}>
+                {artist.name}{" "}
+              </Link>
+            ))}
           </article>
         </>
       );
@@ -126,6 +197,8 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
                 </ul>
               </>
             ) : null}
+            <Link href={thingsToDoHref(v.city.slug)}>Things to do in {v.city.name} this week</Link>{" "}
+            <Link href="/venues">More venues</Link>
           </article>
         </>
       );
@@ -133,6 +206,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
     if (head === "cities") {
       const c = await safe(loadCity(slug));
       if (!c) return null;
+      const hubs = cityHubs((await safe(landingCounts()))?.get(c.slug)).slice(0, 16);
       return (
         <>
           <Ld data={cityJsonLd(c)} />
@@ -145,6 +219,18 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
               {c.name}.{" "}
               <Link href={thingsToDoHref(c.slug)}>Things to do in {c.name} this week</Link>
             </p>
+            {hubs.length ? (
+              <ul>
+                {hubs.map((h) => (
+                  <li key={h.topic.slug + h.when}>
+                    <Link href={thingsToDoHref(c.slug, h.topic.slug, h.when)}>
+                      {h.topic.label} in {c.name} {whenPhrase(h.when)}
+                    </Link>{" "}
+                    ({h.count})
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             {c.events.length ? (
               <>
                 <h2>Upcoming events in {c.name}</h2>

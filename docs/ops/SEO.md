@@ -5,7 +5,10 @@
 - `/sitemap.xml` is a sitemap index (`src/app/sitemap.xml/route.ts`). It lists one file per section chunk,
   served at `/sitemaps/sitemap/<section>-<n>.xml` (`src/app/sitemaps/sitemap/[file]/route.ts`).
 - Sections: `pages`, `cities` (cities with upcoming events or venues), `events` (public, non-adult, not yet
-  ended), `venues` (active, non-adult), `communities` (public). Data and rules: `src/lib/sitemap.ts`.
+  ended; one file per city and start month: `events_<city>_<yyyy-mm>_<n>.xml`), `venues` (active, non-adult),
+  `communities` (public), `guides` (things-to-do pages incl. topic × timeframe hubs), `organizers` and `artists`
+  (only with upcoming events). Data and rules: `src/lib/sitemap.ts`. The old `events-<n>.xml` files are still
+  served but no longer listed.
 - Each chunk holds at most 10,000 URLs (`SITEMAP_CHUNK`); a new chunk appears automatically as data grows.
   Empty sections are left out of the index.
 - `lastmod`: per URL it is the row's `updatedAt`. In the index it is the newest `updatedAt` in the section;
@@ -30,7 +33,13 @@
   DATABASE_URL="$NEON_URL" APP_URL=https://meet-date-party.com npx tsx scripts/indexnow-submit.ts [--dry-run] [--section events]
   ```
 
-### Where the scheduled job should call it (not wired yet)
+### Wired into the refresh job (2026-12-07)
+
+`src/lib/jobs/refresh.ts` submits, after each run: events created/updated in the run, venues updated in the run,
+the city pages of both, and events the cleanup deleted in the run (from `EventTombstone`). The result is stored in
+`JobRun.details.indexNow` and shown in the admin platform page and the Slack SEO report.
+
+### Original plan (kept for reference)
 
 The 2-hourly job (`src/app/api/jobs`, owned by the aggregation/cleanup work) should, at the end of each run:
 

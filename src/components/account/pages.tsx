@@ -2,28 +2,23 @@
 // Settings, subscriptions and creator studio pages. Data and actions come from experience.tsx (`act`).
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ThemeToggle } from "@/components/ui/theme";
 import {
   BadgeCheck,
   BarChart3,
   CreditCard,
   DollarSign,
   FileText,
-  KeyRound,
   LayoutDashboard,
-  Mail,
   MessageCircle,
   PenSquare,
   Settings,
   Sparkles,
-  SunMoon,
-  UserRound,
   Users,
 } from "lucide-react";
 import { Avatar, Button, Card, CardTitle, EmptyState, Skeleton, Tabs } from "@/components/ui";
-import { SettingsForm, CreatorSettings } from "@/components/workspace-forms";
-import { AccountSection } from "./account-deletion";
-import type { Account, Act, DashboardDTO, SubscriptionDTO } from "@/lib/types";
+import { CreatorSettings } from "@/components/workspace-forms";
+export { SettingsPage } from "./settings";
+import type { Act, DashboardDTO, SubscriptionDTO } from "@/lib/types";
 import "./account.css";
 
 const money = (cents: number) => "€" + (cents / 100).toFixed(2);
@@ -92,87 +87,6 @@ export function AccountSkeleton() {
         </Card>
       ))}
     </div>
-  );
-}
-
-export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m: string) => void }) {
-  return (
-    <>
-      <PageHead icon={<Settings size={24} />} title="Settings" sub={"Signed in as " + me.email} />
-      <div className="acc-settings">
-        <Card as="aside" className="acc-settings__nav" aria-label="Settings sections">
-          <a href="#profile">
-            <UserRound size={20} aria-hidden="true" /> Profile
-          </a>
-          <a href="#sign-in">
-            <KeyRound size={20} aria-hidden="true" /> Sign-in
-          </a>
-          <a href="#email">
-            <Mail size={20} aria-hidden="true" /> Email
-          </a>
-          <a href="#appearance">
-            <SunMoon size={20} aria-hidden="true" /> Appearance
-          </a>
-          <Link href="/creator/settings">
-            <Sparkles size={20} aria-hidden="true" /> Creator space
-          </Link>
-          <Link href="/subscriptions">
-            <CreditCard size={20} aria-hidden="true" /> Subscriptions
-          </Link>
-          <a href="#account">
-            <Settings size={20} aria-hidden="true" /> Account
-          </a>
-        </Card>
-        <div>
-          <Card className="acc-section" id="profile" aria-labelledby="acc-profile">
-            <h2 id="acc-profile">Your profile</h2>
-            <p className="acc-hint">How you appear to other people.</p>
-            <SettingsForm me={me} act={act} />
-          </Card>
-          <Card className="acc-section" id="sign-in" aria-labelledby="acc-sign-in">
-            <h2 id="acc-sign-in">Sign-in</h2>
-            <p className="acc-hint">
-              Meet-Date-Party has no passwords. You sign in with a one-time code sent to {me.email}, or with Google or
-              Microsoft if you used them before. Signing in on a new device never changes your other sessions.
-            </p>
-          </Card>
-          <Card className="acc-section" id="email" aria-labelledby="acc-email">
-            <h2 id="acc-email">Email</h2>
-            <p className="acc-hint">{me.email}</p>
-            <div className="acc-status">
-              {me.emailVerified ? (
-                <>
-                  <BadgeCheck size={18} aria-hidden="true" /> Your email is verified.
-                </>
-              ) : (
-                <>
-                  <Mail size={18} aria-hidden="true" /> Your email is not verified yet.
-                </>
-              )}
-            </div>
-            <div className="acc-row" style={{ marginTop: 12 }}>
-              {!me.emailVerified && (
-                <Button onClick={() => act("auth/resend", {})}>Resend verification email</Button>
-              )}
-              <Button variant="soft" href="/creator/settings" icon={<Sparkles size={18} />}>
-                Become a creator
-              </Button>
-            </div>
-          </Card>
-          <Card className="acc-section" id="appearance" aria-labelledby="acc-appearance">
-            <h2 id="acc-appearance">Appearance</h2>
-            <p className="acc-hint">
-              Choose Light or Dark, or System to follow your device. This is the same setting as Display in the account
-              menu and is saved on this device.
-            </p>
-            <ThemeToggle />
-          </Card>
-          <Card className="acc-section" id="account" aria-labelledby="acc-account">
-            <AccountSection />
-          </Card>
-        </div>
-      </div>
-    </>
   );
 }
 

@@ -12,7 +12,7 @@ import { db } from "@/lib/db";
 import { redirect, notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { SeoSummary } from "@/components/seo-summary";
-import { discoveryMetadata, loadEvent, MISSING, NOINDEX, removedEventTarget } from "@/lib/seo";
+import { discoveryMetadata, loadEvent, MISSING, NOINDEX, removedEventTarget, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 const NON_ENTITY_EVENT = new Set(["new", "tickets", "calendar", "favorites"]);
 import { prefetchDiscovery } from "@/lib/discovery/prefetch-server";
 import { isKnownDiscoveryPath } from "@/lib/discovery/known-paths";
@@ -95,7 +95,13 @@ export async function generateMetadata(props: { params: Promise<{ slug?: string[
 async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const segments = (await params).slug ?? [];
   const route = "/" + segments.join("/");
-  if (route === "/") return { alternates: { canonical: "/" } };
+  if (route === "/")
+    return {
+      alternates: { canonical: "/" },
+      // Generic 1200x630 site card (src/app/og). Metadata objects merge shallowly, so the layout's fields are repeated.
+      openGraph: { type: "website", siteName: SITE_NAME, url: "/", title: SITE_NAME, description: SITE_DESCRIPTION, images: [{ url: "/og/site", width: 1200, height: 630 }] },
+      twitter: { card: "summary_large_image", title: SITE_NAME, description: SITE_DESCRIPTION, images: ["/og/site"] },
+    };
   if (
     segments[0] === "admin" ||
     noindexRoutes.has(route) ||
