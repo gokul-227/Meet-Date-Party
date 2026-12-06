@@ -113,3 +113,11 @@ ssh -i ~/.ssh/oci_rap opc@79.76.118.213 'cd /opt/mdp && docker compose -p mdp --
 ```
 
 Or include it in the runtime env file passed to `ops/vm/write-env.sh` (which rewrites the whole `/opt/mdp/.env`).
+
+## Live setup (verified 2026-12-06)
+- Sentry org/project: `meet-date-party` / `meet-date-party` (free Developer plan). The native Slack app needs the Team plan, so it is NOT used.
+- Internal integration **MDP Slack Bridge** (`mdp-slack-bridge-9d4d44`): scope `event:read`, Alert Action on, no webhook resource subscriptions (they duplicated the alert).
+- Alert (Monitors → Alerts) **"MDP → Slack #mdp-alerts"** (workflow 1581740, Issue Stream detector): new issue, regression or reappeared → MDP Slack Bridge. Frequency 10 min.
+- Delivery lands in **#alerts-errors** (C0CPL8HCJSX) because `SLACK_CHANNEL_ALERTS_ERRORS` is set; unset it to fall back to #mdp-alerts.
+- `SENTRY_WEBHOOK_SECRET` is in `/opt/mdp/.env` and the git-ignored `.env.production.local` (source for `ops/vm/write-env.sh`).
+- End-to-end test: POST /api/admin/sentry-test on the admin host → issue MEET-DATE-PARTY-2 → both webhooks 200 → message in #alerts-errors.
