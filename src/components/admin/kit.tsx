@@ -30,7 +30,7 @@ export const when = (d: string | Date | null | undefined) => (d ? new Date(d).to
 
 export function Loading({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="adm-loading" aria-busy="true" aria-label="Loading">
+    <div className="adm-loading" role="status" aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => <Skeleton key={i} height={18} width={i % 2 ? "82%" : "100%"} />)}
     </div>
   );

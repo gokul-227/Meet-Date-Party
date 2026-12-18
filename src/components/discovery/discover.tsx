@@ -29,7 +29,7 @@ function Empty({ title, children }: { title: string; children?: React.ReactNode 
 }
 function Skeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="dsc-skel" aria-busy="true" aria-label="Loading">
+    <div className="dsc-skel" role="status" aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows * 2 }, (_, i) => (
         <div key={i} className="dsc-skel-card">
           <Skel height={130} style={{ borderRadius: 0 }} />

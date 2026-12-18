@@ -4,6 +4,7 @@ import {
   type APIRequestContext,
   type APIResponse,
 } from "@playwright/test";
+import { testPng } from "./test-image";
 import { randomUUID } from "node:crypto";
 import { codeLogin, signUpWithCode } from "./code-login";
 const origin = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
@@ -46,9 +47,9 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
       "conversations",
       "subscriptions",
       "dashboard",
-      "admin",
     ])
       expect((await guest.get("/api/" + route)).status()).toBe(401);
+    expect((await guest.get("/api/admin")).status()).toBe(404); // public host: staff APIs do not exist (SEC-008)
     expect(
       (
         await guest.post("/api/auth/code/request", {
@@ -109,10 +110,7 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
       },
     });
     expect(invalidUpload.status()).toBe(400);
-    const png = Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
-      "base64",
-    );
+    const png = await testPng();
     const media = await checked(
       await creator.post("/api/uploads", {
         headers: { origin },
@@ -404,7 +402,10 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
     await post(fan, "auth/logout", {});
     expect(await checked(await fan.get("/api/me"))).toBeNull();
     await codeLogin(admin, "admin@followersonly.test");
-    await post(creator, "creator/verification", {});
+    // Creators are approved automatically after the 18+ check.
+    expect(
+      (await creator.post("/api/creator/verification", { headers: { origin }, data: {} })).status(),
+    ).toBe(409);
     await post(admin, "admin/action", {
       action: "approve",
       targetId: c.id,

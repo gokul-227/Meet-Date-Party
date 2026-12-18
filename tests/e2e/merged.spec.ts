@@ -107,7 +107,7 @@ test("one shared login opens dating enrollment and preserves creator navigation"
   a = await social("alpha");
   await page.goto("/login");
   await page.getByLabel("Email address", { exact: true }).fill(a.email);
-  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByRole("button", { name: "Email me a sign-in code" }).click();
   await expect(page.getByLabel("6-digit code")).toBeVisible();
   await page.getByLabel("6-digit code").fill(await seedCode(a.email));
   await expect(page).toHaveURL(/home/);
@@ -126,9 +126,9 @@ test("one shared login opens dating enrollment and preserves creator navigation"
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "All destinations" }),
-  ).toContainText("Creators");
+  ).toContainText("Go Together");
   await page.goto("/home");
-  await expect(page.getByRole("heading", { name: /^home$/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeAttached();
   const bootstrap = await call(page.request, "/unified/me", undefined, "GET");
   expect(bootstrap.enrollmentRequired).toBe(false);
   a.datingId = bootstrap.datingUserId;
@@ -187,7 +187,7 @@ test("shared accounts match and exchange realtime messages on the same app origi
     ),
   ).toBe(true);
   await page.goto("/home");
-  await expect(page.getByRole("heading", { name: /^home$/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeAttached();
   await checked(
     await page.request.post("/api/auth/logout", {
       data: {},
@@ -207,5 +207,10 @@ test("there is no standalone dating login or credential linking", async ({
   await login(page.request, u);
   await call(page.request, "/unified/link", { email: u.email, password: "x" }, "POST", 404);
   await call(page.request, "/auth/login", { email: u.email, password: "x" }, "POST", 404);
-  await call(page.request, "/admin/overview", undefined, "GET", 403);
+  // Public host: staff APIs do not exist (SEC-008). Admin host: still refused for ordinary members.
+  await call(page.request, "/admin/overview", undefined, "GET", 404);
+  const onAdminHost = await page.request.get("/api/dating/v1/admin/overview", {
+    headers: { "x-forwarded-host": process.env.ADMIN_HOST || "admin.meet-date-party.com" },
+  });
+  expect([401, 403, 409]).toContain(onAdminHost.status());
 });

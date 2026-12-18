@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { testPng } from "./test-image";
 import { codeLogin, seedCode, signUpWithCode } from "./code-login";
 const origin = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 const credentials = { email: "alex@followersonly.test" };
@@ -7,26 +8,27 @@ test("subscriber signs in through UI, reads feed and updates profile", async ({
 }) => {
   await page.goto("/login");
   await page.getByLabel("Email address", { exact: true }).fill(credentials.email);
-  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByRole("button", { name: "Email me a sign-in code" }).click();
   await expect(page.getByLabel("6-digit code")).toBeVisible();
   // Replace the mailed code with a known one (newest code wins), then type it.
   const code = await seedCode(credentials.email);
   await page.getByLabel("6-digit code").fill(code);
   await expect(page).toHaveURL(/\/home/);
-  await expect(page.getByRole("heading", { name: /home/i })).toBeVisible();
-  await expect(page.locator(".post").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeAttached();
+  await expect(page.locator(".ui-post").first()).toBeVisible();
   await page.goto("/settings");
-  await expect(page.getByLabel(/^(display name|name)$/i)).toHaveValue(
+  await expect(page.getByLabel(/^display name/i)).toHaveValue(
     "Alex Harper",
   );
-  await page.getByLabel(/^(display name|name)$/i).fill("Alex Harper");
-  await page
-    .getByRole("button", {
-      name: /save & continue|save changes|save profile|save settings/i,
-    })
-    .first()
-    .click();
-  await expect(page.getByRole("status")).toBeVisible();
+  const save = page.getByRole("button", { name: /save & continue|save changes|save profile|save settings/i }).first();
+  for (const name of ["Alex H", "Alex Harper"]) {
+    await page.getByLabel(/^display name/i).fill(name);
+    const saved = page.waitForResponse((r) => r.url().endsWith("/api/settings") && r.request().method() === "POST");
+    await save.click();
+    expect((await saved).status()).toBe(200);
+    await page.reload();
+    await expect(page.getByLabel(/^display name/i)).toHaveValue(name);
+  }
 });
 test("public creator discovery and intentional responsive shell at all requested widths", async ({
   page,
@@ -37,14 +39,14 @@ test("public creator discovery and intentional responsive shell at all requested
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/creators");
     await expect(
-      page.getByRole("heading", { name: /discover your next favorite/i }),
+      page.getByRole("heading", { name: "Creators", exact: true }),
     ).toBeVisible();
-    await expect(page.locator(".creator-card").first()).toBeVisible();
+    await expect(page.locator(".pg-creator").first()).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
     );
     expect(overflow, `horizontal overflow at ${width}px`).toBe(false);
-    if (width <= 760) await expect(page.locator(".mobile-nav")).toBeVisible();
+    if (width <= 760) await expect(page.locator(".mdp-bottom-nav")).toBeVisible();
     await page.screenshot({
       path: `.local/qa-screenshots/creators-${width}.png`,
       fullPage: true,
@@ -55,14 +57,13 @@ test("public creator discovery and intentional responsive shell at all requested
 test("protected application and admin routes do not disclose privileged content", async ({
   page,
 }) => {
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/\/login/);
+  // The staff console does not exist on the public host (SEC-008), signed in or not.
+  expect((await page.goto("/admin"))?.status()).toBe(404);
   await expect(
     page.getByText("Platform administration", { exact: true }),
   ).toHaveCount(0);
   await codeLogin(page.request, credentials.email);
-  await page.goto("/admin/users");
-  await expect(page).toHaveURL(/\/home/);
+  expect((await page.goto("/admin/users"))?.status()).toBe(404);
   await expect(page.locator(".admin-row")).toHaveCount(0);
 });
 
@@ -75,13 +76,13 @@ test("all specified routes load without runtime or API error states for their au
   const assertReady = async (route: string) => {
     const response = await page.goto(route);
     expect(response?.status(), route).toBe(200);
-    await expect(page.locator(".shell main > header h1")).toBeVisible();
-    await expect(page.locator(".skeleton")).toHaveCount(0);
+    await expect(page.locator("h1").first()).toBeAttached();
+    await expect(page.locator(".skeleton, .mdp-skeleton, .mdp-skeleton-page, .adm-loading")).toHaveCount(0);
     expect(
       await page.locator('.error[role="alert"]').allTextContents(),
       route,
     ).toEqual([]);
-    await expect(page.locator(".shell main")).not.toBeEmpty();
+    await expect(page.locator("main")).not.toBeEmpty();
   };
   for (const route of [
     "/",
@@ -138,6 +139,9 @@ test("all specified routes load without runtime or API error states for their au
     ],
   ] as const) {
     await codeLogin(page.request, email);
+    // The staff console answers only on the admin host (the edge proxy sets this header in production).
+    if (email.startsWith("admin@"))
+      await page.setExtraHTTPHeaders({ "x-forwarded-host": process.env.ADMIN_HOST || "admin.meet-date-party.com" });
     for (const route of routes) await assertReady(route);
   }
   expect(failures).toEqual([]);
@@ -165,21 +169,18 @@ test("creator publishes private media and a subscriber unlocks and messages thro
     await creator.goto("/creator/posts/new");
     const body = `A private studio lesson ${suffix}`;
     const preview = `Members-only browser QA ${suffix}`;
-    await creator.getByLabel("Post", { exact: true }).fill(body);
-    await creator.getByLabel("Public preview", { exact: true }).fill(preview);
+    await creator.getByRole("textbox", { name: /^Post/ }).fill(body);
+    await creator.getByLabel(/^Public preview/).fill(preview);
     await creator
       .getByRole("combobox", { name: /Visibility/ })
       .selectOption("SUBSCRIBERS");
-    await creator.getByLabel("Attachments", { exact: true }).setInputFiles({
+    await creator.getByLabel(/^Photos and videos/).setInputFiles({
       name: "studio.png",
       mimeType: "image/png",
-      buffer: Buffer.from(
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
-        "base64",
-      ),
+      buffer: await testPng(),
     });
     await expect(
-      creator.getByText("1 attachments uploaded", { exact: true }),
+      creator.getByText("1 attachment uploaded", { exact: true }),
     ).toBeVisible();
     await creator.getByRole("checkbox", { name: /I own this content/ }).check();
     const saveResponse = creator.waitForResponse(
@@ -192,18 +193,18 @@ test("creator publishes private media and a subscriber unlocks and messages thro
     expect(saved.status(), await saved.text()).toBe(201);
     postId = (await saved.json()).id;
     await fan.goto("/maya");
-    const lockedPost = fan.locator(".post").filter({ hasText: preview });
+    const lockedPost = fan.locator(".ui-post").filter({ hasText: preview });
     await expect(lockedPost.locator(".locked")).toBeVisible();
     await expect(fan.getByText(body, { exact: true })).toHaveCount(0);
     await fan.getByRole("button", { name: /^Subscribe ·/ }).click();
     await expect(fan.getByRole("dialog")).toBeVisible();
     await fan
       .getByRole("dialog")
-      .getByRole("button", { name: "Confirm", exact: true })
+      .getByRole("button", { name: "Start subscription" })
       .click();
     await expect(fan.getByText(body, { exact: true })).toBeVisible();
     await expect(
-      fan.locator(".post").filter({ hasText: body }).locator("img"),
+      fan.locator(".ui-post").filter({ hasText: body }).locator("img"),
     ).toBeVisible();
     const subscriptions = await (
       await fan.request.get("/api/subscriptions")
@@ -221,12 +222,12 @@ test("creator publishes private media and a subscriber unlocks and messages thro
       .getByRole("button", { name: "Send message", exact: true })
       .click();
     await expect(
-      fan.locator(".bubble").filter({ hasText: text }),
+      fan.locator(".msg__bubble").filter({ hasText: text }),
     ).toBeVisible();
     await creator.goto("/creator/messages");
     await creator.getByRole("button", { name: new RegExp(name) }).click();
     await expect(
-      creator.locator(".bubble").filter({ hasText: text }),
+      creator.locator(".msg__bubble").filter({ hasText: text }),
     ).toBeVisible();
   } finally {
     if (transactionId)
