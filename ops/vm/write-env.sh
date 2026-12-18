@@ -3,7 +3,7 @@
 # Source of truth: the Render service env (= Infisical prod /render). Values are piped over ssh, never printed.
 #   ops/vm/write-env.sh <runtime.env> <tunnel-run-token-file>
 set -euo pipefail
-VM="${VM:-opc@VM_HOST_REDACTED}"; KEY="${VM_SSH_KEY_FILE:-$HOME/.ssh/oci_rap}"
+VM="${VM:?set VM=user@host (kept out of the public repo)}"; KEY="${VM_SSH_KEY_FILE:-$HOME/.ssh/oci_rap}"
 ENV_SRC="${1:?runtime env file}"; TOK="${2:?tunnel token file}"
 ssh -i "$KEY" "$VM" 'sudo mkdir -p /opt/mdp && sudo chown opc:opc /opt/mdp && chmod 700 /opt/mdp'
 # Drop vars the compose file sets itself; force the public URLs.
