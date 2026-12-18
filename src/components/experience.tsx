@@ -249,7 +249,14 @@ export default function Experience({
     setData({});
     load();
   }
-  async function act(path: string, d: unknown) {
+  async function act(path: string, d: unknown, options?: { quiet?: boolean }) {
+    if (options?.quiet) {
+      try {
+        return await api(path, d);
+      } catch {
+        return undefined; // The next poll shows the real state; a background update never interrupts the page.
+      }
+    }
     setBusy(true);
     setError("");
     try {
