@@ -1,4 +1,5 @@
 "use client";
+import { Modal } from "@/components/ui/modal";
 // /events: city listing. City header, sticky control bar (feed tabs + filter pills with counts), result count,
 // popular rail, day-grouped rows with "Load more" (layout per UI_UX_REFERENCE_LIBRARY_B S1-S3, original design).
 import { useRequireAuth } from "@/components/auth-gate";
@@ -316,14 +317,8 @@ function DateSheet({ f, onApply, onClose, countFor }: { f: F; onApply: (p: Parti
     };
   }, [d, countFor]);
   return (
-    <div className="fs-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="fs-panel" role="dialog" aria-modal="true" aria-label="Date">
-        <header className="fs-head">
-          <small>Date</small>
-          <button className="fs-x" aria-label="Close" onClick={onClose}>
-            ×
-          </button>
-        </header>
+    <Modal open onClose={onClose} title="Date">
+      <div className="fs-panel">
         <div className="mdp-chips" role="group" aria-label="Date presets">
           {PRESETS.map(([k, l]) => (
             <button key={k} className="mdp-chip" aria-pressed={d.preset === k} onClick={() => setD({ ...d, preset: k })}>
@@ -358,6 +353,6 @@ function DateSheet({ f, onApply, onClose, countFor }: { f: F; onApply: (p: Parti
           </button>
         </footer>
       </div>
-    </div>
+    </Modal>
   );
 }

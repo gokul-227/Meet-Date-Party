@@ -133,7 +133,7 @@
   display: inline-block;
   margin-right: 6px;
   padding: 0 8px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--brand-soft);
   color: var(--brand-soft-text);
   font-size: var(--fs-small);
@@ -149,9 +149,6 @@
   background: var(--brand);
 }
 @media (max-width: 600px) {
-  .ntf {
-    border-radius: 0;
-  }
   .ntf-row {
     gap: var(--space-2);
     padding: var(--space-2);

@@ -164,14 +164,7 @@ export function priceText(e: Pick<EventCardT, "isFree" | "priceMinCents" | "pric
   return `From ${fmtMoney(e.priceMinCents, e.currency)}`;
 }
 
-/** Deterministic gradient for items without an image (no invented photos). */
-export function gradientFor(seed: string) {
-  let h = 0;
-  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const a = h % 360,
-    b = (a + 50 + (h % 80)) % 360;
-  return `linear-gradient(135deg, hsl(${a} 70% 45%), hsl(${b} 75% 35%))`;
-}
+
 
 export function DateStamp({ iso, tz }: { iso: string; tz?: string }) {
   return (
@@ -182,9 +175,9 @@ export function DateStamp({ iso, tz }: { iso: string; tz?: string }) {
   );
 }
 
-export function Media({ src, seed, label, children }: { src?: string; seed: string; label: string; children?: React.ReactNode }) {
+export function Media({ src, label, children }: { src?: string; label: string; children?: React.ReactNode }) {
   return (
-    <div className="mdp-tile-media ev-media" style={src ? undefined : { background: gradientFor(seed) }}>
+    <div className="mdp-tile-media ev-media">
       {src ? <RemoteImg src={src} width={640} height={360} sizes="(max-width: 600px) 100vw, 360px" /> : <span aria-hidden>{label.slice(0, 1).toUpperCase()}</span>}
       {children}
     </div>
@@ -194,7 +187,7 @@ export function Media({ src, seed, label, children }: { src?: string; seed: stri
 export function EventCard({ e, adult }: { e: EventCardT; adult?: boolean }) {
   return (
     <Link className="mdp-tile ev-card" href={`/events/${e.slug}${e.isAdult && adult ? "?adult=1" : ""}`}>
-      <Media src={eventCover(e).src} seed={e.slug} label={e.title}>
+      <Media src={eventCover(e).src} label={e.title}>
         <DateStamp iso={e.startsAt} tz={e.timezone} />
       </Media>
       <div className="mdp-tile-body">
@@ -237,7 +230,7 @@ export const rsvpLabel = (s: string) =>
 export function VenueCard({ v, selected, onSelect, href }: { v: VenueItemT; selected?: boolean; onSelect?: () => void; href?: string }) {
   return (
     <article className={"vn-card" + (selected ? " vn-selected" : "")} onMouseEnter={onSelect}>
-      <div className="vn-thumb" style={{ background: gradientFor(v.slug) }}>
+      <div className="vn-thumb">
         <RemoteImg src={venueCover(v).src} width={80} height={80} sizes="80px" />
       </div>
       <div className="vn-card-body">
@@ -321,7 +314,7 @@ export function Avatar({ p, size = 32 }: { p: Pick<Person, "name" | "avatarId">;
   return p.avatarId ? (
     <img className="ev-avatar" src={`/api/media/${p.avatarId}`} alt="" width={size} height={size} />
   ) : (
-    <span className="ev-avatar" style={{ width: size, height: size, background: gradientFor(p.name) }} aria-hidden>
+    <span className="ev-avatar" style={{ width: size, height: size }} aria-hidden>
       {p.name.slice(0, 1).toUpperCase()}
     </span>
   );

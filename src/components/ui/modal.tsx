@@ -25,12 +25,17 @@ export function Modal({
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
+    const trigger = document.activeElement;
     if (open && !d.open) {
       d.showModal();
       // showModal() moves focus to the first focusable element (the Close button); honour the chosen start instead.
       d.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     }
-    if (!open && d.open) d.close();
+    return () => {
+      if (!open) return;
+      d.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
   }, [open]);
   return (
     <dialog

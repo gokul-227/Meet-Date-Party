@@ -5,7 +5,7 @@
 // Shared services: src/lib/admin/* (also used by Slack /mdp). Slack link-code panel: ./slack-link.tsx.
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, Menu, ShieldCheck, X, LayoutDashboard, Users, CalendarDays, Database, CreditCard, LifeBuoy, Settings, ClipboardList, type LucideIcon } from "lucide-react";
 import { Button, Card, EmptyState, ThemeToggle } from "@/components/ui";
 import { api } from "@/lib/client";
 import { AdminSources } from "./sources";
@@ -20,13 +20,13 @@ import { AdminAnnouncements, AdminAuditV3, AdminDashboard, AdminFlags, AdminInci
 
 type Badges = { openReports: number; pendingCreators: number; openTickets: number; openIncidents: number; pendingEvents: number; pendingVenues: number; pendingAge: number; pendingPayouts: number };
 type Item = [slug: string, label: string, badge?: keyof Badges];
-type Section = { name: string; tab: string; blurb: string; groups: { label: string; items: Item[] }[] };
+type Section = { icon: LucideIcon; name: string; tab: string; blurb: string; groups: { label: string; items: Item[] }[] };
 
 export const SECTIONS: Section[] = [
-  { name: "Dashboard", tab: "Dashboard", blurb: "Operations at a glance", groups: [{ label: "", items: [["", "Operations overview"]] }] },
-  { name: "User Management", tab: "Users", blurb: "Accounts and staff", groups: [{ label: "Users", items: [["users", "User directory"], ["staff", "Staff & roles"]] }] },
+  { name: "Dashboard", icon: LayoutDashboard, tab: "Dashboard", blurb: "Operations at a glance", groups: [{ label: "", items: [["", "Operations overview"]] }] },
+  { name: "User Management", icon: Users, tab: "Users", blurb: "Accounts and staff", groups: [{ label: "Users", items: [["users", "User directory"], ["staff", "Staff & roles"]] }] },
   {
-    name: "Trust & Safety", tab: "Safety", blurb: "Reports, approvals and restrictions",
+    name: "Trust & Safety", icon: ShieldCheck, tab: "Safety", blurb: "Reports, approvals and restrictions",
     groups: [
       { label: "Moderation", items: [["queue", "Unified queue (all stores)"], ["moderation", "Social reports: act", "openReports"], ["blocks", "Blocks"]] },
       { label: "Verification", items: [["creators", "Creator approvals", "pendingCreators"], ["age", "Age verification", "pendingAge"]] },
@@ -34,35 +34,35 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
-    name: "Content", tab: "Content", blurb: "Listings, communities and posts",
+    name: "Content", icon: CalendarDays, tab: "Content", blurb: "Listings, communities and posts",
     groups: [
       { label: "Discovery", items: [["events", "Events", "pendingEvents"], ["venues", "Venues", "pendingVenues"], ["organizers", "Organizers"], ["nightlife", "Nightlife"], ["categories", "Categories"]] },
       { label: "Social", items: [["communities", "Communities"], ["posts", "Posts"], ["comments", "Comments"], ["outings", "Outings"]] },
     ],
   },
   {
-    name: "Data", tab: "Data", blurb: "Sources, imports and background jobs",
+    name: "Data", icon: Database, tab: "Data", blurb: "Sources, imports and background jobs",
     groups: [
       { label: "Sources", items: [["sources", "Data sources"], ["imports", "Import runs & failures"], ["duplicates", "Dedup candidates"], ["geo", "Countries & cities"]] },
       { label: "Jobs", items: [["jobs", "Refresh job & SerpApi"]] },
     ],
   },
   {
-    name: "Billing", tab: "Billing", blurb: "Stripe (live) and creator revenue",
+    name: "Billing", icon: CreditCard, tab: "Billing", blurb: "Stripe (live) and creator revenue",
     groups: [
       { label: "Catalogue", items: [["plans", "Plans & prices"], ["subscriptions", "Subscriptions"]] },
       { label: "Money", items: [["purchases", "Purchases"], ["refunds", "Refunds"], ["revenue", "Revenue"], ["payouts", "Payouts", "pendingPayouts"]] },
     ],
   },
-  { name: "Customer Support", tab: "Support", blurb: "Tickets from the contact form", groups: [{ label: "Tickets", items: [["support", "Ticket queue", "openTickets"]] }] },
+  { name: "Customer Support", icon: LifeBuoy, tab: "Support", blurb: "Tickets from the contact form", groups: [{ label: "Tickets", items: [["support", "Ticket queue", "openTickets"]] }] },
   {
-    name: "Platform Configuration", tab: "Platform", blurb: "Flags, integrations and health",
+    name: "Platform Configuration", icon: Settings, tab: "Platform", blurb: "Flags, integrations and health",
     groups: [
       { label: "Settings", items: [["flags", "Feature flags"], ["announcements", "Announcements"], ["integrations", "Integrations"], ["config", "Configuration"]] },
       { label: "Health", items: [["incidents", "Incidents", "openIncidents"], ["usage", "Usage & limits"], ["seo", "Google search"], ["analytics", "Analytics"]] },
     ],
   },
-  { name: "Compliance & Audit", tab: "Compliance", blurb: "Who did what, and when", groups: [{ label: "Audit", items: [["audit", "Audit log"], ["security", "Security events"]] }] },
+  { name: "Compliance & Audit", icon: ClipboardList, tab: "Compliance", blurb: "Who did what, and when", groups: [{ label: "Audit", items: [["audit", "Audit log"], ["security", "Security events"]] }] },
 ];
 
 
@@ -131,6 +131,17 @@ export default function AdminConsole({ route }: { route: string }) {
   const [badges, setBadges] = useState<Partial<Badges>>({});
   const [navOpen, setNavOpen] = useState(false);
   useEffect(() => {
+    if (!navOpen) return;
+    function closeMenu(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setNavOpen(false);
+        document.querySelector<HTMLButtonElement>(".adm-menu")?.focus();
+      }
+    }
+    window.addEventListener("keydown", closeMenu);
+    return () => window.removeEventListener("keydown", closeMenu);
+  }, [navOpen]);
+  useEffect(() => {
     Promise.all([
       api<{ queues: Badges }>("console/dashboard").then((d) => d.queues).catch(() => ({})),
       api<Badges>("admin-v2/overview").catch(() => ({})),
@@ -151,8 +162,8 @@ export default function AdminConsole({ route }: { route: string }) {
             const n = count(s);
             const first = s.groups[0].items[0][0];
             return (
-              <a key={s.tab} href={`/admin${first ? "/" + first : ""}`} aria-current={s === section ? "page" : undefined}>
-                {s.tab}{n > 0 && <span className="adm-count" aria-label={`${n} pending`}>{n}</span>}
+              <a key={s.tab} title={s.name} href={`/admin${first ? "/" + first : ""}`} aria-current={s === section ? "page" : undefined}>
+                <s.icon size={22} aria-hidden="true" /><span className="adm-tab-label">{s.tab}</span>{n > 0 && <span className="adm-count" aria-label={`${n} pending`}>{n}</span>}
               </a>
             );
           })}
@@ -177,6 +188,7 @@ export default function AdminConsole({ route }: { route: string }) {
                 return (
                   <li key={slug || "home"}>
                     <a href={href} aria-current={mod === slug ? "page" : undefined}>
+                      <span className="mdp-ico" aria-hidden="true"><section.icon size={18} /></span>
                       <span>{label}</span>
                       {n > 0 && <span className="adm-count" aria-label={`${n} pending`}>{n}</span>}
                     </a>

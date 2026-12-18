@@ -12,7 +12,7 @@ import { VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
 import { useCity } from "./shell-widgets";
 import { SlippyMap, type Bounds } from "./map";
-import { AdultToggle, Avatar, Empty, ErrorBox, EventCard, Loading, NeedSignIn, OpenBadge, Status, VenueCard, fmtDate, gradientFor, useAdultPref, useApi, venueCategoryLabel, type EventCardT, type Person, type VenueItemT } from "./ev-common";
+import { AdultToggle, Avatar, Empty, ErrorBox, EventCard, Loading, NeedSignIn, OpenBadge, Status, VenueCard, fmtDate, useAdultPref, useApi, venueCategoryLabel, type EventCardT, type Person, type VenueItemT } from "./ev-common";
 
 export function VenuesModule(props: ModuleProps) {
   const [, a] = props.segments;
@@ -303,7 +303,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
   };
   return (
     <article className={"vn-detail" + (night ? " nl-theme" : "")}>
-      <header className="vn-hero has-img" style={{ background: gradientFor(v.slug) }}>
+      <header className="vn-hero has-img">
         <RemoteImg className="ev-hero-img" src={venueCover(v).src} alt={coverAlt(venueCover(v), v.name)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
         <CoverCredit ai={venueCover(v).ai} credit={v.imageCredit} />
         <nav className="ev-crumb" aria-label="Breadcrumb">

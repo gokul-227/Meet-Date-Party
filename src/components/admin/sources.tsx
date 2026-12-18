@@ -172,7 +172,7 @@ function RecordBrowser({ source }: { source: Source }) {
   return (
     <div>
       <p className="mdp-muted">{data.total.toLocaleString()} imported records</p>
-      <div className="mdp-data-tablewrap">
+      <div className="mdp-data-tablewrap" tabIndex={0} role="region" aria-label="Source records">
         <table className="mdp-data-table">
           <thead><tr><th>External id</th><th>Entity</th><th>Status</th><th>Last seen</th></tr></thead>
           <tbody>
@@ -284,7 +284,7 @@ function SourcesPanel() {
         </div>
       ) : (
         <div className="mdp-card">
-          <div className="mdp-data-tablewrap">
+          <div className="mdp-data-tablewrap" tabIndex={0} role="region" aria-label="Data sources">
             <table className="mdp-data-table">
               <thead>
                 <tr><th>Source</th><th>Enabled</th><th>Sync every</th><th>Licence</th><th>API key</th><th>Last sync</th><th>Records</th><th>Actions</th></tr>
@@ -383,7 +383,7 @@ function JobDetail({ id, onClose }: { id: string; onClose: () => void }) {
           {data.errors.length === 0 ? (
             <p className="mdp-muted">No record-level failures.</p>
           ) : (
-            <div className="mdp-data-tablewrap">
+            <div className="mdp-data-tablewrap" tabIndex={0} role="region" aria-label="Import errors">
               <table className="mdp-data-table"><thead><tr><th>External id</th><th>Error</th></tr></thead>
                 <tbody>{data.errors.map((e) => <tr key={e.id}><td><code>{e.externalId || "—"}</code></td><td>{e.message}</td></tr>)}</tbody>
               </table>
@@ -432,7 +432,7 @@ function ImportsPanel() {
         {error && <p className="mdp-error" role="alert">{error}</p>}
         {data && data.items.length === 0 && <p className="mdp-empty">No import jobs match. Jobs are created by “Run now”, the worker (npm run worker) or the CLI (npm run import:sources -- --run &lt;key&gt;).</p>}
         {data && data.items.length > 0 && (
-          <div className="mdp-data-tablewrap">
+          <div className="mdp-data-tablewrap" tabIndex={0} role="region" aria-label="Import runs">
             <table className="mdp-data-table">
               <thead><tr><th>Started</th><th>Source</th><th>Status</th><th>Fetched</th><th>New</th><th>Updated</th><th>Unchanged</th><th>Dupes</th><th>Failed</th><th /></tr></thead>
               <tbody>
@@ -509,7 +509,7 @@ function DuplicatesPanel() {
           <header>
             <span className="mdp-badge">{c.entityType}</span> <strong>Score {(c.score * 100).toFixed(0)}%</strong> <span className="mdp-muted">{c.reason}</span>
           </header>
-          <div className="mdp-data-compare">
+          <div className="mdp-data-compare mdp-data-tablewrap" tabIndex={0} role="region" aria-label="Compare duplicates">
             <table className="mdp-data-table">
               <thead><tr><th scope="col">Field</th><th scope="col">Keep (primary)</th><th scope="col">Duplicate</th></tr></thead>
               <tbody>
@@ -562,7 +562,7 @@ function GeoPanel() {
               <div><dt>Featured</dt><dd>{geo.data.featured.length}</dd></div>
             </dl>
             <h3>Featured launch cities</h3>
-            <div className="mdp-data-tablewrap">
+            <div className="mdp-data-tablewrap" tabIndex={0} role="region" aria-label="Cities">
               <table className="mdp-data-table">
                 <thead><tr><th>City</th><th>Population</th><th>Time zone</th><th>Wikidata</th><th>Venues</th><th>Events</th></tr></thead>
                 <tbody>{geo.data.featured.map((c) => (
@@ -588,7 +588,7 @@ function GeoPanel() {
         {!cov.data && !cov.error && <div className="mdp-skeleton" aria-busy="true" />}
         {cov.data && cov.data.cities.length === 0 && <p className="mdp-empty">No imported venues or upcoming events yet. Run a venue or event source for a city to see coverage here.</p>}
         {cov.data && cov.data.cities.length > 0 && (
-          <div className="mdp-data-tablewrap">
+          <div className="mdp-data-tablewrap" tabIndex={0} role="region" aria-label="City coverage">
             <table className="mdp-data-table">
               <thead><tr><th>City</th><th>Venues</th><th>Venue categories</th><th>Upcoming events</th><th>Event categories</th></tr></thead>
               <tbody>{cov.data.cities.map((c) => (

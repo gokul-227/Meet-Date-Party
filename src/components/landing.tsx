@@ -22,7 +22,8 @@ export default function Landing({ oauthProviders = [], children }: { oauthProvid
     <div className="mdp-landing">
       <main className="mdp-landing__main" id="main-content">
         <section className="mdp-landing__intro">
-          <p className="mdp-landing__word" aria-hidden="true">
+          <p className="mdp-landing__word">
+            <span className="mdp-brand__mark" aria-hidden="true"><Heart size={24} fill="currentColor" /></span>
             Meet-Date-Party
           </p>
           <h2 className="mdp-landing__tagline">
@@ -30,25 +31,25 @@ export default function Landing({ oauthProviders = [], children }: { oauthProvid
           </h2>
           <ul className="mdp-landing__points">
             <li>
-              <span className="mdp-ico mdp-ico--orange" aria-hidden="true">
+              <span className="mdp-ico" aria-hidden="true">
                 <CalendarDays size={18} />
               </span>
               Events, nightlife and places near you
             </li>
             <li>
-              <span className="mdp-ico mdp-ico--amber" aria-hidden="true">
+              <span className="mdp-ico" aria-hidden="true">
                 <Handshake size={18} />
               </span>
               Find someone to go with
             </li>
             <li>
-              <span className="mdp-ico mdp-ico--pink" aria-hidden="true">
+              <span className="mdp-ico" aria-hidden="true">
                 <Heart size={18} />
               </span>
               Dating that starts with shared plans
             </li>
             <li>
-              <span className="mdp-ico mdp-ico--violet" aria-hidden="true">
+              <span className="mdp-ico" aria-hidden="true">
                 <UsersRound size={18} />
               </span>
               Communities for every interest

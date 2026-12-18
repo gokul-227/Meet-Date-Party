@@ -9,32 +9,29 @@ Do not hard-code hex values in component CSS.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--canvas` | #f0f2f5 | #18191a | page background |
-| `--surface` | #ffffff | #242526 | cards, bars |
+| `--canvas` | #f0f2f5 | #1c1c1d | page background |
+| `--surface` | #ffffff | #252728 | cards, bars |
 | `--surface-raised` | #ffffff | #2f3031 | menus, popovers |
 | `--surface-2` | #f0f2f5 | #3a3b3c | inputs, hover inside cards |
 | `--surface-3` | #e4e6eb | #4e4f50 | grey buttons, round icon buttons |
 | `--surface-hover` | #f2f2f2 | #3a3b3c | row hover |
 | `--overlay` | rgba(0,0,0,.55) | rgba(0,0,0,.7) | scrims |
-| `--text-1` | #050505 | #e4e6eb | primary text |
-| `--text-2` | #65676b | #b0b3b8 | secondary text, meta |
-| `--text-3` | #6a6d71 | #a3a6ab | tertiary text, placeholders |
-| `--text-inverse` | #ffffff | #050505 | text on `--text-1` (toasts) |
+| `--text-1` | #080809 | #e4e6eb | primary text |
+| `--text-2` | #65686c | #b0b3b8 | secondary text, meta |
+| `--text-3` | #65686c | #a3a6ab | tertiary text, placeholders |
+| `--text-inverse` | #ffffff | #080809 | text on `--text-1` (toasts) |
 | `--divider` / `--divider-soft` | #ced0d4 / #e4e6eb | #3e4042 / #3a3b3c | lines (decorative) |
 | `--border-strong` | #828589 | #7c7f84 | form control outlines (3:1) |
-| `--brand` | #e11d48 | #e11d48 | filled brand buttons, marks |
-| `--brand-hover` / `--brand-pressed` | #be123c / #9f1239 | same | states |
-| `--brand-text` | #cc1240 | #fb7185 | brand-coloured text, links, icons |
-| `--brand-soft` / `--brand-soft-text` | #ffe4e6 / #be123c | rose 20% / #fda4af | selected tint |
+| `--brand` | #0866ff | #0866ff | filled brand buttons, marks |
+| `--brand-hover` / `--brand-pressed` | #0756d6 / #0646aa | same | states |
+| `--brand-text` | #0756d6 | #82baff | brand-coloured text, links, icons |
+| `--brand-soft` / `--brand-soft-text` | #ebf5ff / #0756d6 | blue 20% / #a3ccff | selected tint |
 | `--on-brand` | #ffffff | #ffffff | text on `--brand` |
-| `--focus-ring` | #cc1240 | #fb7185 | focus outlines |
+| `--focus-ring` | #0756d6 | #82baff | focus outlines |
 | `--success`, `--warning`, `--danger`, `--info` | #14773a, #a14a06, #c81e1e, #1d4ed8 | #4ade80, #fbbf24, #f87171, #93c5fd | status text and icons |
 | `--*-soft` | tints | 18-20% tints | status backgrounds |
 | `--success-solid` / `--on-success` | #15803d / #fff | same | filled success buttons |
 | `--online` | #31a24c | same | presence dot (non-text) |
-
-Phase 3 changed four light values to pass AA on `--canvas` as well as `--surface`: `--text-3` #6f7276 to #6a6d71,
-`--brand-text` #e11d48 to #cc1240, `--success` #15803d to #14773a, `--warning` #b45309 to #a14a06. `--brand` itself is unchanged.
 
 ### Contrast (WCAG 2.x, computed with the relative-luminance formula)
 
@@ -42,20 +39,20 @@ Normal text needs 4.5:1; UI component outlines need 3:1.
 
 | Pair | Light on surface / canvas | Dark on surface / canvas |
 | --- | --- | --- |
-| `--text-1` | 20.38 / 18.17 | 12.30 / 14.10 |
-| `--text-2` | 5.67 / 5.05 | 7.30 / 8.37 |
-| `--text-3` | 5.20 / 4.64 | 6.29 / 7.21 |
-| `--brand-text` | 5.63 / 5.02 | 5.71 / 6.54 |
-| `--success` | 5.63 / 5.02 | 8.81 / 10.10 |
-| `--warning` | 6.00 / 5.35 | 9.20 / 10.55 |
-| `--danger` | 5.74 / 5.12 | 5.55 / 6.36 |
-| `--info` | 6.70 / 5.98 | 8.52 / 9.76 |
-| `--brand-soft-text` on `--brand-soft` | 5.24 | 8.12 on surface |
-| `--on-brand` on `--brand` | 4.70 | 4.70 |
+| `--text-1` | 20.02 / 17.85 | 12.02 / 13.64 |
+| `--text-2` | 5.60 / 4.99 | 7.14 / 8.10 |
+| `--text-3` | 5.60 / 4.99 | 6.14 / 6.97 |
+| `--brand-text` | 6.34 / 5.65 | 7.44 / 8.45 |
+| `--success` | 5.63 / 5.02 | 8.61 / 9.77 |
+| `--warning` | 6.00 / 5.35 | 8.99 / 10.20 |
+| `--danger` | 5.74 / 5.12 | 5.42 / 6.16 |
+| `--info` | 6.70 / 5.98 | 8.32 / 9.44 |
+| `--border-strong` | 3.71 / 3.31 | 3.73 / 4.24 |
+| `--brand-soft-text` on `--brand-soft` | 5.75 | 7.58 |
+| `--on-brand` on `--brand` | 4.82 | 4.82 |
 | `--on-success` on `--success-solid` | 5.02 | 5.02 |
-| `--border-strong` (non-text, 3:1) | 3.71 / 3.31 | 3.82 / 4.38 |
 
-Known limit: secondary text on `--surface-3` (grey buttons) is 4.54 light but 3.90 dark for `--text-2`; buttons use `--text-1` on `--surface-3`, so do not put `--text-2/3` on `--surface-3`.
+Use primary text on grey buttons. The dark blue tint ratios assume a card background.
 
 ## Typography
 
@@ -63,13 +60,13 @@ Known limit: secondary text on `--surface-3` (grey buttons) is 4.54 light but 3.
 | --- | --- | --- |
 | `--font` | system-ui stack | everything |
 | `--font-mono` | ui-monospace stack | codes, IDs |
-| `--fs-display` | 32px | landing hero only |
-| `--fs-h1` | 24px | page titles (heroes may clamp up to 34px) |
+| `--fs-display` | 24px | display |
+| `--fs-h1` | 24px | page titles |
 | `--fs-h2` | 20px | section headings, dialog titles |
 | `--fs-h3` | 17px | card headings |
 | `--fs-body` | 15px | body, buttons, inputs, nav |
 | `--fs-meta` | 13px | metadata, labels in dense rows |
-| `--fs-small` | 12px | captions, hints, errors |
+| `--fs-small` | 13px | captions, hints, errors |
 | `--fs-xs` | 11px | badges only |
 | `--fw-regular/medium/semibold/bold` | 400/500/600/700 | body / links / labels, buttons / headings |
 | `--lh-tight/body/relaxed` | 1.2 / 1.34 / 1.5 | headings / UI / long-form (legal, descriptions) |
@@ -85,7 +82,7 @@ Elevation: level 0 `--shadow-none`; level 1 `--shadow-card` (cards); level 2 `--
 
 ## Sizing
 
-`--tap-min` 44px (touch targets), `--control-h` 40px, `--control-h-sm` 32px, shell metrics `--topbar-h` 56, `--sidebar-w` 300, `--rail-w` 300, `--feed-w` 680, `--mdp-bottom-bar-h` (0, or 56px plus safe area under 900px; 0 on phone event pages).
+`--action-h` 36px on desktop and 44px through 900px, `--tap-min` 44px (touch targets), `--control-h` 40px, `--control-h-sm` 32px, shell metrics `--topbar-h` 56, `--sidebar-w` 300, `--rail-w` 300, `--feed-w` 680, `--mdp-bottom-bar-h` (0, or 56px plus safe area under 900px).
 
 ## Breakpoints
 
@@ -119,6 +116,6 @@ These resolve to tokens so older CSS follows the theme. Do not use them in new c
 | `--mdp-panel` | `--surface` |
 | `--radius`, `--mdp-radius` | `--radius-card` |
 | `--mdp-shadow` | `--shadow-card` |
-| `--mdp-night` | #18191a (fixed dark, used for dark-only media frames) |
+| `--mdp-night` | #1c1c1d (fixed dark, used for dark-only media frames) |
 
-The dating module (`src/app/dating.css`) defines its own `--dating-*` variables on `.dating-app`; it is owned by the dating agent and should map onto these tokens in Phase 4.
+The integrated dating screens inherit the application tokens. The separately built dating client keeps its palette in `modules/dating/src/client/styles.css`.

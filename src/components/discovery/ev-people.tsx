@@ -6,7 +6,7 @@ import { ExternalLink } from "lucide-react";
 import { api } from "@/lib/client";
 import type { ModuleProps } from "./router";
 import { useCity } from "./shell-widgets";
-import { Empty, ErrorBox, EventCard, Loading, Status, genreLabel, gradientFor, useApi, type EventCardT } from "./ev-common";
+import { Empty, ErrorBox, EventCard, Loading, Status, genreLabel, useApi, type EventCardT } from "./ev-common";
 
 type OrgPage = {
   organizer: { slug: string; name: string; bio: string; website: string; verified: boolean; city: { slug: string; name: string } | null; source: string };
@@ -19,7 +19,7 @@ type OrgPage = {
 function ProfileHead({ name, kicker, children }: { name: string; kicker: string; children?: React.ReactNode }) {
   return (
     <header className="ev-profile">
-      <span className="ev-profile-av" style={{ background: gradientFor(name) }} aria-hidden>
+      <span className="ev-profile-av" aria-hidden>
         {name.slice(0, 1)}
       </span>
       <div>

@@ -575,52 +575,19 @@ function Discover() {
   );
 }
 function MatchModal({ match, onClose }: { match: any; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>("a,button")?.focus();
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-      if (e.key === "Tab" && ref.current) {
-        const f = ref.current.querySelectorAll<HTMLElement>("a,button");
-        const first = f[0],
-          last = f[f.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    }
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      prev?.focus?.();
-    };
-  }, [onClose]);
   return (
-    <div className="modal-backdrop">
-      <div
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="match-modal-title"
-        className="match-modal"
-      >
-        <Sparkles size={45} aria-hidden="true" />
-        <span className="eyebrow">THE FEELING IS MUTUAL</span>
-        <h2 id="match-modal-title">It&apos;s a connection.</h2>
-        <p>A little hello could be the start of something wonderful.</p>
-        <Link className="button" to={"/messages/" + match.conversationId}>
-          Say hello <MessageCircle size={17} />
-        </Link>
-        <button className="text-button" onClick={onClose}>
-          Keep discovering
-        </button>
-      </div>
-    </div>
+    <DatingDialog label="It’s a connection" onClose={onClose} match>
+      <Sparkles size={45} aria-hidden="true" />
+      <span className="eyebrow">THE FEELING IS MUTUAL</span>
+      <h2 id="match-modal-title">It&apos;s a connection.</h2>
+      <p>A little hello could be the start of something wonderful.</p>
+      <Link className="button" to={"/messages/" + match.conversationId}>
+        Say hello <MessageCircle size={17} />
+      </Link>
+      <button className="text-button" onClick={onClose}>
+        Keep discovering
+      </button>
+    </DatingDialog>
   );
 }
 function Person() {
@@ -2082,53 +2049,47 @@ function PhotoReview({
         <p className="muted">No photos awaiting review.</p>
       )}
       {selected && (
-        <div className="modal-backdrop">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Review photo"
-            className="modal"
-          >
-            <h2>Review {selected.name}&apos;s photo</h2>
-            <img
-              className="review-preview"
-              src={"/api/v1/media/" + selected.id}
-              alt="Photo awaiting decision"
+        <DatingDialog label="Review photo" onClose={() => setSelected(null)}>
+          <ErrorNote error={error} />
+          <h2>Review {selected.name}&apos;s photo</h2>
+          <img
+            className="review-preview"
+            src={"/api/v1/media/" + selected.id}
+            alt="Photo awaiting decision"
+          />
+          <label>
+            Moderation reason
+            <textarea
+              value={reason}
+              minLength={5}
+              maxLength={500}
+              onChange={(e) => setReason(e.target.value)}
             />
-            <label>
-              Moderation reason
-              <textarea
-                value={reason}
-                minLength={5}
-                maxLength={500}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </label>
-            {["approved", "rejected"].map((status) => (
-              <button
-                key={status}
-                disabled={reason.trim().length < 5}
-                onClick={async () => {
-                  try {
-                    await patch("/admin/photos/" + selected.id, {
-                      status,
-                      reason,
-                    });
-                    setSelected(null);
-                    await onChange();
-                  } catch (e: any) {
-                    setError(e.message);
-                  }
-                }}
-              >
-                {status === "approved" ? "Approve photo" : "Reject photo"}
-              </button>
-            ))}
-            <button className="outline" onClick={() => setSelected(null)}>
-              Cancel
+          </label>
+          {["approved", "rejected"].map((status) => (
+            <button
+              key={status}
+              disabled={reason.trim().length < 5}
+              onClick={async () => {
+                try {
+                  await patch("/admin/photos/" + selected.id, {
+                    status,
+                    reason,
+                  });
+                  setSelected(null);
+                  await onChange();
+                } catch (e: any) {
+                  setError(e.message);
+                }
+              }}
+            >
+              {status === "approved" ? "Approve photo" : "Reject photo"}
             </button>
-          </div>
-        </div>
+          ))}
+          <button className="outline" onClick={() => setSelected(null)}>
+            Cancel
+          </button>
+        </DatingDialog>
       )}
     </>
   );
@@ -2163,7 +2124,7 @@ function Admin() {
     );
   return (
     <>
-      <Heading over="Dating operations" title="Care for the community." />
+      <Heading over="Dating operations" title="Dating moderation" />
       <ErrorNote error={error} />
       <LoadError error={loadError} onRetry={reload} />
       {loading && !loadError && <ListSkeleton rows={5} />}
@@ -2181,7 +2142,7 @@ function Admin() {
             Search members
             <input value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" tabIndex={0} aria-label="Members">
             <table>
               <thead>
                 <tr>
@@ -2192,6 +2153,7 @@ function Admin() {
                 </tr>
               </thead>
               <tbody>
+                {!data.users.length && <tr><td colSpan={4}>No members found.</td></tr>}
                 {data.users.map((u: any) => (
                   <tr key={u.id}>
                     <td>{u.name}</td>
@@ -2213,6 +2175,7 @@ function Admin() {
             </table>
           </div>
           <h2>Reports & moderation</h2>
+          {!data.reports.length && <p className="muted">No reports.</p>}
           {data.reports.map((r: any) => (
             <div className="notification" key={r.id}>
               <div>
@@ -2227,8 +2190,13 @@ function Admin() {
                   className="text-button"
                   key={status}
                   onClick={async () => {
-                    await patch("/admin/reports/" + r.id, { status });
-                    await reload();
+                    try {
+                      setError("");
+                      await patch("/admin/reports/" + r.id, { status });
+                      await reload();
+                    } catch (e) {
+                      setError(e instanceof Error ? e.message : "Could not update this report.");
+                    }
                   }}
                 >
                   {status}
@@ -2242,12 +2210,14 @@ function Admin() {
             onChange={reload}
           />
           <h2>Subscriptions</h2>
+          {!data.subscriptions.length && <p className="muted">No subscriptions.</p>}
           {data.subscriptions.map((s: any) => (
             <p key={s.id}>
               {s.user_id} · {s.plan} · {s.status}
             </p>
           ))}
           <h2>Audit log</h2>
+          {!data.audit.length && <p className="muted">No audit entries.</p>}
           {data.audit.map((a: any) => (
             <p className="audit" key={a.id}>
               {new Date(a.created_at).toLocaleString()} · {a.action} ·{" "}
@@ -2257,52 +2227,73 @@ function Admin() {
         </>
       )}
       {selected && (
-        <div className="modal-backdrop">
-          <div
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Moderate member"
+        <DatingDialog label="Moderate member" onClose={() => setSelected(null)}>
+          <ErrorNote error={error} />
+          <h2>
+            {selected.status === "active" ? "Suspend" : "Restore"}{" "}
+            {selected.name}
+          </h2>
+          <label>
+            Reason
+            <textarea
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+          <button
+            disabled={reason.trim().length < 5}
+            onClick={async () => {
+              try {
+                await post("/admin/users/" + selected.id + "/status", {
+                  status:
+                    selected.status === "active" ? "suspended" : "active",
+                  reason,
+                });
+                setSelected(null);
+                setReason("");
+                await reload();
+              } catch (e: any) {
+                setError(e.message);
+              }
+            }}
           >
-            <h2>
-              {selected.status === "active" ? "Suspend" : "Restore"}{" "}
-              {selected.name}
-            </h2>
-            <label>
-              Reason
-              <textarea
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </label>
-            <button
-              disabled={reason.trim().length < 5}
-              onClick={async () => {
-                try {
-                  await post("/admin/users/" + selected.id + "/status", {
-                    status:
-                      selected.status === "active" ? "suspended" : "active",
-                    reason,
-                  });
-                  setSelected(null);
-                  setReason("");
-                  await reload();
-                } catch (e: any) {
-                  setError(e.message);
-                }
-              }}
-            >
-              Apply action
-            </button>
-            <button className="outline" onClick={() => setSelected(null)}>
-              Cancel
-            </button>
-          </div>
-        </div>
+            Apply action
+          </button>
+          <button className="outline" onClick={() => setSelected(null)}>
+            Cancel
+          </button>
+        </DatingDialog>
       )}
     </>
   );
 }
+function DatingDialog({ label, onClose, match, children }: {
+  label: string;
+  onClose: () => void;
+  match?: boolean;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
+  }, []);
+  return (
+    <dialog ref={ref} aria-label={label} className={match ? "match-modal" : "modal"}
+      onCancel={(event) => { event.preventDefault(); onClose(); }}>
+      <button type="button" className="dialog-close" aria-label="Close" onClick={onClose}>
+        <X size={20} />
+      </button>
+      {children}
+    </dialog>
+  );
+}
+
 function AccessibilitySupport() {
   const loc = useLocation();
   useEffect(() => {
@@ -2312,45 +2303,6 @@ function AccessibilitySupport() {
       main.focus({ preventScroll: true });
     }
   }, [loc.pathname]);
-  useEffect(() => {
-    let active: HTMLElement | null = null,
-      previous: HTMLElement | null = null;
-    const observer = new MutationObserver(() => {
-      const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
-      if (dialog && dialog !== active) {
-        previous = document.activeElement as HTMLElement;
-        active = dialog;
-        dialog.querySelector<HTMLElement>("button,a,input,textarea")?.focus();
-      } else if (!dialog && active) {
-        active = null;
-        previous?.focus();
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Tab" || !active) return;
-      const items = [
-        ...active.querySelectorAll<HTMLElement>(
-          'button:not(:disabled),a[href],input:not(:disabled),textarea,[tabindex="0"]',
-        ),
-      ];
-      if (!items.length) return;
-      const first = items[0],
-        last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", key);
-    return () => {
-      observer.disconnect();
-      document.removeEventListener("keydown", key);
-    };
-  }, []);
   return (
     <a className="dating-skip-link" href="#main-content">
       Skip to main content

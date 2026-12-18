@@ -139,7 +139,7 @@ export function RowActions({ base, actions, onDone }: { base: string; actions: A
 
 export function Table({ head, children, caption }: { head: string[]; children: React.ReactNode; caption: string }) {
   return (
-    <div className="adm-table-wrap">
+    <div className="adm-table-wrap" role="region" aria-label={caption} tabIndex={0}>
       <table className="adm-table">
         <caption className="adm-sr">{caption}</caption>
         <thead>
@@ -193,25 +193,12 @@ export function Pager({ page, pages, total, onPage }: { page: number; pages: num
   );
 }
 
-/** Side drawer for record details (Escape and backdrop close). */
+/** Record details use the same keyboard and phone behavior as action dialogs. */
 export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
   return (
-    <div className="adm-drawer-wrap" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="adm-drawer" role="dialog" aria-modal="true" aria-label={title}>
-        <header>
-          <h2>{title}</h2>
-          <button className="mdp-btn adm-sm" onClick={onClose} aria-label="Close details">
-            Close
-          </button>
-        </header>
-        <div className="adm-drawer-body">{children}</div>
-      </aside>
-    </div>
+    <Modal open title={title} onClose={onClose}>
+      <div className="adm-drawer-body">{children}</div>
+    </Modal>
   );
 }
 

@@ -5,12 +5,7 @@ import { eventCover } from "@/lib/media/covers";
 
 export type MiniEvent = { slug: string; title: string; startsAt: string; timezone: string; place: string; imageUrl: string; category?: string };
 
-function gradient(seed: string) {
-  let h = 0;
-  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const a = h % 360;
-  return `linear-gradient(135deg, hsl(${a} 70% 45%), hsl(${(a + 60) % 360} 75% 35%))`;
-}
+
 function when(iso: string, tz: string) {
   try {
     return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date(iso));
@@ -22,7 +17,7 @@ function when(iso: string, tz: string) {
 export function MiniEventTile({ e }: { e: MiniEvent }) {
   return (
     <Link className="hfy-ev" href={`/events/${e.slug}`}>
-      <div className="mdp-tile-media ev-media" style={{ background: gradient(e.slug) }}>
+      <div className="mdp-tile-media ev-media">
         <RemoteImg src={eventCover(e).src} width={480} height={270} sizes="(max-width: 600px) 100vw, 280px" />
       </div>
       <time dateTime={e.startsAt}>{when(e.startsAt, e.timezone)}</time>

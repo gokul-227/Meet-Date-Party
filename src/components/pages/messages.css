@@ -505,6 +505,7 @@ a.msg-thread__who:hover {
 @media (max-width: 900px) {
   .msg-inbox {
     grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
     height: calc(100dvh - var(--topbar-h) - var(--mdp-bottom-bar-h, 56px) - 2 * var(--space-4));
   }
   .msg-inbox.has-thread .msg-list,
@@ -519,6 +520,10 @@ a.msg-thread__who:hover {
   }
 }
 @media (max-width: 600px) {
+  .msg-attach, .msg-composer__send {
+    min-height: var(--tap-min);
+    min-width: var(--tap-min);
+  }
   .msg {
     max-width: 86%;
   }

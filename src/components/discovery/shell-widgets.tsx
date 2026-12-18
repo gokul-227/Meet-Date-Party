@@ -1,8 +1,9 @@
 "use client";
 // Top-bar widgets shared by every module: city selector (persisted per browser) and the Create menu.
 import { GateButton } from "@/components/auth-gate";
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Dropdown } from "@/components/ui/dropdown";
+import { Modal } from "@/components/ui/modal";
 import { MapPin, Plus, CalendarPlus, Handshake, UsersRound, PenSquare, Clock3 } from "lucide-react";
 import { api } from "@/lib/client";
 import { usePrefetchCity } from "./prefetch";
@@ -75,7 +76,6 @@ export function CitySelector() {
     [results, setResults] = useState<CityChoice[]>([]),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true);
-  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     let live = true;
@@ -95,51 +95,45 @@ export function CitySelector() {
       clearTimeout(t);
     };
   }, [open, query]);
-  useEffect(() => {
-    const close = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
   return (
-    <div className="mdp-city" ref={box}>
-      <button className="mdp-city-trigger" aria-expanded={open} aria-haspopup="listbox" aria-label={shownCity ? `City: ${shownCity}. Change city` : "Choose city"} onClick={() => setOpen(!open)}>
+    <div className="mdp-city">
+      <button className="mdp-city-trigger" aria-expanded={open} aria-haspopup="dialog" aria-label={shownCity ? `City: ${shownCity}. Change city` : "Choose city"} onClick={() => setOpen(!open)}>
         <MapPin size={16} />
         <span>{shownCity ?? "Choose city"}</span>
       </button>
       {open && (
-        <div className="mdp-city-pop" role="dialog" aria-label="Choose your city">
-          <input autoFocus aria-label="Search cities" placeholder="Search any city worldwide" value={query} onChange={(e) => setQuery(e.target.value)} />
-          {error && <p role="alert">{error}</p>}
-          <ul role="listbox" aria-label="Cities">
-            {results.map((c) => (
-              <li key={c.slug}>
-                <button
-                  role="option"
-                  aria-selected={city?.slug === c.slug}
-                  onClick={() => {
-                    writeCity(c);
-                    setOpen(false);
-                  }}
-                >
-                  <MapPin size={14} /> {c.name} <small>{c.countryCode}</small>
-                </button>
-              </li>
-            ))}
-            {!error && loading && results.length === 0 && <li className="mdp-muted">Loading cities…</li>}
-            {!error && !loading && results.length === 0 && (
-              <li className="mdp-muted">{query.trim() ? `No cities match "${query.trim()}". Try another spelling.` : "No cities found."}</li>
-            )}
-          </ul>
-        </div>
+        <Modal open title="Choose your city" onClose={() => setOpen(false)}>
+          <div className="mdp-city-pop">
+            <input data-autofocus aria-label="Search cities" placeholder="Search any city worldwide" value={query} onChange={(e) => setQuery(e.target.value)} />
+            {error && <p role="alert">{error}</p>}
+            <ul role="listbox" aria-label="Cities">
+              {results.map((c) => (
+                <li key={c.slug}>
+                  <button
+                    role="option"
+                    aria-selected={city?.slug === c.slug}
+                    onClick={() => {
+                      writeCity(c);
+                      setOpen(false);
+                    }}
+                  >
+                    <MapPin size={14} /> {c.name} <small>{c.countryCode}</small>
+                  </button>
+                </li>
+              ))}
+              {!error && loading && results.length === 0 && <li className="mdp-muted">Loading cities…</li>}
+              {!error && !loading && results.length === 0 && (
+                <li className="mdp-muted">{query.trim() ? `No cities match "${query.trim()}". Try another spelling.` : "No cities found."}</li>
+              )}
+            </ul>
+          </div>
+        </Modal>
       )}
     </div>
   );
 }
 
 export function CreateMenu({ isCreator, signedIn }: { isCreator: boolean; signedIn: boolean }) {
-  const [open, setOpen] = useState(false);
   if (!signedIn)
     return (
       <GateButton action="create" title="Sign up to create events, outings and posts" className="mdp-round mdp-compose-shortcut">
@@ -155,19 +149,13 @@ export function CreateMenu({ isCreator, signedIn }: { isCreator: boolean; signed
     ["Community", "/communities/new", UsersRound],
   ];
   return (
-    <div className="mdp-create">
-      <button className="mdp-round mdp-compose-shortcut" aria-label="Create" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Plus size={22} aria-hidden="true" />
-      </button>
-      {open && (
-        <div className="mdp-create-menu" role="menu" onClick={() => setOpen(false)}>
-          {items.map(([label, href, Icon]) => (
-            <Link role="menuitem" key={href} href={href}>
-              <Icon size={18} /> {label}
-            </Link>
-          ))}
-        </div>
+    <Dropdown
+      trigger={(props) => (
+        <button {...props} className="mdp-round mdp-compose-shortcut" aria-label="Create">
+          <Plus size={22} aria-hidden="true" />
+        </button>
       )}
-    </div>
+      items={items.map(([label, href, Icon]) => ({ label, href, icon: <Icon size={18} /> }))}
+    />
   );
 }

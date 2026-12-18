@@ -99,27 +99,27 @@ export type SocialShellProps = {
   authPending?: boolean;
 };
 
-type Dest = { label: string; href: string; icon: LucideIcon; tone: string; match?: string };
+type Dest = { label: string; href: string; icon: LucideIcon; match?: string };
 /** Centre tabs in the top bar (also the order of the first sidebar shortcuts). The first three match the phone
  *  bottom bar (Home, Events, Dating); Messages and Notifications sit in the header on every width. */
 const TABS: Dest[] = [
-  { label: "Home", href: "/home", icon: Home, tone: "rose" },
-  { label: "Events", href: "/events", icon: CalendarDays, tone: "orange" },
-  { label: "Dating", href: "/dating/discover", icon: Heart, tone: "pink", match: "/dating" },
-  { label: "Discover places", href: "/discover", icon: Compass, tone: "teal", match: "/discover|/venues|/nightlife|/cities" },
-  { label: "Go Together", href: "/go-together", icon: Handshake, tone: "amber", match: "/go-together|/outings" },
-  { label: "Communities", href: "/communities", icon: UsersRound, tone: "violet", match: "/communities|/groups|/networking" },
+  { label: "Home", href: "/home", icon: Home },
+  { label: "Events", href: "/events", icon: CalendarDays },
+  { label: "Dating", href: "/dating/discover", icon: Heart, match: "/dating" },
+  { label: "Discover places", href: "/discover", icon: Compass, match: "/discover|/venues|/nightlife|/cities" },
+  { label: "Go Together", href: "/go-together", icon: Handshake, match: "/go-together|/outings" },
+  { label: "Communities", href: "/communities", icon: UsersRound, match: "/communities|/groups|/networking" },
 ];
 const MORE: Dest[] = [
-  { label: "Nightlife", href: "/nightlife", icon: Music2, tone: "fuchsia" },
-  { label: "Venues", href: "/venues", icon: MapPin, tone: "emerald" },
-  { label: "Groups", href: "/groups", icon: Users, tone: "violet" },
-  { label: "Messages", href: "/messages", icon: MessageCircle, tone: "rose" },
-  { label: "Saved", href: "/saved", icon: Bookmark, tone: "fuchsia" },
-  { label: "Videos", href: "/videos", icon: Clapperboard, tone: "orange" },
-  { label: "Creators", href: "/explore", icon: Star, tone: "amber" },
-  { label: "Notifications", href: "/notifications", icon: Bell, tone: "teal" },
-  { label: "Settings & privacy", href: "/settings", icon: Settings, tone: "slate" },
+  { label: "Nightlife", href: "/nightlife", icon: Music2 },
+  { label: "Venues", href: "/venues", icon: MapPin },
+  { label: "Groups", href: "/groups", icon: Users },
+  { label: "Messages", href: "/messages", icon: MessageCircle },
+  { label: "Saved", href: "/saved", icon: Bookmark },
+  { label: "Videos", href: "/videos", icon: Clapperboard },
+  { label: "Creators", href: "/explore", icon: Star },
+  { label: "Notifications", href: "/notifications", icon: Bell },
+  { label: "Settings & privacy", href: "/settings", icon: Settings },
 ];
 const isActive = (route: string, d: Dest) => {
   if (route === d.href) return true;
@@ -137,7 +137,7 @@ function ShortcutLink({ d, route, count = 0 }: { d: Dest; route: string; count?:
       aria-current={on ? "page" : undefined}
       aria-label={count ? withCount(d.label, count) : undefined}
     >
-      <span className={"mdp-ico mdp-ico--" + d.tone + " mdp-badge-host"} aria-hidden="true">
+      <span className="mdp-ico mdp-badge-host" aria-hidden="true">
         <Icon size={20} />
         <Badge n={count} />
       </span>
@@ -209,9 +209,9 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
     setSearchOpen(false);
   };
   const shortcuts: Dest[] = [
-    { label: isCreator ? "Creator studio" : "Become a creator", href: isCreator ? "/creator/dashboard" : "/creator/settings", icon: PanelTop, tone: "slate" },
-    { label: "Dating membership", href: "/dating/plans", icon: Sparkles, tone: "pink" },
-    { label: "Safety center", href: "/dating/safety", icon: ShieldCheck, tone: "emerald" },
+    { label: isCreator ? "Creator studio" : "Become a creator", href: isCreator ? "/creator/dashboard" : "/creator/settings", icon: PanelTop },
+    { label: "Dating membership", href: "/dating/plans", icon: Sparkles },
+    { label: "Safety center", href: "/dating/safety", icon: ShieldCheck },
   ];
   const mainList = more ? [...TABS, ...MORE] : [...TABS, ...MORE.slice(0, 3)];
 
@@ -384,7 +384,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
               </Link>
             ) : authPending ? null : (
               <Link className="mdp-shortcut" href="/register">
-                <span className="mdp-ico mdp-ico--rose" aria-hidden="true">
+                <span className="mdp-ico" aria-hidden="true">
                   <Users size={20} />
                 </span>
                 <span className="mdp-shortcut__label">Create your account</span>
@@ -394,7 +394,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
               <ShortcutLink key={d.href} d={d} route={route} count={countFor(d.href)} />
             ))}
             <button className="mdp-shortcut mdp-shortcut--more" aria-expanded={more} onClick={() => setMore(!more)}>
-              <span className="mdp-ico mdp-ico--grey" aria-hidden="true">
+              <span className="mdp-ico" aria-hidden="true">
                 <ChevronDown size={20} style={{ transform: more ? "rotate(180deg)" : undefined }} />
               </span>
               <span className="mdp-shortcut__label">{more ? "See less" : "See more"}</span>
@@ -448,7 +448,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           TABS[0],
           TABS[1],
           TABS[2],
-          { label: "Messages", href: "/messages", icon: MessageCircle, tone: "", match: "/messages|/creator/messages|/chats" },
+          { label: "Messages", href: "/messages", icon: MessageCircle, match: "/messages|/creator/messages|/chats" },
         ].map((d) => {
           const on = isActive(route, d);
           const Icon = d.icon;
