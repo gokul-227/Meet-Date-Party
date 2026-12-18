@@ -3,13 +3,15 @@
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { api } from "@/lib/client";
-import { Failure, Head, Loading, Table, useAdmin, when } from "./kit";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { Failure, Loading, Table, useAdmin, when } from "./kit";
 
 type Identity = { id: string; slackUserId: string; slackTeamId: string; slackUsername: string | null; createdAt: string; lastUsedAt: string | null };
 type Links = { identities: Identity[]; signingSecret: boolean; bot: boolean };
 
 export function AdminIntegrations() {
   const { data, error, loading, reload } = useAdmin<Links>("slack/link");
+  const confirm=useConfirm();
   const [code, setCode] = useState<{ code: string; expiresAt: string; command: string } | null>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,6 +28,7 @@ export function AdminIntegrations() {
     }
   }
   async function unlink(id: string) {
+    if (!(await confirm({title:"Unlink this Slack user?",confirmLabel:"Unlink"}))) return;
     try {
       await api("slack/link", { action: "unlink", id });
       reload();
@@ -36,11 +39,11 @@ export function AdminIntegrations() {
 
   return (
     <section>
-      <Head title="Integrations" sub="Slack (/mdp): the admin console from Slack, alerts with buttons." />
+
       <Card pad>
         <h2>Slack (/mdp)</h2>
         <p className="mdp-muted">
-          Link your Slack user to this ADMIN account, then run <code>/mdp help</code> in the Meet-Date-Party workspace. Codes are single use and expire.
+          Link your Slack user to manage MDP and receive alerts from Slack, then run <code>/mdp help</code> in the Meet-Date-Party workspace. Codes are single use and expire.
         </p>
         {data && (
           <p className="mdp-muted">
@@ -61,8 +64,8 @@ export function AdminIntegrations() {
             <tr key={i.id}>
               <td>{i.slackUsername ? `@${i.slackUsername}` : i.slackUserId}</td>
               <td>{i.slackTeamId || "—"}</td>
-              <td>{when(i.createdAt)}</td>
-              <td>{when(i.lastUsedAt)}</td>
+              <td data-sort={i.createdAt ?? ""}>{when(i.createdAt)}</td>
+              <td data-sort={i.lastUsedAt ?? ""}>{when(i.lastUsedAt)}</td>
               <td><Button size="sm" onClick={() => unlink(i.id)}>Unlink</Button></td>
             </tr>
           )) : <tr><td colSpan={5}>No Slack user linked yet.</td></tr>}

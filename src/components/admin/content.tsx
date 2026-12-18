@@ -18,7 +18,7 @@ export function AdminCreators() {
         row={(c) => (
           <tr key={c.id}>
             <td><strong>{c.user.name}</strong><br /><span className="mdp-muted">@{c.user.username} · {c.user.email}</span></td>
-            <td>{c.category}</td><td className="adm-clip">{c.bio || "—"}</td><td><Status value={c.verification} />{c.verificationNote && <div className="mdp-muted">{c.verificationNote}</div>}</td><td>{when(c.updatedAt)}</td>
+            <td>{c.category}</td><td className="adm-clip">{c.bio || "—"}</td><td><Status value={c.verification} />{c.verificationNote && <div className="mdp-muted">{c.verificationNote}</div>}</td><td data-sort={c.updatedAt ?? ""}>{when(c.updatedAt)}</td>
             <td className="adm-actions">
               {c.verification !== "APPROVED" && <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve @${c.user.username}?`, text: "They can post right away and are notified.", path: `console/creators/${c.user.id}/approve`, label: "Approve" })}>Approve</Button>}
               {c.verification !== "REJECTED" && <Button size="sm" onClick={() => ask({ title: `Reject @${c.user.username}?`, text: "The reason is sent to the creator.", path: `console/creators/${c.user.id}/reject`, danger: true, reason: "required", label: "Reject" })}>Reject</Button>}
@@ -40,7 +40,7 @@ export function AdminBlocks() {
       <Toolbar><Search label="Search by username" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} /></Toolbar>
       <ListBody state={list} caption="Blocks" cols={["Blocker", "Blocked", "Since", ""]} empty="No blocks."
         row={(b) => (
-          <tr key={b.id}><td>{who(b.blocker)}</td><td>{who(b.blocked)}</td><td>{when(b.createdAt)}</td>
+          <tr key={b.id}><td>{who(b.blocker)}</td><td>{who(b.blocked)}</td><td data-sort={b.createdAt ?? ""}>{when(b.createdAt)}</td>
             <td><Button size="sm" onClick={() => ask({ title: "Remove this block?", path: `console/blocks/${b.id}/remove`, danger: true, reason: "required", label: "Remove block" })}>Remove</Button></td></tr>
         )} />
       {dialog}
@@ -49,8 +49,8 @@ export function AdminBlocks() {
 }
 
 type Post = { id: string; body: string; visibility: string; removed: boolean; createdAt: string; author: UserCard; community: { name: string } | null; _count: { comments: number; likes: number; reports: number } };
-export function AdminPosts() {
-  const list = useList<Post>("console/posts");
+export function AdminPosts({ query = "" }: { query?: string }) {
+  const list = useList<Post>("console/posts", { q: query });
   const { ask, dialog } = useConfirm(list.reload);
   return (
     <section>
@@ -63,7 +63,7 @@ export function AdminPosts() {
         row={(p) => (
           <tr key={p.id}>
             <td className="adm-clip">{p.body || <span className="mdp-muted">(media only)</span>}</td><td>{who(p.author)}</td><td>{p.community?.name ?? p.visibility.toLowerCase()}</td>
-            <td>{p._count.likes} likes · {p._count.comments} comments{p._count.reports ? ` · ${p._count.reports} reports` : ""}</td><td>{when(p.createdAt)}</td>
+            <td>{p._count.likes} likes · {p._count.comments} comments{p._count.reports ? ` · ${p._count.reports} reports` : ""}</td><td data-sort={p.createdAt ?? ""}>{when(p.createdAt)}</td>
             <td><Status value={p.removed ? "REMOVED" : "LIVE"} /></td>
             <td>{p.removed
               ? <Button size="sm" onClick={() => ask({ title: "Restore this post?", path: `console/posts/${p.id}/restore` })}>Restore</Button>
@@ -85,7 +85,7 @@ export function AdminComments() {
       <Toolbar><Search label="Search comments" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} /></Toolbar>
       <ListBody state={list} caption="Comments" cols={["Comment", "Author", "Post", "Posted", ""]} empty="No comments."
         row={(c) => (
-          <tr key={c.id}><td className="adm-clip">{c.body}</td><td>{who(c.author)}</td><td><code>{c.postId.slice(0, 10)}</code></td><td>{when(c.createdAt)}</td>
+          <tr key={c.id}><td className="adm-clip">{c.body}</td><td>{who(c.author)}</td><td><code>{c.postId.slice(0, 10)}</code></td><td data-sort={c.createdAt ?? ""}>{when(c.createdAt)}</td>
             <td><Button size="sm" onClick={() => ask({ title: "Delete this comment?", text: "Comments are deleted permanently.", path: `console/comments/${c.id}/delete`, danger: true, reason: "required", label: "Delete" })}>Delete</Button></td></tr>
         )} />
       {dialog}
@@ -106,7 +106,7 @@ export function AdminOutings() {
       </Toolbar>
       <ListBody state={list} caption="Outings" cols={["Outing", "Host", "City", "When", "Members", "Status", ""]} empty="No outings."
         row={(o) => (
-          <tr key={o.id}><td><strong>{o.title}</strong><br /><span className="mdp-muted">{o.kind.replace(/_/g, " ").toLowerCase()}</span></td><td>{who(o.host)}</td><td>{o.city.name}</td><td>{when(o.startsAt)}</td>
+          <tr key={o.id}><td><strong>{o.title}</strong><br /><span className="mdp-muted">{o.kind.replace(/_/g, " ").toLowerCase()}</span></td><td>{who(o.host)}</td><td>{o.city.name}</td><td data-sort={o.startsAt ?? ""}>{when(o.startsAt)}</td>
             <td>{o._count.members}/{o.maxSize}</td><td><Status value={o.status} /></td>
             <td>{o.status !== "CANCELED" && <Button size="sm" onClick={() => ask({ title: `Cancel "${o.title}"?`, path: `console/outings/${o.id}/cancel`, danger: true, reason: "required", label: "Cancel outing" })}>Cancel</Button>}</td></tr>
         )} />

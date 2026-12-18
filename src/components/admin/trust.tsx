@@ -29,11 +29,14 @@ export function AdminModeration() {
       <Head title="Content moderation" sub="One queue for reports on posts, events, venues, communities, users, outings, stories and messages. Oldest first." />
       <Filter label="Report status" value={status} options={[["OPEN", "Open"], ["RESOLVED", "Resolved"], ["DISMISSED", "Dismissed"]] as const} onChange={setStatus} />
       <Filter label="Target type" value={type} options={TYPES.map(([v, l]) => [v, data?.openByType[v] ? `${l} (${data.openByType[v]} open)` : l] as const)} onChange={setType} />
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !data?.rows.length ? (
-        <Empty>No reports here. Reports arrive when signed-in members use Report on content (API: POST /api/reports-v2).</Empty>
-      ) : (
-        <Table caption="Reports" head={["Target", "Reason", "Reporter", "Filed", status === "OPEN" ? "Decide" : "Outcome"]}>
-          {data.rows.map((r) => {
+      <Table caption="Reports" head={["Target", "Reason", "Reporter", "Filed", status === "OPEN" ? "Decide" : "Outcome"]}>
+        {loading || error || !data?.rows.length ? (
+          <tr><td className="adm-empty-cell" colSpan={5}>
+            {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
+              <Empty>No reports match these filters. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
+            )}
+          </td></tr>
+        ) : data.rows.map((r) => {
             const href = r.targetId ? targetHref[r.targetType]?.(r.targetId) : null;
             return (
               <tr key={r.id}>
@@ -44,7 +47,7 @@ export function AdminModeration() {
                 </td>
                 <td className="adm-wrap">{r.reason}</td>
                 <td>{who(r.reporter)}</td>
-                <td>{when(r.createdAt)}</td>
+                <td data-sort={r.createdAt ?? ""}>{when(r.createdAt)}</td>
                 <td>
                   {status === "OPEN" ? (
                     <RowActions
@@ -64,8 +67,7 @@ export function AdminModeration() {
               </tr>
             );
           })}
-        </Table>
-      )}
+      </Table>
     </section>
   );
 }
@@ -78,15 +80,18 @@ export function AdminAge() {
     <section>
       <Head title="Age verification" sub="All members self-declare 18+ at registration. This queue holds additional checks (document review or provider results)." />
       <Filter label="Status" value={status} options={[["PENDING", "Pending"], ["APPROVED", "Approved"], ["REJECTED", "Rejected"]] as const} onChange={setStatus} />
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !data?.rows.length ? (
-        <Empty>No verifications here. Requests arrive when members or creators submit an age check; no external provider is connected yet.</Empty>
-      ) : (
-        <Table caption="Age verifications" head={["Member", "Method", "Submitted", "Status", "Actions"]}>
-          {data.rows.map((v) => (
+      <Table caption="Age verifications" head={["Member", "Method", "Submitted", "Status", "Actions"]}>
+        {loading || error || !data?.rows.length ? (
+          <tr><td className="adm-empty-cell" colSpan={5}>
+            {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
+              <Empty>No verifications here. Requests arrive when members or creators submit an age check; no external provider is connected yet. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
+            )}
+          </td></tr>
+        ) : data.rows.map((v) => (
             <tr key={v.id}>
               <td>{who(v.user)}</td>
               <td>{v.method.replace(/_/g, " ").toLowerCase()}</td>
-              <td>{when(v.createdAt)}</td>
+              <td data-sort={v.createdAt ?? ""}>{when(v.createdAt)}</td>
               <td><Status value={v.status} />{v.note && <div className="adm-meta">{v.note}</div>}</td>
               <td>
                 {v.status === "PENDING" ? (
@@ -95,8 +100,7 @@ export function AdminAge() {
               </td>
             </tr>
           ))}
-        </Table>
-      )}
+      </Table>
     </section>
   );
 }
@@ -109,15 +113,18 @@ export function AdminPayouts() {
     <section>
       <Head title="Payouts" sub="Creators request payouts of their available net earnings. Approval records the decision; sandbox mode sends no funds." />
       <Filter label="Status" value={status} options={[["PENDING_REVIEW", "Pending review"], ["APPROVED", "Approved"], ["REJECTED", "Rejected"], ["", "All"]] as const} onChange={setStatus} />
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !data?.rows.length ? (
-        <Empty>No payout requests here. Creators request payouts from their earnings panel.</Empty>
-      ) : (
-        <Table caption="Payouts" head={["Creator", "Amount", "Requested", "Status", "Actions"]}>
-          {data.rows.map((p) => (
+      <Table caption="Payouts" head={["Creator", "Amount", "Requested", "Status", "Actions"]}>
+        {loading || error || !data?.rows.length ? (
+          <tr><td className="adm-empty-cell" colSpan={5}>
+            {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
+              <Empty>No payout requests here. Creators request payouts from their earnings panel. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
+            )}
+          </td></tr>
+        ) : data.rows.map((p) => (
             <tr key={p.id}>
               <td>{who(p.user)}</td>
               <td>{money(p.amountCents, p.currency)}</td>
-              <td>{when(p.createdAt)}</td>
+              <td data-sort={p.createdAt ?? ""}>{when(p.createdAt)}</td>
               <td><Status value={p.status} /></td>
               <td>
                 {p.status === "PENDING_REVIEW" ? (
@@ -126,8 +133,7 @@ export function AdminPayouts() {
               </td>
             </tr>
           ))}
-        </Table>
-      )}
+      </Table>
     </section>
   );
 }
@@ -141,22 +147,24 @@ export function AdminSubscriptions() {
     <section>
       <Head title="Subscriptions" sub="Creator subscriptions (sandbox). Refunds are handled by members from /subscriptions." />
       <Filter label="Status" value={status} options={[["", "All"], ["ACTIVE", label("ACTIVE", "Active")], ["PENDING", label("PENDING", "Pending")], ["CANCELED", label("CANCELED", "Canceled")], ["EXPIRED", label("EXPIRED", "Expired")]] as const} onChange={setStatus} />
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !data?.rows.length ? (
-        <Empty>No subscriptions yet. They appear when members subscribe to creators.</Empty>
-      ) : (
-        <Table caption="Subscriptions" head={["Subscriber", "Creator", "Price", "Status", "Period ends", "Renews"]}>
-          {data.rows.map((s) => (
+      <Table caption="Subscriptions" head={["Subscriber", "Creator", "Price", "Status", "Period ends", "Renews"]}>
+        {loading || error || !data?.rows.length ? (
+          <tr><td className="adm-empty-cell" colSpan={6}>
+            {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
+              <Empty>No subscriptions yet. They appear when members subscribe to creators. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
+            )}
+          </td></tr>
+        ) : data.rows.map((s) => (
             <tr key={s.id}>
               <td>{who(s.subscriber)}</td>
               <td>{who(s.creator)}</td>
               <td>{money(s.priceCents, s.currency)}</td>
               <td><Status value={s.status} /></td>
-              <td>{when(s.currentPeriodEnd)}</td>
+              <td data-sort={s.currentPeriodEnd ?? ""}>{when(s.currentPeriodEnd)}</td>
               <td>{s.renew ? "Yes" : "No"}</td>
             </tr>
           ))}
-        </Table>
-      )}
+      </Table>
     </section>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 // Dashboard, Data (refresh jobs, SerpApi), Support, Platform (flags, announcements, incidents, integrations,
 // usage) and Compliance (audit log, security events).
+import type { QueueRow } from "@/lib/admin/queue";
+import { useConfirm as usePrompt } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
@@ -17,31 +19,56 @@ export function AdminDashboard() {
   const k = useAdmin<Kpis>("console/dashboard");
   const c = useAdmin<{ signups: Series; posts: Series; events: Series }>("console/dashboard/charts");
   const h = useAdmin<Health>("console/dashboard/health");
+  const queue = useAdmin<{ rows: QueueRow[]; datingAvailable: boolean }>("console/queue?status=OPEN&take=4");
+  const people = useAdmin<{ rows: {id:string; username:string; createdAt:string}[] }>("console/users?take=4");
+  const imports = useAdmin<{ items: {id:string; source?:{name:string}; status:string; failed:number; createdAt:string}[] }>("admin-sources/jobs?page=1");
   const [api_, setApi] = useState<string>("");
-  if (k.error) return <Failure error={k.error} retry={k.reload} />;
+
   const d = k.data;
   return (
     <section>
-      <Head title="Operations overview" sub="Meet-Date-Party at a glance.">
-        <Button size="sm" onClick={() => { k.reload(); c.reload(); h.reload(); fetch("/api/health").then((r) => setApi(`${r.status} ${r.ok ? "OK" : "DOWN"}`)).catch(() => setApi("unreachable")); }}>Refresh</Button>
+      <Head title="Overview">
+        <Button href="/admin/queue" variant="primary">Review reports</Button>
+        <Button href="/admin/sources">Manage sources</Button>
+        <Button size="sm" onClick={() => { queue.reload(); people.reload(); imports.reload(); k.reload(); c.reload(); h.reload(); fetch("/api/health").then((r) => setApi(`${r.status} ${r.ok ? "OK" : "DOWN"}`)).catch(() => setApi("unreachable")); }}>Refresh</Button>
       </Head>
-      {!d ? <Loading /> : (
+      <div className="adm-chart-grid">
+        <Card pad>
+          <h2>Moderation queue</h2>
+          {queue.error ? <Failure error={queue.error} retry={queue.reload}/> : !queue.data ? <Loading rows={3}/> : <>
+            {!queue.data.datingAvailable && <p className="adm-note">Dating reports are unavailable.</p>}
+            {queue.data.rows.length ? queue.data.rows.slice(0,4).map(r=><Link className="adm-preview" href={r.actionHref} key={r.key}><span>{r.reason || r.targetType}</span><small>{r.source}</small></Link>) : <p>No open reports from available sources.</p>}
+          </>}
+          <Link className="adm-link" href="/admin/queue">View queue</Link>
+        </Card>
+        <Card pad>
+          <h2>Recent sign-ups</h2>
+          {people.error ? <Failure error={people.error} retry={people.reload}/> : !people.data ? <Loading rows={3}/> : people.data.rows.length ? people.data.rows.slice(0,4).map(u=><div className="adm-preview" key={u.id}><span>@{u.username}</span><small>{when(u.createdAt)}</small></div>) : <p>No sign-ups yet.</p>}
+          <Link className="adm-link" href="/admin/users">View people</Link>
+        </Card>
+        <Card pad>
+          <h2>Import health</h2>
+          {imports.error ? <Failure error={imports.error} retry={imports.reload}/> : !imports.data ? <Loading rows={3}/> : imports.data.items.length ? imports.data.items.slice(0,4).map(j=><Link className="adm-preview" key={j.id} href={`/admin/imports?job=${j.id}`}><span>{j.source?.name ?? when(j.createdAt)}{j.failed>0 && ` · ${j.failed} failed`}</span><Status value={j.status}/></Link>) : <p>No imports yet.</p>}
+          <Link className="adm-link" href="/admin/imports">View import runs</Link>
+        </Card>
+      </div>
+      {k.error ? <Failure error={k.error} retry={k.reload}/> : !d ? <Loading /> : (
         <>
           {/* Spec 9.1: only metrics with a verified definition and source (src/lib/admin/dashboard.ts kpis()).
               Not shown: "daily active" (sessions are never touched after sign-in, so it only counted sign-ins),
               dating profiles (separate database) and a combined revenue figure (mixed currencies; see Billing › Revenue). */}
-          <div className="adm-kpi-grid">
-            <Kpi label="Registered accounts" value={d.users.toLocaleString()} hint="All User rows, incl. staff and suspended" />
+          <div className="adm-kpi-grid adm-totals">
+            <Kpi label="Registered accounts" value={d.users.toLocaleString()} hint="Includes staff and suspended accounts" />
             <Kpi label="New accounts today" value={d.signupsToday} hint={`Created since 00:00 UTC · ${d.signups7d} in the last 7 days`} />
             <Kpi label="Sign-ins, last 24 h" value={d.dau} hint="Distinct users with a new session in 24 h" />
-            <Kpi label="Creators" value={d.creators.toLocaleString()} hint="Accounts with role CREATOR" />
+            <Kpi label="Creators" value={d.creators.toLocaleString()} hint="Accounts with the creator role" />
             <Kpi label="Upcoming public events" value={d.eventsLive.toLocaleString()} hint="Published, public, starting from now" />
-            <Kpi label="Active venues" value={d.venues.toLocaleString()} hint="Venue status ACTIVE" />
+            <Kpi label="Active venues" value={d.venues.toLocaleString()} hint="Venues marked active" />
             <Kpi label="Communities" value={d.communities.toLocaleString()} hint="Not removed by moderators" />
             <Kpi label="Posts" value={d.posts.toLocaleString()} hint="Not removed by moderators" />
-            <Kpi label="Active creator subscriptions" value={d.activeSubscriptions} hint="Subscription status ACTIVE" />
+            <Kpi label="Active creator subscriptions" value={d.activeSubscriptions} hint="Subscriptions marked active" />
           </div>
-          <h2 className="adm-h2">Queues</h2>
+          <h2 className="adm-h2">Alerts and pending work</h2>
           <div className="adm-kpi-grid">
             <Link href="/admin/queue"><Kpi label="Open reports (social + legacy)" hint="Report status OPEN · dating: see queue" value={d.queues.openReports} tone={d.queues.openReports ? "warn" : "ok"} /></Link>
             <Link href="/admin/creators"><Kpi label="Creators awaiting approval" value={d.queues.pendingCreators} tone={d.queues.pendingCreators ? "warn" : "ok"} /></Link>
@@ -51,15 +78,15 @@ export function AdminDashboard() {
         </>
       )}
       <h2 className="adm-h2">Last 30 days</h2>
-      {c.data ? (
+      {c.error ? <Failure error={c.error} retry={c.reload}/> : c.data ? (
         <div className="adm-chart-grid">
           <Columns title="Sign-ups" data={c.data.signups} />
           <Columns title="Posts" data={c.data.posts} />
           <Columns title="Events added" data={c.data.events} />
         </div>
-      ) : c.error ? <Failure error={c.error} retry={c.reload} /> : <Loading />}
+      ) : <Loading />}
       <h2 className="adm-h2">System health</h2>
-      {h.data ? (
+      {h.error ? <Failure error={h.error} retry={h.reload}/> : h.data ? (
         <div className="adm-two">
           <Card pad>
             <dl className="adm-dl">
@@ -71,9 +98,9 @@ export function AdminDashboard() {
               <dt>Process uptime</dt><dd>{Math.round(h.data.uptimeSeconds / 60)} min</dd>
             </dl>
           </Card>
-          <Card pad>{h.data.usage.map((u) => <Meter key={u.name} label={u.name} used={u.used} limit={u.limit} unit={u.unit} />)}</Card>
+          <Card pad>{!h.data.usage.length && <p>No usage limits reported.</p>}{h.data.usage.map((u) => <Meter key={u.name} label={u.name} used={u.used} limit={u.limit} unit={u.unit} />)}</Card>
         </div>
-      ) : h.error ? <Failure error={h.error} retry={h.reload} /> : <Loading />}
+      ) : <Loading />}
     </section>
   );
 }
@@ -91,10 +118,10 @@ export function AdminJobs() {
         <Button variant="primary" size="sm" onClick={() => ask({ title: "Run the refresh job now?", text: "Starts cleanup and an import slice in the background (up to 20 minutes).", path: "console/jobs/run", label: "Run now" })}>Run now</Button>
       </Head>
       <Toolbar><Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["", "All runs"], ["RUNNING", "Running"], ["SUCCEEDED", "Succeeded"], ["PARTIAL", "Partial"], ["FAILED", "Failed"]]} /></Toolbar>
-      <ListBody state={list} caption="Refresh job runs" cols={["Started", "Trigger", "Status", "Deleted", "Units", "Fetched", "Created", "Updated", "Failed", ""]} empty="No runs yet."
-        row={(r) => <tr key={r.id}><td>{when(r.startedAt)}</td><td>{r.trigger || "—"}</td><td><Status value={r.status} /></td><td>{r.eventsDeleted}</td><td>{r.units}</td><td>{r.fetched}</td><td>{r.created}</td><td>{r.updated}</td><td>{r.failed}</td><td><Button size="sm" onClick={() => setOpen(r)}>Details</Button></td></tr>} />
+      <ListBody details={false} search state={list} caption="Refresh job runs" cols={["Started", "Trigger", "Status", "Deleted", "Units", "Fetched", "Created", "Updated", "Failed", ""]} empty="No runs yet."
+        row={(r) => <tr key={r.id}><td data-sort={r.startedAt ?? ""}>{when(r.startedAt)}</td><td>{r.trigger || "—"}</td><td><Status value={r.status} /></td><td>{r.eventsDeleted}</td><td>{r.units}</td><td>{r.fetched}</td><td>{r.created}</td><td>{r.updated}</td><td>{r.failed}</td><td><Button size="sm" onClick={() => setOpen(r)}>Details</Button></td></tr>} />
       <h2 className="adm-h2">SerpApi monthly usage</h2>
-      {serp.data ? serp.data.length ? serp.data.map((s) => <Card pad key={s.key}><Meter label={`${s.key} (${s.month})${s.enabled ? "" : " · paused"}`} used={s.searches} limit={s.cap} unit="searches" /><p className="mdp-muted">Last sync {when(s.lastSyncAt)}</p></Card>) : <p className="mdp-muted">No SerpApi source configured.</p> : <Loading />}
+      {serp.error ? <Failure error={serp.error} retry={serp.reload}/> : serp.data ? serp.data.length ? serp.data.map((s) => <Card pad key={s.key}><Meter label={`${s.key} (${s.month})${s.enabled ? "" : " · paused"}`} used={s.searches} limit={s.cap} unit="searches" /><p className="mdp-muted">Last sync {when(s.lastSyncAt)}</p></Card>) : <p className="mdp-muted">No SerpApi source configured.</p> : <Loading />}
       {open && <Drawer title={`Run ${open.id}`} onClose={() => setOpen(null)}><dl className="adm-dl"><dt>Status</dt><dd><Status value={open.status} /></dd><dt>Started</dt><dd>{when(open.startedAt)}</dd><dt>Finished</dt><dd>{when(open.finishedAt)}</dd></dl><h3>Error</h3><pre className="adm-pre">{open.error || "None"}</pre></Drawer>}
       {dialog}
     </section>
@@ -118,12 +145,15 @@ function TicketContact({ id, email, ip, subject }: { id: string; email: string; 
 }
 
 export function AdminSupport() {
+  const confirm=usePrompt();
   const list = useList<Ticket>("console/support", { status: "OPEN" });
   const [open, setOpen] = useState<Ticket | null>(null);
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
   const counts = (list.data?.counts ?? {}) as Record<string, number>;
   async function update(t: Ticket, data: Record<string, unknown>) {
+    const action=data.assignToMe ? "Assign ticket to me" : data.status==="CLOSED" ? "Close ticket" : data.status==="OPEN" ? "Reopen ticket" : "Add note";
+    if (!(await confirm({title:action+"?",message:t.subject,confirmLabel:action}))) return;
     setErr("");
     try {
       const r = await api<Ticket>(`console/support/${t.id}/update`, { note, ...data });
@@ -136,13 +166,13 @@ export function AdminSupport() {
   }
   return (
     <section>
-      <Head title="Ticket queue" sub="Messages from the /contact form. Reply by email; record what you did here." />
+      <Head title="Ticket queue" sub="Reply by email and add an internal note here." />
       <Toolbar>
         <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["OPEN", `Open (${counts.OPEN ?? 0})`], ["PENDING", `Pending (${counts.PENDING ?? 0})`], ["CLOSED", `Closed (${counts.CLOSED ?? 0})`], ["", "All"]]} />
         <Search label="Search tickets" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
       </Toolbar>
-      <ListBody state={list} caption="Tickets" cols={["Received", "From", "Subject", "Status", ""]} empty="Inbox zero."
-        row={(t) => <tr key={t.id}><td>{when(t.createdAt)}</td><td>{t.name || "—"}<br /><Masked value={t.email} label="email" /></td><td>{t.subject}</td><td><Status value={t.status} /></td><td><Button size="sm" onClick={() => { setNote(""); setOpen(t); }}>Open</Button></td></tr>} />
+      <ListBody details={false} state={list} caption="Tickets" cols={["Received", "From", "Subject", "Status", ""]} empty="No tickets match these filters."
+        row={(t) => <tr key={t.id}><td data-sort={t.createdAt ?? ""}>{when(t.createdAt)}</td><td>{t.name || "—"}<br /><Masked value={t.email} label="email" /></td><td>{t.subject}</td><td><Status value={t.status} /></td><td><Button size="sm" onClick={() => { setNote(""); setOpen(t); }}>Open</Button></td></tr>} />
       {open && (
         <Drawer title={open.subject} onClose={() => setOpen(null)}>
           <p><strong>{open.name || "Anonymous"}</strong> · {when(open.createdAt)}</p>
@@ -172,7 +202,7 @@ export function AdminFlags() {
   const [desc, setDesc] = useState("");
   return (
     <section>
-      <Head title="Feature flags" sub="Database-backed switches. Server code reads them with isEnabled(key) from src/lib/admin/platform.ts." />
+      <Head title="Feature flags" sub="Turn features on or off for the site." />
       <Card pad>
         <form className="adm-row-form" onSubmit={(e) => { e.preventDefault(); if (key.trim()) ask({ title: `Create flag ${key.trim()} (off)?`, path: "console/flags/set", body: { key: key.trim(), enabled: false, description: desc }, reason: "none", label: "Create" }); }}>
           <label>Key <input value={key} placeholder="e.g. dating.video-calls" onChange={(e) => setKey(e.target.value.toLowerCase())} /></label>
@@ -181,9 +211,9 @@ export function AdminFlags() {
         </form>
       </Card>
       {error ? <Failure error={error} retry={reload} /> : !data ? <Loading /> : (
-        <Table caption="Flags" head={["Flag", "Description", "State", "Updated", ""]}>
+        <Table caption="Flags" filterBy="State" head={["Flag", "Description", "State", "Updated", ""]}>
           {data.rows.length ? data.rows.map((f) => (
-            <tr key={f.key}><td><code>{f.key}</code></td><td>{f.description || "—"}</td><td><Status value={f.enabled ? "ON" : "OFF"} /></td><td>{when(f.updatedAt)}</td>
+            <tr key={f.key}><td><code>{f.key}</code></td><td>{f.description || "—"}</td><td><Status value={f.enabled ? "ON" : "OFF"} /></td><td data-sort={f.updatedAt ?? ""}>{when(f.updatedAt)}</td>
               <td className="adm-actions">
                 <Button size="sm" variant={f.enabled ? "secondary" : "primary"} onClick={() => ask({ title: `Turn ${f.key} ${f.enabled ? "off" : "on"}?`, text: "Takes effect on the next request.", path: "console/flags/set", body: { key: f.key, enabled: !f.enabled }, reason: "none", danger: f.enabled, label: f.enabled ? "Turn off" : "Turn on" })}>{f.enabled ? "Turn off" : "Turn on"}</Button>
                 <Button size="sm" onClick={() => ask({ title: `Delete flag ${f.key}?`, text: "Code reading it falls back to its default.", path: `console/flags/${f.key}/delete`, danger: true, reason: "none", label: "Delete" })}>Delete</Button>
@@ -220,7 +250,7 @@ export function AdminAnnouncements() {
         <Button variant="primary" size="sm" disabled={text.trim().length < 3} onClick={() => ask({ title: "Publish this banner site-wide?", text: text, path: "console/announcements/create", body: { text }, reason: "none", label: "Publish" })}>Publish</Button>
       </Card>
       <h2 className="adm-h2">History</h2>
-      <ul className="adm-timeline">{data.history.map((h) => <li key={h.id}><time>{when(h.createdAt)}</time> <code>{h.action}</code> @{h.actor?.username ?? "system"} <span className="mdp-muted">{h.detail}</span></li>)}</ul>
+      <Table caption="Announcement history" filterBy="Action" head={["When","Action","Staff","Details"]}>{data.history.map(h=><tr key={h.id}><td data-sort={h.createdAt ?? ""}>{when(h.createdAt)}</td><td>{h.action}</td><td>@{h.actor?.username ?? "system"}</td><td>{h.detail}</td></tr>)}</Table>
       {dialog}
     </section>
   );
@@ -245,11 +275,11 @@ export function AdminIncidents() {
         </form>
       </Card>
       <Toolbar><Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["open", "Open"], ["RESOLVED", "Resolved"], ["", "All"]]} /></Toolbar>
-      <ListBody state={list} caption="Incidents" cols={["Opened", "Severity", "Title", "Status", "Resolved", ""]} empty="No incidents. All clear."
-        row={(i) => <tr key={i.id}><td>{when(i.createdAt)}</td><td><Status value={i.severity} /></td><td>{i.title}</td><td><Status value={i.status} /></td><td>{when(i.resolvedAt)}</td><td><Button size="sm" onClick={() => setOpen(i)}>Open</Button></td></tr>} />
+      <ListBody details={false} search state={list} caption="Incidents" cols={["Opened", "Severity", "Title", "Status", "Resolved", ""]} empty="No incidents match these filters."
+        row={(i) => <tr key={i.id}><td data-sort={i.createdAt ?? ""}>{when(i.createdAt)}</td><td><Status value={i.severity} /></td><td>{i.title}</td><td><Status value={i.status} /></td><td data-sort={i.resolvedAt ?? ""}>{when(i.resolvedAt)}</td><td><Button size="sm" onClick={() => setOpen(i)}>Open</Button></td></tr>} />
       {open && (
         <Drawer title={`${open.severity}: ${open.title}`} onClose={() => setOpen(null)}>
-          <ul className="adm-timeline">{open.updates.map((u, n) => <li key={n}><time>{when(u.at)}</time> <Status value={u.status} /> @{u.by}: {u.text}</li>)}</ul>
+          <ul className="adm-timeline">{!open.updates.length && <li>No updates yet.</li>}{open.updates.map((u, n) => <li key={n}><time>{when(u.at)}</time> <Status value={u.status} /> @{u.by}: {u.text}</li>)}</ul>
           {open.status !== "RESOLVED" && (
             <>
               <Select label="New status" value={upd.status} onChange={(v) => setUpd({ ...upd, status: v })} options={[["INVESTIGATING", "Investigating"], ["IDENTIFIED", "Identified"], ["MONITORING", "Monitoring"], ["RESOLVED", "Resolved"]]} />
@@ -270,11 +300,13 @@ export function AdminIntegrationsV3() {
   return (
     <section>
       <Head title="Integrations" sub="Connection status only. Secrets stay in Infisical and never reach the browser." />
-      {error ? <Failure error={error} retry={reload} /> : !data ? <Loading /> : (
-        <div className="adm-int-grid">
-          {data.rows.map((i) => <Card pad key={i.key}><div className="adm-int-head"><strong>{i.name}</strong><Status value={i.ok ? "CONNECTED" : "NOT_CONFIGURED"} /></div><p className="mdp-muted">{i.detail}</p></Card>)}
-        </div>
-      )}
+      <Table caption="Integrations" filterBy="Status" head={["Service","Status","Connection details"]}>
+        {error || !data?.rows.length ? <tr><td colSpan={3}>
+          {error ? <Failure error={error} retry={reload}/> : !data ? <Loading/> : <p>No integrations listed. <button className="adm-link" onClick={reload}>Refresh</button></p>}
+        </td></tr> : data.rows.map(i=><tr key={i.key}>
+          <td>{i.name}</td><td><Status value={i.ok ? "CONNECTED" : "NOT_CONFIGURED"}/></td><td>{i.detail}</td>
+        </tr>)}
+      </Table>
       {/* Slot: Slack (/mdp) link-code panel, owned by the Slack agent (./slack-link.tsx). */}
       <div className="adm-slot" id="slack-link">
         <SlackLinkPanel />
@@ -288,7 +320,14 @@ export function AdminUsage() {
   return (
     <section>
       <Head title="Usage & limits" sub="Free-tier headroom. Alerts post to #costs at 70% and 90%." />
-      {error ? <Failure error={error} retry={reload} /> : !data ? <Loading /> : <Card pad>{data.rows.map((u) => <Meter key={u.name} label={u.name} used={u.used} limit={u.limit} unit={u.unit} />)}</Card>}
+      <Table caption="Usage and limits" head={["Service","Used","Limit","Usage"]}>
+        {error || !data?.rows.length ? <tr><td colSpan={4}>
+          {error ? <Failure error={error} retry={reload}/> : !data ? <Loading/> : <p>No limits reported. <button className="adm-link" onClick={reload}>Refresh</button></p>}
+        </td></tr> : data.rows.map(u=><tr key={u.name}>
+          <td>{u.name}</td><td>{u.used} {u.unit}</td><td>{u.limit} {u.unit}</td>
+          <td data-text={`${u.pct}%`}><Meter label={u.name} used={u.used} limit={u.limit} unit={u.unit}/></td>
+        </tr>)}
+      </Table>
     </section>
   );
 }
@@ -301,7 +340,7 @@ export function AdminSeoV3() {
         {data && <a className="mdp-btn adm-sm" href={data.gsc} target="_blank" rel="noreferrer">Open Search Console</a>}
       </Head>
       {error ? <Failure error={error} retry={reload} /> : !data ? <Loading /> : (
-        <Card pad><dl className="adm-dl">{Object.entries(data.report).map(([k, v]) => <div className="adm-dl-row" key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl>
+        <Card pad>{!Object.keys(data.report).length && <p>No search data. <button className="adm-link" onClick={reload}>Refresh</button></p>}<dl className="adm-dl">{Object.entries(data.report).map(([k, v]) => <div className="adm-dl-row" key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>)}</dl>
           <p><a href="/sitemap.xml" target="_blank" rel="noreferrer">sitemap.xml</a> · <a href="/robots.txt" target="_blank" rel="noreferrer">robots.txt</a></p></Card>
       )}
     </section>
@@ -321,7 +360,7 @@ export function AdminAuditV3({ security = false }: { security?: boolean }) {
         {!security && <Select label="Area" value={list.params.action ?? ""} onChange={(v) => list.set("action", v)} options={[["", "All areas"], ["admin.user", "Users"], ["admin.creator", "Creators"], ["admin.report", "Reports"], ["admin.event", "Events"], ["admin.community", "Communities"], ["admin.post", "Posts"], ["admin.billing", "Billing"], ["admin.flag", "Flags"], ["admin.incident", "Incidents"], ["admin.ticket", "Support"], ["admin.source", "Sources"], ["admin.job", "Jobs"], ["slack.", "Slack"]]} />}
       </Toolbar>
       <ListBody state={list} caption={security ? "Security events" : "Audit log"} cols={["When", "Actor", "Action", "Target", "Detail"]} empty="Nothing recorded."
-        row={(r) => <tr key={r.id}><td>{when(r.createdAt)}</td><td>{r.actor ? `@${r.actor.username}` : "system"}</td><td><code>{r.action}</code></td><td><code className="adm-clip">{r.targetId}</code></td><td className="adm-clip">{r.detail}</td></tr>} />
+        row={(r) => <tr key={r.id}><td data-sort={r.createdAt ?? ""}>{when(r.createdAt)}</td><td>{r.actor ? `@${r.actor.username}` : "system"}</td><td><code>{r.action}</code></td><td><code className="adm-clip">{r.targetId}</code></td><td className="adm-clip">{r.detail}</td></tr>} />
     </section>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 // Shared admin UI helpers (creator-admin agent).
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, Children, cloneElement, isValidElement, useId, useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { Button, EmptyState, ErrorState, Modal, Skeleton } from "@/components/ui";
+import { Inbox } from "lucide-react";
 
 export function useAdmin<T>(path: string) {
   const [data, setData] = useState<T | null>(null);
@@ -24,22 +25,32 @@ export function useAdmin<T>(path: string) {
   return { data, error, loading: loadedKey !== key, reload };
 }
 
-export const money = (cents: number, currency = "USD") =>
-  new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100);
-export const when = (d: string | Date | null | undefined) => (d ? new Date(d).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—");
+export const money = (cents: number, currency = "USD") => new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100);
+export const when = (d: string | Date | null | undefined) =>
+  d ? new Date(d).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";
 
 export function Loading({ rows = 5 }: { rows?: number }) {
   return (
     <div className="adm-loading" role="status" aria-busy="true" aria-label="Loading">
-      {Array.from({ length: rows }, (_, i) => <Skeleton key={i} height={18} width={i % 2 ? "82%" : "100%"} />)}
+      {Array.from({ length: rows }, (_, i) => (
+        <Skeleton key={i} height={18} width={i % 2 ? "82%" : "100%"} />
+      ))}
     </div>
   );
 }
 export function Failure({ error, retry }: { error: string; retry: () => void }) {
-  return <ErrorState title="Could not load this view" onRetry={retry} headingLevel={3}>{error}</ErrorState>;
+  return (
+    <ErrorState title="Could not load this view" onRetry={retry} headingLevel={3}>
+      {error}
+    </ErrorState>
+  );
 }
 export function Empty({ children, title = "Nothing here" }: { children?: React.ReactNode; title?: string }) {
-  return <EmptyState title={title} headingLevel={3}>{children}</EmptyState>;
+  return (
+    <EmptyState icon={<Inbox size={28} strokeWidth={1.75} />} title={title} headingLevel={3}>
+      {children}
+    </EmptyState>
+  );
 }
 
 export function Head({ title, children, sub }: { title: string; sub?: string; children?: React.ReactNode }) {
@@ -54,7 +65,17 @@ export function Head({ title, children, sub }: { title: string; sub?: string; ch
   );
 }
 
-export function Filter<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+export function Filter<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (v: T) => void;
+}) {
   return (
     <div className="mdp-chips" role="group" aria-label={label}>
       {options.map(([v, l]) => (
@@ -68,6 +89,12 @@ export function Filter<T extends string>({ label, value, options, onChange }: { 
 
 export function Search({ value, onChange, label = "Search" }: { value: string; onChange: (v: string) => void; label?: string }) {
   const [draft, setDraft] = useState(value);
+  const [submitted, setSubmitted] = useState(value);
+  if (submitted !== value) {
+    setSubmitted(value);
+    setDraft(value);
+  }
+  const id = useId();
   return (
     <form
       className="adm-search"
@@ -77,10 +104,10 @@ export function Search({ value, onChange, label = "Search" }: { value: string; o
         onChange(draft.trim());
       }}
     >
-      <label className="adm-sr" htmlFor={"s-" + label}>
+      <label className="adm-sr" htmlFor={id}>
         {label}
       </label>
-      <input id={"s-" + label} type="search" placeholder={label} value={draft} onChange={(e) => setDraft(e.target.value)} />
+      <input id={id} type="search" placeholder={label} value={draft} onChange={(e) => setDraft(e.target.value)} />
       <button className="mdp-btn">Search</button>
     </form>
   );
@@ -88,7 +115,7 @@ export function Search({ value, onChange, label = "Search" }: { value: string; o
 
 export type Action = { key: string; label: string; tone?: "primary" | "danger"; extra?: Record<string, unknown>; confirm?: boolean };
 
-// Row actions: each opens an inline confirmation with an optional moderator note, then POSTs to `${base}/${action}`.
+// Row actions: each opens a confirmation with an audit note, then POSTs to `${base}/${action}`.
 export function RowActions({ base, actions, onDone }: { base: string; actions: Action[]; onDone: () => void }) {
   const [open, setOpen] = useState<Action | null>(null);
   const [note, setNote] = useState("");
@@ -108,28 +135,45 @@ export function RowActions({ base, actions, onDone }: { base: string; actions: A
       setBusy(false);
     }
   }
-  if (open)
-    return (
-      <div className="adm-confirm">
-        <label>
-          Note for the audit log (optional)
-          <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} autoFocus />
-        </label>
-        <div className="adm-actions">
-          <button className={`mdp-btn ${open.tone === "danger" ? "adm-danger" : "mdp-primary"}`} disabled={busy} onClick={() => run(open)}>
-            {busy ? "Working…" : `Confirm: ${open.label}`}
-          </button>
-          <button className="mdp-btn" disabled={busy} onClick={() => setOpen(null)}>
-            Cancel
-          </button>
-        </div>
-        {err && <p className="mdp-error" role="alert">{err}</p>}
-      </div>
-    );
   return (
     <div className="adm-actions">
+      {open && (
+        <Modal
+          open
+          title={open.label + "?"}
+          onClose={() => !busy && setOpen(null)}
+          footer={
+            <>
+              <Button disabled={busy} onClick={() => setOpen(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" loading={busy} disabled={!note.trim()} onClick={() => run(open)}>
+                Confirm
+              </Button>
+            </>
+          }
+        >
+          <label className="adm-field">
+            Reason (may be shared with the member)
+            <textarea required value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+          </label>
+          {err && (
+            <p className="mdp-error" role="alert">
+              {err}
+            </p>
+          )}
+        </Modal>
+      )}
       {actions.map((a) => (
-        <button key={a.label} className={`mdp-btn adm-sm ${a.tone === "danger" ? "adm-danger" : a.tone === "primary" ? "mdp-primary" : ""}`} onClick={() => setOpen(a)}>
+        <button
+          key={a.label}
+          className={`mdp-btn adm-sm ${a.tone === "danger" ? "adm-danger" : a.tone === "primary" ? "mdp-primary" : ""}`}
+          onClick={() => {
+            setErr("");
+            setNote("");
+            setOpen(a);
+          }}
+        >
           {a.label}
         </button>
       ))}
@@ -137,23 +181,164 @@ export function RowActions({ base, actions, onDone }: { base: string; actions: A
   );
 }
 
-export function Table({ head, children, caption }: { head: string[]; children: React.ReactNode; caption: string }) {
+// Read only the displayed values for local search and detail views. Never inspect
+// arbitrary record properties, action payloads or the result of a PII reveal.
+function displayed(node: React.ReactNode): string {
+  return Children.toArray(node)
+    .map((child) => {
+      if (typeof child === "string" || typeof child === "number") return String(child);
+      if (!isValidElement<{ children?: React.ReactNode; value?: string }>(child)) return "";
+      if (child.type === Status || child.type === Masked) return child.props.value;
+      if (child.type === Fragment) return displayed(child.props.children);
+      if (typeof child.type !== "string" || ["button", "form", "input", "label"].includes(child.type)) return "";
+      return displayed(child.props.children);
+    })
+    .join(" ")
+    .trim();
+}
+
+type Part = { "data-sort"?: string; "data-text"?: string; children?: React.ReactNode; colSpan?: number; "data-label"?: string };
+type TableProps = {
+  filterBy?: string;
+  head: string[];
+  children: React.ReactNode;
+  caption: string;
+  serverPage?: boolean;
+  search?: boolean;
+  details?: boolean;
+};
+export function Table({ head, children, caption, filterBy, serverPage = false, search = !serverPage, details = true }: TableProps) {
+  const [filter, setFilter] = useState("");
+  const [choice, setChoice] = useState("");
+  const [sort, setSort] = useState(0);
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<string | null>(null);
+  const rows = Children.toArray(children)
+    .filter(isValidElement<Part>)
+    .map((row) => {
+      const cells = Children.toArray(row.props.children).filter(isValidElement<Part>);
+      return { row, cells, values: cells.map((cell) => cell.props["data-text"] ?? displayed(cell.props.children)) };
+    });
+  const special = rows.some((r) => r.cells[0]?.props.colSpan);
+  const columns = head.map((label, i) => ({ label, i })).filter(({ label }) => label && label !== "Actions" && label !== "Decide");
+  const field = filterBy ? head.indexOf(filterBy) : -1;
+  const options = field < 0 || special ? [] : [...new Set(rows.map((r) => r.values[field]).filter(Boolean))];
+  const selectedOption = options.includes(choice) ? choice : "";
+  const needle = filter.trim().toLowerCase();
+  const matches = special
+    ? rows
+    : rows.filter((r) => (!selectedOption || r.values[field] === selectedOption) && r.values.join(" ").toLowerCase().includes(needle));
+  const index = Math.abs(sort) - 1;
+  if (!special && index >= 0) {
+    const compare = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+    const sortValue = (r: (typeof rows)[number]) => r.cells[index]?.props["data-sort"] ?? r.values[index] ?? "";
+    matches.sort((a, b) => Math.sign(sort) * compare.compare(sortValue(a), sortValue(b)));
+  }
+  const pages = Math.max(1, Math.ceil(matches.length / 20));
+  const current = Math.min(page, pages);
+  const visible = serverPage ? matches : matches.slice((current - 1) * 20, current * 20);
+  const active = selected ? matches.find((r) => r.row.key === selected) : undefined;
   return (
-    <div className="adm-table-wrap" role="region" aria-label={caption} tabIndex={0}>
-      <table className="adm-table">
-        <caption className="adm-sr">{caption}</caption>
-        <thead>
-          <tr>
-            {head.map((h) => (
-              <th key={h} scope="col">
-                {h}
-              </th>
+    <>
+      {serverPage && !special && index >= 0 && <small role="status">Sorted by {head[index]} on this page only</small>}
+      {search && (
+        <div className="adm-toolbar">
+          <input
+            type="search"
+            aria-label={`Search loaded rows in ${caption}`}
+            placeholder={serverPage ? "Search this page" : `Search ${caption.toLowerCase()}`}
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value);
+              setPage(1);
+            }}
+          />
+          {filterBy && options.length > 1 && (
+            <Select
+              label={filterBy}
+              value={selectedOption}
+              options={[["", "All · " + filterBy], ...options.map((v) => [v, v.replaceAll("_", " ").toLowerCase()] as const)]}
+              onChange={(v) => {
+                setChoice(v);
+                setPage(1);
+              }}
+            />
+          )}
+          {!special && <span className="mdp-muted">{matches.length} loaded results</span>}
+        </div>
+      )}
+      <div className="adm-table-wrap" role="region" aria-label={caption} tabIndex={0}>
+        <table className="adm-table">
+          <caption className="adm-sr">{caption}</caption>
+          <thead>
+            <tr>
+              {head.map((h, i) => (
+                <th key={i} scope="col" aria-sort={index === i ? (sort > 0 ? "ascending" : "descending") : undefined}>
+                  {columns.some((c) => c.i === i) && !special ? (
+                    <button
+                      className="adm-sort"
+                      title={serverPage ? "Sort this page" : "Sort loaded rows"}
+                      onClick={() => {
+                        setPage(1);
+                        setSort(index !== i ? i + 1 : sort > 0 ? -i - 1 : 0);
+                      }}
+                    >
+                      {h} <span aria-hidden="true">{index === i ? (sort > 0 ? "↑" : "↓") : "↕"}</span>
+                    </button>
+                  ) : (
+                    h
+                  )}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map(({ row, cells }) =>
+              special
+                ? row
+                : cloneElement(
+                    row,
+                    {},
+                    cells.map((cell, i) =>
+                      cloneElement(
+                        cell,
+                        { "data-label": head[i] },
+                        cell.props.children,
+                        details && i === columns[0]?.i && (
+                          <button className="adm-link adm-detail" onClick={() => setSelected(row.key)}>
+                            Details
+                          </button>
+                        ),
+                      ),
+                    ),
+                  ),
+            )}
+            {!visible.length && (
+              <tr>
+                <td className="adm-empty-cell" colSpan={head.length}>
+                  <Empty title={filter ? "No matching rows" : "No records yet"}>
+                    {filter && <Button onClick={() => setFilter("")}>Clear search</Button>}
+                  </Empty>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {!serverPage && pages > 1 && <Pager page={current} pages={pages} total={matches.length} onPage={setPage} />}
+      {active && (
+        <Drawer title={caption} onClose={() => setSelected(null)}>
+          <dl className="adm-dl">
+            {columns.map(({ label, i }) => (
+              <div key={i} className="adm-dl-row">
+                <dt>{label}</dt>
+                <dd>{active.values[i] || "—"}</dd>
+              </div>
             ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
+          </dl>
+        </Drawer>
+      )}
+    </>
   );
 }
 
@@ -174,7 +359,8 @@ export function useList<T>(base: string, initial: Record<string, string> = {}) {
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "")).toString();
   const res = useAdmin<Paged<T> & Record<string, unknown>>(`${base}?${qs}`);
   const set = (k: string, v: string) => setParams((p) => ({ ...p, [k]: v, ...(k === "page" ? {} : { page: "1" }) }));
-  return { ...res, params, set };
+  const reset = () => setParams({ page: "1", ...initial, q: "" });
+  return { ...res, params, set, reset };
 }
 
 export function Pager({ page, pages, total, onPage }: { page: number; pages: number; total: number; onPage: (p: number) => void }) {
@@ -238,8 +424,11 @@ export function ConfirmDialog({ spec, onClose, onDone }: { spec: ConfirmSpec; on
   const [sent, setSent] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const need = spec.reason ?? "optional";
-  const blocked = (need === "required" && reason.trim().length < 5) || (!!spec.typeToConfirm && typed !== spec.typeToConfirm) || (needCode && !/^\d{6}$/.test(code));
+  const need = spec.reason ?? "required";
+  const blocked =
+    (need === "required" && reason.trim().length < 5) ||
+    (!!spec.typeToConfirm && typed !== spec.typeToConfirm) ||
+    (needCode && !/^\d{6}$/.test(code));
   async function sendCode() {
     setErr("");
     try {
@@ -253,7 +442,11 @@ export function ConfirmDialog({ spec, onClose, onDone }: { spec: ConfirmSpec; on
     setBusy(true);
     setErr("");
     try {
-      const r = await adminPost(spec.path, { ...(spec.body ?? {}), ...(need !== "none" ? { reason } : {}), ...(spec.typeToConfirm ? { confirm: typed } : {}) }, needCode ? code : undefined);
+      const r = await adminPost(
+        spec.path,
+        { ...(spec.body ?? {}), ...(need !== "none" ? { reason } : {}), ...(spec.typeToConfirm ? { confirm: typed } : {}) },
+        needCode ? code : undefined,
+      );
       onDone(r);
     } catch (e) {
       if ((e as { status?: number }).status === 428) setNeedCode(true);
@@ -269,8 +462,10 @@ export function ConfirmDialog({ spec, onClose, onDone }: { spec: ConfirmSpec; on
       title={spec.title}
       footer={
         <>
-          <Button onClick={onClose} disabled={busy} data-autofocus={spec.danger ? "" : undefined}>Cancel</Button>
-          <Button variant="primary" className={spec.danger ? "ui-btn--danger" : undefined} loading={busy} disabled={blocked} onClick={go}>
+          <Button onClick={onClose} disabled={busy} data-autofocus={spec.danger ? "" : undefined}>
+            Cancel
+          </Button>
+          <Button variant="primary" loading={busy} disabled={blocked} onClick={go}>
             {spec.label ?? "Confirm"}
           </Button>
         </>
@@ -281,18 +476,24 @@ export function ConfirmDialog({ spec, onClose, onDone }: { spec: ConfirmSpec; on
         {spec.consequences?.length ? (
           <div className={`adm-consequences ${spec.danger ? "adm-consequences--danger" : ""}`}>
             <strong>What happens</strong>
-            <ul>{spec.consequences.map((c) => <li key={c}>{c}</li>)}</ul>
+            <ul>
+              {spec.consequences.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
           </div>
         ) : null}
         {need !== "none" && (
           <label className="adm-field">
-            Reason {need === "required" ? "(required, recorded in the audit log)" : "(optional, recorded in the audit log)"}
+            Reason {need === "required" ? "(at least 5 characters, recorded in the audit log)" : "(optional, recorded in the audit log)"}
             <textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
         )}
         {spec.typeToConfirm && (
           <label className="adm-field">
-            <span>Type <code>{spec.typeToConfirm}</code> to confirm</span>
+            <span>
+              Type <code>{spec.typeToConfirm}</code> to confirm
+            </span>
             <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
           </label>
         )}
@@ -300,13 +501,29 @@ export function ConfirmDialog({ spec, onClose, onDone }: { spec: ConfirmSpec; on
           <div className="adm-stepup">
             <label className="adm-field">
               Confirmation code from your email
-              <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              />
             </label>
-            <Button size="sm" onClick={sendCode} disabled={busy}>{sent ? "Send a new code" : "Email me a code"}</Button>
-            {sent && <p className="mdp-muted" role="status">{sent}</p>}
+            <Button size="sm" onClick={sendCode} disabled={busy}>
+              {sent ? "Send a new code" : "Email me a code"}
+            </Button>
+            {sent && (
+              <p className="mdp-muted" role="status">
+                {sent}
+              </p>
+            )}
           </div>
         )}
-        {err && <p className="mdp-error" role="alert">{err}</p>}
+        {err && (
+          <p className="mdp-error" role="alert">
+            {err}
+          </p>
+        )}
       </div>
     </Modal>
   );
@@ -319,9 +536,10 @@ export function usePerms() {
   const [me, setMe] = useState<Me | null>(null);
   useEffect(() => {
     let live = true;
-    (meCache ??= api<Me>("console/me").catch(() => ({ tier: null, permissions: [] })))
-      .then((m) => live && setMe(m));
-    return () => { live = false; };
+    (meCache ??= api<Me>("console/me").catch(() => ({ tier: null, permissions: [] }))).then((m) => live && setMe(m));
+    return () => {
+      live = false;
+    };
   }, []);
   return { me: me?.id ?? null, tier: me?.tier ?? null, can: (p: string) => !!me?.permissions.includes(p), ready: !!me };
 }
@@ -335,8 +553,17 @@ export function Masked({ value, reveal, field = "email", label }: { value: strin
     <span className="adm-masked">
       <span className={full ? "" : "adm-masked__v"}>{full ?? value}</span>
       {reveal && !full && (
-        <button type="button" className="adm-link" aria-label={`Show ${label}`} title="Reveal (recorded in the audit log)"
-          onClick={() => adminPost<Record<string, string>>(reveal, {}).then((r) => setFull(r[field] ?? "")).catch((e: Error) => setErr(e.message))}>
+        <button
+          type="button"
+          className="adm-link"
+          aria-label={`Show ${label}`}
+          title="Reveal (recorded in the audit log)"
+          onClick={() =>
+            adminPost<Record<string, string>>(reveal, {})
+              .then((r) => setFull(r[field] ?? ""))
+              .catch((e: Error) => setErr(e.message))
+          }
+        >
           Show
         </button>
       )}
@@ -426,7 +653,17 @@ export function Toolbar({ children }: { children: React.ReactNode }) {
   return <div className="adm-toolbar">{children}</div>;
 }
 
-export function Select({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [string, string])[]; onChange: (v: string) => void }) {
+export function Select({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly (readonly [string, string])[];
+  onChange: (v: string) => void;
+}) {
   return (
     <label className="adm-select">
       <span className="adm-sr">{label}</span>
@@ -442,22 +679,57 @@ export function Select({ label, value, options, onChange }: { label: string; val
 }
 
 /** Standard list body: loading / error / empty / rows + pager. */
-export function ListBody<T>({ state, cols, empty, row, caption }: { state: ReturnType<typeof useList<T>>; cols: string[]; empty: string; caption: string; row: (r: T) => React.ReactNode }) {
+export function ListBody<T>({
+  state,
+  cols,
+  empty,
+  row,
+  caption,
+  details = true,
+  search = false,
+}: {
+  details?: boolean;
+  search?: boolean;
+  state: ReturnType<typeof useList<T>>;
+  cols: string[];
+  empty: string;
+  caption: string;
+  row: (r: T) => React.ReactNode;
+}) {
   const { data, error, loading, reload, set } = state;
-  if (error) return <Failure error={error} retry={reload} />;
-  if (!data) return <Loading />;
   return (
     <>
       <div aria-busy={loading}>
-        <Table caption={caption} head={cols}>
-          {data.rows.length ? data.rows.map(row) : (
+        <Table caption={caption} head={cols} serverPage details={details} search={search}>
+          {loading || error || !data?.rows.length ? (
             <tr>
-              <td colSpan={cols.length} className="adm-empty-cell"><Empty title={empty} /></td>
+              <td colSpan={cols.length} className="adm-empty-cell">
+                {loading ? (
+                  <Loading />
+                ) : error ? (
+                  <Failure error={error} retry={reload} />
+                ) : (
+                  <Empty title={empty}>
+                    <Button
+                      onClick={() => {
+                        state.reset();
+                        reload();
+                      }}
+                    >
+                      Reset filters and refresh
+                    </Button>
+                  </Empty>
+                )}
+              </td>
             </tr>
+          ) : (
+            data.rows.map(row)
           )}
         </Table>
       </div>
-      <Pager page={data.page} pages={data.pages} total={data.total} onPage={(p) => set("page", String(p))} />
+      {data && !error && !loading && (
+        <Pager page={data.page} pages={Math.max(1, data.pages)} total={data.total} onPage={(p) => set("page", String(p))} />
+      )}
     </>
   );
 }

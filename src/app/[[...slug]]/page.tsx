@@ -143,7 +143,7 @@ export default async function Page({
     // Signed in but not staff: a real 404 status (CODE-021), not a 200 "Staff only" page; it also does not
     // confirm that the console exists.
     if (user.role !== "ADMIN" || user.suspended) notFound();
-    return <AdminConsole route={route} />;
+    return <AdminConsole route={route} staff={{ name: user.name, avatarId: user.avatarId }} />;
   }
   if (discoveryPublic.has(segments[0] ?? "") || discoveryPrivate.has(segments[0] ?? "")) {
     if (segments.length > 4 || !isKnownDiscoveryPath(segments)) notFound();

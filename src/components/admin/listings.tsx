@@ -19,26 +19,29 @@ function eventActions(e: EventRow): Action[] {
   return a;
 }
 
-export function AdminEvents({ nightlife = false }: { nightlife?: boolean }) {
-  const [status, setStatus] = useState<(typeof EVENT_STATUS)[number][0]>(nightlife ? "" : "PENDING_REVIEW");
-  const [search, setSearch] = useState("");
+export function AdminEvents({ nightlife = false, query = "" }: { nightlife?: boolean; query?: string }) {
+  const [status, setStatus] = useState<(typeof EVENT_STATUS)[number][0]>(query ? "" : nightlife ? "" : "PENDING_REVIEW");
+  const [search, setSearch] = useState(query);
   const qs = new URLSearchParams({ ...(status && { status }), ...(search && { q: search }), ...(nightlife && { nightlife: "1" }) });
   const { data, error, loading, reload } = useAdmin<{ rows: EventRow[]; counts: Record<string, number> }>(`admin-v2/events?${qs}`);
   const del = useConfirm(reload);
   return (
-    <section aria-labelledby="adm-ev">
+    <section aria-label="Events">
       {!nightlife && (
         <Head title="Events" sub="Review submissions, publish or reject, hide, cancel and feature events.">
           <Search value={search} onChange={setSearch} label="Search events" />
         </Head>
       )}
-      {nightlife && <h2 id="adm-ev">Nightlife events</h2>}
+      {nightlife && <><h2>Nightlife events</h2><Search value={search} onChange={setSearch} label="Search nightlife events"/></>}
       <Filter label="Event status" value={status} options={EVENT_STATUS.map(([v, l]) => [v, data?.counts[v] !== undefined ? `${l} (${data.counts[v]})` : l] as const)} onChange={setStatus} />
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !data?.rows.length ? (
-        <Empty>No events here. Events arrive from user submissions (/events/new) and data-source imports (/admin/sources).</Empty>
-      ) : (
-        <Table caption="Events" head={["Event", "City", "Starts", "Status", "Source", "Actions"]}>
-          {data.rows.map((e) => (
+      <Table search={false} caption="Events" head={["Event", "City", "Starts", "Status", "Source", "Actions"]}>
+        {loading || error || !data?.rows.length ? (
+          <tr><td className="adm-empty-cell" colSpan={6}>
+            {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
+              <Empty>No matching events. Try another status or check your imports. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
+            )}
+          </td></tr>
+        ) : data.rows.map((e) => (
             <tr key={e.id}>
               <td>
                 <a href={`/events/${e.slug}`}>{e.title}</a>
@@ -48,7 +51,7 @@ export function AdminEvents({ nightlife = false }: { nightlife?: boolean }) {
                 </div>
               </td>
               <td>{e.city.name}</td>
-              <td>{when(e.startsAt)}</td>
+              <td data-sort={e.startsAt ?? ""}>{when(e.startsAt)}</td>
               <td><Status value={e.status} /></td>
               <td>{e.sourceKey ?? who(e.createdBy)}</td>
               <td>
@@ -57,8 +60,7 @@ export function AdminEvents({ nightlife = false }: { nightlife?: boolean }) {
               </td>
             </tr>
           ))}
-        </Table>
-      )}
+      </Table>
       {del.dialog}
     </section>
   );
@@ -70,9 +72,9 @@ type VenueRow = {
 };
 const VENUE_FILTER = [["PENDING_REVIEW", "Submissions"], ["CLAIMED", "Claimed"], ["ACTIVE", "Active"], ["HIDDEN", "Hidden"], ["REJECTED", "Rejected"], ["", "All"]] as const;
 
-export function AdminVenues({ nightlife = false }: { nightlife?: boolean }) {
-  const [filter, setFilter] = useState<(typeof VENUE_FILTER)[number][0]>(nightlife ? "ACTIVE" : "PENDING_REVIEW");
-  const [search, setSearch] = useState("");
+export function AdminVenues({ nightlife = false, query = "" }: { nightlife?: boolean; query?: string }) {
+  const [filter, setFilter] = useState<(typeof VENUE_FILTER)[number][0]>(query ? "" : nightlife ? "ACTIVE" : "PENDING_REVIEW");
+  const [search, setSearch] = useState(query);
   const qs = new URLSearchParams({
     ...(filter && filter !== "CLAIMED" && { status: filter }),
     ...(filter === "CLAIMED" && { claimed: "1" }),
@@ -89,21 +91,24 @@ export function AdminVenues({ nightlife = false }: { nightlife?: boolean }) {
     return a;
   };
   return (
-    <section aria-labelledby="adm-ve">
+    <section aria-label="Venues">
       {!nightlife ? (
         <Head title="Venues" sub="Review submitted venues, manage claims and hide listings.">
           <Search value={search} onChange={setSearch} label="Search venues" />
         </Head>
       ) : (
-        <h2 id="adm-ve">Nightlife venues</h2>
+        <><h2>Nightlife venues</h2><Search value={search} onChange={setSearch} label="Search nightlife venues"/></>
       )}
       <Filter label="Venue filter" value={filter} options={VENUE_FILTER.map(([v, l]) => [v, data?.counts[v] !== undefined ? `${l} (${data.counts[v]})` : l] as const)} onChange={setFilter} />
       {filter === "CLAIMED" && <p className="mdp-muted">Claims are granted by the venue owner flow; here you can review who holds a claim and revoke it.</p>}
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !data?.rows.length ? (
-        <Empty>No venues here. Venues arrive from OpenStreetMap and other imports (/admin/sources) and from user submissions.</Empty>
-      ) : (
-        <Table caption="Venues" head={["Venue", "City", "Status", "Source / claim", "Actions"]}>
-          {data.rows.map((v) => (
+      <Table search={false} caption="Venues" head={["Venue", "City", "Status", "Source / claim", "Actions"]}>
+        {loading || error || !data?.rows.length ? (
+          <tr><td className="adm-empty-cell" colSpan={5}>
+            {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
+              <Empty>No matching venues. Try another filter or check your imports. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
+            )}
+          </td></tr>
+        ) : data.rows.map((v) => (
             <tr key={v.id}>
               <td>
                 <a href={`/venues/${v.slug}`}>{v.name}</a>
@@ -117,8 +122,7 @@ export function AdminVenues({ nightlife = false }: { nightlife?: boolean }) {
               <td><RowActions base={`admin-v2/venues/${v.id}`} actions={actions(v)} onDone={reload} /></td>
             </tr>
           ))}
-        </Table>
-      )}
+      </Table>
     </section>
   );
 }
@@ -145,11 +149,14 @@ export function AdminOrganizers() {
         <Search value={search} onChange={setSearch} label="Search organizers" />
       </Head>
       <Filter label="Verification" value={verified} options={[["0", "Unverified"], ["1", "Verified"], ["", "All"]] as const} onChange={setVerified} />
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !data?.rows.length ? (
-        <Empty>No organizers here. Organizers are created by users publishing events and by event imports.</Empty>
-      ) : (
-        <Table caption="Organizers" head={["Organizer", "City", "Events", "Owner", "Status", "Actions"]}>
-          {data.rows.map((o) => (
+      <Table search={false} caption="Organizers" head={["Organizer", "City", "Events", "Owner", "Status", "Actions"]}>
+        {loading || error || !data?.rows.length ? (
+          <tr><td className="adm-empty-cell" colSpan={6}>
+            {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
+              <Empty>No organizers here. Organizers are created by users publishing events and by event imports. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
+            )}
+          </td></tr>
+        ) : data.rows.map((o) => (
             <tr key={o.id}>
               <td><a href={`/organizers/${o.slug}`}>{o.name}</a>{o.website && <div className="adm-meta">{o.website}</div>}</td>
               <td>{o.city?.name ?? "—"}</td>
@@ -161,8 +168,7 @@ export function AdminOrganizers() {
               </td>
             </tr>
           ))}
-        </Table>
-      )}
+      </Table>
     </section>
   );
 }

@@ -2,6 +2,7 @@
 // Admin data-aggregation panels (PART 6.5): /admin/sources, /admin/imports, /admin/duplicates, /admin/geo.
 // Rendered by ./console.tsx. All data comes from the admin-sources API; nothing here is invented.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Drawer, Table, Failure } from "./kit";
 import { api } from "@/lib/client";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 
@@ -25,7 +26,8 @@ const statusClass = (s: string) => `mdp-badge mdp-data-status mdp-data-${s.toLow
 function useLoad<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loadedPath,setLoadedPath]=useState<string|null>(null);
+  const loading=loadedPath!==path;
   const load = useCallback(async () => {
     if (!path) return;
     try {
@@ -35,7 +37,7 @@ function useLoad<T>(path: string | null) {
     } catch (e) {
       setError((e as Error).message || "Request failed.");
     } finally {
-      setLoading(false);
+      setLoadedPath(path);
     }
   }, [path]);
   useEffect(() => {
@@ -44,30 +46,12 @@ function useLoad<T>(path: string | null) {
       api<T>(path)
         .then((d) => live && (setData(d), setError("")))
         .catch((e: Error) => live && setError(e.message || "Request failed."))
-        .finally(() => live && setLoading(false));
+        .finally(() => live && setLoadedPath(path));
     return () => {
       live = false;
     };
   }, [path]);
-  return { data, error, loading, reload: load, setData };
-}
-
-function Tabs({ active }: { active: string }) {
-  const tabs = [
-    ["sources", "Sources"],
-    ["imports", "Imports"],
-    ["duplicates", "Duplicates"],
-    ["geo", "Geography & coverage"],
-  ];
-  return (
-    <nav className="mdp-chips" aria-label="Data aggregation sections">
-      {tabs.map(([k, label]) => (
-        <a key={k} href={`/admin/${k}`} className={`mdp-chip${active === k ? " mdp-on" : ""}`} aria-current={active === k ? "page" : undefined}>
-          {label}
-        </a>
-      ))}
-    </nav>
-  );
+  return { data:loading ? null : data, error:loading ? "" : error, loading, reload: load };
 }
 
 function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
@@ -94,6 +78,7 @@ function Stats({ j }: { j: Job }) {
 
 // ───────────────────────── Sources ─────────────────────────
 function SourceEditor({ source, onSaved, canStoreKeys }: { source: Source; onSaved: () => void; canStoreKeys: boolean }) {
+  const confirm = useConfirm();
   const [config, setConfig] = useState(JSON.stringify(source.config, null, 2));
   const [license, setLicense] = useState(source.license);
   const [licenseUrl, setLicenseUrl] = useState(source.licenseUrl);
@@ -104,6 +89,7 @@ function SourceEditor({ source, onSaved, canStoreKeys }: { source: Source; onSav
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const act = async (fn: () => Promise<unknown>, done: string) => {
+    if (!(await confirm({title:`Save changes to ${source.name}?`, confirmLabel:"Save"}))) return;
     setBusy(true);
     setErr("");
     setMsg("");
@@ -165,28 +151,24 @@ function SourceEditor({ source, onSaved, canStoreKeys }: { source: Source; onSav
 
 function RecordBrowser({ source }: { source: Source }) {
   const [page, setPage] = useState(1);
-  const { data, error, loading } = useLoad<Paged<{ id: string; externalId: string; entityType: string; entityId: string; lastSeenAt: string; entity: { label: string; href: string; status?: string; detail?: string } | null }>>(`admin-sources/${source.id}/records?page=${page}`);
+  const { data, error, loading, reload } = useLoad<Paged<{ id: string; externalId: string; entityType: string; entityId: string; lastSeenAt: string; entity: { label: string; href: string; status?: string; detail?: string } | null }>>(`admin-sources/${source.id}/records?page=${page}`);
   if (loading && !data) return <div className="mdp-skeleton" aria-busy="true" />;
-  if (error) return <p className="mdp-error" role="alert">{error}</p>;
+  if (error) return <Failure error={error} retry={reload}/>;
   if (!data?.items.length) return <p className="mdp-empty">No records yet. Records appear after this source&apos;s first successful import.</p>;
   return (
     <div>
       <p className="mdp-muted">{data.total.toLocaleString()} imported records</p>
-      <div className="mdp-data-tablewrap" tabIndex={0} role="region" aria-label="Source records">
-        <table className="mdp-data-table">
-          <thead><tr><th>External id</th><th>Entity</th><th>Status</th><th>Last seen</th></tr></thead>
-          <tbody>
+      <Table caption="Source records" head={["External id", "Entity", "Status", "Last seen"]} serverPage search>
             {data.items.map((r) => (
               <tr key={r.id}>
                 <td><code>{r.externalId}</code></td>
                 <td>{r.entity ? <a href={r.entity.href}>{r.entity.label}</a> : <span className="mdp-muted">{r.entityType} (deleted)</span>}{r.entity?.detail && <div className="mdp-muted">{r.entity.detail}</div>}</td>
                 <td>{r.entity?.status ?? r.entityType}</td>
-                <td>{fmt(r.lastSeenAt)}</td>
+                <td data-sort={r.lastSeenAt ?? ""}>{fmt(r.lastSeenAt)}</td>
               </tr>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </Table>
+
       <Pager page={data.page} pages={data.pages} onPage={setPage} />
     </div>
   );
@@ -247,8 +229,16 @@ function CreateSource({ connectors, onCreated }: { connectors: ConnectorInfo[]; 
 }
 
 function SourcesPanel() {
+  const confirm = useConfirm();
   const { data, error, loading, reload } = useLoad<{ sources: Source[]; connectors: ConnectorInfo[]; canStoreKeys: boolean }>("admin-sources");
   const [open, setOpen] = useState<{ id: string; tab: "settings" | "records" } | null>(null);
+  const [seedError,setSeedError]=useState("");
+  async function seed(){
+    if(!(await confirm({title:"Add default sources?",confirmLabel:"Add sources"}))) return;
+    setSeedError("");
+    try { await api("admin-sources/seed", {}); await reload(); }
+    catch(e){setSeedError((e as Error).message)}
+  }
   const [rowErr, setRowErr] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [intervals, setIntervals] = useState<Record<string, number>>({});
@@ -260,6 +250,8 @@ function SourcesPanel() {
   }, [anyActive, reload]);
 
   const mutate = async (s: Source, path: string, payload: unknown) => {
+    const action = path==="run" ? "Run import" : typeof payload==="object" && payload && "enabled" in payload ? payload.enabled ? "Enable imports" : "Disable imports" : "Change the sync interval";
+    if (!(await confirm({ title: `${action} for ${s.name}?`, confirmLabel:action }))) return;
     setBusy(s.id);
     setRowErr((r) => ({ ...r, [s.id]: "" }));
     try {
@@ -280,16 +272,12 @@ function SourcesPanel() {
       {data.sources.length === 0 ? (
         <div className="mdp-card mdp-empty">
           <p>No data sources are registered yet. Seed the default registry (GeoNames enabled; OSM, Wikidata, Ticketmaster, Paris and NYC disabled), or add one below.</p>
-          <button className="mdp-btn mdp-primary" onClick={() => void api("admin-sources/seed", {}).then(reload)}>Seed default sources</button>
+          <button className="mdp-btn mdp-primary" onClick={seed}>Seed default sources</button>
+          {seedError && <p className="mdp-error" role="alert">{seedError}</p>}
         </div>
       ) : (
         <div className="mdp-card">
-          <div className="mdp-data-tablewrap" tabIndex={0} role="region" aria-label="Data sources">
-            <table className="mdp-data-table">
-              <thead>
-                <tr><th>Source</th><th>Enabled</th><th>Sync every</th><th>Licence</th><th>API key</th><th>Last sync</th><th>Records</th><th>Actions</th></tr>
-              </thead>
-              <tbody>
+          <Table caption="Data sources" filterBy="Enabled" head={["Source", "Enabled", "Sync every", "Licence", "API key", "Last sync", "Records", "Actions"]} details={false}>
                 {data.sources.map((s) => {
                   const j = s.lastJob;
                   const running = !!j && ACTIVE.has(j.status);
@@ -302,14 +290,14 @@ function SourcesPanel() {
                         <div className="mdp-muted"><code>{s.key}</code> · {s.connector} · {s.entity}</div>
                         {rowErr[s.id] && <div className="mdp-error" role="alert">{rowErr[s.id]}</div>}
                       </td>
-                      <td>
+                      <td data-text={s.enabled?"Enabled":"Disabled"}>
                         <label className="mdp-data-switch">
                           <input type="checkbox" role="switch" checked={s.enabled} disabled={busy === s.id || (!s.enabled && keyMissing)} onChange={(e) => void mutate(s, "update", { enabled: e.target.checked })} aria-label={`${s.enabled ? "Disable" : "Enable"} ${s.name}`} />
                           <span aria-hidden="true" />
                         </label>
                         {!s.enabled && keyMissing && <div className="mdp-muted">Needs an API key</div>}
                       </td>
-                      <td>
+                      <td data-text={String(s.syncIntervalMinutes)}>
                         <form className="mdp-data-interval" onSubmit={(e) => { e.preventDefault(); void mutate(s, "update", { syncIntervalMinutes: iv }); }}>
                           <label className="mdp-sr" htmlFor={`iv-${s.id}`}>Sync interval in minutes for {s.name}</label>
                           <input id={`iv-${s.id}`} type="number" min={15} max={525600} value={iv} onChange={(e) => setIntervals((m) => ({ ...m, [s.id]: Number(e.target.value) }))} />
@@ -339,17 +327,15 @@ function SourcesPanel() {
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </Table>
+
           {open && (() => {
             const s = data.sources.find((x) => x.id === open.id);
             if (!s) return null;
             return (
-              <section className="mdp-data-drawer" aria-label={`${s.name} ${open.tab}`}>
-                <h3>{s.name} · {open.tab === "settings" ? "Settings" : "Imported records"}</h3>
+              <Drawer title={`${s.name} · ${open.tab === "settings" ? "Settings" : "Imported records"}`} onClose={()=>setOpen(null)}>
                 {open.tab === "settings" ? <SourceEditor key={s.id + s.license + s.hasApiKey} source={s} canStoreKeys={data.canStoreKeys} onSaved={() => void reload()} /> : <RecordBrowser source={s} />}
-              </section>
+              </Drawer>
             );
           })()}
         </div>
@@ -369,9 +355,8 @@ function JobDetail({ id, onClose }: { id: string; onClose: () => void }) {
     return () => clearInterval(t);
   }, [active, reload]);
   return (
-    <section className="mdp-card mdp-data-drawer" aria-label="Import job detail">
-      <div className="mdp-page-head"><h2>Job {id.slice(-8)}</h2><button className="mdp-btn" onClick={onClose}>Close</button></div>
-      {error && <p className="mdp-error" role="alert">{error}</p>}
+    <Drawer title={`Import job ${id.slice(-8)}`} onClose={onClose}>
+      {error && <Failure error={error} retry={reload}/>}
       {!data && !error && <div className="mdp-skeleton" aria-busy="true" />}
       {data && (
         <>
@@ -383,16 +368,12 @@ function JobDetail({ id, onClose }: { id: string; onClose: () => void }) {
           {data.errors.length === 0 ? (
             <p className="mdp-muted">No record-level failures.</p>
           ) : (
-            <div className="mdp-data-tablewrap" tabIndex={0} role="region" aria-label="Import errors">
-              <table className="mdp-data-table"><thead><tr><th>External id</th><th>Error</th></tr></thead>
-                <tbody>{data.errors.map((e) => <tr key={e.id}><td><code>{e.externalId || "—"}</code></td><td>{e.message}</td></tr>)}</tbody>
-              </table>
-              {data.failed > data.errors.length && <p className="mdp-muted">Showing the first {data.errors.length} failures.</p>}
-            </div>
+            <><Table caption="Import errors" head={["External id", "Error"]}>{data.errors.map((e) => <tr key={e.id}><td><code>{e.externalId || "—"}</code></td><td>{e.message}</td></tr>)}</Table>
+              {data.failed > data.errors.length && <p className="mdp-muted">Showing the first {data.errors.length} failures.</p>}</>
           )}
         </>
       )}
-    </section>
+    </Drawer>
   );
 }
 
@@ -415,6 +396,7 @@ function ImportsPanel() {
     <>
       {jobId && <JobDetail id={jobId} onClose={() => setJobId(null)} />}
       <div className="mdp-card">
+        {sources.error && <Failure error={sources.error} retry={sources.reload}/>}
         <div className="mdp-data-filters">
           <label>Source
             <select value={sourceId} onChange={(e) => { setSourceId(e.target.value); setPage(1); }}>
@@ -429,14 +411,11 @@ function ImportsPanel() {
           </label>
         </div>
         {loading && !data && <div className="mdp-skeleton" aria-busy="true" />}
-        {error && <p className="mdp-error" role="alert">{error}</p>}
-        {data && data.items.length === 0 && <p className="mdp-empty">No import jobs match. Jobs are created by “Run now”, the worker (npm run worker) or the CLI (npm run import:sources -- --run &lt;key&gt;).</p>}
-        {data && data.items.length > 0 && (
-          <div className="mdp-data-tablewrap" tabIndex={0} role="region" aria-label="Import runs">
-            <table className="mdp-data-table">
-              <thead><tr><th>Started</th><th>Source</th><th>Status</th><th>Fetched</th><th>New</th><th>Updated</th><th>Unchanged</th><th>Dupes</th><th>Failed</th><th /></tr></thead>
-              <tbody>
-                {data.items.map((j) => (
+        {error && <Failure error={error} retry={reload}/>}
+
+        {data && (
+          <Table caption="Import runs" head={["Started", "Source", "Status", "Fetched", "New", "Updated", "Unchanged", "Dupes", "Failed", ""]} serverPage search details={false}>
+                {!data.items.length ? <tr><td colSpan={10}>No import jobs match. Try another status or choose Run now in Data sources. <button className="adm-link" onClick={reload}>Refresh</button></td></tr> : data.items.map((j) => (
                   <tr key={j.id}>
                     <td>{fmt(j.startedAt ?? j.createdAt)}</td>
                     <td>{j.source?.name}<div className="mdp-muted">{j.triggeredBy ? `@${j.triggeredBy.username}` : "worker/CLI"}</div></td>
@@ -445,9 +424,8 @@ function ImportsPanel() {
                     <td><button className="mdp-btn" onClick={() => setJobId(j.id)}>Details</button></td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </Table>
+
         )}
         {data && <Pager page={data.page} pages={data.pages} onPage={setPage} />}
       </div>
@@ -466,6 +444,7 @@ const SIDE_FIELDS: Record<string, [string, string][]> = {
 function DuplicatesPanel() {
   const askConfirm = useConfirm();
   const [status, setStatus] = useState("OPEN");
+  const [c,setCandidate]=useState<Candidate|null>(null);
   const [entityType, setEntityType] = useState("");
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState<string | null>(null);
@@ -473,10 +452,12 @@ function DuplicatesPanel() {
   const { data, error, loading, reload } = useLoad<Paged<Candidate>>(`admin-sources/duplicates?status=${status}&page=${page}${entityType ? `&entityType=${entityType}` : ""}`);
   const resolve = async (c: Candidate, action: "merge" | "dismiss") => {
     if (action === "merge" && !(await askConfirm({ title: "Merge these records?", message: "Keep the left record, move saves/RSVPs/outings to it and hide the right one.", confirmLabel: "Merge" }))) return;
+    if (action==="dismiss" && !(await askConfirm({title:"Mark these as separate records?",confirmLabel:"Not a duplicate"}))) return;
     setBusy(c.id);
     setErr("");
     try {
       await api(`admin-sources/duplicates/${c.id}/${action}`, {});
+      setCandidate(null);
       await reload();
     } catch (e) {
       setErr((e as Error).message);
@@ -494,18 +475,25 @@ function DuplicatesPanel() {
     <div className="mdp-card">
       <div className="mdp-data-filters">
         <div className="mdp-chips" role="group" aria-label="Status">
-          {["OPEN", "MERGED", "DISMISSED"].map((s) => <button key={s} className={`mdp-chip${status === s ? " mdp-on" : ""}`} aria-pressed={status === s} onClick={() => { setStatus(s); setPage(1); }}>{s.toLowerCase()}</button>)}
+          {["OPEN", "MERGED", "DISMISSED"].map((s) => <button key={s} className={`mdp-chip${status === s ? " mdp-on" : ""}`} aria-pressed={status === s} onClick={() => { setStatus(s); setPage(1); }}>{s[0] + s.slice(1).toLowerCase()}</button>)}
         </div>
         <div className="mdp-chips" role="group" aria-label="Entity type">
           {[["", "All"], ["VENUE", "Venues"], ["EVENT", "Events"]].map(([k, l]) => <button key={k} className={`mdp-chip${entityType === k ? " mdp-on" : ""}`} aria-pressed={entityType === k} onClick={() => { setEntityType(k); setPage(1); }}>{l}</button>)}
         </div>
       </div>
-      {err && <p className="mdp-error" role="alert">{err}</p>}
-      {loading && !data && <div className="mdp-skeleton" aria-busy="true" />}
-      {error && <p className="mdp-error" role="alert">{error}</p>}
-      {data && data.items.length === 0 && <p className="mdp-empty">No {status.toLowerCase()} duplicate candidates. Candidates are created when an import finds a record from another source with a similar name within 150 m (venues) or a similar title within ±30 minutes in the same city (events).</p>}
-      {data?.items.map((c) => (
-        <article key={c.id} className="mdp-data-dupe" aria-label={`Duplicate candidate, score ${c.score}`}>
+      <Table caption="Possible duplicates" serverPage search details={false} head={["Type","Keep","Duplicate","Score","Reason","Found",""]}>
+        {loading || error || !data?.items.length ? <tr><td colSpan={7}>
+          {loading ? <div className="mdp-skeleton" aria-label="Loading candidates" aria-busy="true"/> : error ? <Failure error={error} retry={reload}/> : <>
+            No {status.toLowerCase()} duplicate candidates. Imports flag similar names within 150 m for venues or similar titles within 30 minutes in the same city for events. <button className="adm-link" onClick={reload}>Refresh</button>
+          </>}
+        </td></tr> : data.items.map(item=><tr key={item.id}>
+          <td>{item.entityType}</td><td>{item.primary?.name ?? "Deleted"}</td><td>{item.duplicate?.name ?? "Deleted"}</td>
+          <td>{(item.score*100).toFixed(0)}%</td><td>{item.reason}</td><td data-sort={item.createdAt}>{fmt(item.createdAt)}</td>
+          <td><button className="mdp-btn" onClick={()=>{setErr("");setCandidate(item)}}>Compare</button></td>
+        </tr>)}
+      </Table>
+      {c && <Drawer title="Compare records" onClose={()=>!busy && setCandidate(null)}>
+          {err && <p className="mdp-error" role="alert">{err}</p>}
           <header>
             <span className="mdp-badge">{c.entityType}</span> <strong>Score {(c.score * 100).toFixed(0)}%</strong> <span className="mdp-muted">{c.reason}</span>
           </header>
@@ -528,8 +516,7 @@ function DuplicatesPanel() {
               <button className="mdp-btn" disabled={busy === c.id} onClick={() => void resolve(c, "dismiss")}>Not a duplicate</button>
             </div>
           )}
-        </article>
-      ))}
+        </Drawer>}
       {data && <Pager page={data.page} pages={data.pages} onPage={setPage} />}
     </div>
   );
@@ -548,10 +535,10 @@ function GeoPanel() {
     <>
       <div className="mdp-card">
         <h2>Gazetteer</h2>
-        {geo.error && <p className="mdp-error" role="alert">{geo.error}</p>}
+        {geo.error && <Failure error={geo.error} retry={geo.reload}/>}
         {!geo.data && !geo.error && <div className="mdp-skeleton" aria-busy="true" />}
         {geo.data && (geo.data.cities === 0 ? (
-          <p className="mdp-empty">No cities imported yet. Run the GeoNames source on the Sources tab (or <code>npm run import:sources -- --run geonames-cities</code>).</p>
+          <p className="mdp-empty">No cities imported yet. Run GeoNames in Data sources.</p>
         ) : (
           <>
             <dl className="mdp-data-stats">
@@ -562,14 +549,10 @@ function GeoPanel() {
               <div><dt>Featured</dt><dd>{geo.data.featured.length}</dd></div>
             </dl>
             <h3>Featured launch cities</h3>
-            <div className="mdp-data-tablewrap" tabIndex={0} role="region" aria-label="Cities">
-              <table className="mdp-data-table">
-                <thead><tr><th>City</th><th>Population</th><th>Time zone</th><th>Wikidata</th><th>Venues</th><th>Events</th></tr></thead>
-                <tbody>{geo.data.featured.map((c) => (
+            <Table caption="Cities" head={["City", "Population", "Time zone", "Wikidata", "Venues", "Events"]}>{geo.data.featured.map((c) => (
                   <tr key={c.slug}><td><a href={`/cities/${c.slug}`}>{c.name}</a>, {c.countryCode}</td><td>{c.population.toLocaleString()}</td><td>{c.timezone}</td><td>{c.wikidataId ?? "—"}</td><td>{c._count.venues.toLocaleString()}</td><td>{c._count.events.toLocaleString()}</td></tr>
-                ))}</tbody>
-              </table>
-            </div>
+                ))}</Table>
+
             <p className="mdp-attribution">City data: GeoNames (geonames.org), CC BY 4.0.</p>
           </>
         ))}
@@ -584,14 +567,12 @@ function GeoPanel() {
             </select>
           </label>
         </div>
-        {cov.error && <p className="mdp-error" role="alert">{cov.error}</p>}
+        {sources.error && <Failure error={sources.error} retry={sources.reload}/>}
+        {cov.error && <Failure error={cov.error} retry={cov.reload}/>}
         {!cov.data && !cov.error && <div className="mdp-skeleton" aria-busy="true" />}
-        {cov.data && cov.data.cities.length === 0 && <p className="mdp-empty">No imported venues or upcoming events yet. Run a venue or event source for a city to see coverage here.</p>}
-        {cov.data && cov.data.cities.length > 0 && (
-          <div className="mdp-data-tablewrap" tabIndex={0} role="region" aria-label="City coverage">
-            <table className="mdp-data-table">
-              <thead><tr><th>City</th><th>Venues</th><th>Venue categories</th><th>Upcoming events</th><th>Event categories</th></tr></thead>
-              <tbody>{cov.data.cities.map((c) => (
+
+        {cov.data && (
+          <Table caption="City coverage" head={["City", "Venues", "Venue categories", "Upcoming events", "Event categories"]}>{!cov.data.cities.length ? <tr><td colSpan={5}>No coverage yet. Run a venue or event source to see coverage here. <button className="adm-link" onClick={cov.reload}>Refresh</button></td></tr> : cov.data.cities.map((c) => (
                 <tr key={c.slug}>
                   <td><a href={`/cities/${c.slug}`}>{c.name}</a>, {c.countryCode}</td>
                   <td>{c.venueTotal.toLocaleString()}</td>
@@ -599,9 +580,8 @@ function GeoPanel() {
                   <td>{c.eventTotal.toLocaleString()}</td>
                   <td><div className="mdp-data-pills">{Object.entries(c.events).sort((a, b) => b[1] - a[1]).map(([k, n]) => <span key={k} className="mdp-badge">{k} {n}</span>)}</div></td>
                 </tr>
-              ))}</tbody>
-            </table>
-          </div>
+              ))}</Table>
+
         )}
       </div>
     </>
@@ -617,20 +597,18 @@ export function AdminSources({ route }: { route: string }) {
     geo: ["Geography & coverage", "Countries, regions and cities, and imported data per city."],
   };
   return (
-    <main className="mdp-data" aria-labelledby="mdp-data-title">
+    <section className="mdp-data" aria-labelledby="mdp-data-title">
       <header className="mdp-page-head">
         <div>
-          <p className="mdp-kicker">Data aggregation</p>
           <h1 id="mdp-data-title">{titles[section][0]}</h1>
           <p className="mdp-muted">{titles[section][1]}</p>
         </div>
       </header>
-      <Tabs active={section} />
       {section === "sources" && <SourcesPanel />}
       {section === "imports" && <ImportsPanel />}
       {section === "duplicates" && <DuplicatesPanel />}
       {section === "geo" && <GeoPanel />}
-    </main>
+    </section>
   );
 }
 
