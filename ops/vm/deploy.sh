@@ -7,7 +7,7 @@
 # Secrets are never printed: /opt/mdp/.env and /opt/mdp/tunnel.env are written by ops/vm/write-env.sh.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-VM="${VM:-opc@VM_HOST_REDACTED}"; KEY="${VM_SSH_KEY_FILE:-$HOME/.ssh/oci_rap}"
+VM="${VM:?set VM=user@host (kept out of the public repo)}"; KEY="${VM_SSH_KEY_FILE:-$HOME/.ssh/oci_rap}"
 ssh_vm() { ssh -o ServerAliveInterval=15 -i "$KEY" "$VM" "$@"; }
 BUILD=1; [ "${1:-}" = "--no-build" ] && BUILD=0
 
