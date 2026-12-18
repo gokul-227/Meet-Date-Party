@@ -641,6 +641,7 @@ export default function Experience({
       )}
       {["/home", "/feed"].includes(route) && me && (
         <>
+          <h1 className="sr-only">{route === "/home" ? "Home" : "Feed"}</h1>
           {route === "/home" && <HomeStories />}
           <PostPrompt
             id="composer"

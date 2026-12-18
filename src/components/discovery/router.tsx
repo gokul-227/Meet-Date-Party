@@ -35,7 +35,7 @@ export default function DiscoveryExperience({ route, search = "", initial }: { r
   const props: ModuleProps = { route, segments, me };
   const head = segments[0];
   let body: React.ReactNode;
-  if (!ready) body = <div className="mdp-skeleton-page" aria-busy="true" aria-label="Loading" />;
+  if (!ready) body = <div className="mdp-skeleton-page" role="status" aria-busy="true" aria-label="Loading" />;
   else if (head === "events" || head === "organizers" || head === "artists") body = <EventsModule {...props} />;
   else if (head === "nightlife") body = <NightlifeModule {...props} />;
   else if (head === "venues") body = <VenuesModule {...props} />;

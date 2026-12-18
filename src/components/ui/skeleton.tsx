@@ -43,7 +43,7 @@ export function PostSkeleton({ count = 1 }: { count?: number }) {
 /** Placeholder list rows (avatar + two lines). */
 export function ListSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <div aria-busy="true" aria-label="Loading" style={{ display: "grid", gap: 12 }}>
+    <div role="status" aria-busy="true" aria-label="Loading" style={{ display: "grid", gap: 12 }}>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="ui-skel-row">
           <Skeleton width={36} height={36} circle />

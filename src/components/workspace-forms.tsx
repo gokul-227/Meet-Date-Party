@@ -102,7 +102,7 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
         </label>
         {media.length > 0 && (
           <div className="acc-attachments" aria-live="polite">
-            <small>{media.length} attachments uploaded</small>
+            <small>{media.length} {media.length === 1 ? "attachment" : "attachments"} uploaded</small>
             {media.map((m) => (
               <button
                 type="button"

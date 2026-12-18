@@ -68,7 +68,7 @@ export function PageHead({
 /** Loading placeholder for account pages (header card + two content cards). */
 export function AccountSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading">
+    <div role="status" aria-busy="true" aria-label="Loading">
       <Card>
         <div className="acc-head">
           <Skeleton width={48} height={48} circle />
