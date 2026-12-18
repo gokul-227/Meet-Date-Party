@@ -87,7 +87,7 @@ export function ShellRightRail({ user }: { user: SocialUser | null }) {
         ) : comms.data?.items.length ? (
           comms.data.items.map((c) => (
             <Link key={c.id} className="mdp-rail-row" href={`/communities/${c.slug}`}>
-              <span className="mdp-ico mdp-ico--violet mdp-ico--lg" aria-hidden="true">
+              <span className="mdp-ico" aria-hidden="true">
                 {c.name[0]?.toUpperCase()}
               </span>
               <span className="mdp-rail-row__text">

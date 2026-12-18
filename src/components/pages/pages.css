@@ -91,7 +91,7 @@
 /* Creator grid */
 .pg-creator-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: var(--space-4);
 }
 .pg-creator {
@@ -104,13 +104,11 @@
   transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
 .pg-creator:hover {
-  box-shadow: var(--shadow-pop);
+  box-shadow: var(--shadow-card);
 }
 .pg-creator__cover,
 .pg-cover__image {
   background:
-    radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--brand) 45%, transparent), transparent 55%),
-    radial-gradient(circle at 80% 70%, color-mix(in srgb, var(--warning) 35%, transparent), transparent 55%),
     var(--brand-soft);
 }
 .pg-creator__cover {
@@ -126,7 +124,6 @@
 /* Avatar fallback tints are translucent: layer them on the card surface so the cover does not show through. */
 .ui-avatar.pg-creator__avatar,
 .ui-avatar.pg-cover__avatar {
-  background-image: linear-gradient(var(--brand-soft), var(--brand-soft));
   background-color: var(--surface);
 }
 .pg-creator__avatar {
@@ -544,7 +541,7 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  font-size: 32px;
+  font-size: var(--fs-h1);
   line-height: 1.15;
   color: var(--text-1);
 }

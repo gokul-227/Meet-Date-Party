@@ -71,7 +71,7 @@ a.ui-card-header__name:hover {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: var(--action-h);
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-sm);
@@ -79,7 +79,8 @@ a.ui-card-header__name:hover {
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: break-word;
   text-decoration: none;
   transition:
     background-color 0.12s,
@@ -144,8 +145,6 @@ a.ui-card-header__name:hover {
   background: var(--divider);
 }
 .ui-btn--sm {
-  min-height: 32px;
-  font-size: var(--fs-meta);
   padding: 0 10px;
 }
 .ui-btn--sm.ui-btn--icon {
@@ -153,10 +152,7 @@ a.ui-card-header__name:hover {
   height: 32px;
 }
 .ui-btn--lg {
-  min-height: 48px;
-  font-size: 17px;
   padding: 0 16px;
-  border-radius: var(--radius-card);
 }
 .ui-btn--block {
   display: flex;
@@ -173,10 +169,10 @@ a.ui-card-header__name:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
+  min-height: var(--action-h);
   padding: 0 14px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--surface-3);
   color: var(--text-1);
   font-size: var(--fs-body);
@@ -193,9 +189,7 @@ a.ui-card-header__name:hover {
   color: var(--brand-soft-text);
 }
 .ui-pill--sm {
-  height: 28px;
   padding: 0 10px;
-  font-size: var(--fs-meta);
 }
 .ui-pill-row {
   display: flex;
@@ -319,9 +313,9 @@ a.ui-card-header__name:hover {
 .ui-composer__prompt {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
+  display: block;
   height: 40px;
+  line-height: 40px;
   padding: 0 14px;
   border: 0;
   border-radius: var(--radius-pill);
@@ -418,7 +412,7 @@ a.ui-card-header__name:hover {
   height: 18px;
   border-radius: 50%;
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
 }
 .ui-post__counts button {
   border: 0;
@@ -452,6 +446,7 @@ a.ui-card-header__name:hover {
   color: var(--text-2);
   font-weight: 600;
   font-size: var(--fs-body);
+  white-space: nowrap;
   cursor: pointer;
 }
 .ui-post__action:hover {
@@ -478,7 +473,7 @@ a.ui-card-header__name:hover {
   position: relative;
   display: block;
   aspect-ratio: 16 / 9;
-  background: linear-gradient(135deg, var(--brand), #f97316);
+  background: var(--brand);
   overflow: hidden;
 }
 .ui-event__cover img {
@@ -560,27 +555,13 @@ a.ui-card-header__name:hover {
 
 /* Skeleton */
 @keyframes ui-shimmer {
-  0% {
-    background-position: -320px 0;
-  }
-  100% {
-    background-position: 320px 0;
-  }
+  50% { opacity: .55; }
 }
 .ui-skel {
   display: block;
   border-radius: var(--radius-sm);
-  background: var(--surface-2) linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent) no-repeat;
-  background-size: 320px 100%;
-  animation: ui-shimmer 1.3s infinite linear;
-}
-:root[data-theme="dark"] .ui-skel {
-  background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .ui-skel {
-    background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
-  }
+  background: var(--surface-3);
+  animation: ui-shimmer 1.3s infinite ease-in-out;
 }
 .ui-skel--circle {
   border-radius: 50%;
@@ -642,6 +623,7 @@ a.ui-card-header__name:hover {
 
 /* Modal */
 .ui-modal {
+  margin: auto;
   border: 0;
   padding: 0;
   width: min(500px, calc(100vw - 24px));
@@ -652,14 +634,16 @@ a.ui-card-header__name:hover {
   box-shadow: var(--shadow-pop);
 }
 .ui-modal::backdrop {
-  background: rgba(244, 244, 244, 0.8);
+  background: var(--overlay);
 }
-:root[data-theme="dark"] .ui-modal::backdrop {
-  background: rgba(0, 0, 0, 0.7);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .ui-modal::backdrop {
-    background: rgba(0, 0, 0, 0.7);
+@media (max-width: 600px) {
+  .ui-modal {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
 }
 .ui-modal__head {
@@ -672,6 +656,7 @@ a.ui-card-header__name:hover {
   border-bottom: 1px solid var(--divider-soft);
 }
 .ui-modal__head h2 {
+  font-weight: 700;
   margin: 0;
   font-size: var(--fs-h2);
   text-align: center;
@@ -707,7 +692,9 @@ a.ui-card-header__name:hover {
   z-index: 80;
   top: calc(100% + 6px);
   right: 0;
-  min-width: 240px;
+  min-width: min(240px, calc(100vw - 24px));
+  max-height: 70dvh;
+  overflow: auto;
   padding: var(--space-2);
   border-radius: var(--radius-card);
   background: var(--surface-raised);
@@ -839,7 +826,7 @@ a.ui-card-header__name:hover {
   position: relative;
   aspect-ratio: 16 / 5;
   min-height: 140px;
-  background: linear-gradient(135deg, var(--brand-soft), var(--surface-3));
+  background: var(--brand-soft);
 }
 .ui-cover__image img {
   position: absolute;
@@ -1078,7 +1065,7 @@ a.ui-card-header__name:hover {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--on-brand);
   box-shadow: var(--shadow-card);
   transition: transform var(--dur-fast) var(--ease-standard);
 }
@@ -1181,7 +1168,7 @@ a.ui-card-header__name:hover {
   height: 40px;
   border-radius: 50%;
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
 }
 .ui-pubbar__word {
   color: var(--brand-text);

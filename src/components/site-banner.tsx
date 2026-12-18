@@ -32,7 +32,7 @@ export function SiteBanner() {
   }, []);
   if (!text) return null;
   return (
-    <div role="status" className="mdp-site-banner" style={{ padding: "8px 16px", textAlign: "center", fontSize: 14, background: "var(--warning-bg, #fff4ce)", color: "var(--warning-fg, #3d2c00)" }}>
+    <div role="status" className="mdp-site-banner" style={{ padding: "8px 16px", textAlign: "center", fontSize: 14, background: "var(--warning-soft)", color: "var(--warning)" }}>
       {text}
     </div>
   );

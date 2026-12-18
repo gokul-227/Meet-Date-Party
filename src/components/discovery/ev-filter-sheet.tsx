@@ -1,8 +1,9 @@
 "use client";
-// Reusable faceted filter drawer (right drawer on desktop, bottom sheet on mobile): searchable options with
+import { Modal } from "@/components/ui/modal";
+// Reusable faceted filter dialog (bottom sheet on mobile): searchable options with
 // upcoming counts, multi-select, sticky footer with Reset and a live "Show N results" button.
-import { useEffect, useRef, useState } from "react";
-import { Check, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
 
 export type FacetOption = { value: string; label: string; count?: number };
 
@@ -29,17 +30,6 @@ export function FilterSheet({
   const [draft, setDraft] = useState<string[]>(selected),
     [search, setSearch] = useState(""),
     [count, setCount] = useState<number | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
-    panel.current?.querySelector<HTMLElement>("input,button")?.focus();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("keydown", key);
-      prev?.focus();
-    };
-  }, [onClose]);
   useEffect(() => {
     if (!countFor) return;
     let live = true;
@@ -54,14 +44,8 @@ export function FilterSheet({
     .sort((a, b) => (a.count === 0 ? 1 : 0) - (b.count === 0 ? 1 : 0));
   const toggle = (v: string) => setDraft((d) => (d.includes(v) ? d.filter((x) => x !== v) : multi ? [...d, v] : [v]));
   return (
-    <div className="fs-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="fs-panel" role="dialog" aria-modal="true" aria-label={title} ref={panel}>
-        <header className="fs-head">
-          <small>{title}</small>
-          <button className="fs-x" aria-label="Close" onClick={onClose}>
-            <X size={20} />
-          </button>
-        </header>
+    <Modal open onClose={onClose} title={title}>
+      <div className="fs-panel">
         {children}
         {options.length > 0 && (
           <>
@@ -106,6 +90,6 @@ export function FilterSheet({
           </button>
         </footer>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -6,7 +6,7 @@ import { eventCover } from "@/lib/media/covers";
 import { useState } from "react";
 import { Bookmark, BookmarkCheck, MapPin, Ticket, Users } from "lucide-react";
 import { api } from "@/lib/client";
-import { fmtDate, gradientFor, priceText, type EventCardT } from "./ev-common";
+import { fmtDate, priceText, type EventCardT } from "./ev-common";
 
 export function dayKey(e: EventCardT) {
   return fmtDate(e.startsAt, e.timezone, { weekday: "short", day: "numeric", month: "short" }).toUpperCase();
@@ -54,7 +54,7 @@ export function EventRow({ e, signedIn, adult, priority }: { e: EventCardT; sign
   const href = `/events/${e.slug}${e.isAdult && adult ? "?adult=1" : ""}`;
   return (
     <article className="ev-row-item">
-      <Link href={href} className="ev-row-thumb" style={{ background: gradientFor(e.slug) }} tabIndex={-1} aria-hidden>
+      <Link href={href} className="ev-row-thumb" tabIndex={-1} aria-hidden>
         <RemoteImg src={eventCover(e).src} width={112} height={112} sizes="112px" preload={priority} />
       </Link>
       <div className="ev-row-main">

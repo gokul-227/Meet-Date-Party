@@ -13,7 +13,7 @@ import { coverAlt, eventCover, type ImageCredit } from "@/lib/media/covers";
 import type { ModuleProps } from "./router";
 import { thingsToDoHref, topicForCategory } from "@/lib/things-to-do";
 import { setPageCity } from "./shell-widgets";
-import { Avatar, ErrorBox, EventCard, Loading, QrCode, Status, categoryLabel, fmtDate, relativeDay, genreLabel, gradientFor, priceText, rsvpLabel, useAdultPref, type EventCardT, type Person } from "./ev-common";
+import { Avatar, ErrorBox, EventCard, Loading, QrCode, Status, categoryLabel, fmtDate, relativeDay, genreLabel, priceText, rsvpLabel, useAdultPref, type EventCardT, type Person } from "./ev-common";
 
 type Detail = EventCardT & {
   imageCredit?: ImageCredit | null;
@@ -163,7 +163,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
 
   return (
     <article className="ev-detail">
-      <header className="ev-hero has-img" style={{ backgroundImage: `linear-gradient(#0006, #000b), ${gradientFor(e.slug)}` }}>
+      <header className="ev-hero has-img">
         <RemoteImg className="ev-hero-img" src={eventCover(e).src} alt={coverAlt(eventCover(e), e.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
         <CoverCredit ai={eventCover(e).ai} credit={e.imageCredit} />
         <nav className="ev-crumb" aria-label="Breadcrumb">

@@ -65,7 +65,7 @@
 }
 .ttd-head h1 {
   margin: 0 0 var(--space-2);
-  font-size: clamp(var(--fs-h1), 4vw, 34px);
+  font-size: var(--fs-h1);
   line-height: 1.15;
 }
 .ttd-intro {
@@ -214,7 +214,7 @@
   width: 100%; /* LIVE-001: with aspect-ratio, min-height would otherwise widen the box at 320px */
   overflow: hidden;
   border-radius: var(--radius-card);
-  background: linear-gradient(135deg, #e8467c, #5b2a6e);
+  background: var(--brand);
 }
 .ttd-hero .ttd-hero__img {
   object-fit: cover;
@@ -289,7 +289,7 @@
 .ttd-pager span[aria-current] {
   background: var(--brand);
   border-color: var(--brand);
-  color: var(--on-brand, #fff);
+  color: var(--on-brand);
   font-weight: 700;
 }
 .ttd-pager a:hover {

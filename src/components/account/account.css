@@ -292,9 +292,14 @@
   font-size: var(--fs-meta);
 }
 .acc-stat strong {
-  font-size: 26px;
+  font-size: var(--fs-h1);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .acc-stats { gap: var(--space-2); }
+  .acc-stat { flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); }
+  .acc-stat__icon { width: 36px; height: 36px; }
 }
 .acc-list {
   list-style: none;
@@ -368,7 +373,7 @@
 /* ---- Subscriptions ---------------------------------------------------- */
 .acc-subs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: var(--space-4);
 }
 .acc-sub {
@@ -379,7 +384,7 @@
 }
 .acc-sub__cover {
   height: 84px;
-  background: linear-gradient(135deg, var(--brand-soft), var(--surface-2));
+  background: var(--brand-soft);
 }
 .acc-sub__who {
   display: flex;
@@ -701,13 +706,13 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: 50%;
   background: var(--brand);
   color: var(--on-brand);
 }
 .acc-auth__brand b {
   display: block;
-  font-size: 26px;
+  font-size: var(--fs-h1);
   font-weight: 800;
   letter-spacing: -0.01em;
   color: var(--brand-text);
@@ -718,7 +723,7 @@
 }
 .acc-auth__headline {
   margin: var(--space-7) 0 var(--space-4);
-  font-size: clamp(30px, 4.2vw, 52px);
+  font-size: var(--fs-h1);
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.02em;
@@ -767,12 +772,12 @@
 .acc-auth__card {
   margin: 0;
   padding: var(--space-7) var(--space-6) var(--space-6);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-pop);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 .acc-auth__card h1 {
   margin: 0;
-  font-size: 30px;
+  font-size: var(--fs-h1);
   font-weight: 800;
   letter-spacing: -0.01em;
   color: var(--text-1);
@@ -788,12 +793,12 @@
 }
 .acc-auth__card .acc-oauth__btn,
 .acc-auth__card .acc-form .ui-btn--primary {
-  border-radius: var(--radius-pill);
-  min-height: 50px;
+  border-radius: var(--radius-sm);
+  min-height: var(--action-h);
 }
 .acc-auth__card .acc-oauth__btn {
-  background: var(--surface);
-  border: 1px solid var(--divider);
+  background: var(--surface-3);
+  border: 0;
   color: var(--text-1);
 }
 .acc-auth__card .acc-oauth__btn:hover {
@@ -889,7 +894,7 @@
     padding: var(--space-5) var(--space-4);
   }
   .acc-auth__card h1 {
-    font-size: 26px;
+    font-size: var(--fs-h1);
   }
   .acc-auth__para {
     font-size: 16px;
@@ -898,8 +903,13 @@
     font-size: 22px;
   }
 }
-/* Phones: the sign-in card comes first; the pitch follows below it. */
+/* Up to 900px the page shows the logo link above the card (.acc-standalone__brand). */
+@media (max-width: 900px) {
+  .acc-auth__brand { display: none; }
+}
+/* Keep the product name immediately above the sign-in card on narrow screens. */
 @media (max-width: 600px) {
+  .acc-auth__intro { display: contents; }
   .acc-auth__side {
     order: -1;
   }

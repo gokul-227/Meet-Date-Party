@@ -236,12 +236,10 @@ export function AuthPanel({
           </span>
         </Link>
         <p className="acc-auth__headline">
-          Your city tonight.
-          <br />
-          Your people for life.
+          Meet people near you.
         </p>
         <p className="acc-auth__para">
-          Find what&apos;s on near you, go together with new friends, and date on your own terms, all in one place.
+          Find local events, make plans with friends or meet someone for a date.
         </p>
         <ul className="acc-auth__perks">
           <li>

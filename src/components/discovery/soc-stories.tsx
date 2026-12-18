@@ -1,4 +1,5 @@
 "use client";
+import { Modal } from "@/components/ui/modal";
 // Stories: bar (self + followed users), composer (text or photo/video), and a full-screen viewer with progress
 // bars and keyboard navigation. Stories expire after 24 hours.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,7 +14,7 @@ const BACKGROUNDS = ["#1877f2", "#e4405f", "#9b51e0", "#0f0f17", "#16a34a", "#f5
 const DURATION = 5000;
 
 export function StoriesBar({ me }: { me: UserCard | { id: string; name: string; avatarId?: string | null } | null }) {
-  const { data, error, reload } = useApi<{ items: Group[] }>(me ? "stories" : null);
+  const { data, error, reload, loading } = useApi<{ items: Group[] }>(me ? "stories" : null);
   const [open, setOpen] = useState<number | null>(null);
   const [composing, setComposing] = useState(false);
   if (!me) return null;
@@ -38,7 +39,8 @@ export function StoriesBar({ me }: { me: UserCard | { id: string; name: string; 
           <span className="soc-story-name">{g.isMe ? "Your story" : g.author.name}</span>
         </button>
       ))}
-      {!error && groups.length === 0 && !mine && <p className="mdp-muted soc-story-empty">Stories from you and people you follow appear here for 24 hours.</p>}
+      {loading && <p role="status">Loading stories…</p>}
+      {!loading && !error && groups.length === 0 && !mine && <p className="mdp-muted soc-story-empty">Stories from you and people you follow appear here for 24 hours.</p>}
       {error && <ErrorBox error={error} onRetry={reload} />}
       {composing && (
         <StoryComposer
@@ -69,13 +71,6 @@ function StoryComposer({ onClose }: { onClose: (posted: boolean) => void }) {
     [uploading, setUploading] = useState(false),
     [upErr, setUpErr] = useState("");
   const act = useAction();
-  const dialog = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    dialog.current?.querySelector<HTMLElement>("textarea")?.focus();
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(false);
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setUpErr("");
@@ -100,14 +95,13 @@ function StoryComposer({ onClose }: { onClose: (posted: boolean) => void }) {
     if (await act.run("stories", { text, background: bg, mediaId })) onClose(true);
   }
   return (
-    <div className="soc-modal" role="dialog" aria-modal="true" aria-labelledby="story-new-h" ref={dialog}>
+    <Modal open title="Create a story" onClose={() => onClose(false)}>
       <form className="soc-modal-card mdp-form" onSubmit={submit}>
-        <h2 id="story-new-h">Create a story</h2>
         <div className="soc-story-compose" style={{ background: bg }}>
           <label className="soc-sr" htmlFor="story-text">
             Story text
           </label>
-          <textarea id="story-text" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder="Start typing" />
+          <textarea data-autofocus id="story-text" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder="Start typing" />
         </div>
         <div className="soc-row" role="group" aria-label="Background colour">
           {BACKGROUNDS.map((c) => (
@@ -129,7 +123,7 @@ function StoryComposer({ onClose }: { onClose: (posted: boolean) => void }) {
           </button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }
 
@@ -142,9 +136,15 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
     [viewers, setViewers] = useState<{ user: UserCard; at: string }[] | null>(null);
   const g = groups[gi];
   const s = g?.stories[si];
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const request = useRef(0);
+  const [viewerError, setViewerError] = useState("");
+  const [loadingViewers, setLoadingViewers] = useState(false);
 
   const next = useCallback(() => {
+    request.current++;
+    setLoadingViewers(false);
+    setViewerError("");
     setViewers(null);
     setProgress(0);
     if (si + 1 < g.stories.length) setSi(si + 1);
@@ -154,6 +154,9 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
     } else onClose();
   }, [si, gi, g, groups.length, onClose]);
   const prev = useCallback(() => {
+    request.current++;
+    setLoadingViewers(false);
+    setViewerError("");
     setViewers(null);
     setProgress(0);
     if (si > 0) setSi(si - 1);
@@ -164,7 +167,10 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
   }, [si, gi, groups]);
 
   useEffect(() => {
-    closeRef.current?.focus();
+    const viewer = dialog.current;
+    if (!viewer) return;
+    viewer.showModal();
+    return () => viewer.close();
   }, []);
   useEffect(() => {
     if (s && !g.isMe) api(`stories/${s.id}/view`, {}).catch(() => {});
@@ -182,8 +188,8 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
   }, [paused, s, next]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowRight") next();
+      if (!dialog.current?.contains(e.target as Node)) return;
+      if (e.key === "ArrowRight") next();
       else if (e.key === "ArrowLeft") prev();
       else if (e.key === " ") {
         e.preventDefault();
@@ -192,11 +198,11 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [next, prev, onClose]);
+  }, [next, prev]);
 
   if (!s) return null;
   return (
-    <div className="soc-modal soc-viewer" role="dialog" aria-modal="true" aria-label={`Story by ${g.author.name}`}>
+    <dialog ref={dialog} className="soc-modal soc-viewer" onCancel={(event) => { event.preventDefault(); onClose(); }} aria-label={`Story by ${g.author.name}`}>
       <div className="soc-viewer-card" style={{ background: s.background }}>
         <div className="soc-bars" aria-hidden="true">
           {g.stories.map((x, i) => (
@@ -212,7 +218,7 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
           <button type="button" className="soc-icon" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play" : "Pause"}>
             {paused ? "▶" : "❚❚"}
           </button>
-          <button ref={closeRef} type="button" className="soc-icon" onClick={onClose} aria-label="Close stories">
+          <button type="button" className="soc-icon" onClick={onClose} aria-label="Close stories">
             ✕
           </button>
         </header>
@@ -234,20 +240,28 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
         </button>
         {g.isMe && (
           <footer className="soc-viewer-foot">
+            {viewerError && <p role="alert">{viewerError}</p>}
             {viewers === null ? (
               <button
                 type="button"
                 className="mdp-btn"
                 onClick={async () => {
                   setPaused(true);
+                  setViewerError("");
+                  const current = ++request.current;
+                  setLoadingViewers(true);
                   try {
-                    setViewers((await api<{ items: { user: UserCard; at: string }[] }>(`stories/${s.id}/viewers`)).items);
+                    const response = await api<{ items: { user: UserCard; at: string }[] }>(`stories/${s.id}/viewers`);
+                    if (current === request.current) setViewers(response.items);
                   } catch {
-                    setViewers([]);
+                    if (current === request.current) setViewerError("Could not load viewers. Try again.");
+                  } finally {
+                    if (current === request.current) setLoadingViewers(false);
                   }
                 }}
+                disabled={loadingViewers}
               >
-                Seen by…
+                {loadingViewers ? "Loading…" : "Seen by…"}
               </button>
             ) : (
               <div className="soc-viewers">
@@ -263,9 +277,14 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
               type="button"
               className="mdp-btn soc-danger"
               onClick={async () => {
+                setPaused(true);
                 if (await askConfirm({ title: "Delete this story?", message: "It disappears for everyone straight away.", confirmLabel: "Delete story", danger: true })) {
-                  await api(`stories/${s.id}/delete`, {}).catch(() => {});
-                  onClose();
+                  try {
+                    await api(`stories/${s.id}/delete`, {});
+                    onClose();
+                  } catch {
+                    setViewerError("Could not delete the story. Try again.");
+                  }
                 }
               }}
             >
@@ -274,6 +293,6 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
           </footer>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }

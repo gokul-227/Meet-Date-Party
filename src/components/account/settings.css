@@ -52,7 +52,8 @@
 }
 .set-switches {
   display: grid;
-  border: 1px solid var(--divider-soft);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
   border-radius: var(--radius-card);
 }
 .set-switches > * {
@@ -193,7 +194,8 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--divider-soft);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
   border-radius: var(--radius-card);
 }
 .set-links li + li {

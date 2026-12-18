@@ -14,8 +14,16 @@
   color: var(--text-1);
 }
 .gate-modal::backdrop {
-  background: rgba(15, 5, 10, 0.55);
-  backdrop-filter: blur(3px);
+  background: var(--overlay);
+}
+@media (max-width: 600px) {
+  .gate-modal {
+    margin: auto auto 0;
+    max-width: 100%;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--surface);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
 }
 .gate-modal[open] .gate-card {
   animation: gate-pop 180ms ease-out;
@@ -31,16 +39,15 @@
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
   padding: var(--space-7, 32px) var(--space-6, 24px) var(--space-5, 20px);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background:
-    radial-gradient(120% 60% at 50% -10%, var(--brand-soft) 0%, transparent 60%),
-    var(--surface-raised);
+    var(--surface);
   box-shadow: var(--shadow-pop);
   text-align: center;
 }
 .gate-card h2 {
   margin: var(--space-3, 12px) 0 var(--space-1, 4px);
-  font-size: 22px;
+  font-size: var(--fs-h2);
   line-height: 1.25;
   letter-spacing: -0.01em;
 }
@@ -55,9 +62,9 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  color: #fff;
-  background: linear-gradient(135deg, #fb7185, var(--brand) 55%, var(--brand-pressed));
-  box-shadow: 0 6px 18px rgba(225, 29, 72, 0.35);
+  color: var(--on-brand);
+  background: var(--brand);
+  box-shadow: var(--shadow-card);
 }
 .gate-close {
   position: absolute;
@@ -135,7 +142,7 @@
   justify-content: center;
   gap: var(--space-4, 16px);
   padding: 8px 16px;
-  background: linear-gradient(90deg, var(--brand-soft), var(--surface) 70%);
+  background: var(--brand-soft);
   border-bottom: 1px solid var(--divider-soft);
   color: var(--text-1);
   font-size: 14px;
@@ -262,7 +269,7 @@
   border-radius: 50%;
   border: 2px solid var(--surface);
   margin-left: -10px;
-  filter: blur(3px);
+  background: var(--surface-3);
 }
 .gate-teaser__face:first-child {
   margin-left: 0;

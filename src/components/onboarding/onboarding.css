@@ -1,7 +1,7 @@
 /* First-run onboarding (/welcome) and the personalised Home blocks. Theme tokens only (light and dark). */
 .ob { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--canvas); color: var(--text-1); }
 .ob-card { width: 100%; max-width: 640px; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 28px; display: grid; gap: 16px; }
-.ob-card h1 { font-size: 26px; line-height: 1.2; margin: 0; }
+.ob-card h1 { font-size: var(--fs-h1); line-height: 1.2; margin: 0; }
 .ob-step { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
 .ob-progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .ob-progress span { height: 4px; border-radius: 4px; background: var(--surface-3); }
@@ -32,7 +32,7 @@
 .hfy-head a { color: var(--brand-text); font-weight: 600; white-space: nowrap; }
 .hfy-evs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .hfy-ev { display: grid; gap: 6px; color: var(--text-1); text-decoration: none; min-width: 0; }
-.hfy-ev .ev-media { border-radius: var(--radius-lg); font-size: 28px; }
+.hfy-ev .ev-media { border-radius: var(--radius-lg); font-size: var(--fs-h1); }
 .hfy-ev strong { font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .hfy-ev small { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hfy-ev time { color: var(--brand-text); font-size: 13px; font-weight: 600; }

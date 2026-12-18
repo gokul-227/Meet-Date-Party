@@ -301,6 +301,19 @@ export default function Experience({
   const redesigned =
     !!creator ||
     ["/explore", "/creators", "/notifications", "/messages", "/creator/messages", "/bookmarks"].includes(route);
+  const emptyFeed = (
+    <Card>
+      <EmptyState
+        icon={<Sparkles size={28} />}
+        title={route === "/creator/posts" ? "No posts yet" : route === "/bookmarks" ? "Nothing saved yet" : "No posts in your feed yet"}
+        action={route === "/creator/posts" ? { label: "Create post", href: "/creator/posts/new" } : route === "/bookmarks" ? { label: "Browse events", href: "/events" } : { label: "Join a community", href: "/communities" }}
+      >
+        {route === "/creator/posts" ? "Your posts will appear here." : route === "/bookmarks"
+          ? "Save posts to find them here later, or browse what's on this week."
+          : "Join a community in your city to see posts here. Meanwhile, check what's happening near you above."}
+      </EmptyState>
+    </Card>
+  );
   const feed = (
     <>
       {(postsPage?.items ?? []).map((p) => {
@@ -619,7 +632,7 @@ export default function Experience({
         </div>
       )}
       {(route === "/creator" || route.startsWith("/creator/")) && <StudioHead route={route} />}
-      {(route === "/explore" || route === "/creators") && (
+      {(route === "/explore" || route === "/creators") && (!error || creators.length > 0) && (
         <CreatorsPage creators={creators} loading={busy} explore={route === "/explore"} />
       )}
       {busy && !["/home", "/feed", "/bookmarks"].includes(route) && !accountPage && !redesigned && <div className="skeleton">Loading…</div>}
@@ -638,11 +651,11 @@ export default function Experience({
               {
                 label: "Photo/video",
                 icon: <ImageIcon size={22} />,
-                color: "#16a34a",
+                color: "var(--success)",
                 href: me.role === "CREATOR" || me.role === "ADMIN" ? "/creator/posts/new" : "/creator/settings",
               },
-              { label: "Event", icon: <CalendarDays size={22} />, color: "#ea580c", href: "/events/new" },
-              { label: "Go together", icon: <Handshake size={22} />, color: "#e11d48", href: "/go-together/new" },
+              { label: "Event", icon: <CalendarDays size={22} />, color: "var(--warning)", href: "/events/new" },
+              { label: "Go together", icon: <Handshake size={22} />, color: "var(--brand-text)", href: "/go-together/new" },
             ]}
           />
           {route === "/home" && <HomeForYou />}
@@ -652,20 +665,9 @@ export default function Experience({
           )}
         </>
       )}
-      {["/home", "/feed", "/bookmarks"].includes(route) && busy && !postsPage && <PostSkeleton count={2} />}
-      {["/home", "/feed", "/bookmarks"].includes(route) && !busy && postsPage && postsPage.items.length === 0 && (
-        <Card>
-          <EmptyState
-            icon={<Sparkles size={28} />}
-            title={route === "/bookmarks" ? "Nothing saved yet" : "No posts in your feed yet"}
-            action={route === "/bookmarks" ? { label: "Browse events", href: "/events" } : { label: "Join a community", href: "/communities" }}
-          >
-            {route === "/bookmarks"
-              ? "Save posts to find them here later, or browse what's on this week."
-              : "Join a community in your city to see posts here. Meanwhile, check what's happening near you above."}
-          </EmptyState>
-        </Card>
-      )}
+      {["/home", "/feed", "/creator/posts"].includes(route) && busy && !postsPage && <PostSkeleton count={2} />}
+      {["/home", "/feed", "/creator/posts"].includes(route) && !busy && postsPage && postsPage.items.length === 0 && emptyFeed}
+      {route === "/creator/posts/new" && <Composer act={act} />}
       {creator ? (
         <ProfilePage creator={creator} me={me} route={route} busy={busy} act={act}>
           {!busy && postsPage?.items.length === 0 && (
@@ -678,11 +680,14 @@ export default function Experience({
           {feed}
         </ProfilePage>
       ) : route === "/bookmarks" ? (
-        <BookmarksPage count={postsPage?.items.length}>{feed}</BookmarksPage>
+        <BookmarksPage count={postsPage?.items.length}>
+          {busy && !postsPage && <PostSkeleton count={2} />}
+          {!busy && postsPage?.items.length === 0 && emptyFeed}
+          {feed}
+        </BookmarksPage>
       ) : (
         feed
       )}
-      {route === "/creator/posts/new" && <Composer act={act} />}{" "}
       {editing && (
         <Modal open onClose={() => setEditing(null)} title="Edit post">
           <Composer key={editing.id} act={act} initial={editing} />
@@ -693,9 +698,9 @@ export default function Experience({
       {(route === "/creator" || route.startsWith("/creator/")) && dashboard && (
         <StudioDashboard route={route} dashboard={dashboard} />
       )}
-      {route === "/subscriptions" && !busy && <SubscriptionsPage rows={data.subscriptions} act={act} />}
-      {route === "/notifications" && <NotificationsPage rows={data.notifications} act={act} />}
-      {(route === "/messages" || route === "/creator/messages") && (
+      {route === "/subscriptions" && !busy && data.subscriptions && <SubscriptionsPage rows={data.subscriptions} act={act} />}
+      {route === "/notifications" && (!error || data.notifications) && <NotificationsPage rows={data.notifications} act={act} />}
+      {(route === "/messages" || route === "/creator/messages") && (!error || data.conversations) && (
         <MessagesPage rows={data.conversations ?? []} me={me} act={act} loading={busy} />
       )}
       <footer className="legal">
