@@ -1,6 +1,7 @@
 "use client";
 // Analytics, SEO, categories, platform configuration and audit log (creator-admin agent).
 import { useState } from "react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { api } from "@/lib/client";
 import { Empty, Failure, Filter, Head, Loading, Table, useAdmin, when } from "./kit";
 
@@ -114,18 +115,21 @@ export function AdminAnalytics() {
 
 type Cat = { id: string; kind: string; slug: string; label: string; enabled: boolean; position: number };
 export function AdminCategories() {
+  const confirm=useConfirm();
   const [kind, setKind] = useState<"EVENT" | "VENUE" | "COMMUNITY" | "GENRE">("EVENT");
   const { data, error, loading, reload } = useAdmin<{ rows: Cat[] }>(`admin-v2/categories?kind=${kind}`);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ slug: "", label: "" });
   async function act(path: string, payload: unknown, done: string) {
+    if (!(await confirm({title:path.endsWith("/seed") ? "Seed default categories?" : "Save category changes?", confirmLabel:"Save"}))) return false;
     setBusy(true);
     setMsg("");
     try {
       await api(path, payload);
       setMsg(done);
       reload();
+      return true;
     } catch (e) {
       setMsg((e as Error).message);
     } finally {
@@ -143,49 +147,39 @@ export function AdminCategories() {
         className="mdp-card adm-inline-form"
         onSubmit={(e) => {
           e.preventDefault();
-          act("admin-v2/categories", { kind, slug: form.slug, label: form.label, position: data?.rows.length ?? 0 }, "Category added.").then(() => setForm({ slug: "", label: "" }));
+          act("admin-v2/categories", { kind, slug: form.slug, label: form.label, position: data?.rows.length ?? 0 }, "Category added.").then(saved => saved && setForm({ slug: "", label: "" }));
         }}
       >
         <label>Slug<input required pattern="[A-Za-z0-9_-]+" maxLength={40} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} /></label>
         <label>Label<input required maxLength={80} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
         <button className="mdp-btn mdp-primary" disabled={busy}>Add {kind.toLowerCase()} category</button>
       </form>
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : !data?.rows.length ? (
-        <Empty>No {kind.toLowerCase()} categories stored. Use “Seed defaults” to copy the built-in taxonomy.</Empty>
-      ) : (
-        <Table caption="Categories" head={["Slug", "Label", "Order", "Enabled"]}>
-          {data.rows.map((c) => (
-            <CatRow key={c.id} c={c} busy={busy} save={(p) => act(`admin-v2/categories/${c.id}/update`, p, "Saved.")} />
+      <Table caption="Categories" filterBy="Enabled" head={["Slug", "Label", "Order", "Enabled"]}>
+        {loading || error || !data?.rows.length ? <tr><td colSpan={4}>
+          {loading ? <Loading/> : error ? <Failure error={error} retry={reload}/> :
+            <Empty>No {kind.toLowerCase()} categories yet. Add one above or choose Seed defaults.</Empty>}
+        </td></tr> : data.rows.map(c=>(
+            <tr key={c.id}>
+              <td><code>{c.slug}</code></td>
+              <td data-text={c.label}><CategoryLabel c={c} busy={busy} save={label=>act(`admin-v2/categories/${c.id}/update`, {label}, "Saved.")}/></td>
+              <td data-text={String(c.position)}><input className="adm-num" aria-label={`Order for ${c.slug}`} key={c.position} type="number" min={0} max={1000} defaultValue={c.position} onBlur={e=>{
+                const position=Number(e.target.value);
+                e.currentTarget.value=String(c.position);
+                if(position!==c.position) void act(`admin-v2/categories/${c.id}/update`,{position},"Saved.");
+              }}/></td>
+              <td data-text={c.enabled?"Enabled":"Disabled"}><label className="adm-toggle"><input type="checkbox" checked={c.enabled} disabled={busy} onChange={e=>act(`admin-v2/categories/${c.id}/update`,{enabled:e.target.checked},"Saved.")}/>{c.enabled?"Enabled":"Disabled"}</label></td>
+            </tr>
           ))}
-        </Table>
-      )}
+      </Table>
     </section>
   );
 }
-function CatRow({ c, save, busy }: { c: Cat; busy: boolean; save: (p: Partial<Cat>) => void }) {
-  const [label, setLabel] = useState(c.label);
-  return (
-    <tr>
-      <td><code>{c.slug}</code></td>
-      <td>
-        <form className="adm-row-form" onSubmit={(e) => { e.preventDefault(); save({ label }); }}>
-          <label className="adm-sr" htmlFor={"l" + c.id}>Label for {c.slug}</label>
-          <input id={"l" + c.id} value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} />
-          <button className="mdp-btn adm-sm" disabled={busy || label === c.label}>Save</button>
-        </form>
-      </td>
-      <td>
-        <label className="adm-sr" htmlFor={"p" + c.id}>Order for {c.slug}</label>
-        <input id={"p" + c.id} className="adm-num" type="number" min={0} max={1000} defaultValue={c.position} onBlur={(e) => Number(e.target.value) !== c.position && save({ position: Number(e.target.value) })} />
-      </td>
-      <td>
-        <label className="adm-toggle">
-          <input type="checkbox" checked={c.enabled} disabled={busy} onChange={(e) => save({ enabled: e.target.checked })} />
-          <span>{c.enabled ? "Enabled" : "Disabled"}</span>
-        </label>
-      </td>
-    </tr>
-  );
+function CategoryLabel({c,save,busy}:{c:Cat;save:(label:string)=>void;busy:boolean}){
+  const [label,setLabel]=useState(c.label);
+  return <form className="adm-row-form" onSubmit={e=>{e.preventDefault(); save(label)}}>
+    <input aria-label={`Label for ${c.slug}`} value={label} maxLength={80} onChange={e=>setLabel(e.target.value)}/>
+    <button className="mdp-btn adm-sm" disabled={busy || label===c.label}>Save</button>
+  </form>
 }
 
 type Setting = { key: string; help: string; value: unknown; updatedAt: string | null };
@@ -195,7 +189,7 @@ export function AdminConfig() {
     <section>
       <Head title="Platform configuration" sub="Allow-listed settings stored as JSON. Values are validated on the server." />
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
-        <div className="adm-settings">{data?.keys.map((s) => <SettingEditor key={s.key} s={s} onSaved={reload} />)}</div>
+        <div className="adm-settings">{!data?.keys.length && <Empty>No settings available. <button className="adm-link" onClick={reload}>Refresh</button></Empty>}{data?.keys.map((s) => <SettingEditor key={s.key} s={s} onSaved={reload} />)}</div>
       )}
     </section>
   );
@@ -207,7 +201,9 @@ function SettingToggle({ s, onSaved }: { s: Setting; onSaved: () => void }) {
   const [busy, setBusy] = useState(false);
   const on = s.value === true;
   const id = "cfg-" + s.key.replace(/\W/g, "-");
+  const confirm=useConfirm();
   async function toggle(value: boolean) {
+    if (!(await confirm({title:`Save changes to ${s.key}?`,confirmLabel:"Save"}))) return;
     setBusy(true);
     try {
       await api("admin-v2/config", { key: s.key, value });
@@ -236,6 +232,7 @@ function JsonSettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) 
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const id = "cfg-" + s.key.replace(/\W/g, "-");
+  const confirm=useConfirm();
   async function save(e: React.FormEvent) {
     e.preventDefault();
     let value: unknown;
@@ -245,6 +242,7 @@ function JsonSettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) 
       setMsg("Not valid JSON (strings need quotes, lists use [ ]).");
       return;
     }
+    if (!(await confirm({title:`Save changes to ${s.key}?`,confirmLabel:"Save"}))) return;
     setBusy(true);
     try {
       await api("admin-v2/config", { key: s.key, value });

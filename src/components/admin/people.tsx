@@ -84,10 +84,10 @@ function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
       </div>)}
       <h3>Entitlements</h3>
       <p className="mdp-muted">{data.entitlements.activeSubscribers} active subscribers · {data.entitlements.tips} tips sent · {data.entitlements.purchases.length} pay-per-view purchases</p>
-      <Table caption="Subscriptions held" head={["Creator", "Status", "Price", "Renews", ""]}>
+      <Table caption="Subscriptions held" filterBy="Status" head={["Creator", "Status", "Price", "Renews", ""]}>
         {data.entitlements.subscriptions.length ? data.entitlements.subscriptions.map((s) => (
           <tr key={s.id}>
-            <td>@{s.creator.username}</td><td><Status value={s.status} /></td><td>{money(s.priceCents, s.currency)}</td><td>{when(s.currentPeriodEnd)}</td>
+            <td>@{s.creator.username}</td><td><Status value={s.status} /></td><td>{money(s.priceCents, s.currency)}</td><td data-sort={s.currentPeriodEnd ?? ""}>{when(s.currentPeriodEnd)}</td>
             <td>{s.status === "ACTIVE" && perms.can("billing.manage") && <Button size="sm" onClick={() => ask({ title: "Revoke this subscription?", consequences: [`@${u.username} loses access to @${s.creator.username}'s content now.`, "It will not renew.", "No money is refunded; refunds are issued in Billing."], path: `${base}/revoke-subscription`, body: { subscriptionId: s.id }, danger: true, reason: "required", label: "Revoke" })}>Revoke</Button>}</td>
           </tr>
         )) : <tr><td colSpan={5} className="mdp-muted">No subscriptions.</td></tr>}
@@ -101,14 +101,14 @@ function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
   );
 }
 
-export function AdminUsers() {
-  const list = useList<U>("console/users");
+export function AdminUsers({ query = "" }: { query?: string }) {
+  const list = useList<U>("console/users", { q: query });
   const perms = usePerms();
   const [open, setOpen] = useState<string | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [msg, setMsg] = useState("");
   const { ask, dialog } = useConfirm(() => { setSel(new Set()); list.reload(); });
-  const rows = list.data?.rows ?? [];
+  const rows = list.loading || list.error ? [] : list.data?.rows ?? [];
   const allOn = rows.length > 0 && rows.every((r) => sel.has(r.id));
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const bulk = (action: "suspend" | "unsuspend" | "signout") => ask({
@@ -132,7 +132,7 @@ export function AdminUsers() {
   }
   return (
     <section>
-      <Head title="User directory" sub="Search by name, username, email or id. Emails are masked; revealing one is audited.">
+      <Head title="User directory" sub="Search by name, username, email or ID. We log each time you reveal an email.">
         {perms.can("users.export") && <Button size="sm" icon={<Download size={16} />} onClick={exportCsv}>Export CSV</Button>}
       </Head>
       <Toolbar>
@@ -151,7 +151,7 @@ export function AdminUsers() {
           <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>Clear</Button>
         </div>
       )}
-      <ListBody state={list} caption="Users" empty="No users match these filters."
+      <ListBody details={false} state={list} caption="Users" empty="No users match these filters."
         cols={[...(perms.can("users.suspend") ? [""] : []), "User", "Email", "Role", "Status", "Joined", "Sessions", ""]}
         row={(u) => (
           <tr key={u.id} aria-selected={sel.has(u.id)}>
@@ -159,7 +159,7 @@ export function AdminUsers() {
             <td><strong>{u.name}</strong><br /><span className="mdp-muted">@{u.username}</span></td>
             <td><Masked value={u.email} reveal={perms.can("users.pii") ? `console/users/${u.id}/reveal` : undefined} label={`email of @${u.username}`} /></td>
             <td><Status value={roleLabel(u)} /></td><td><Status value={u.suspended ? "SUSPENDED" : "ACTIVE"} /></td>
-            <td>{when(u.createdAt)}</td><td>{u._count?.sessions ?? 0}</td>
+            <td data-sort={u.createdAt ?? ""}>{when(u.createdAt)}</td><td>{u._count?.sessions ?? 0}</td>
             <td><Button size="sm" onClick={() => setOpen(u.id)}>View</Button></td>
           </tr>
         )} />
@@ -184,14 +184,14 @@ export function AdminStaff() {
         {TIERS.map(([t, l]) => <div key={t}><dt><Status value={t} /></dt><dd>{l.replace(/^[^(]+\(|\)$/g, "")}</dd></div>)}
       </dl>
       {error ? <Failure error={error} retry={reload} /> : !data ? <Loading /> : (
-        <Table caption="Staff" head={["Staff member", "Email", "Tier", "Status", "Slack", "Admin actions", "Last action", ""]}>
+        <Table details={false} caption="Staff" filterBy="Tier" head={["Staff member", "Email", "Tier", "Status", "Slack", "Admin actions", "Last action", ""]}>
           {data.rows.map((s) => (
             <tr key={s.id}>
               <td><strong>{s.name}</strong><br /><span className="mdp-muted">@{s.username}</span></td>
               <td><Masked value={s.email} reveal={perms.can("users.pii") ? `console/users/${s.id}/reveal` : undefined} label={`email of @${s.username}`} /></td>
               <td><Status value={s.staffRole ?? "ADMIN"} /></td>
               <td><Status value={s.suspended ? "SUSPENDED" : "ACTIVE"} /></td><td>{s.slackLinks ? `${s.slackLinks} linked` : "—"}</td>
-              <td>{s.actions}</td><td>{when(s.lastAction)}</td><td><Button size="sm" onClick={() => setOpen(s.id)}>View</Button></td>
+              <td>{s.actions}</td><td data-sort={s.lastAction ?? ""}>{when(s.lastAction)}</td><td><Button size="sm" onClick={() => setOpen(s.id)}>View</Button></td>
             </tr>
           ))}
         </Table>

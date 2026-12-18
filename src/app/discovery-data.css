@@ -1,5 +1,5 @@
 /* Admin data-aggregation panels (src/components/admin/sources.tsx). Builds on discovery-shell.css primitives. */
-.mdp-data { max-width: 1280px; margin: 0 auto; padding: 16px; }
+
 .mdp-data h2 { font-size: 19px; margin: 0 0 10px; }
 .mdp-data h3 { font-size: 16px; margin: 16px 0 8px; }
 .mdp-data-tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -7,7 +7,7 @@
 .mdp-data-table th, .mdp-data-table td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--divider-soft); }
 .mdp-data-table thead th { font-size: var(--fs-meta); background: var(--surface-2); color: var(--mdp-muted); white-space: nowrap; }
 .mdp-data-table tbody tr:hover { background: var(--surface-2); }
-.mdp-data-table tr.mdp-data-open { background: var(--brand-soft); }
+.adm-table tr.mdp-data-open { background: var(--brand-soft); }
 .mdp-data-table code, .mdp-data code { font-size: var(--fs-meta); background: var(--mdp-canvas); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
 .mdp-data-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .mdp-data-actions .mdp-btn { padding: 7px 11px; font-size: 13px; }
@@ -27,7 +27,6 @@
 .mdp-data-partial { background: var(--warning-soft); color: var(--warning); }
 .mdp-data-failed { background: var(--danger-soft); color: var(--danger); }
 .mdp-data-running, .mdp-data-queued { background: var(--brand-soft); color: var(--brand-soft-text); }
-.mdp-data-drawer { border-top: 1px solid var(--divider-soft); margin-top: 12px; padding-top: 12px; }
 .mdp-data-editor { display: grid; gap: 16px; }
 .mdp-data-row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .mdp-data-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
@@ -41,15 +40,13 @@
 .mdp-data-filters label { display: grid; gap: 4px; }
 .mdp-data-filters select { width: auto; min-width: 160px; padding: 8px 10px; }
 .mdp-data-pager { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 12px; }
-.mdp-data-clip { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mdp-data-clip { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mdp-data-pills { display: flex; flex-wrap: wrap; gap: 4px; }
-.mdp-data-dupe { background: var(--surface); box-shadow: var(--shadow-card); border-radius: var(--mdp-radius); padding: 12px; margin-bottom: 12px; }
-.mdp-data-dupe header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .mdp-data-compare .mdp-data-table td { width: 42%; word-break: break-word; }
 .mdp-data-diff td { background: var(--warning-soft); }
 .mdp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 720px) {
-  .mdp-data { padding: 8px; }
+
   .mdp-data-table { font-size: 13px; }
   .mdp-data-table th, .mdp-data-table td { padding: 8px 6px; }
   .mdp-data-stats dd { font-size: 17px; }
