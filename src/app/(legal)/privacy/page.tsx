@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   return (
     <article>
       <h1>Privacy Policy</h1>
-      <p className="updated">Last updated: 6 December 2026</p>
+      <p className="updated">Last updated: 18 December 2026</p>
       <p>
         This policy explains which personal data Meet-Date-Party (&quot;we&quot;) processes when you use
         meet-date-party.com, why, on which legal basis under the EU General Data Protection Regulation (GDPR), who
@@ -57,9 +57,8 @@ export default function PrivacyPage() {
       <h2>4. Processors and recipients</h2>
       <p>We use these service providers, bound by data processing agreements:</p>
       <ul>
-        <li><strong>Render</strong> (hosting of the application, region Frankfurt, Germany).</li>
-        <li><strong>Neon</strong> (database hosting, region EU, Frankfurt).</li>
-        <li><strong>Backblaze B2</strong> (storage of uploaded photos and media, EU region).</li>
+        <li><strong>Oracle Cloud Infrastructure</strong> (hosting of the application and its databases, region Frankfurt, Germany).</li>
+        <li><strong>Cloudflare R2</strong> (storage of uploaded photos and media).</li>
         <li><strong>Resend</strong> (sending account emails such as sign-in codes, EU region, Ireland).</li>
         <li><strong>Stripe</strong> (payment processing; Stripe is also an independent controller for some payment data, see stripe.com/privacy).</li>
         <li><strong>Cloudflare</strong> (network delivery, protection against attacks and cookie-less visitor statistics).</li>
