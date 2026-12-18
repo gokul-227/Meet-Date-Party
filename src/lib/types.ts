@@ -108,6 +108,8 @@ export interface ActionResult {
 export type Act = (
   path: string,
   data: unknown,
+  /** quiet: a background update (such as marking a chat read): no banner, no loading state, no reload. */
+  options?: { quiet?: boolean },
 ) => Promise<ActionResult | undefined>;
 export type CreatorProfileDTO = CreatorProfile;
 export type DashboardDTO = Dashboard;

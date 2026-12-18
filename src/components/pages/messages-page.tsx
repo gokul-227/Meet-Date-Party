@@ -153,7 +153,7 @@ export function MessagesPage({
 
   const open = (c: Conversation) => {
     router.replace(pathname + "?conversation=" + encodeURIComponent(c.id));
-    if (c.unread) act("conversations/" + c.id + "/read", {});
+    if (c.unread) act("conversations/" + c.id + "/read", {}, { quiet: true });
   };
 
   /** Sends a text-only message optimistically: it shows at once as "Sending…" and turns into the real message. */
