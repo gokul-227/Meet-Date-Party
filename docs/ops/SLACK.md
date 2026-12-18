@@ -69,7 +69,7 @@ This table matches `src/lib/slack-commands.ts`. `tests/slack-commands.test.ts` f
 | `/mdp sources run <key> [reason]` | Run an import now |  |  |
 | `/mdp stats` | Platform totals (console dashboard) |  | `overview` |
 | `/mdp status` | Database, last refresh job, deploy SHA, uptime |  | `health` |
-| `/mdp usage` | Free-tier usage: Neon size, Render hours, SerpApi searches |  |  |
+| `/mdp usage` | Usage: database size, server disk, SerpApi searches |  |  |
 | `/mdp users delete <id\|email>` | Permanently delete an account | yes |  |
 | `/mdp users find <email or name>` | Search accounts |  |  |
 | `/mdp users role <id\|email> <SUBSCRIBER\|CREATOR\|ADMIN> [reason]` | Change account role | yes |  |
@@ -106,7 +106,7 @@ button that maps to a confirm-type command asks for confirmation first. To add b
 
 ## Scheduled reports (no extra scheduler)
 
-Render free has no cron, so the existing 2-hourly refresh job (`POST /api/jobs/run` from the Cloudflare Worker)
+Reports add no scheduler of their own: the existing 2-hourly refresh job (`POST /api/jobs/run` from the Cloudflare Worker)
 calls `runScheduledReports()` at the end of every run (`src/lib/slack-ops.ts`). Each report is claimed once per
 UTC day in the `RateLimit` table, so the first run after the time posts it:
 
@@ -115,7 +115,7 @@ UTC day in the `RateLimit` table, so the first run after the time posts it:
 | Daily import digest: runs by status, saved per source, failures + last reason | 07:00 | `#job-imports` |
 | Daily KPI digest: users, sign-ups, verified, subscriptions, payments, review queues | 07:05 | `#kpis` |
 | Weekly SEO report: sitemap files per section, upcoming events, venues, IndexNow | Mondays 07:30 | `#seo` |
-| Free-tier cost check: Neon storage, Render hours, SerpApi searches at 70 % / 90 % (once per level per month) | every run | `#costs` |
+| Usage check: database size, server disk, SerpApi searches at 70 % / 90 % (once per level per month) | every run | `#costs` |
 
 Deploys: on boot (`src/instrumentation.ts`) the app compares `RENDER_GIT_COMMIT` with `PlatformSetting
 ops.deploy.sha` and posts to `#deploys` once when it changed. `GET /api/version` returns the running SHA.
@@ -134,7 +134,7 @@ ops.deploy.sha` and posts to `#deploys` once when it changed. `GET /api/version`
 | `#kpis` | `SLACK_CHANNEL_KPIS` | Daily KPI digest; fallback for `#seo` |
 | `#security` | `SLACK_CHANNEL_SECURITY` | Role changes, suspensions/session revocations, flag changes, Slack links, refused `/mdp` users |
 | `#seo` | `SLACK_CHANNEL_SEO` | Weekly SEO report |
-| `#costs` | `SLACK_CHANNEL_COSTS` | Free-tier usage at 70 % / 90 % |
+| `#costs` | `SLACK_CHANNEL_COSTS` | Usage at 70 % / 90 % of its limit |
 
 A channel whose own id is unset posts to its fallback, then to `SLACK_CHANNEL_DEFAULT` (`#mdp-alerts`).
 
@@ -145,9 +145,9 @@ A channel whose own id is unset posts to its fallback, then to `SLACK_CHANNEL_DE
 1. api.slack.com/apps → **MDP Alerts** → **App Manifest** → paste `ops/slack/manifest.yaml` → Save. This adds the
    `/mdp` command, interactivity and the `commands` and `chat:write.public` scopes.
 2. Reinstall the app to the workspace when Slack asks. If Slack issues a new bot token, update `SLACK_BOT_TOKEN`
-   on Render and in `.env.production.local`.
-3. **Basic Information → Signing Secret** → `SLACK_SIGNING_SECRET` on Render (and `.env.production.local`).
-4. Channel ids → `SLACK_CHANNEL_*` on Render (merge, never replace the env list).
+   in Infisical (rendered to `/opt/mdp/.env` on the VM) and in `.env.production.local`.
+3. **Basic Information → Signing Secret** → `SLACK_SIGNING_SECRET` in Infisical (and `.env.production.local`).
+4. Channel ids → `SLACK_CHANNEL_*` in Infisical (add keys, never replace the list).
 
 ### 2. Each admin
 
@@ -157,5 +157,4 @@ Console → Platform › Integrations → **Generate link code** → in Slack ru
 ### Settings
 
 `SLACK_SIGNING_SECRET`, `SLACK_BOT_TOKEN`, `SLACK_CHANNEL_*`, `SLACK_LINK_CODE_MINUTES` (15),
-`SLACK_CONFIRM_MINUTES` (10), `SLACK_KPI_DIGEST_ENABLED` (true), `NEON_STORAGE_LIMIT_MB` (512),
-`RENDER_FREE_HOURS` (750), `STRIPE_SECRET_KEY` (billing commands).
+`SLACK_CONFIRM_MINUTES` (10), `SLACK_KPI_DIGEST_ENABLED` (true), `DB_STORAGE_LIMIT_MB` (10240), `STRIPE_SECRET_KEY` (billing commands).

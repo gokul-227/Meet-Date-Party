@@ -1,10 +1,10 @@
-// Scheduled and interactive Slack alerts (RAP parity, docs/ops/SLACK.md). There is no Redis and no scheduler on
-// Render free, so:
+// Scheduled and interactive Slack alerts (RAP parity, docs/ops/SLACK.md). Reports add no scheduler of their own, so:
 //   - grouping ("once per source per hour") and "once per day/week/month" claims live in the RateLimit table
 //     (atomic upsert, shared by every process);
 //   - the daily import digest (07:00 UTC), KPI digest (07:05 UTC), weekly SEO report (Mondays 07:30 UTC) and the
 //     free-tier cost check run from the existing 2-hourly refresh job (runScheduledReports), not a new scheduler.
 // Nothing here throws into the caller.
+import { statfs } from "node:fs/promises";
 import { db } from "@/lib/db";
 import { alertButtons, channelId, enabled, post, type Fields } from "@/lib/slack";
 import { collectDigest, formatDigest } from "@/lib/slack-digest";
@@ -119,17 +119,26 @@ export async function seoReport(now = new Date()) {
   } satisfies Fields;
 }
 
-// ── Free-tier usage ──
+// ── Usage ──
 
 export type UsageItem = { name: string; used: number; limit: number; unit: string };
 
-const NEON_LIMIT_MB = () => Number(process.env.NEON_STORAGE_LIMIT_MB) || 512;
-const RENDER_HOURS_LIMIT = () => Number(process.env.RENDER_FREE_HOURS) || 750;
+const DB_LIMIT_MB = () => Number(process.env.DB_STORAGE_LIMIT_MB) || 10240;
+
+/** Used and total space of the server disk the app runs on (GB), or null where it can't be read. */
+async function serverDisk(): Promise<{ used: number; total: number } | null> {
+  try {
+    const s = await statfs("/");
+    const gb = (blocks: number) => Math.round((blocks * s.bsize) / 1073741824);
+    return { used: gb(s.blocks - s.bavail), total: gb(s.blocks) };
+  } catch {
+    return null;
+  }
+}
 
 export async function usage(now = new Date()): Promise<UsageItem[]> {
   const [size] = await db.$queryRaw<{ bytes: bigint }[]>`SELECT pg_database_size(current_database())::bigint AS bytes`;
   const month = now.toISOString().slice(0, 7);
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const serp = await db.dataSource.findMany({ where: { connector: "serpapi-google-events" }, select: { config: true } });
   let searches = 0, cap = 0;
   for (const s of serp) {
@@ -137,10 +146,10 @@ export async function usage(now = new Date()): Promise<UsageItem[]> {
     if (c._usage?.month === month) searches += c._usage.searches ?? 0;
     cap = Math.max(cap, c.monthlyCap ?? 250);
   }
+  const disk = await serverDisk();
   return [
-    { name: "Neon storage", used: Math.round(Number(size?.bytes ?? 0) / 1048576), limit: NEON_LIMIT_MB(), unit: "MB" },
-    // One always-on free web service uses the workspace's 750 instance hours; elapsed hours this month is the bound.
-    { name: "Render instance hours", used: Math.round((now.getTime() - monthStart.getTime()) / 3600_000), limit: RENDER_HOURS_LIMIT(), unit: "h" },
+    { name: "Database size", used: Math.round(Number(size?.bytes ?? 0) / 1048576), limit: DB_LIMIT_MB(), unit: "MB" },
+    ...(disk && disk.total > 0 ? [{ name: "Server disk", used: disk.used, limit: disk.total, unit: "GB" }] : []),
     { name: "SerpApi searches", used: searches, limit: cap || 250, unit: "searches" },
   ];
 }
@@ -158,7 +167,7 @@ export async function costCheck(now = new Date()) {
     const level = p >= 90 ? 90 : p >= 70 ? 70 : 0;
     if (!level) continue;
     if ((await hit(`slack:cost:${month}:${u.name}:${level}`, monthEnd)) !== 1) continue;
-    if (await post("costs", `${level >= 90 ? ":red_circle:" : ":large_orange_circle:"} ${u.name} at ${p}% of the free tier`, { used: `${u.used} ${u.unit}`, limit: `${u.limit} ${u.unit}`, month })) posted++;
+    if (await post("costs", `${level >= 90 ? ":red_circle:" : ":large_orange_circle:"} ${u.name} at ${p}% of its limit`, { used: `${u.used} ${u.unit}`, limit: `${u.limit} ${u.unit}`, month })) posted++;
   }
   return posted;
 }
