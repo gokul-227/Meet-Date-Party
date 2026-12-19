@@ -37,7 +37,8 @@ import {
 } from "@/lib/queries";
 import { sendAccountMail, sendLoginCode } from "@/lib/mail";
 import { clientIp, loginRateLimits, mutationBuckets, CODE_TTL_MINUTES, consumeCode, issueCode, revokeCode, userForVerifiedEmail } from "@/lib/login-code";
-import { isAdminHostRequest, magicAuthError, sendMagicAuthCode, workosActive, verifyMagicAuthCode, WorkOSError } from "@/lib/workos";
+import { isAdminHostRequest, magicAuthError, sendMagicAuthCode, workosActive, workosProviders, verifyMagicAuthCode, WorkOSError } from "@/lib/workos";
+import { enabledProviders as builtinProviders } from "@/lib/oauth";
 import { linkWorkOSUser } from "@/lib/workos-link";
 import { storeMedia } from "@/lib/storage";
 import { sandboxEvent } from "@/lib/payments";
@@ -159,6 +160,8 @@ async function handler(
     const discovered = await discoveryDispatch(req, path);
     if (discovered) return discovered;
     if (req.method === "GET") {
+      if (route === "auth/providers")
+        return NextResponse.json({ providers: workosActive() ? workosProviders() : builtinProviders() });
       const user = await viewer();
       if (route === "me")
         return NextResponse.json(user ? await ownData(user) : null);
@@ -289,9 +292,20 @@ async function handler(
     if (req.method === "POST") {
       if (route === "auth/code/request") {
         const { email } = z
-          .object({ email: z.email().max(254).transform((v) => v.trim().toLowerCase()) })
+          .object({
+            email: z
+              .email("Please enter a valid email address.")
+              .max(254, "That email address is too long.")
+              .transform((v) => v.trim().toLowerCase()),
+          })
           .parse(await json(req));
-        for (const [key, max, win] of loginRateLimits("code", email, clientIp(req))) await rateLimit(key, max, win);
+        for (const [key, max, win] of loginRateLimits("code", email, clientIp(req)))
+          await rateLimit(
+            key,
+            max,
+            win,
+            "Too many sign-in code requests. Check your inbox and spam folder for a code we already sent, or try again later.",
+          );
         if (workosActive()) {
           // WorkOS AuthKit Magic Auth emails the code. Same answer whether or not an account exists.
           // Admin host: existing accounts only (no code is sent for unknown addresses; same answer either way).
@@ -309,13 +323,18 @@ async function handler(
           }
           return NextResponse.json({
             ok: true,
-            message: "We sent a 6-digit code to " + email + ".",
+            message: "We sent a 6-digit code to " + email + ". Check your spam folder if you don't see it.",
             resendIn: 60,
             expiresIn: CODE_TTL_MINUTES * 60,
           });
         }
         if (isAdminHostRequest(req) && !(await db.user.findUnique({ where: { email }, select: { id: true } })))
-          return NextResponse.json({ ok: true, message: "We sent a 6-digit code to " + email + ".", resendIn: 60, expiresIn: CODE_TTL_MINUTES * 60 });
+          return NextResponse.json({
+            ok: true,
+            message: "We sent a 6-digit code to " + email + ". Check your spam folder if you don't see it.",
+            resendIn: 60,
+            expiresIn: CODE_TTL_MINUTES * 60,
+          });
         const { code, resendIn } = await issueCode(email);
         // Every address gets a code (new addresses sign up), so the answer never reveals whether an account exists.
         if (code) {
@@ -327,10 +346,18 @@ async function handler(
             console.error("login code: delivery failed", e instanceof Error ? e.message : e);
             throw new HttpError(502, "We couldn't send your code right now. Please try again in a moment.");
           }
+          return NextResponse.json({
+            ok: true,
+            alreadySent: false,
+            message: "We sent a 6-digit code to " + email + ". Check your spam folder if you don't see it.",
+            resendIn,
+            expiresIn: CODE_TTL_MINUTES * 60,
+          });
         }
         return NextResponse.json({
           ok: true,
-          message: "We sent a 6-digit code to " + email + ".",
+          alreadySent: true,
+          message: `We already sent a code to ${email}. Check your inbox and spam folder, or wait ${resendIn}s to request another.`,
           resendIn,
           expiresIn: CODE_TTL_MINUTES * 60,
         });
@@ -338,11 +365,20 @@ async function handler(
       if (route === "auth/code/verify") {
         const data = z
           .object({
-            email: z.email().max(254).transform((v) => v.trim().toLowerCase()),
-            code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code."),
+            email: z
+              .email("Please enter a valid email address.")
+              .max(254, "That email address is too long.")
+              .transform((v) => v.trim().toLowerCase()),
+            code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your email."),
           })
           .parse(await json(req));
-        for (const [key, max, win] of loginRateLimits("verify", data.email, clientIp(req))) await rateLimit(key, max, win);
+        for (const [key, max, win] of loginRateLimits("verify", data.email, clientIp(req)))
+          await rateLimit(
+            key,
+            max,
+            win,
+            "Too many code attempts. Please wait 15 minutes or request a new code.",
+          );
         let user, created;
         if (workosActive()) {
           let wu;
@@ -438,28 +474,46 @@ async function handler(
         return NextResponse.json({ ok: true });
       }
       if (route === "auth/oauth/complete") {
-        // Google/Microsoft sign-ups stay unusable until 18+ and the terms are confirmed here.
+        // New sign-ups stay unusable until 18+ and the terms are confirmed here (one checkbox).
         const pending = await pendingViewer();
         assert(pending, 401, "Please sign in to continue.");
         await rateLimit("oauth-complete:" + pending.id, 20, 3600);
+        const rawBody = await json(req);
         const data = z
           .object({
-            username,
+            name: z
+              .string()
+              .trim()
+              .min(2, "Please enter your name (at least 2 characters).")
+              .max(70, "Please use a name under 70 characters.")
+              .optional(),
+            username: username.optional(),
             ageConfirmed: z.literal(true),
             termsAccepted: z.literal(true),
           })
-          .parse(await json(req));
+          .safeParse(rawBody);
+        if (!data.success) {
+          const consentFailed = data.error.issues.some((i) => i.path[0] === "ageConfirmed" || i.path[0] === "termsAccepted");
+          if (consentFailed)
+            throw new HttpError(400, "Please confirm you are 18 or older and accept the Terms and Privacy Policy.");
+          throw new HttpError(400, data.error.issues[0]?.message || "Please check the details you entered.");
+        }
         if (pending.ageConfirmedAt) return NextResponse.json(publicUser(pending));
-        if (data.username !== pending.username) {
+        const nextUsername = data.data.username ?? pending.username;
+        if (nextUsername !== pending.username) {
           const taken = await db.user.findUnique({
-            where: { username: data.username },
+            where: { username: nextUsername },
             select: { id: true },
           });
-          assert(!taken, 409, "That username is already taken.");
+          assert(!taken, 409, "That username is already taken. Try another one.");
         }
         const updated = await db.user.update({
           where: { id: pending.id },
-          data: { username: data.username, ageConfirmedAt: new Date() },
+          data: {
+            ...(data.data.name ? { name: data.data.name } : {}),
+            username: nextUsername,
+            ageConfirmedAt: new Date(),
+          },
         });
         await audit(updated.id, "account.oauth_complete", updated.id);
         let emailDelivery: "sent" | "pending" | "verified" = "verified";
@@ -1258,15 +1312,17 @@ async function handler(
         { error: error.message },
         { status: error.status },
       );
-    if (error instanceof z.ZodError)
+    if (error instanceof z.ZodError) {
+      const isAuth = req.url.includes("/api/auth/");
       return NextResponse.json(
         {
           error: error.issues
-            .map((e) => `${e.path.join(".")}: ${e.message}`)
-            .join("; "),
+            .map((e) => (isAuth || !e.path.length ? e.message : `${e.path.join(".")}: ${e.message}`))
+            .join(" "),
         },
         { status: 400 },
       );
+    }
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002")
         return NextResponse.json(

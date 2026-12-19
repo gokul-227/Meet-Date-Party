@@ -120,12 +120,12 @@ export function checkOrigin(req: Request) {
     "Cross-site request denied.",
   );
 }
-export async function rateLimit(key: string, max = 60, windowSeconds = 60) {
+export async function rateLimit(key: string, max = 60, windowSeconds = 60, message = "Too many requests. Try again later.") {
   const now = new Date();
   const rows = await db.$queryRaw<
     Array<{ count: number }>
   >`INSERT INTO "RateLimit" ("key","count","expiresAt","updatedAt") VALUES (${key},1,${new Date(now.getTime() + windowSeconds * 1000)},${now}) ON CONFLICT ("key") DO UPDATE SET "count" = CASE WHEN "RateLimit"."expiresAt" < ${now} THEN 1 ELSE "RateLimit"."count" + 1 END, "expiresAt" = CASE WHEN "RateLimit"."expiresAt" < ${now} THEN ${new Date(now.getTime() + windowSeconds * 1000)} ELSE "RateLimit"."expiresAt" END, "updatedAt"=${now} RETURNING "count"`;
-  assert(rows[0].count <= max, 429, "Too many requests. Try again later.");
+  assert(rows[0].count <= max, 429, message);
 }
 export async function audit(
   actorId: string | null,

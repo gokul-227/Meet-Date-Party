@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AUTH_REQUIRED_EVENT, api, type AuthRequiredDetail } from "@/lib/client";
 import {
   actionForApi,
+  confirmCopyFor,
   gateTitle,
   ignoredApi,
   intentParamFor,
@@ -68,6 +69,8 @@ export function AuthGateProvider({ signedIn: known, pending = false, children }:
   const signedIn = known ?? looked ?? false;
   const ready = known !== undefined ? !pending : looked !== null;
   const [req, setReq] = useState<GateRequest | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<Intent | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const [toast, setToast] = useState("");
   const pathname = usePathname();
   const router = useRouter();
@@ -103,18 +106,38 @@ export function AuthGateProvider({ signedIn: known, pending = false, children }:
     return () => window.removeEventListener(AUTH_REQUIRED_EVENT, on);
   }, [open]);
 
-  // Back from sign-in on the page the action started on: finish it.
+  // Back from sign-in on the page the action started on: never perform a mutation silently.
+  // For API actions, show a one-tap explicit confirm bar; for read-only navigation, continue to the page.
   const replayed = useRef(false);
   useEffect(() => {
     if (!ready || !signedIn || replayed.current) return;
     const intent = takeIntent(window.location.pathname);
     if (!intent) return;
     replayed.current = true;
-    void replay(intent, router).then((msg) => {
+    clearIntentQuery();
+    if (intent.payload.kind === "api") {
+      setTimeout(() => setPendingConfirm(intent), 0);
+      return;
+    }
+    if (intent.payload.kind === "nav") {
       trackGate("completed", intent.action);
-      if (msg) setToast(msg);
-    });
+      router.push(intent.payload.href);
+      return;
+    }
+    trackGate("completed", intent.action);
+    setTimeout(() => setToast("Welcome to Meet-Date-Party! You're signed in."), 0);
   }, [ready, signedIn, pathname, router]);
+
+  const runConfirmedIntent = useCallback(async () => {
+    if (!pendingConfirm || confirmBusy) return;
+    setConfirmBusy(true);
+    const intent = pendingConfirm;
+    const msg = await applyIntent(intent);
+    setConfirmBusy(false);
+    setPendingConfirm(null);
+    trackGate("completed", intent.action);
+    if (msg) setToast(msg);
+  }, [pendingConfirm, confirmBusy]);
 
   useEffect(() => {
     try {
@@ -133,16 +156,40 @@ export function AuthGateProvider({ signedIn: known, pending = false, children }:
     return () => clearTimeout(t);
   }, [toast]);
 
-  const join = useCallback(() => open({ action: "other", title: "Join Meet-Date-Party: it's free" }), [open]);
+  const join = useCallback(() => open({ action: "other", title: "Join Meet-Date-Party — it's free" }), [open]);
   const showToast = useCallback((msg: string) => {
     if (msg) setToast(msg);
   }, []);
   const modalReturnTo = req ? withIntentParam(here(), intentParamFor(req)) : here();
   const value = useMemo(() => ({ signedIn, ready, requireAuth, join, showToast }), [signedIn, ready, requireAuth, join, showToast]);
+  const confirmCopy = pendingConfirm ? confirmCopyFor(pendingConfirm) : null;
   return (
     <Ctx.Provider value={value}>
       {children}
       {req && <SignupModal req={req} returnTo={modalReturnTo} onClose={() => setReq(null)} />}
+      {pendingConfirm && confirmCopy && (
+        <div className="gate-confirm" role="region" aria-label="Confirm your action">
+          <p>{confirmCopy.prompt}</p>
+          <div className="gate-confirm__actions">
+            <button
+              type="button"
+              className="ui-btn ui-btn--primary ui-btn--sm"
+              disabled={confirmBusy}
+              onClick={() => void runConfirmedIntent()}
+            >
+              {confirmBusy ? "Working…" : confirmCopy.confirmLabel}
+            </button>
+            <button
+              type="button"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
+              disabled={confirmBusy}
+              onClick={() => setPendingConfirm(null)}
+            >
+              Not now
+            </button>
+          </div>
+        </div>
+      )}
       <div className="gate-toast" role="status" aria-live="polite">
         {toast && <span>{toast}</span>}
       </div>
@@ -160,12 +207,11 @@ function clearIntentQuery() {
   }
 }
 
-async function replay(intent: Intent, router: ReturnType<typeof useRouter>): Promise<string> {
+async function applyIntent(intent: Intent): Promise<string> {
   const p = intent.payload;
-  const done = intent.title.replace(/^Sign up to /, "");
+  const done = intent.title.replace(/^(Sign up|Join free) to /, "");
   try {
     if (p.kind === "api") {
-      clearIntentQuery();
       const result = await api(p.path, p.body ?? {});
       const msg = toastForReplay(intent, result);
       // A mounted component that shows this state reloads itself (useGateReplayed); otherwise reload the page.
@@ -181,12 +227,6 @@ async function replay(intent: Intent, router: ReturnType<typeof useRouter>): Pro
       }
       return msg;
     }
-    if (p.kind === "nav") {
-      clearIntentQuery();
-      router.push(p.href);
-      return "";
-    }
-    clearIntentQuery();
     return "Welcome to Meet-Date-Party! You're signed in.";
   } catch (e) {
     return `You're signed in, but we couldn't ${done}: ${(e as Error).message}`;

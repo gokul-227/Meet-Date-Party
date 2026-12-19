@@ -118,7 +118,7 @@ export default async function PricingPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(ld) }}
       />
-      <PublicBar signedIn={!!user} />
+      <PublicBar signedIn={!!user} returnTo="/pricing" />
       <main id="main-content">
         <PricingView signedIn={!!user} />
       </main>

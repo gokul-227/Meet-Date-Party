@@ -127,10 +127,29 @@ export async function sendAccountMail(userId: string, email: string, purpose: "v
     },
   });
   const url = `${appBase()}/verify-email?token=${value}`;
+  const subject = "Confirm your Meet-Date-Party email";
+  const text = [
+    "Meet-Date-Party: Confirm your email address",
+    "",
+    url,
+    "",
+    "This link expires in 24 hours. If you did not request this, you can ignore this message.",
+    "Need help? Email contact@meet-date-party.com.",
+  ].join("\n");
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#f0f2f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#080809">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f0f2f5;padding:32px 16px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:12px;padding:32px;border:1px solid #e4e6eb">
+<tr><td style="font-size:20px;font-weight:700;color:#0866ff;padding-bottom:16px">Meet-Date-Party</td></tr>
+<tr><td style="font-size:16px;line-height:24px;padding-bottom:20px">Confirm your email address to finish setting up your account:</td></tr>
+<tr><td align="center" style="padding-bottom:20px"><a href="${url}" style="display:inline-block;background:#0866ff;color:#ffffff;font-weight:600;text-decoration:none;border-radius:6px;padding:12px 24px">Confirm email</a></td></tr>
+<tr><td style="font-size:13px;line-height:20px;color:#65686c">This link expires in 24 hours. If you did not request this, you can ignore this message. Need help? Email <a href="mailto:contact@meet-date-party.com" style="color:#0756d6">contact@meet-date-party.com</a>.</td></tr>
+</table></td></tr></table></body></html>`;
   await deliver({
     to: email,
-    subject: "Meet-Date-Party email verification",
-    text: `Meet-Date-Party: Verify your email\n\n${url}\n\nIf you did not request this, ignore this message.`,
+    subject,
+    text,
+    html,
     tag: `${purpose}-${userId}`,
   });
 }
@@ -145,20 +164,22 @@ export function loginCodeMessage(code: string, minutes: number) {
     `It expires in ${minutes} minutes and can be used once.`,
     "",
     "If you did not try to sign in, you can ignore this email. Never share this code with anyone.",
+    "Need help? Reply or email contact@meet-date-party.com.",
     "",
     appBase(),
   ].join("\n");
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${subject}</title></head>
-<body style="margin:0;padding:0;background:#f6f3f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1c1b1f">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f3f4;padding:32px 16px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:16px;padding:32px;border:1px solid #eadfe3">
-<tr><td style="font-size:20px;font-weight:700;color:#e11d48;padding-bottom:20px">Meet-Date-Party</td></tr>
+<body style="margin:0;padding:0;background:#f0f2f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#080809">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f0f2f5;padding:32px 16px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:12px;padding:32px;border:1px solid #e4e6eb">
+<tr><td style="font-size:20px;font-weight:700;color:#0866ff;padding-bottom:20px">Meet-Date-Party</td></tr>
 <tr><td style="font-size:16px;line-height:24px;padding-bottom:16px">Use this code to sign in:</td></tr>
-<tr><td align="center" style="padding:8px 0 20px"><div style="display:inline-block;font-size:36px;line-height:44px;font-weight:700;letter-spacing:10px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;background:#fff1f3;color:#1c1b1f;border-radius:12px;padding:12px 20px">${code}</div></td></tr>
-<tr><td style="font-size:14px;line-height:22px;color:#5f5a60">It expires in ${minutes} minutes and can be used once.</td></tr>
-<tr><td style="font-size:14px;line-height:22px;color:#5f5a60;padding-top:12px">If you did not try to sign in, you can ignore this email. Never share this code with anyone.</td></tr>
+<tr><td align="center" style="padding:8px 0 20px"><div style="display:inline-block;font-size:36px;line-height:44px;font-weight:700;letter-spacing:10px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;background:#ebf5ff;color:#080809;border-radius:12px;padding:12px 20px">${code}</div></td></tr>
+<tr><td style="font-size:14px;line-height:22px;color:#65686c">It expires in ${minutes} minutes and can be used once.</td></tr>
+<tr><td style="font-size:14px;line-height:22px;color:#65686c;padding-top:12px">If you did not try to sign in, you can ignore this email. Never share this code with anyone.</td></tr>
+<tr><td style="font-size:13px;line-height:20px;color:#65686c;padding-top:12px">Need help? Email <a href="mailto:contact@meet-date-party.com" style="color:#0756d6">contact@meet-date-party.com</a>.</td></tr>
 </table>
-<p style="font-size:12px;color:#8a8489;margin:16px 0 0"><a href="${appBase()}" style="color:#8a8489">meet-date-party.com</a></p>
+<p style="font-size:12px;color:#65686c;margin:16px 0 0"><a href="${appBase()}" style="color:#65686c">meet-date-party.com</a></p>
 </td></tr></table></body></html>`;
   return { subject, text, html };
 }
