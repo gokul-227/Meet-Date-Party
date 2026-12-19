@@ -1,3 +1,4 @@
+import { LegalArticle } from "../legal-article";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 
@@ -5,7 +6,7 @@ export const metadata = { title: "About", description: "About Meet-Date-Party: a
 
 export default function AboutPage() {
   return (
-    <article>
+    <LegalArticle>
       <h1>About Meet-Date-Party</h1>
       <p>
         Meet-Date-Party helps adults discover what is happening around them and who to enjoy it with: events,
@@ -27,6 +28,6 @@ export default function AboutPage() {
       <p>
         Questions, feedback, press or partnership requests: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
-    </article>
+    </LegalArticle>
   );
 }

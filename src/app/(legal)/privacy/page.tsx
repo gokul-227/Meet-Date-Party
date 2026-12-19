@@ -1,3 +1,4 @@
+import { LegalArticle } from "../legal-article";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 
@@ -7,7 +8,7 @@ const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 
 export default function PrivacyPage() {
   return (
-    <article>
+    <LegalArticle>
       <h1>Privacy Policy</h1>
       <p className="updated">Last updated: 18 December 2026</p>
       <p>
@@ -110,6 +111,6 @@ export default function PrivacyPage() {
 
       <h2>9. Changes</h2>
       <p>We will update this policy when our service changes and tell you about important changes by email or in the app.</p>
-    </article>
+    </LegalArticle>
   );
 }
