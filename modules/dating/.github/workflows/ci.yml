@@ -10,18 +10,20 @@ jobs:
         image: postgres:17-alpine
         env:
           POSTGRES_USER: pairly
-          POSTGRES_PASSWORD: pairly_local
+          POSTGRES_PASSWORD: ci_only_fake_pairly
           POSTGRES_DB: pairly
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U pairly"
           --health-interval 3s --health-timeout 5s --health-retries 15
     env:
-      DATABASE_URL: postgres://pairly:pairly_local@127.0.0.1:5432/pairly
+      DATABASE_URL: postgres://pairly:ci_only_fake_pairly@127.0.0.1:5432/pairly
+      DATING_DATABASE_URL: postgres://pairly:ci_only_fake_pairly@127.0.0.1:5432/pairly
       APP_ORIGIN: http://127.0.0.1:5179
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
           cache: npm
@@ -33,7 +35,7 @@ jobs:
       - run: npm audit --audit-level=moderate
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: pairly-browser-evidence

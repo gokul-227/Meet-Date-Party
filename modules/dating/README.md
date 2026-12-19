@@ -6,6 +6,8 @@ An independently implemented adult matchmaking application. React/TypeScript/Vit
 
 ## Local startup
 
+Copy .env.example to a private .env. Generate independent random hex values (32 bytes each) for DATING_DB_PASSWORD and DATING_DEMO_PASSWORD. Put the database password in both database URLs.
+
 ```sh
 npm ci
 docker compose up -d
@@ -14,7 +16,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open http://127.0.0.1:5179. The API listens on http://127.0.0.1:3079. The database is exposed only on loopback port 55439. Local Docker database credentials are development defaults, not production secrets. Synthetic local sign-in: `alex@pairly.test` or `admin@pairly.test`, password `PairlyDemo!2026`. These are developer-only credentials printed by the seed command; never seed a production database.
+Open http://127.0.0.1:5179. The API listens on http://127.0.0.1:3079. The database is exposed only on loopback port 55439. For synthetic accounts use the private DATING_DEMO_PASSWORD. Never seed production.
 
 Registration uses real password hashes and server sessions. In local development, email verification/reset links are written to `.data/outbox/`. Open the appropriate link yourself. The outbox is private development data and must remain ignored by Git. A real mail provider is required for deployment.
 

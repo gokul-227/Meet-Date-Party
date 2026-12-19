@@ -1,3 +1,5 @@
+Configure the private local environment as described in README.md before running these tests.
+
 # Testing
 
 ## Commands

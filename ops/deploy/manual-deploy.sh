@@ -16,7 +16,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${VM_HOST:?set VM_HOST}"
-KEY="${VM_SSH_KEY_FILE:-$HOME/.ssh/oci_mdp}"; TARGET="${VM_USER:-opc}@$VM_HOST"
+KEY="${VM_SSH_KEY_FILE:?set VM_SSH_KEY_FILE}"; TARGET="${VM_USER:?set VM_USER}@$VM_HOST"
 PLATFORM="${PLATFORM:-linux/arm64}"
 PUBLIC_URL="${PUBLIC_URL:-https://meet-date-party.com}"
 REMOTE=/opt/mdp/repo

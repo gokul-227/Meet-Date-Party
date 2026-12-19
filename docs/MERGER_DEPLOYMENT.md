@@ -21,7 +21,7 @@ Required local environment:
 
 ```dotenv
 DATABASE_URL=postgresql://followersonly@127.0.0.1:55440/followersonly?schema=public
-DATING_DATABASE_URL=postgres://pairly:pairly_local@127.0.0.1:55439/pairly
+DATING_DATABASE_URL=postgres://pairly:REPLACE_WITH_RANDOM_HEX@127.0.0.1:55439/pairly
 APP_URL=http://127.0.0.1:3100
 DATING_PORT=3089
 PAYMENT_MODE=sandbox

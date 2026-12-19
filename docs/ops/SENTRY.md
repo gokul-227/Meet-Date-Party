@@ -1,6 +1,6 @@
 # Sentry
 
-One Sentry project (`meet-date-party`, EU region `de.sentry.io`) receives errors from every runtime. Alerts go to
+A private Sentry project receives errors from every runtime. Alerts go to
 Slack through Sentry's Slack integration (configured in Sentry, not in this repo).
 
 ## Where it is initialised
@@ -58,13 +58,13 @@ from the public bundle. Without the token the build succeeds and skips the uploa
 | Variable | Kind | Purpose |
 | --- | --- | --- |
 | `SENTRY_AUTH_TOKEN` | build-time secret (Sentry org auth token, scope `project:releases`/`org:read`) | Upload source maps, create the release |
-| `SENTRY_ORG` | build-time (optional, default `meet-date-party`) | Organisation slug |
-| `SENTRY_PROJECT` | build-time (optional, default `meet-date-party`) | Project slug |
+| `SENTRY_ORG` | build-time (required for uploads) | Organisation slug |
+| `SENTRY_PROJECT` | build-time (required for uploads) | Project slug |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | runtime (`/opt/mdp/.env`) | Event ingestion |
 
 Keep them in Infisical; never as `--build-arg` or `ENV` (both are stored in the image history).
 
-`ops/vm/deploy.sh` passes whichever of the three are set in its environment as BuildKit secrets:
+`ops/vm/deploy.sh` passes all three configured values as BuildKit secrets:
 
 ```sh
 infisical run --env=prod -- ops/vm/deploy.sh   # or export SENTRY_AUTH_TOKEN=... in the shell first
@@ -103,21 +103,4 @@ Setup:
    use the same integration as their action.
 4. Verify with the admin test event above: the Slack post should appear in `#mdp-alerts`.
 
-Adding the secret to the VM without printing it (values are piped over ssh, never echoed):
-
-```sh
-infisical secrets get SENTRY_WEBHOOK_SECRET --env=prod --plain \
-  | ssh -i ~/.ssh/oci_rap opc@VM_HOST_REDACTED \
-    'umask 077; v=$(cat); grep -v "^SENTRY_WEBHOOK_SECRET=" /opt/mdp/.env > /opt/mdp/.env.new; printf "SENTRY_WEBHOOK_SECRET=%s\n" "$v" >> /opt/mdp/.env.new; mv /opt/mdp/.env.new /opt/mdp/.env; chmod 600 /opt/mdp/.env'
-ssh -i ~/.ssh/oci_rap opc@VM_HOST_REDACTED 'cd /opt/mdp && docker compose -p mdp --env-file tag.env --env-file db.env -f docker-compose.yml up -d app'
-```
-
-Or include it in the runtime env file passed to `ops/vm/write-env.sh` (which rewrites the whole `/opt/mdp/.env`).
-
-## Live setup (verified 2026-12-06)
-- Sentry org/project: `meet-date-party` / `meet-date-party` (free Developer plan). The native Slack app needs the Team plan, so it is NOT used.
-- Internal integration **MDP Slack Bridge** (`mdp-slack-bridge-9d4d44`): scope `event:read`, Alert Action on, no webhook resource subscriptions (they duplicated the alert).
-- Alert (Monitors → Alerts) **"MDP → Slack #mdp-alerts"** (workflow 1581740, Issue Stream detector): new issue, regression or reappeared → MDP Slack Bridge. Frequency 10 min.
-- Delivery lands in **#alerts-errors** because `SLACK_CHANNEL_ALERTS_ERRORS` is set; unset it to fall back to #mdp-alerts.
-- `SENTRY_WEBHOOK_SECRET` is in `/opt/mdp/.env` and the git-ignored `.env.production.local` (source for `ops/vm/write-env.sh`).
-- End-to-end test: POST /api/admin/sentry-test on the admin host → issue MEET-DATE-PARTY-2 → both webhooks 200 → message in #alerts-errors.
+Transfer SENTRY_WEBHOOK_SECRET through the protected runtime export. See private ops notes for integration IDs and delivery evidence.
