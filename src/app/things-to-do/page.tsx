@@ -3,6 +3,7 @@ import Link from "./guide-link";
 import type { Metadata } from "next";
 import { MapPin } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { JoinCard } from "@/components/auth-gate";
 import { absUrl, breadcrumbJsonLd, jsonLd, SITE_NAME } from "@/lib/seo";
 import { MIN_ITEMS, TOPICS, thingsToDoHref } from "@/lib/things-to-do";
 import { landingCounts } from "@/lib/things-to-do-server";
@@ -74,6 +75,7 @@ export default async function Page() {
           Find a city
         </Link>
       </header>
+      <JoinCard />
       {!counts || !archives ? (
         <Card pad role="alert">
           Some city guides could not load.{" "}

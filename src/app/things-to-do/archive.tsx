@@ -4,6 +4,7 @@ import Link from "./guide-link";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { absUrl, breadcrumbJsonLd, fitTitle, jsonLd, NOINDEX_FOLLOW, siteUrl, SITE_NAME } from "@/lib/seo";
+import { JoinCard } from "@/components/auth-gate";
 import { tidyName } from "@/lib/seo-descriptions";
 import { MIN_ITEMS, thingsToDoHref, topicBySlug } from "@/lib/things-to-do";
 import { loadLandingCity } from "@/lib/things-to-do-server";
@@ -187,6 +188,7 @@ export async function ArchivePage({ params }: { params: ArchiveParams }) {
           </p>
         ) : null}
       </header>
+      <JoinCard />
       <Pager city={city.slug} topic={topic} page={page} pages={pages} />
       {[...groups.entries()].map(([day, evs], i) => (
         <section key={day} className="ttd-section" aria-labelledby={`arc-${i}`}>

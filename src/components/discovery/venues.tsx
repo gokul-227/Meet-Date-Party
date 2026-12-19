@@ -8,7 +8,7 @@ import { CoverCredit } from "@/components/cover-credit";
 import { coverAlt, venueCover, type ImageCredit } from "@/lib/media/covers";
 import { Copy, Heart, Navigation, Share2, Star, MapPin, Globe, Phone, Clock } from "lucide-react";
 import { api } from "@/lib/client";
-import { AuthGate, GateButton, useGateReplayed, useRequireAuth } from "@/components/auth-gate";
+import { AuthGate, GateButton, JoinCard, useGateReplayed, useRequireAuth } from "@/components/auth-gate";
 import { VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
 import { useCity } from "./shell-widgets";
@@ -439,6 +439,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
                 {v.events.length} upcoming events · {v.ratingCount ? `${v.ratingAvg.toFixed(1)} ★ from ${v.ratingCount} reviews` : "no reviews yet"} · saved by {v.favorites}
               </p>
             </section>
+            {!me && <JoinCard signedIn={false} />}
             <section className="mdp-card">
               <h2>Own this place?</h2>
               {v.claimedByMe ? (

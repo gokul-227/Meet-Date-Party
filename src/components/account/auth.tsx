@@ -47,7 +47,14 @@ export function AccountForm({
         e.preventDefault();
         const v = Object.fromEntries(new FormData(e.currentTarget));
         try {
-          await submit({ ...v, ageConfirmed: v.ageConfirmed === "on", termsAccepted: v.termsAccepted === "on" });
+          const accepted = consent ? v.consent === "on" : false;
+          const payload: Record<string, FormDataEntryValue | boolean> = { ...v };
+          delete payload.consent;
+          if (consent) {
+            payload.ageConfirmed = accepted;
+            payload.termsAccepted = accepted;
+          }
+          await submit(payload);
         } catch (err) {
           onError((err as Error).message);
         }
@@ -72,17 +79,13 @@ export function AccountForm({
         );
       })}
       {consent && (
-        <>
-          <label className="acc-check">
-            <input type="checkbox" name="ageConfirmed" required /> <span>I am 18 or older</span>
-          </label>
-          <label className="acc-check">
-            <input type="checkbox" name="termsAccepted" required />
-            <span>
-              I accept the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>
-            </span>
-          </label>
-        </>
+        <label className="acc-check">
+          <input type="checkbox" name="consent" required />
+          <span>
+            I am 18 or older and accept the <Link href="/terms">Terms</Link> and{" "}
+            <Link href="/privacy">Privacy Policy</Link>
+          </span>
+        </label>
       )}
       <Button type="submit" variant="primary" size="lg" block>
         {submitLabel}

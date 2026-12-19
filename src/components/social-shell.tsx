@@ -31,6 +31,7 @@ import {
   Handshake,
   ArrowLeft,
   Moon,
+  Tag,
   type LucideIcon,
 } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal";
@@ -337,6 +338,12 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                     </span>
                     Your dating profile
                   </Link>
+                  <Link className="ui-menu__item" role="menuitem" href="/pricing">
+                    <span className="ui-menu__icon">
+                      <Tag size={20} />
+                    </span>
+                    Plans &amp; pricing
+                  </Link>
                   <Link className="ui-menu__item" role="menuitem" href="/dating/safety">
                     <span className="ui-menu__icon">
                       <ShieldCheck size={20} />
@@ -364,7 +371,9 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                     </p>
                   )}
                   <p className="mdp-account__legal">
-                    {LEGAL_LINKS.map((l, i) => (
+                    <Link href="/pricing">Pricing</Link>
+            {" · "}
+            {LEGAL_LINKS.map((l, i) => (
                       <span key={l.href}>
                         {i > 0 && " · "}
                         <Link href={l.href}>{l.label}</Link>
@@ -446,6 +455,8 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                 </span>
               ))}
             </nav>
+            <Link href="/pricing">Pricing</Link>
+            {" · "}
             {LEGAL_LINKS.map((l, i) => (
               <span key={l.href}>
                 {i > 0 && " · "}
