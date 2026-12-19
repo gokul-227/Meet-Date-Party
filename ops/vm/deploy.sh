@@ -45,7 +45,7 @@ ssh_vm "cd /opt/mdp && echo MDP_TAG=$MDP_TAG > tag.env && cat tag.env >> deploy-
 
 echo "== waiting for health"
 for i in $(seq 60); do
-  s=$(ssh_vm "docker inspect -f '{{.State.Health.Status}}' mdp-app-1" 2>/dev/null || true)
+  s=$(ssh_vm "docker ps -q --filter label=com.docker.compose.project=mdp --filter label=com.docker.compose.service=app | head -1 | xargs -r docker inspect -f '{{.State.Health.Status}}'" 2>/dev/null || true)
   [ "$s" = healthy ] && break; sleep 5
 done
 echo "container: $s"

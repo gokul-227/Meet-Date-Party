@@ -3,7 +3,7 @@
 # authorized_keys: command="/opt/mdp/deploy-from-ci.sh",no-pty,no-agent-forwarding,no-port-forwarding,no-X11-forwarding,restrict ssh-ed25519 ... mdp-ci-deploy
 # The client sends only the 12-char image tag as the SSH command and the job's short-lived GITHUB_TOKEN on stdin.
 # Pulls ghcr.io/<owner>/meet-date-party:<tag> with a throwaway docker config (opc's own config is untouched),
-# retags it to meet-date-party:<tag> and restarts only app and worker of compose project mdp. Touches nothing of RAP's.
+# retags it to meet-date-party:<tag> and rolls app (new beside old, then switch) and worker of compose project mdp. Touches nothing of RAP's.
 set -euo pipefail
 TAG="${SSH_ORIGINAL_COMMAND:-}"
 [[ "$TAG" =~ ^[0-9a-f]{12}$ ]] || { echo "refused: expected a 12-char hex tag" >&2; exit 2; }
@@ -17,13 +17,34 @@ docker tag "$IMG" "meet-date-party:$TAG"
 cd /opt/mdp
 echo "MDP_TAG=$TAG" > tag.env
 { cat tag.env; echo "via ci"; date -u; } >> deploy-history.log
-docker compose -p mdp --env-file tag.env --env-file db.env -f docker-compose.yml up -d --no-deps app worker
-for _ in $(seq 60); do
-  [ "$(docker inspect -f '{{.State.Health.Status}}' mdp-app-1 2>/dev/null)" = healthy ] && { echo "healthy $TAG"; break; }
+C=(docker compose -p mdp --env-file tag.env --env-file db.env -f docker-compose.yml)
+app_ids() { docker ps -aq --filter label=com.docker.compose.project=mdp --filter label=com.docker.compose.service=app | sort; }
+health() { docker inspect -f '{{.State.Health.Status}}' "$1" 2>/dev/null || echo missing; }
+# Rolling: start the new app beside the old one, switch only once it is healthy, so visitors never see a 502.
+# cloudflared reaches the service name "app", which Docker DNS resolves to every running app container.
+OLD="$(app_ids)"
+if [ -z "$OLD" ]; then
+  "${C[@]}" up -d --no-deps app
+else
+  "${C[@]}" up -d --no-deps --no-recreate --scale app=2 app
+fi
+NEW="$(comm -13 <(echo "$OLD") <(app_ids) | head -1)"
+[ -n "$NEW" ] || NEW="$(app_ids | head -1)"
+ok=0
+for _ in $(seq 72); do
+  [ "$(health "$NEW")" = healthy ] && { ok=1; break; }
   sleep 5
 done
+if [ "$ok" != 1 ]; then
+  # The new version never became healthy: keep serving the old one.
+  [ -n "$OLD" ] && { docker rm -f "$NEW" >/dev/null 2>&1 || true; }
+  echo "new app not healthy; kept the previous version" >&2; exit 4
+fi
+for id in $OLD; do docker stop -t 30 "$id" >/dev/null && docker rm "$id" >/dev/null; done
+"${C[@]}" up -d --no-deps worker
+echo "healthy $TAG"
 docker image rm "$IMG" >/dev/null 2>&1 || true
 # Keep the 3 newest local meet-date-party tags for rollback (MDP_TAG=<tag> ops/vm/deploy.sh --no-build).
 docker images meet-date-party --format '{{.CreatedAt}}\t{{.Tag}}' | sort -r | tail -n +4 | cut -f2 \
   | grep -vx "$TAG" | xargs -r -I{} docker image rm "meet-date-party:{}" >/dev/null 2>&1 || true
-[ "$(docker inspect -f '{{.State.Health.Status}}' mdp-app-1)" = healthy ]
+[ "$(health "$NEW")" = healthy ]
