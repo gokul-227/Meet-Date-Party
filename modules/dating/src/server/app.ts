@@ -500,6 +500,9 @@ export async function buildApp(
     .strict();
   route("PATCH", "/profile/me", async (r: FastifyRequest, _p: any, u: any) => {
     const d = profileSchema.parse(body(r));
+    // Store only an approximate position (about 11 km), never the device's exact coordinates.
+    for (const k of ["latitude", "longitude"] as const)
+      if (typeof d[k] === "number") d[k] = Math.round(d[k] * 10) / 10;
     await transaction(async (q) => {
       await q("SELECT 1 FROM profiles WHERE user_id=$1 FOR UPDATE", [u.id]);
       for (const [k, v] of Object.entries(d))

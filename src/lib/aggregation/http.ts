@@ -1,5 +1,6 @@
 // Polite HTTP for connectors: descriptive User-Agent, per-host minimum interval, timeouts, and retry with
 // exponential backoff (honouring Retry-After) on 429 and 5xx. Errors never include response bodies.
+import { isIP } from "node:net";
 import { SourceFetchError } from "./types";
 
 export const USER_AGENT = "MeetDateParty-dev-import/0.1 (+https://github.com/; data aggregation dev import)";
@@ -67,8 +68,33 @@ export function retryDelayMs(attempt: number, retryAfter: string | null): number
   return Math.min(60_000, 1000 * 2 ** attempt) + Math.floor(Math.random() * 250);
 }
 
+// Connectors fetch public feeds only: refuse credentials, IP literals and private host names.
+function importTarget(raw: string): URL {
+  const denied = () => new SourceFetchError("Unapproved import destination.");
+  let target: URL;
+  try {
+    target = new URL(raw);
+  } catch {
+    throw denied();
+  }
+  const { protocol, hostname, username, password } = target;
+  if (
+    username ||
+    password ||
+    !["https:", "http:"].includes(protocol) ||
+    !hostname.includes(".") ||
+    hostname.endsWith(".") ||
+    isIP(hostname) ||
+    hostname.startsWith("[") ||
+    /(^|\.)(localhost|local|internal|lan|home|corp)$/i.test(hostname)
+  )
+    throw denied();
+  return target;
+}
+
 export async function politeFetch(url: string, opts: FetchOpts = {}): Promise<Response> {
-  const host = new URL(url).host;
+  const target = importTarget(url);
+  const host = target.host;
   const label = opts.label ?? host;
   const retries = opts.retries ?? 3;
   for (let attempt = 0; ; attempt++) {
@@ -81,7 +107,7 @@ export async function politeFetch(url: string, opts: FetchOpts = {}): Promise<Re
     let res: Response | null = null;
     let transport = "";
     try {
-      res = await fetch(url, {
+      res = await fetch(target.href, {
         method: opts.method ?? "GET",
         headers: { "User-Agent": USER_AGENT, Accept: "*/*", ...opts.headers },
         body: opts.body,
