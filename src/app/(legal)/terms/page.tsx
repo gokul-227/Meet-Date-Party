@@ -1,3 +1,4 @@
+import { LegalArticle } from "../legal-article";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 
@@ -7,7 +8,7 @@ const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 
 export default function TermsPage() {
   return (
-    <article>
+    <LegalArticle>
       <h1>Terms of Service</h1>
       <p className="updated">Last updated: 6 December 2026</p>
       <p>
@@ -94,6 +95,6 @@ export default function TermsPage() {
         you do not agree. The law of the Federal Republic of Germany applies, without depriving consumers of the mandatory
         protection of the law of their country of residence. See also our <Link href="/privacy">Privacy Policy</Link>.
       </p>
-    </article>
+    </LegalArticle>
   );
 }

@@ -1,0 +1,34 @@
+import { Children, cloneElement, isValidElement, type ReactNode } from "react";
+
+// Derive navigation from the actual headings so translations and deep links stay in sync.
+export function LegalArticle({ children }: { children: ReactNode }) {
+  const links: ReactNode[] = [];
+  const content = Children.map(children, (child) => {
+    if (
+      !isValidElement<{ id?: string; children?: ReactNode }>(child) ||
+      child.type !== "h2"
+    )
+      return child;
+    const id = child.props.id ?? "section-" + (links.length + 1);
+    links.push(
+      <a key={id} href={"#" + id}>
+        {child.props.children}
+      </a>,
+    );
+    return cloneElement(child, { id });
+  });
+
+  return (
+    <>
+      <nav className="legal-index" aria-label="On this page">
+        <h2>On this page</h2>
+        {links}
+      </nav>
+      <details className="legal-jump">
+        <summary>On this page</summary>
+        {links}
+      </details>
+      <article>{content}</article>
+    </>
+  );
+}

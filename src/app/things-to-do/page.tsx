@@ -1,6 +1,7 @@
 // /things-to-do: hub listing every city with an indexable "things to do" page and its top topics.
-import Link from "next/link";
+import Link from "./guide-link";
 import type { Metadata } from "next";
+import { MapPin } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { absUrl, breadcrumbJsonLd, jsonLd, SITE_NAME } from "@/lib/seo";
 import { MIN_ITEMS, TOPICS, thingsToDoHref } from "@/lib/things-to-do";
@@ -10,20 +11,35 @@ import { archiveCities, archiveHref } from "@/lib/event-archive";
 export const dynamic = "force-dynamic";
 
 const title = "Things to do this week, city by city";
-const description = "Concerts, nightlife, comedy, festivals, exhibitions and more: upcoming events this week, city by city.";
+const description =
+  "Concerts, nightlife, comedy, festivals, exhibitions and more: upcoming events this week, city by city.";
 export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/things-to-do" },
-  openGraph: { title, description, url: "/things-to-do", type: "website", siteName: SITE_NAME, images: [{ url: "/og/landing", width: 1200, height: 630 }] },
-  twitter: { card: "summary_large_image", title, description, images: ["/og/landing"] },
+  openGraph: {
+    title,
+    description,
+    url: "/things-to-do",
+    type: "website",
+    siteName: SITE_NAME,
+    images: [{ url: "/og/landing", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/og/landing"],
+  },
 };
 
 export default async function Page() {
-  const counts = await landingCounts().catch(() => new Map());
-  const cities = [...counts.values()].filter((c) => c.week >= MIN_ITEMS).sort((a, b) => b.week - a.week);
+  const counts = await landingCounts().catch(() => null);
+  const cities = [...(counts?.values() ?? [])]
+    .filter((c) => c.week >= MIN_ITEMS)
+    .sort((a, b) => b.week - a.week);
   // Every city with an indexable event, including quiet ones without a weekly guide (crawl path to all events).
-  const archives = await archiveCities().catch(() => []);
+  const archives = await archiveCities().catch(() => null);
   const ld = {
     "@context": "https://schema.org",
     "@graph": [
@@ -42,22 +58,45 @@ export default async function Page() {
   };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd(ld) }}
+      />
       <header className="ttd-head">
         <h1>Things to do this week</h1>
         <p className="ttd-intro">
-          {cities.length} cities with at least {MIN_ITEMS} upcoming events in the next 7 days. Pick a city for today, the weekend and the week ahead.
+          Pick a city to see events today, this weekend or later in the week.
+          {cities.length
+            ? ` Each guide has at least ${MIN_ITEMS} events in the next 7 days.`
+            : null}
         </p>
+        <Link className="ttd-primary" href="/cities">
+          Find a city
+        </Link>
       </header>
+      {!counts || !archives ? (
+        <Card pad role="alert">
+          Some city guides could not load.{" "}
+          <Link href="/events">Browse events</Link>
+        </Card>
+      ) : !cities.length ? (
+        <Card pad role="status">
+          No weekly guides yet. <Link href="/events">See upcoming events</Link>
+        </Card>
+      ) : null}
       <ul className="ttd-cities">
         {cities.map((c) => (
           <li key={c.slug}>
             <Card pad>
               <h2>
-                <Link href={thingsToDoHref(c.slug)}>Things to do in {c.name}</Link>
+                <MapPin size={20} aria-hidden="true" />
+                <Link href={thingsToDoHref(c.slug)}>
+                  Things to do in {c.name}
+                </Link>
               </h2>
               <p className="ttd-muted">
-                {c.week} events this week · {c.countryCode} · <Link href={archiveHref(c.slug)}>All upcoming events</Link>
+                {c.week} events this week · {c.countryCode} ·{" "}
+                <Link href={archiveHref(c.slug)}>All upcoming events</Link>
               </p>
               <p className="ttd-topiclinks">
                 {TOPICS.filter((t) => (c.topics[t.slug] ?? 0) >= MIN_ITEMS)
@@ -72,8 +111,8 @@ export default async function Page() {
           </li>
         ))}
       </ul>
-      {archives.length ? (
-        <section className="ttd-section" aria-labelledby="ttd-all-h">
+      {archives?.length ? (
+        <section className="ttd-directory" aria-labelledby="ttd-all-h">
           <h2 id="ttd-all-h">All events, city by city</h2>
           <p className="ttd-topiclinks">
             {archives.map((c) => (

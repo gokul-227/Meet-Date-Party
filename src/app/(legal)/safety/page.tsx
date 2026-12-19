@@ -1,3 +1,4 @@
+import { LegalArticle } from "../legal-article";
 // /safety: public, server-rendered safety guide (owner decision, wave 4). Email is the only contact channel.
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -26,7 +27,7 @@ const ld = {
 export default function SafetyPage() {
   const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
   return (
-    <article>
+    <LegalArticle>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <h1>Safety on Meet-Date-Party</h1>
       <p>
@@ -114,6 +115,6 @@ export default function SafetyPage() {
         For safety concerns, appeals and anything the report buttons do not cover, email {mail}. Please include a link
         to the profile, post or event, and never send your password.
       </p>
-    </article>
+    </LegalArticle>
   );
 }
