@@ -6,10 +6,14 @@ import { Avatar } from "@/components/avatar";
 import { api } from "@/lib/client";
 import type { ModuleProps } from "./router";
 import { ChatPanel } from "./soc-chat";
-import { Bookmark, CalendarDays, Handshake, Store, UsersRound } from "lucide-react";
+import { Bookmark, CalendarDays, Check, Clapperboard, FileText, Handshake, Heart, MessageCircle, MessagesSquare, Share2, Store, Ticket, UsersRound, Volume2, VolumeX } from "lucide-react";
 import { Button, Card, Chip, EmptyState, ErrorState, ListSkeleton, PillRow, useToast } from "@/components/ui";
+import { RemoteImg } from "@/components/remote-img";
+import { SuggestedCommunities, SuggestedCreators, SuggestedEvents } from "@/components/suggestions";
+import { communityCover, eventCover, outingCover, venueCover } from "@/lib/media/covers";
+import { memberText } from "@/lib/official";
 import "@/components/pages/pages.css";
-import { Empty, ErrorBox, SignInPrompt, Skeleton, type UserCard, ago, label, useAction, useApi, when } from "./soc-ui";
+import { ErrorBox, SignInPrompt, Skeleton, type UserCard, ago, label, useAction, useApi, when } from "./soc-ui";
 
 export function SocialModule(props: ModuleProps) {
   const [head, a] = props.segments;
@@ -57,13 +61,48 @@ function Videos() {
       live = false;
     };
   }, []);
-  if (loading && !items.length) return <Skeleton />;
-  if (error && !items.length) return <ErrorBox error={error} onRetry={() => load(null)} />;
+  const head = (
+    <Card pad className="pg-head">
+      <div className="pg-head__row">
+        <span className="pg-head__icon" aria-hidden="true">
+          <Clapperboard size={22} />
+        </span>
+        <div>
+          <h1>Videos</h1>
+          <p>Short videos from creators you follow or subscribe to.</p>
+        </div>
+      </div>
+    </Card>
+  );
   if (!items.length)
     return (
-      <Empty title="No videos yet">Videos appear here when creators you can access publish posts with video. Follow or subscribe to creators to fill your feed.</Empty>
+      <div className="mdp-fill">
+        {head}
+        {loading ? (
+          <Card pad className="mdp-grow" aria-busy="true">
+            <ListSkeleton rows={4} />
+          </Card>
+        ) : error ? (
+          <Card className="mdp-grow">
+            <ErrorState title="We couldn't load videos" onRetry={() => { setError(""); void load(null); }}>
+              {error}
+            </ErrorState>
+          </Card>
+        ) : (
+          <>
+            <Card>
+              <EmptyState icon={<Clapperboard size={28} />} title="No videos yet" action={{ label: "Find creators", href: "/explore" }}>
+                Videos show up here when creators you follow or subscribe to post one.
+              </EmptyState>
+            </Card>
+            <SuggestedCreators className="mdp-grow" />
+          </>
+        )}
+      </div>
     );
   return (
+    <>
+    <h1 className="sr-only">Videos</h1>
     <div className="soc-videos" aria-label="Videos">
       {items.map((it) => (
         <VideoCard key={it.id} item={it} />
@@ -78,6 +117,7 @@ function Videos() {
         )}
       </div>
     </div>
+    </>
   );
 }
 
@@ -127,17 +167,18 @@ function VideoCard({ item }: { item: FeedItem }) {
       </div>
       <div className="soc-video-actions">
         <button type="button" onClick={() => setMuted((m) => !m)} aria-label={muted ? "Unmute" : "Mute"}>
-          {muted ? "🔇" : "🔊"}
+          {muted ? <VolumeX size={22} aria-hidden /> : <Volume2 size={22} aria-hidden />}
         </button>
         <button type="button" onClick={like} aria-pressed={liked} disabled={act.busy} aria-label={`Like, ${likes}`}>
-          {liked ? "❤️" : "🤍"}
+          <Heart size={22} fill={liked ? "currentColor" : "none"} aria-hidden />
           <small>{likes}</small>
         </button>
         <button type="button" onClick={() => setShowComments((s) => !s)} aria-expanded={showComments} aria-label={`Comments, ${item.commentCount}`}>
-          💬<small>{item.commentCount}</small>
+          <MessageCircle size={22} aria-hidden />
+          <small>{item.commentCount}</small>
         </button>
         <button type="button" onClick={share} disabled={act.busy || shared} aria-label={shared ? "Shared" : "Share to your profile"}>
-          {shared ? "✅" : "↗️"}
+          {shared ? <Check size={22} aria-hidden /> : <Share2 size={22} aria-hidden />}
           <small>{shared ? "Shared" : "Share"}</small>
         </button>
       </div>
@@ -188,8 +229,8 @@ function Comments({ postId }: { postId: string }) {
 
 // ── Saved ──
 type SavedData = {
-  events: { id: string; slug: string; title: string; startsAt: string; venueName: string; city: { name: string } }[];
-  venues: { id: string; slug: string; name: string; category: string; city: { name: string } }[];
+  events: { id: string; slug: string; title: string; startsAt: string; venueName: string; imageUrl: string; city: { name: string } | null }[];
+  venues: { id: string; slug: string; name: string; category: string; imageUrl: string; city: { name: string } }[];
   communities: { id: string; slug: string; name: string; category: string; memberCount: number }[];
   outings: { id: string; title: string; startsAt: string; status: string; kind: string; city: { name: string } }[];
   bookmarks: number;
@@ -201,101 +242,88 @@ const SAVED_TABS = [
   ["COMMUNITY", "Communities", UsersRound],
   ["OUTING", "Outings", Handshake],
 ] as const;
+const SAVED_KIND: Record<string, string> = { EVENT: "Event", VENUE: "Place", COMMUNITY: "Community", OUTING: "Outing" };
 function Saved() {
   const { data, error, loading, reload } = useApi<SavedData>("saved");
   const act = useAction();
   const toast = useToast();
   const [tab, setTab] = useState<(typeof SAVED_TABS)[number][0]>("all");
   const [removed, setRemoved] = useState<string[]>([]);
-  const head = (sub: string) => (
-    <Card pad className="pg-head">
-      <div className="pg-head__row">
-        <span className="pg-head__icon" aria-hidden="true">
-          <Bookmark size={22} />
-        </span>
-        <div>
-          <h1>Saved</h1>
-          <p>{sub}</p>
-        </div>
-      </div>
-    </Card>
-  );
-  if (loading && !data)
-    return (
-      <div className="pg-stack pg-saved-page">
-        {head("Events, places, communities and outings you saved.")}
-        <Card pad aria-busy="true">
-          <ListSkeleton rows={4} />
-        </Card>
-      </div>
-    );
-  if (error || !data)
-    return (
-      <div className="pg-stack pg-saved-page">
-        {head("Events, places, communities and outings you saved.")}
-        <Card>
-          <ErrorState title="We couldn't load your saved items" onRetry={reload}>
-            {error || "Please try again."}
-          </ErrorState>
-        </Card>
-      </div>
-    );
   async function unsave(targetType: string, targetId: string, title: string) {
     if (await act.run("saved/toggle", { targetType, targetId })) {
       setRemoved((r) => [...r, targetType + targetId]);
       toast(`Removed “${title}” from saved.`, "success");
     } else toast("Could not remove it. Please try again.", "error");
   }
-  const all: { type: string; id: string; href: string; title: string; sub: string }[] = [
-    ...data.events.map((e) => ({ type: "EVENT", id: e.id, href: `/events/${e.slug}`, title: e.title, sub: `${when(e.startsAt)} · ${[e.venueName, e.city?.name].filter(Boolean).join(", ")}` })),
-    ...data.venues.map((v) => ({ type: "VENUE", id: v.id, href: `/venues/${v.slug}`, title: v.name, sub: [label(v.category), v.city?.name].filter(Boolean).join(" · ") })),
-    ...data.communities.map((c) => ({ type: "COMMUNITY", id: c.id, href: `/communities/${c.slug}`, title: c.name, sub: `${label(c.category)} · ${c.memberCount} members` })),
-    ...data.outings.map((o) => ({ type: "OUTING", id: o.id, href: `/outings/${o.id}`, title: o.title, sub: `${when(o.startsAt)} · ${o.city.name} · ${o.status.toLowerCase()}` })),
-  ].filter((r) => !removed.includes(r.type + r.id));
+  const all: { type: string; id: string; href: string; title: string; sub: string; cover: string }[] = !data
+    ? []
+    : [
+        ...data.events.map((e) => ({ type: "EVENT", id: e.id, href: `/events/${e.slug}`, title: e.title, sub: `${when(e.startsAt)} · ${[e.venueName, e.city?.name].filter(Boolean).join(", ")}`, cover: eventCover(e).src })),
+        ...data.venues.map((v) => ({ type: "VENUE", id: v.id, href: `/venues/${v.slug}`, title: v.name, sub: [label(v.category), v.city?.name].filter(Boolean).join(" · "), cover: venueCover(v).src })),
+        ...data.communities.map((c) => ({ type: "COMMUNITY", id: c.id, href: `/communities/${c.slug}`, title: c.name, sub: `${label(c.category)} · ${memberText(c.memberCount)}`, cover: communityCover(c).src })),
+        ...data.outings.map((o) => ({ type: "OUTING", id: o.id, href: `/outings/${o.id}`, title: o.title, sub: `${when(o.startsAt)} · ${o.city.name} · ${o.status.toLowerCase()}`, cover: outingCover(o).src })),
+      ].filter((r) => !removed.includes(r.type + r.id));
   const rows = all.filter((r) => tab === "all" || r.type === tab);
-  const icon = (t: string) => {
-    const I = SAVED_TABS.find(([k]) => k === t)?.[2] ?? Bookmark;
-    return <I size={18} />;
-  };
   return (
-    <div className="pg-stack pg-saved-page">
-      {head(`${all.length} saved item${all.length === 1 ? "" : "s"}. Only you can see these.`)}
-      <Card pad>
-        <PillRow label="Filter saved items">
-          {SAVED_TABS.map(([t, name]) => {
-            const n = t === "all" ? all.length : all.filter((r) => r.type === t).length;
-            return (
-              <Chip key={t} active={tab === t} onClick={() => setTab(t)}>
-                {name} {n ? `· ${n}` : ""}
-              </Chip>
-            );
-          })}
-        </PillRow>
-        <Link className="pg-saved__posts" href="/bookmarks">
-          <Bookmark size={16} aria-hidden="true" /> Saved posts ({data.bookmarks})
-        </Link>
+    <div className="mdp-fill">
+      <Card pad className="pg-head">
+        <div className="pg-head__row">
+          <span className="pg-head__icon" aria-hidden="true">
+            <Bookmark size={22} />
+          </span>
+          <div>
+            <h1>Saved</h1>
+            <p>{data ? `${all.length} saved item${all.length === 1 ? "" : "s"}. Only you can see these.` : "Events, places, communities and outings you saved."}</p>
+          </div>
+          {data && (
+            <Button className="pg-head__end" href="/bookmarks" icon={<FileText size={18} />}>
+              Saved posts ({data.bookmarks})
+            </Button>
+          )}
+        </div>
+        {data && (
+          <PillRow label="Filter saved items">
+            {SAVED_TABS.map(([t, name]) => {
+              const n = t === "all" ? all.length : all.filter((r) => r.type === t).length;
+              return (
+                <Chip key={t} active={tab === t} onClick={() => setTab(t)}>
+                  {name} {n ? `· ${n}` : ""}
+                </Chip>
+              );
+            })}
+          </PillRow>
+        )}
       </Card>
-      {rows.length === 0 ? (
+      {loading && !data ? (
+        <Card pad className="mdp-grow" aria-busy="true">
+          <ListSkeleton rows={6} />
+        </Card>
+      ) : error || !data ? (
+        <Card className="mdp-grow">
+          <ErrorState title="We couldn't load your saved items" onRetry={reload}>
+            {error || "Please try again."}
+          </ErrorState>
+        </Card>
+      ) : rows.length === 0 ? (
         <Card>
           <EmptyState icon={<Bookmark size={28} />} title={tab === "all" ? "Nothing saved yet" : "Nothing saved here yet"} action={{ label: "Browse events", href: "/events" }}>
             Tap Save on events, places, communities and outings to collect them here.
           </EmptyState>
         </Card>
       ) : (
-        <Card>
-          <ul className="pg-results__list pg-saved__list">
+        <Card className={rows.length > 5 ? "mdp-grow" : ""}>
+          <ul className="pg-saved__list">
             {rows.map((r) => (
               <li key={r.type + r.id}>
-                <Link href={r.href}>
-                  <span className="pg-results__icon" aria-hidden="true">
-                    {icon(r.type)}
-                  </span>
-                  <span>
-                    <strong>{r.title}</strong>
-                    <small>{r.sub}</small>
-                  </span>
+                <Link href={r.href} tabIndex={-1} aria-hidden="true" className="pg-saved__img">
+                  <RemoteImg src={r.cover} width={240} height={160} sizes="120px" />
                 </Link>
-                <Button size="sm" variant="ghost" disabled={act.busy} onClick={() => unsave(r.type, r.id, r.title)} aria-label={`Remove ${r.title} from saved`}>
+                <div className="pg-saved__text">
+                  <Link href={r.href}>{r.title}</Link>
+                  <small>{r.sub}</small>
+                  <span className="pg-saved__kind">{SAVED_KIND[r.type]}</span>
+                </div>
+                <Button size="sm" disabled={act.busy} onClick={() => unsave(r.type, r.id, r.title)} aria-label={`Remove ${r.title} from saved`}>
                   Remove
                 </Button>
               </li>
@@ -303,6 +331,7 @@ function Saved() {
           </ul>
         </Card>
       )}
+      {data && rows.length <= 5 && <SuggestedEvents className="mdp-grow" limit={rows.length > 2 ? 3 : 6} />}
     </div>
   );
 }
@@ -319,51 +348,77 @@ function Chats() {
     return () => clearInterval(t);
   }, [reload]);
   return (
-    <div className="soc-page">
-      <header className="mdp-page-head">
-        <div>
-          <h1>Group chats</h1>
-          <p className="mdp-muted">Outing, event and community chats. Direct messages live in <Link href="/messages">Messages</Link>.</p>
+    <div className="mdp-fill">
+      <Card pad className="pg-head">
+        <div className="pg-head__row">
+          <span className="pg-head__icon" aria-hidden="true">
+            <MessagesSquare size={22} />
+          </span>
+          <div>
+            <h1>Group chats</h1>
+            <p>Chats for your outings, events and communities.</p>
+          </div>
+          <Button className="pg-head__end" href="/messages" icon={<MessageCircle size={18} />}>
+            Direct messages
+          </Button>
         </div>
-      </header>
-      <div className="mdp-chips" role="group" aria-label="Filter chats">
-        <button type="button" className="mdp-chip" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
-          All ({data?.items.length ?? 0})
-        </button>
-        <button type="button" className="mdp-chip" aria-pressed={filter === "unread"} onClick={() => setFilter("unread")}>
-          Unread ({unreadCount})
-        </button>
-      </div>
-      {filter === "unread" && data && !shown.length && <p className="mdp-muted">You’re all caught up.</p>}
+        {!!data?.items.length && (
+          <PillRow label="Filter chats">
+            <Chip active={filter === "all"} onClick={() => setFilter("all")}>
+              All ({data.items.length})
+            </Chip>
+            <Chip active={filter === "unread"} onClick={() => setFilter("unread")}>
+              Unread ({unreadCount})
+            </Chip>
+          </PillRow>
+        )}
+      </Card>
       {loading && !data ? (
-        <Skeleton />
+        <Card pad className="mdp-grow" aria-busy="true">
+          <ListSkeleton rows={6} />
+        </Card>
       ) : error ? (
-        <ErrorBox error={error} onRetry={reload} />
+        <Card className="mdp-grow">
+          <ErrorState title="We couldn't load your chats" onRetry={reload}>
+            {error}
+          </ErrorState>
+        </Card>
       ) : !data?.items.length ? (
-        <Empty title="No group chats yet">
-          Chats open when you are accepted into an <Link href="/go-together">outing</Link>, join a <Link href="/communities">community</Link> chat, or join the chat of an event you’re going to.
-        </Empty>
+        <Card>
+          <EmptyState icon={<MessagesSquare size={28} />} title="No group chats yet" action={{ label: "Find an outing", href: "/go-together" }}>
+            A chat opens when you join an outing or a community, or when you say you are going to an event.
+          </EmptyState>
+        </Card>
+      ) : shown.length === 0 ? (
+        <Card className="mdp-grow">
+          <EmptyState icon={<Check size={28} />} title="You're all caught up">
+            No unread group chats.
+          </EmptyState>
+        </Card>
       ) : (
-        <ul className="soc-list">
-          {shown.map((c) => (
-            <li key={c.id}>
-              <Link className="mdp-card soc-row soc-chat-item" href={`/chats/${c.id}`}>
-                <span className="soc-chat-icon" aria-hidden="true">
-                  {c.kind === "OUTING" ? "🚶" : c.kind === "EVENT" ? "🎟️" : "👥"}
-                </span>
-                <span className="soc-grow">
-                  <strong>{c.title || "Group chat"}</strong>
-                  <span className="mdp-muted soc-block">
-                    {c.last ? `${c.last.sender.name}: ${c.last.body.slice(0, 80)}` : `${label(c.kind)} chat · ${c.members} members`}
+        <Card className={shown.length > 5 ? "mdp-grow" : ""}>
+          <ul className="soc-chats">
+            {shown.map((c) => (
+              <li key={c.id}>
+                <Link className={"soc-chat-item" + (c.unread > 0 ? " is-unread" : "")} href={`/chats/${c.id}`}>
+                  <span className="soc-chat-icon" aria-hidden="true">
+                    {c.kind === "OUTING" ? <Handshake size={24} /> : c.kind === "EVENT" ? <Ticket size={24} /> : <UsersRound size={24} />}
                   </span>
-                </span>
-                {c.last && <span className="mdp-muted">{ago(c.last.at)}</span>}
-                {c.unread > 0 && <span className="soc-unread" aria-label={`${c.unread} unread`}>{c.unread}</span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <span className="soc-chat-text">
+                    <strong>{c.title || "Group chat"}</strong>
+                    <span>
+                      {c.last ? `${c.last.sender.name}: ${c.last.body}` : `${label(c.kind)} chat · ${c.members} member${c.members === 1 ? "" : "s"}`}
+                    </span>
+                  </span>
+                  {c.last && <time dateTime={c.last.at}>{ago(c.last.at)}</time>}
+                  {c.unread > 0 && <span className="soc-unread" aria-label={`${c.unread} unread`}>{c.unread}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
+      {data && data.items.length <= 5 && <SuggestedCommunities className="mdp-grow" limit={data.items.length > 2 ? 3 : 6} />}
     </div>
   );
 }

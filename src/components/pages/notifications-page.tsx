@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Bell, CheckCheck, Heart, HeartHandshake, MessageCircle, Sparkles, Star, UserPlus } from "lucide-react";
 import type { Act, NotificationDTO } from "@/lib/types";
 import { Button, Card, EmptyState, ListSkeleton, Tabs } from "../ui";
+import { SuggestedCommunities, SuggestedEvents } from "../suggestions";
 import { timeAgo } from "./time";
 import "./notifications.css";
 
@@ -50,7 +51,8 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
     else groups.push({ label, items: [n] });
   }
   return (
-    <Card className="ntf" aria-labelledby="ntf-title">
+    <div className="mdp-fill">
+    <Card className={"ntf" + (rows && rows.length < 6 ? "" : " mdp-grow")} aria-labelledby="ntf-title">
       <div className="ntf__head">
         <div>
           <h1 id="ntf-title">Notifications</h1>
@@ -142,5 +144,12 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
         ))
       )}
     </Card>
+    {rows && rows.length < 6 && (
+      <>
+        <SuggestedEvents limit={3} />
+        <SuggestedCommunities className="mdp-grow" limit={3} />
+      </>
+    )}
+    </div>
   );
 }

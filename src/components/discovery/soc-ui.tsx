@@ -170,14 +170,7 @@ export const label = (s: string) =>
     .replace(/_/g, " ")
     .replace(/^./, (c) => c.toUpperCase());
 
-export const OUTING_KIND_LABELS: Record<string, string> = {
-  EVENT_COMPANION: "Event buddy",
-  GROUP_OUTING: "Group outing",
-  DATE: "Date",
-  SOCIAL: "Social",
-  NETWORKING: "Networking",
-  TRAVEL: "Travel",
-};
+export { OUTING_KIND_LABELS } from "./outing-kinds";
 
 /** Toggles a SavedItem. Initial state is unknown until the first click (the list lives at /saved). */
 export function SaveButton({

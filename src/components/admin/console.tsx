@@ -20,6 +20,7 @@ import {
   ClipboardList,
   type LucideIcon,
 } from "lucide-react";
+import { AdminSide, SIDE_MODULES } from "./side";
 import { Avatar, Button, Card, EmptyState, Modal, ThemeToggle } from "@/components/ui";
 import { api } from "@/lib/client";
 import { Filter } from "./kit";
@@ -360,7 +361,18 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
             ))}
           </nav>
         )}
-        <Screen key={mod} mod={mod} />
+        <div className={SIDE_MODULES.has(mod) ? "adm-body adm-body--side" : "adm-body"}>
+          <div className="adm-content">
+            <Screen key={mod} mod={mod} />
+          </div>
+          {SIDE_MODULES.has(mod) && (
+            <AdminSide
+              work={SECTIONS.flatMap((s) => s.items)
+                .filter(([, , key]) => key)
+                .map(([slug, label, key]) => ({ href: href(slug), label, count: badges[key!] }))}
+            />
+          )}
+        </div>
       </main>
       {panel && (
         <Modal open onClose={() => setPanel(null)} title={panel}>
