@@ -125,8 +125,8 @@ test("one shared login opens dating enrollment and preserves creator navigation"
     page.getByRole("heading", { name: "Welcome", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("navigation", { name: "All destinations" }),
-  ).toContainText("Go Together");
+    page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Go Together" }),
+  ).toBeVisible();
   await page.goto("/home");
   await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeAttached();
   const bootstrap = await call(page.request, "/unified/me", undefined, "GET");
@@ -170,7 +170,7 @@ test("shared accounts match and exchange realtime messages on the same app origi
   });
   await page.goto("/dating/discover");
   await expect(
-    page.getByRole("heading", { name: "Someone worth a hello." }),
+    page.getByRole("heading", { name: "Discover", exact: true }),
   ).toBeVisible();
   await page.screenshot({
     path: ".local/merger-screenshots/dating-desktop.png",
