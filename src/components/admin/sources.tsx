@@ -2,7 +2,7 @@
 // Admin data-aggregation panels (PART 6.5): /admin/sources, /admin/imports, /admin/duplicates, /admin/geo.
 // Rendered by ./console.tsx. All data comes from the admin-sources API; nothing here is invented.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Drawer, Table, Failure } from "./kit";
+import { Donut, Drawer, Empty, Failure, Head, Kpi, Loading, Monogram, Table } from "./kit";
 import { api } from "@/lib/client";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 
@@ -264,16 +264,38 @@ function SourcesPanel() {
     }
   };
 
-  if (loading && !data) return <div className="mdp-skeleton-page" aria-busy="true" aria-label="Loading sources" />;
-  if (error) return <div className="mdp-error" role="alert">{error} <button className="mdp-btn" onClick={() => void reload()}>Retry</button></div>;
+  if (loading && !data) return <Loading />;
+  if (error) return <Failure error={error} retry={reload} />;
   if (!data) return null;
+  const enabledCount = data.sources.filter((s) => s.enabled).length;
+  const totalRecords = data.sources.reduce((sum, s) => sum + s.records, 0);
+  const missingKeys = data.sources.filter((s) => s.needsApiKey && !s.hasApiKey).length;
+  const runningCount = data.sources.filter((s) => s.lastJob && ACTIVE.has(s.lastJob.status)).length;
+  const recordSlices = data.sources
+    .filter((s) => s.records > 0)
+    .sort((a, b) => b.records - a.records)
+    .slice(0, 6)
+    .map((s) => ({ label: s.name, value: s.records }));
   return (
     <>
+      {data.sources.length > 0 && (
+        <div className="adm-kpi-grid">
+          <Kpi accent="green" label="Enabled sources" value={`${enabledCount} / ${data.sources.length}`} />
+          <Kpi accent="blue" label="Total imported records" value={totalRecords.toLocaleString("en-GB")} />
+          <Kpi accent="orange" label="API keys missing" value={missingKeys} tone={missingKeys ? "warn" : "ok"} />
+          <Kpi accent="purple" label="Running imports" value={runningCount} tone={runningCount ? "ok" : undefined} />
+        </div>
+      )}
+      {recordSlices.length > 0 && (
+        <Donut accent="pink" title="Imported records by source" items={recordSlices} />
+      )}
       {data.sources.length === 0 ? (
-        <div className="mdp-card mdp-empty">
-          <p>No data sources are registered yet. Seed the default registry (GeoNames enabled; OSM, Wikidata, Ticketmaster, Paris and NYC disabled), or add one below.</p>
-          <button className="mdp-btn mdp-primary" onClick={seed}>Seed default sources</button>
-          {seedError && <p className="mdp-error" role="alert">{seedError}</p>}
+        <div className="mdp-card">
+          <Empty title="No data sources registered yet">
+            <p>Seed the default registry (GeoNames enabled; OSM, Wikidata, Ticketmaster, Paris and NYC disabled), or add one below.</p>
+            <button className="mdp-btn mdp-primary" onClick={seed}>Seed default sources</button>
+            {seedError && <p className="mdp-error" role="alert">{seedError}</p>}
+          </Empty>
         </div>
       ) : (
         <div className="mdp-card">
@@ -286,8 +308,13 @@ function SourcesPanel() {
                   return (
                     <tr key={s.id} className={open?.id === s.id ? "mdp-data-open" : undefined}>
                       <td>
-                        <strong>{s.name}</strong>
-                        <div className="mdp-muted"><code>{s.key}</code> · {s.connector} · {s.entity}</div>
+                        <span className="adm-identity">
+                          <Monogram label={s.name} shape="square" />
+                          <span>
+                            <strong>{s.name}</strong>
+                            <div className="mdp-muted"><code>{s.key}</code> · {s.connector} · {s.entity}</div>
+                          </span>
+                        </span>
                         {rowErr[s.id] && <div className="mdp-error" role="alert">{rowErr[s.id]}</div>}
                       </td>
                       <td data-text={s.enabled?"Enabled":"Disabled"}>
@@ -415,7 +442,7 @@ function ImportsPanel() {
 
         {data && (
           <Table caption="Import runs" head={["Started", "Source", "Status", "Fetched", "New", "Updated", "Unchanged", "Dupes", "Failed", ""]} serverPage search details={false}>
-                {!data.items.length ? <tr><td colSpan={10}>No import jobs match. Try another status or choose Run now in Data sources. <button className="adm-link" onClick={reload}>Refresh</button></td></tr> : data.items.map((j) => (
+                {!data.items.length ? <tr><td colSpan={10} className="adm-empty-cell"><Empty title="No import jobs match">Try another status or choose Run now in Data sources. <button className="adm-link" onClick={reload}>Refresh</button></Empty></td></tr> : data.items.map((j) => (
                   <tr key={j.id}>
                     <td>{fmt(j.startedAt ?? j.createdAt)}</td>
                     <td>{j.source?.name}<div className="mdp-muted">{j.triggeredBy ? `@${j.triggeredBy.username}` : "worker/CLI"}</div></td>
@@ -482,10 +509,12 @@ function DuplicatesPanel() {
         </div>
       </div>
       <Table caption="Possible duplicates" serverPage search details={false} head={["Type","Keep","Duplicate","Score","Reason","Found",""]}>
-        {loading || error || !data?.items.length ? <tr><td colSpan={7}>
-          {loading ? <div className="mdp-skeleton" aria-label="Loading candidates" aria-busy="true"/> : error ? <Failure error={error} retry={reload}/> : <>
-            No {status.toLowerCase()} duplicate candidates. Imports flag similar names within 150 m for venues or similar titles within 30 minutes in the same city for events. <button className="adm-link" onClick={reload}>Refresh</button>
-          </>}
+        {loading || error || !data?.items.length ? <tr><td colSpan={7} className="adm-empty-cell">
+          {loading ? <Loading /> : error ? <Failure error={error} retry={reload}/> : (
+            <Empty title={`No ${status.toLowerCase()} duplicate candidates`}>
+              Imports flag similar names within 150 m for venues or similar titles within 30 minutes in the same city for events. <button className="adm-link" onClick={reload}>Refresh</button>
+            </Empty>
+          )}
         </td></tr> : data.items.map(item=><tr key={item.id}>
           <td>{item.entityType}</td><td>{item.primary?.name ?? "Deleted"}</td><td>{item.duplicate?.name ?? "Deleted"}</td>
           <td>{(item.score*100).toFixed(0)}%</td><td>{item.reason}</td><td data-sort={item.createdAt}>{fmt(item.createdAt)}</td>
@@ -597,13 +626,8 @@ export function AdminSources({ route }: { route: string }) {
     geo: ["Geography & coverage", "Countries, regions and cities, and imported data per city."],
   };
   return (
-    <section className="mdp-data" aria-labelledby="mdp-data-title">
-      <header className="mdp-page-head">
-        <div>
-          <h1 id="mdp-data-title">{titles[section][0]}</h1>
-          <p className="mdp-muted">{titles[section][1]}</p>
-        </div>
-      </header>
+    <section className="mdp-data" aria-label={titles[section][0]}>
+      <Head title={titles[section][0]} sub={titles[section][1]} accent="pink" />
       {section === "sources" && <SourcesPanel />}
       {section === "imports" && <ImportsPanel />}
       {section === "duplicates" && <DuplicatesPanel />}
