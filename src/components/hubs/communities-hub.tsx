@@ -10,7 +10,9 @@ import { COMMUNITY_CATEGORIES } from "@/lib/discovery/taxonomy";
 import { isOfficial } from "@/lib/official";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { categoryStyle } from "@/lib/category-palette";
-import { CategoryMiniArt, CommunitiesHeroArt, PromoStartCommunityArt } from "@/components/artwork/illustrations";
+import { PromoStartCommunityArt } from "@/components/artwork/illustrations";
+import { FriendsOutArt, TopicArt } from "@/components/artwork/scenes";
+import { nextQuery } from "@/components/public/kit";
 import { CommunityIllustration } from "./community-illustration";
 import type { CityChoice } from "@/components/discovery/shell-widgets";
 import {
@@ -33,6 +35,9 @@ function CommunityHubCard({ c }: { c: HubCommunity }) {
       style={{ borderTopColor: cs.color }}
     >
       <div className="hub-comm-banner" style={{ background: cs.gradient }} aria-hidden="true">
+        <span className="hub-comm-banner__art">
+          <TopicArt bare topic={c.category.toUpperCase()} />
+        </span>
         <span className="hub-comm-banner__pill">
           <Icon size={13} /> {hubLabel(c.category)}
         </span>
@@ -246,7 +251,7 @@ export function CommunitiesHub({
     <SocialShell user={user} activeRoute="/communities">
       <div className="hub-page hub-page--with-rail">
         <div className="hub-main-col">
-          <header className="hub-head hub-head--art mdp-grad-animated">
+          <header className="hub-head hub-head--art">
             <div className="hub-head__copy">
               <span className="hub-kicker">Communities</span>
               <h1>{scopedToCity && city ? `Communities in ${city.name}` : "Find your people"}</h1>
@@ -263,7 +268,7 @@ export function CommunitiesHub({
               </div>
             </div>
             <div className="hub-head__art">
-              <CommunitiesHeroArt />
+              <FriendsOutArt />
             </div>
           </header>
 
@@ -482,9 +487,8 @@ export function CommunitiesHub({
               <span>Tap a topic to filter</span>
             </div>
             <div className="hub-cat-showcase">
-              {COMMUNITY_CATEGORIES.filter((c) => c !== "OTHER").map((c, idx) => {
+              {COMMUNITY_CATEGORIES.filter((c) => c !== "OTHER").map((c) => {
                 const Icon = CATEGORY_ICONS[c] ?? Sparkles;
-                const cs = categoryStyle(c);
                 return (
                   <button
                     type="button"
@@ -494,11 +498,9 @@ export function CommunitiesHub({
                     aria-pressed={category === c}
                   >
                     <div className="hub-cat-card__bg">
-                      <CategoryMiniArt variant={idx} />
+                      <TopicArt topic={c} />
                     </div>
-                    <span className="hub-cat-card__icon" style={{ background: cs.color }}>
-                      <Icon size={18} aria-hidden="true" />
-                    </span>
+                    <Icon size={20} aria-hidden="true" />
                     <strong>{hubLabel(c)}</strong>
                   </button>
                 );
@@ -522,6 +524,18 @@ export function CommunitiesHub({
         </div>
 
         <aside className="hub-right-rail" aria-label="Explore more">
+          {!user && (
+            <section className="hub-rail-card hub-rail-join">
+              <h3>Join free to take part</h3>
+              <p>Post, chat and get invited to meetups. No password needed.</p>
+              <Link className="hub-btn hub-btn--primary" href={`/register${nextQuery("/communities")}`}>
+                Join free
+              </Link>
+              <Link className="hub-btn" href={`/login${nextQuery("/communities")}`}>
+                Log in
+              </Link>
+            </section>
+          )}
           <div className="hub-rail-promo">
             <div className="hub-rail-promo__art">
               <PromoStartCommunityArt />
@@ -567,6 +581,15 @@ export function CommunitiesHub({
                 <span>Browse cities</span>
               </Link>
             </nav>
+          </section>
+
+          <section className="hub-rail-card">
+            <h3>How communities work</h3>
+            <ol className="hub-rail-steps">
+              <li>Find a group by city, topic or name.</li>
+              <li>Join a public group, or ask to join a private one.</li>
+              <li>Talk, plan meetups and go out together.</li>
+            </ol>
           </section>
 
           <section className="hub-rail-card">

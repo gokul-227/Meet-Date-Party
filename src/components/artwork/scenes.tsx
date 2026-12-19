@@ -217,10 +217,16 @@ const TOPIC_MOTIFS: Record<string, ReactNode> = {
 export type Topic = keyof typeof TOPIC_MOTIFS;
 
 /** Decorative tile background: solid, AA-safe colour on the left for a label, a small drawing on the right. */
-export function TopicArt({ topic }: { topic: string }) {
+export function TopicArt({ topic, bare }: { topic: string; /** Only the drawing, for a surface that has its own colour. */ bare?: boolean }) {
   const key = TOPIC_MOTIFS[topic] ? topic : "OTHER";
   const [from, to] = TOPIC_COLORS[key];
   const id = `topic-${key}`;
+  if (bare)
+    return (
+      <svg viewBox="76 0 90 80" aria-hidden="true">
+        {TOPIC_MOTIFS[key]}
+      </svg>
+    );
   return (
     <svg viewBox="0 0 170 80" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
       <defs>
@@ -254,17 +260,22 @@ function hash(seed: string) {
   return h >>> 0;
 }
 
+/** Repeatable whole numbers for a seed, so the server and the browser draw the same picture. */
+function sequence(seed: string) {
+  let state = hash(seed) || 1;
+  return (min: number, max: number) => {
+    state = Math.imul(state ^ (state >>> 15), 2246822519) >>> 0;
+    state = (state ^ (state >>> 13)) >>> 0;
+    return min + (state % (max - min + 1));
+  };
+}
+
 /**
  * A made-up skyline that is always the same for the same seed. Decorative only: it does not show real buildings, so
  * it carries no alternative text and callers must not present it as a picture of the place.
  */
 export function SkylineArt({ seed, tone }: { seed: string; /** List position: neighbours then never share a palette. */ tone?: number }) {
-  let state = hash(seed) || 1;
-  const next = (min: number, max: number) => {
-    state = Math.imul(state ^ (state >>> 15), 2246822519) >>> 0;
-    state = (state ^ (state >>> 13)) >>> 0;
-    return min + (state % (max - min + 1));
-  };
+  const next = sequence(seed);
   const c = SKIES[(tone ?? hash(seed)) % SKIES.length];
   const id = `sky-${seed.replace(/[^a-z0-9-]/gi, "")}`;
   const back: ReactNode[] = [];

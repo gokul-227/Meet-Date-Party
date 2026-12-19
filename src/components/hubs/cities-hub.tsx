@@ -4,10 +4,11 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Globe2, Search } from "lucide-react";
+import { Building2, CalendarDays, Globe2, Search, UsersRound } from "lucide-react";
 import { SocialShell, type SocialUser } from "@/components/social-shell";
 import { BRAND_BLUR, OPTIMIZED_IMAGE_HOSTS } from "@/components/remote-img";
-import { CitySkylineArt } from "@/components/artwork/illustrations";
+import { CityGuideArt, FriendsOutArt, SkylineArt } from "@/components/artwork/scenes";
+import { JoinBand } from "@/components/public/kit";
 import { EmptyState, ErrorState } from "@/components/ui";
 import {
   cityInitials,
@@ -27,22 +28,27 @@ function isOptimizablePhoto(src: string): boolean {
   }
 }
 
-function CityCard({ city }: { city: HubCity }) {
+const IN_EVERY_CITY = [
+  ["/events", CalendarDays, "", "Events", "Concerts, club nights, workshops and more, sorted by date."],
+  ["/venues", Building2, "pk-ico--violet", "Venues", "Clubs, bars and places to go, with a map."],
+  ["/communities", UsersRound, "pk-ico--green", "Communities", "Local groups you can join, or start one of your own."],
+] as const;
+
+function CityCard({ city, tone }: { city: HubCity; tone: number }) {
   const [photoFailed, setPhotoFailed] = useState(false);
   const showPhoto = hasRealCityPhoto(city.imageUrl) && !photoFailed;
   const flag = countryFlagEmoji(city.countryCode);
-  const initials = cityInitials(city.name);
 
   return (
     <Link className="hub-city-card" href={`/cities/${city.slug}`}>
+      {/* Without a real photo: a decorative pattern plus the city's initials, never a picture posing as the place. */}
       <div className="hub-city-media" aria-hidden={showPhoto ? undefined : "true"}>
         {showPhoto ? (
           <Image
             src={city.imageUrl}
             alt={city.name}
-            width={56}
-            height={56}
-            sizes="56px"
+            fill
+            sizes="(max-width: 700px) 100vw, 360px"
             unoptimized={!isOptimizablePhoto(city.imageUrl)}
             placeholder="blur"
             blurDataURL={BRAND_BLUR}
@@ -52,7 +58,18 @@ function CityCard({ city }: { city: HubCity }) {
             onError={() => setPhotoFailed(true)}
           />
         ) : (
-          <span className="hub-city-monogram">{initials}</span>
+          <>
+            <span className="pk-sky">
+              <SkylineArt seed={city.slug} tone={tone} />
+            </span>
+            <span className="hub-city-monogram">{cityInitials(city.name)}</span>
+          </>
+        )}
+        {showPhoto && city.imageAuthor && (
+          <span className="hub-city-credit">
+            Photo: {city.imageAuthor}
+            {city.imageLicense ? ` · ${city.imageLicense}` : ""}
+          </span>
         )}
       </div>
       <div className="hub-city-body">
@@ -115,14 +132,14 @@ export function CitiesHub({
   return (
     <SocialShell user={user} activeRoute="/cities">
       <div className="hub-page">
-        <header className="hub-head hub-head--art mdp-grad-animated">
+        <header className="hub-head hub-head--art">
           <div className="hub-head__copy">
             <span className="hub-kicker">Explore</span>
             <h1>Cities</h1>
             <p>Pick a city to see real upcoming events, venues and local communities.</p>
           </div>
           <div className="hub-head__art">
-            <CitySkylineArt />
+            <CityGuideArt />
           </div>
         </header>
 
@@ -187,11 +204,37 @@ export function CitiesHub({
               </span>
             </div>
             <div className="hub-city-grid">
-              {visible.map((city) => (
-                <CityCard key={city.slug} city={city} />
+              {visible.map((city, i) => (
+                <CityCard key={city.slug} city={city} tone={i} />
               ))}
             </div>
           </>
+        )}
+
+        <section className="hub-section-card" aria-labelledby="hub-city-what">
+          <div className="hub-section-card__head">
+            <h2 id="hub-city-what">What you find in each city</h2>
+            <Link className="pk-link" href="/things-to-do">
+              Things to do this week
+            </Link>
+          </div>
+          <div className="hub-city-what">
+            {IN_EVERY_CITY.map(([href, Icon, tone, title, text]) => (
+              <Link key={href} href={href}>
+                <span className={`pk-ico ${tone}`} aria-hidden="true">
+                  <Icon size={22} />
+                </span>
+                <strong>{title}</strong>
+                <span>{text}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {!user && (
+          <JoinBand title="Make your city feel smaller" next="/cities" art={<FriendsOutArt />}>
+            Join free to save events, join local communities and find people to go with. No password needed.
+          </JoinBand>
         )}
       </div>
     </SocialShell>
