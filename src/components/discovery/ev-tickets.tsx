@@ -2,7 +2,7 @@
 // /events/tickets (QR tickets) and /events/calendar (month view of the user's RSVPs).
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Compass, Ticket } from "lucide-react";
 import type { ModuleProps } from "./router";
 import { Empty, ErrorBox, Loading, NeedSignIn, QrCode, fmtDate, rsvpLabel, useApi, type EventCardT } from "./ev-common";
 
@@ -15,7 +15,7 @@ export function MyTickets({ me }: ModuleProps) {
   return (
     <div className="ev-page">
       <header className="mdp-page-head">
-        <h1>My tickets</h1>
+        <div className="ticket-title"><span className="ticket-title-icon" aria-hidden="true"><Ticket size={21} /></span><div><span className="mdp-kicker">Your event plans</span><h1>My tickets</h1><p className="mdp-muted">Keep event details and entry codes ready in one place.</p></div></div>
         <div className="ev-tabs ev-tabs-light" role="tablist">
           <button role="tab" aria-selected={!past} onClick={() => setPast(false)}>
             Upcoming
@@ -25,6 +25,7 @@ export function MyTickets({ me }: ModuleProps) {
           </button>
         </div>
       </header>
+      <section className="ev-overview" aria-label="Ticket overview"><div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><Ticket size={20} /></span><span><b>{data?.length ?? 0}</b><small>{past ? "Past tickets loaded" : "Upcoming tickets loaded"}</small></span></div><div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><CalendarDays size={20} /></span><span><b>Ready when you are</b><small>Save event dates to your calendar</small></span></div><div><span className="ev-overview-icon ev-overview-purple" aria-hidden="true"><Ticket size={20} /></span><span><b>Entry details</b><small>Show your code at the door</small></span></div></section>
       {error && <ErrorBox error={error} retry={reload} />}
       {loading ? (
         <Loading label="Loading tickets" />
@@ -97,6 +98,11 @@ export function EventCalendar({ me }: ModuleProps) {
           </button>
         </div>
       </header>
+      <section className="ev-overview" aria-label="Calendar overview">
+        <div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{Array.from(byDay.values()).reduce((sum, list) => sum + list.length, 0)}</b><small>Plans this month</small></span></div>
+        <div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><Check size={20} /></span><span><b>Going &amp; interested</b><small>Your saved event plans</small></span></div>
+        <div><span className="ev-overview-icon ev-overview-purple" aria-hidden="true"><Compass size={20} /></span><span><b>Pick a date</b><small>Open an event for details</small></span></div>
+      </section>
       {error && <ErrorBox error={error} retry={reload} />}
       {loading && <Loading label="Loading calendar" />}
       {!loading && (

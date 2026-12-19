@@ -9,10 +9,14 @@ import {
   MapPin,
   Handshake,
   Heart,
+  Sparkles,
   UsersRound,
+  Music2,
+  Compass,
 } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { oauthErrorMessage, oauthNext } from "@/lib/auth-messages";
+import { DatingHeroArt, HeroCityPartyArt } from "./artwork/illustrations";
 import { CodeSignIn } from "./account/code-sign-in";
 import { ThemeToggle } from "./ui/theme";
 
@@ -89,12 +93,49 @@ export default function Landing({
           </nav>
         </aside>
         <div className="pub-feed">
-          <h2>Make plans in your city</h2>
+          <section className="pub-hero mdp-grad-animated" aria-label="Welcome to Meet-Date-Party">
+            <div className="pub-hero__copy">
+              <span className="pub-hero__kicker">
+                <Sparkles size={14} aria-hidden /> Events · Communities · Dating
+              </span>
+              <h1>Make plans in your city</h1>
+              <p>
+                Discover real events tonight, join active communities, and meet people who want to go out too.
+              </p>
+              <div className="pub-hero__actions">
+                <Link className="pub-hero__btn pub-hero__btn--primary" href="/events">
+                  <CalendarDays size={18} aria-hidden /> Explore events
+                </Link>
+                <Link className="pub-hero__btn" href="/communities">
+                  <UsersRound size={18} aria-hidden /> Communities
+                </Link>
+                <Link className="pub-hero__btn" href="/nightlife">
+                  <Music2 size={18} aria-hidden /> Nightlife
+                </Link>
+                <Link className="pub-hero__btn" href="/discover">
+                  <Compass size={18} aria-hidden /> Discover
+                </Link>
+              </div>
+            </div>
+            <div className="pub-hero__art">
+              <HeroCityPartyArt />
+            </div>
+          </section>
+          <section className="pub-quick-start" aria-labelledby="quick-start-title">
+            <div className="pub-section-heading"><div><span className="pub-home-kicker">Start exploring</span><h2 id="quick-start-title">What would you like to do?</h2></div><Link href="/discover">See all ways to meet people <ChevronRight size={17} /></Link></div>
+            <div className="pub-quick-grid">{plans.map(([Icon, href, label, detail], i) => <Link className={`pub-quick-card pub-quick-card-${i}`} href={href} key={href}><span aria-hidden="true"><Icon size={22} /></span><b>{label}</b><small>{detail}</small><ChevronRight size={17} aria-hidden="true" /></Link>)}</div>
+          </section>
           <Suspense
             fallback={
-              <p className="pub-panel" role="status">
-                Loading events and cities…
-              </p>
+              <div className="pub-panel pub-skel" role="status">
+                <div className="mdp-shimmer pub-skel__bar" style={{ width: "45%" }} />
+                <div className="pub-skel__grid">
+                  <div className="mdp-shimmer pub-skel__tile" />
+                  <div className="mdp-shimmer pub-skel__tile" />
+                  <div className="mdp-shimmer pub-skel__tile" />
+                  <div className="mdp-shimmer pub-skel__tile" />
+                </div>
+              </div>
             }
           >
             {children}
@@ -114,6 +155,20 @@ export default function Landing({
           </div>
           <Link className="pub-browse" href="/events">
             Browse events without an account
+          </Link>
+          <section className="pub-panel pub-perks" aria-labelledby="pub-perks-h">
+            <h2 id="pub-perks-h">What you can do for free</h2>
+            <ul>
+              <li><span style={{ background: "linear-gradient(135deg,#0866ff,#38bdf8)" }}><CalendarDays size={18} aria-hidden /></span>Save events and get reminders</li>
+              <li><span style={{ background: "linear-gradient(135deg,#31a24c,#00a3a3)" }}><UsersRound size={18} aria-hidden /></span>Join city communities and chats</li>
+              <li><span style={{ background: "linear-gradient(135deg,#8b5cf6,#e4405f)" }}><Music2 size={18} aria-hidden /></span>Find nightlife, bars and clubs</li>
+              <li><span style={{ background: "linear-gradient(135deg,#f7b928,#ff7a00)" }}><Compass size={18} aria-hidden /></span>Make a plan and invite others</li>
+            </ul>
+          </section>
+          <Link className="pub-promo" href="/dating">
+            <DatingHeroArt />
+            <strong>Meet someone who likes the same things</strong>
+            <span>Explore dating <ChevronRight size={16} aria-hidden /></span>
           </Link>
           <footer>
             <nav aria-label="Legal">

@@ -3,6 +3,7 @@ import { RemoteImg } from "@/components/remote-img";
 import { communityCover } from "@/lib/media/covers";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { BriefcaseBusiness, Code2, Heart, Music2, Plane, Sparkles, Utensils, Trophy, Palette, UsersRound } from "lucide-react";
 import { COMMUNITY_CATEGORIES } from "@/lib/discovery/taxonomy";
 import { isOfficial, memberText } from "@/lib/official";
 import { thingsToDoHref } from "@/lib/things-to-do";
@@ -10,6 +11,8 @@ import type { ModuleProps } from "../router";
 import { useCity } from "../shell-widgets";
 import { Empty, ErrorBox, Skeleton, label, useApi } from "../soc-ui";
 import { type Community } from "./types";
+
+const CATEGORY_ICONS = [UsersRound, Sparkles, Code2, BriefcaseBusiness, Music2, Plane, Heart, Utensils, Trophy, Palette];
 
 export function CommunityCard({ c }: { c: Community }) {
   return (
@@ -64,6 +67,10 @@ export function Discover({ me }: { me: ModuleProps["me"] }) {
   const { data, error, loading, reload } = useApi<{ items: Community[] }>(
     `communities?${params}`,
   );
+  const communities = data?.items ?? [];
+  const popular = [...communities].sort((a, b) => b.memberCount - a.memberCount).slice(0, 4);
+  const popularIds = new Set(popular.map((c) => c.id));
+  const moreCommunities = communities.filter((c) => !popularIds.has(c.id));
   return (
     <div className="soc-page">
       <header className="mdp-page-head">
@@ -119,7 +126,9 @@ export function Discover({ me }: { me: ModuleProps["me"] }) {
         >
           All
         </button>
-        {COMMUNITY_CATEGORIES.map((c) => (
+        {COMMUNITY_CATEGORIES.map((c, i) => {
+          const Icon = CATEGORY_ICONS[i % CATEGORY_ICONS.length];
+          return (
           <button
             type="button"
             key={c}
@@ -127,9 +136,10 @@ export function Discover({ me }: { me: ModuleProps["me"] }) {
             aria-pressed={category === c}
             onClick={() => setCategory(c)}
           >
-            {label(c)}
+            <span className={`soc-category-icon soc-category-icon-${i % 10}`} aria-hidden="true"><Icon size={15} /></span>{label(c)}
           </button>
-        ))}
+          );
+        })}
       </div>
       <div className="mdp-chips" role="group" aria-label="Type">
         {["", "GROUP", "COMMUNITY", "PROFESSIONAL"].map((k) => (
@@ -144,6 +154,15 @@ export function Discover({ me }: { me: ModuleProps["me"] }) {
           </button>
         ))}
       </div>
+      <section className="soc-category-panel" aria-labelledby="comm-categories-title">
+        <div className="soc-section-title"><h2 id="comm-categories-title">Browse by interest</h2><span>Choose a category to filter communities</span></div>
+        <div className="soc-category-grid">
+          {COMMUNITY_CATEGORIES.map((c, i) => {
+            const Icon = CATEGORY_ICONS[i % CATEGORY_ICONS.length];
+            return <button type="button" className={`soc-category-card soc-category-card-${i % 10}`} key={c} onClick={() => setCategory(c)} aria-pressed={category === c}><span><Icon size={20} /></span><b>{label(c)}</b></button>;
+          })}
+        </div>
+      </section>
       {loading ? (
         <Skeleton />
       ) : error ? (
@@ -156,11 +175,14 @@ export function Discover({ me }: { me: ModuleProps["me"] }) {
           {!anywhere && city ? " or search all cities." : "."}
         </Empty>
       ) : (
-        <div className="mdp-grid">
-          {data.items.map((c) => (
-            <CommunityCard key={c.id} c={c} />
-          ))}
-        </div>
+        <>
+          <section className="soc-community-section" aria-labelledby="comm-popular-title">
+            <div className="soc-section-title"><h2 id="comm-popular-title">Popular communities{city && !anywhere ? ` in ${city.name}` : ""}</h2><span>Sorted by current member count</span></div>
+            <div className="mdp-grid">{popular.map((c) => <CommunityCard key={c.id} c={c} />)}</div>
+          </section>
+          {moreCommunities.length > 0 && <section className="soc-community-section" aria-labelledby="comm-more-title"><h2 id="comm-more-title">More communities</h2><div className="mdp-grid">{moreCommunities.map((c) => <CommunityCard key={c.id} c={c} />)}</div></section>}
+          <aside className="soc-start-community"><div><span className="mdp-kicker">Make it happen</span><h2>Start a community of your own</h2><p>Bring people together around a shared interest, city or project.</p><Link className="mdp-btn mdp-primary" href="/communities/new">Create a community</Link></div><div className="soc-start-community-art" aria-hidden="true"><span>✦</span><span>♥</span><span>●</span><span>✦</span></div></aside>
+        </>
       )}
     </div>
   );
