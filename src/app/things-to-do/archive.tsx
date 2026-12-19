@@ -3,7 +3,7 @@
 import Link from "./guide-link";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { absUrl, breadcrumbJsonLd, fitTitle, jsonLd, NOINDEX_FOLLOW, siteUrl, SITE_NAME } from "@/lib/seo";
+import { absUrl, breadcrumbJsonLd, clip, fitTitle, jsonLd, NOINDEX_FOLLOW, siteUrl, SITE_NAME } from "@/lib/seo";
 import { JoinCard } from "@/components/auth-gate";
 import { tidyName } from "@/lib/seo-descriptions";
 import { MIN_ITEMS, thingsToDoHref, topicBySlug } from "@/lib/things-to-do";
@@ -34,18 +34,19 @@ export async function archiveMetadata(p: ArchiveParams): Promise<Metadata> {
   const of = r.pages > 1 ? ` (page ${r.page} of ${r.pages})` : "";
   const name = r.city.name;
   const title = r.t
-    ? fitTitle(`All ${r.t.noun} in ${name}${of}`, `${r.t.label} in ${name}${of}`, `${r.t.label} in ${name}`)
+    ? fitTitle(`All ${r.t.noun} in ${name}${of}`, `All ${r.t.label} in ${name}${of}`, `All ${r.t.label} · ${name} · p${r.page}`)
     : fitTitle(`All upcoming events in ${name}${of}`, `All events in ${name}${of}`, `${name} events${of}`);
   const first = (r.page - 1) * ARCHIVE_PAGE_SIZE + 1;
   const last = Math.min(r.total, r.page * ARCHIVE_PAGE_SIZE);
-  const description =
+  const rawDescription =
     r.total > 0
       ? `${r.total} upcoming ${r.t ? r.t.noun : "events"} in ${name}, ${r.city.country.name}, by date${r.pages > 1 ? ` (${first}–${last} on this page)` : ""}. Dates, venues and people to go with.`
       : `Upcoming ${r.t ? r.t.noun : "events"} in ${name}, ${r.city.country.name}.`;
+  const description = clip(rawDescription, 154);
   const plain = title.absolute.replace(` | ${SITE_NAME}`, "");
   return {
     title,
-    description: description.length > 155 ? description.slice(0, 152).replace(/\s+\S*$/, "") + "…" : description,
+    description,
     // Every page is its own canonical (Google: do not point page 2+ at page 1).
     alternates: { canonical: r.path },
     ...(r.total < MIN_ITEMS ? NOINDEX_FOLLOW : {}),

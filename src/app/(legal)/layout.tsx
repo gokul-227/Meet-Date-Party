@@ -14,6 +14,8 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
           {children}
           <footer className="legal-foot">
             <Link href="/pricing">Pricing</Link>
+            <Link href="/things-to-do">Things to do</Link>
+            <Link href="/cities">Cities</Link>
             {LEGAL_LINKS.map((l) => (
               <Link key={l.href} href={l.href}>
                 {l.label}

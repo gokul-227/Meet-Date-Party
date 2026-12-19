@@ -21,7 +21,7 @@ import type { CityChoice } from "./shell-widgets";
 export type ModuleProps = { route: string; segments: string[]; me: SocialUser | null };
 
 /** `initial` (public pages) carries the server-rendered viewer and first-page API payloads; see prefetch.tsx. */
-export default function DiscoveryExperience({ route, search = "", initial }: { route: string; search?: string; initial?: { me: unknown; data: Record<string, unknown>; city?: unknown } }) {
+export default function DiscoveryExperience({ route, search = "", initial, children }: { children?: React.ReactNode; route: string; search?: string; initial?: { me: unknown; data: Record<string, unknown>; city?: unknown } }) {
   const [me, setMe] = useState<SocialUser | null>((initial?.me as SocialUser | null) ?? null),
     [ready, setReady] = useState(!!initial);
   useEffect(() => {
@@ -47,6 +47,7 @@ export default function DiscoveryExperience({ route, search = "", initial }: { r
     <PrefetchProvider value={{ search, data: initial?.data ?? {}, city: (initial?.city as CityChoice | null | undefined) ?? null }}>
       <SocialShell user={me} activeRoute={route} authPending={!ready}>
         {body}
+        {children}
       </SocialShell>
     </PrefetchProvider>
   );

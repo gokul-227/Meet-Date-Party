@@ -1,3 +1,4 @@
+import { RelatedGuides } from "@/components/related-guides";
 import { AdminConsole, DiscoveryExperience, Experience, Landing, StaffLogin, Welcome } from "@/components/lazy-entries";
 import { loginRedirect } from "@/lib/login-redirect";
 import { CONSOLE_SCREENS } from "@/lib/admin/routes";
@@ -9,8 +10,13 @@ import { workosActive, workosProviders } from "@/lib/workos";
 // Sign-in buttons: WorkOS AuthKit providers, or the direct OAuth apps when AUTH_PROVIDER=builtin.
 const enabledProviders = () => (workosActive() ? workosProviders() : builtinProviders());
 import { db } from "@/lib/db";
-import { redirect, notFound, permanentRedirect } from "next/navigation";
+import { redirect, notFound } from "next/navigation";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { PublicBar } from "@/components/public-bar";
+import { breadcrumbJsonLd, clip, jsonLd, loadCity, NOINDEX_FOLLOW, pageMeta } from "@/lib/seo";
+import { landingCounts } from "@/lib/things-to-do-server";
+import { archiveHref } from "@/lib/event-archive";
 import { SeoSummary } from "@/components/seo-summary";
 import { discoveryMetadata, loadEvent, MISSING, NOINDEX, removedEventTarget, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 const NON_ENTITY_EVENT = new Set(["new", "tickets", "calendar", "favorites"]);
@@ -94,13 +100,17 @@ export async function generateMetadata(props: { params: Promise<{ slug?: string[
 async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const segments = (await params).slug ?? [];
   const route = "/" + segments.join("/");
-  if (route === "/")
-    return {
-      alternates: { canonical: "/" },
-      // Generic 1200x630 site card (src/app/og). Metadata objects merge shallowly, so the layout's fields are repeated.
-      openGraph: { type: "website", siteName: SITE_NAME, url: "/", title: SITE_NAME, description: SITE_DESCRIPTION, images: [{ url: "/og/site", width: 1200, height: 630 }] },
-      twitter: { card: "summary_large_image", title: SITE_NAME, description: SITE_DESCRIPTION, images: ["/og/site"] },
-    };
+  if (route === "/") {
+    const cities = [...((await landingCounts().catch(() => null))?.values() ?? [])]
+      .filter(c => c.week > 0).sort((a, b) => b.week - a.week);
+    const total = cities.reduce((sum, c) => sum + c.week, 0);
+    const description = cities.length
+      ? clip(`This week · ${total} event${total === 1 ? "" : "s"}. Explore ${cities.slice(0, 3).map(c => c.name).join(", ")} and find people to go with.`, 154)
+      : SITE_DESCRIPTION;
+    return pageMeta({ absolute: `${SITE_NAME} | Local events and nightlife` }, description, "/", undefined, "website", "/og/site");
+  }
+  if (route === "/creators")
+    return pageMeta("For creators", "Share posts and offer memberships to your community on Meet-Date-Party.", route, undefined, "website", "/og/site");
   if (
     segments[0] === "admin" ||
     noindexRoutes.has(route) ||
@@ -118,10 +128,13 @@ async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> 
     } catch {
       return { alternates: { canonical: route } };
     }
-    // A finished event the cleanup deleted: 301 to its city page. Anything else unknown: a real 404.
+    // Cleanup retains only the city for previously public event URLs.
     if (meta === MISSING) {
       const target = segments[0] === "events" && segments.length === 2 ? await removedEventTarget(segments[1]) : null;
-      if (target) permanentRedirect(target);
+      if (target) return {
+        ...pageMeta("Event ended", "This event has ended. Browse upcoming events in the same city.", route, undefined, "website", "/og/site"),
+        ...NOINDEX_FOLLOW,
+      };
       notFound();
     }
     return meta ?? { alternates: { canonical: route } };
@@ -147,11 +160,28 @@ export default async function Page({
   }
   if (discoveryPublic.has(segments[0] ?? "") || discoveryPrivate.has(segments[0] ?? "")) {
     if (segments.length > 4 || !isKnownDiscoveryPath(segments)) notFound();
-    // Also here (not only in generateMetadata, which may stream after the status is sent): deleted events 301.
+    // Do not reconstruct a deleted listing from the URL.
     if (segments[0] === "events" && segments.length === 2 && !NON_ENTITY_EVENT.has(segments[1]) && !(await loadEvent(segments[1]).catch(() => true))) {
       const target = await removedEventTarget(segments[1]);
-      if (target) permanentRedirect(target);
-      notFound();
+      if (!target) notFound();
+      const city = await loadCity(target.slice("/cities/".length));
+      if (!city) notFound();
+      return (
+        <>
+          <PublicBar active="events" signedIn={!!(await viewer())} />
+          <main className="ttd-main" id="main-content">
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
+              "@context": "https://schema.org",
+              ...breadcrumbJsonLd([[city.name, target], ["Event ended", route]]),
+            }) }} />
+            <h1>This event has ended</h1>
+            <p><Link href={target}>Explore {city.name}</Link> · <Link href={archiveHref(city.slug)}>Upcoming events</Link></p>
+            <ul>{city.events.slice(0, 6).map(e => (
+              <li key={e.slug}><Link href={`/events/${e.slug}`}>{e.title}</Link></li>
+            ))}</ul>
+          </main>
+        </>
+      );
     }
     const needsUser = discoveryPrivate.has(segments[0]) || segments.some((s) => privateLeaf.has(s));
     if (needsUser && !(await viewer())) redirect("/login?next=" + encodeURIComponent(route));
@@ -163,7 +193,9 @@ export default async function Page({
     return (
       <>
         {needsUser ? null : <SeoSummary segments={segments} />}
-        <DiscoveryExperience route={route} search={search} initial={initial} />
+        <DiscoveryExperience route={route} search={search} initial={initial}>
+          {!needsUser && <RelatedGuides segments={segments} />}
+        </DiscoveryExperience>
       </>
     );
   }
@@ -244,5 +276,10 @@ export default async function Page({
       </>
     );
   }
-  return <Experience route={route} />;
+  return <>
+    {route === "/creators" && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
+      "@context": "https://schema.org", ...breadcrumbJsonLd([["For creators", route]]),
+    }) }} />}
+    <Experience route={route} />
+  </>;
 }

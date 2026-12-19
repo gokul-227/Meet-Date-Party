@@ -1,7 +1,8 @@
+import { breadcrumbJsonLd, jsonLd } from "@/lib/seo";
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
 
 // Derive navigation from the actual headings so translations and deep links stay in sync.
-export function LegalArticle({ children }: { children: ReactNode }) {
+export function LegalArticle({ children, crumb }: { children: ReactNode; crumb?: [string, string] }) {
   const links: ReactNode[] = [];
   const content = Children.map(children, (child) => {
     if (
@@ -20,6 +21,9 @@ export function LegalArticle({ children }: { children: ReactNode }) {
 
   return (
     <>
+      {crumb && <script type="application/ld+json" dangerouslySetInnerHTML={{
+        __html: jsonLd({ "@context": "https://schema.org", ...breadcrumbJsonLd([crumb]) }),
+      }} />}
       <nav className="legal-index" aria-label="On this page">
         <h2>On this page</h2>
         {links}
