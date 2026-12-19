@@ -62,6 +62,7 @@ export default function ThingsToDoLayout({
             <Link href="/things-to-do">Things to do</Link>
             <Link href="/events">Events</Link>
             <Link href="/cities">Cities</Link>
+            <Link href="/pricing">Pricing</Link>
             {LEGAL_LINKS.map((l) => (
               <Link key={l.href} href={l.href}>
                 {l.label}

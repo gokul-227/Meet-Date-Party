@@ -6,7 +6,7 @@ import { GateButton } from "./provider";
 import type { GateRequest } from "@/lib/auth-gate/intent";
 
 
-export function SignupTeaser({ count, noun, cta, ...req }: GateRequest & { count: number; noun: [string, string]; cta: string }) {
+export function SignupTeaser({ count, noun, cta, emptyText = "No one yet. Be the first.", ...req }: GateRequest & { count: number; noun: [string, string]; cta: string; emptyText?: string }) {
   // LIVE-008: one placeholder face per real person (max 6), none at all when nobody has responded yet.
   const shown = Math.min(Math.max(count, 0), 6);
   return (
@@ -24,7 +24,7 @@ export function SignupTeaser({ count, noun, cta, ...req }: GateRequest & { count
             <strong>{count.toLocaleString()}</strong> {count === 1 ? noun[0] : noun[1]}
           </>
         ) : (
-          <>No one yet. Be the first.</>
+          <>{emptyText}</>
         )}
       </p>
       <GateButton {...req} className="ui-btn ui-btn--soft ui-btn--sm gate-teaser__cta">

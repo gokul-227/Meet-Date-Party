@@ -6,7 +6,20 @@
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AUTH_REQUIRED_EVENT, api, type AuthRequiredDetail } from "@/lib/client";
-import { actionForApi, gateTitle, ignoredApi, replayable, saveIntent, takeIntent, type GateRequest, type Intent } from "@/lib/auth-gate/intent";
+import {
+  actionForApi,
+  gateTitle,
+  ignoredApi,
+  intentParamFor,
+  replayable,
+  saveIntent,
+  stripIntentParam,
+  takeIntent,
+  toastForReplay,
+  withIntentParam,
+  type GateRequest,
+  type Intent,
+} from "@/lib/auth-gate/intent";
 import { trackGate } from "@/lib/auth-gate/track";
 import { SignupModal } from "./modal";
 import { SignupPrompts } from "./prompts";
@@ -15,7 +28,7 @@ import "@/app/public-pages.css";
 export const GATE_REPLAYED_EVENT = "mdp:gate-replayed";
 const TOAST_KEY = "mdp-gate-toast";
 type Gate = (req: GateRequest, run?: () => unknown) => boolean;
-type GateContext = { signedIn: boolean; ready: boolean; requireAuth: Gate; join: () => void };
+type GateContext = { signedIn: boolean; ready: boolean; requireAuth: Gate; join: () => void; showToast: (msg: string) => void };
 const Ctx = createContext<GateContext | null>(null);
 
 const here = () => (typeof window === "undefined" ? "/" : window.location.pathname + window.location.search);
@@ -25,9 +38,12 @@ const fallback: GateContext = {
   signedIn: false,
   ready: true,
   join: () => window.location.assign(`/login?next=${encodeURIComponent(here())}`),
+  showToast: () => {},
   requireAuth: (req) => {
-    saveIntent(req, here());
-    window.location.assign(`/login?next=${encodeURIComponent(here())}`);
+    const returnTo = here();
+    saveIntent(req, returnTo);
+    const next = withIntentParam(returnTo, intentParamFor(req));
+    window.location.assign(`/login?next=${encodeURIComponent(next)}`);
     return false;
   },
 };
@@ -118,11 +134,15 @@ export function AuthGateProvider({ signedIn: known, pending = false, children }:
   }, [toast]);
 
   const join = useCallback(() => open({ action: "other", title: "Join Meet-Date-Party: it's free" }), [open]);
-  const value = useMemo(() => ({ signedIn, ready, requireAuth, join }), [signedIn, ready, requireAuth, join]);
+  const showToast = useCallback((msg: string) => {
+    if (msg) setToast(msg);
+  }, []);
+  const modalReturnTo = req ? withIntentParam(here(), intentParamFor(req)) : here();
+  const value = useMemo(() => ({ signedIn, ready, requireAuth, join, showToast }), [signedIn, ready, requireAuth, join, showToast]);
   return (
     <Ctx.Provider value={value}>
       {children}
-      {req && <SignupModal req={req} returnTo={here()} onClose={() => setReq(null)} />}
+      {req && <SignupModal req={req} returnTo={modalReturnTo} onClose={() => setReq(null)} />}
       <div className="gate-toast" role="status" aria-live="polite">
         {toast && <span>{toast}</span>}
       </div>
@@ -130,13 +150,24 @@ export function AuthGateProvider({ signedIn: known, pending = false, children }:
   );
 }
 
+function clearIntentQuery() {
+  try {
+    const cur = window.location.pathname + window.location.search + window.location.hash;
+    const next = stripIntentParam(cur);
+    if (next !== cur) window.history.replaceState(window.history.state, "", next);
+  } catch {
+    /* ignore */
+  }
+}
+
 async function replay(intent: Intent, router: ReturnType<typeof useRouter>): Promise<string> {
   const p = intent.payload;
   const done = intent.title.replace(/^Sign up to /, "");
   try {
     if (p.kind === "api") {
-      await api(p.path, p.body ?? {});
-      const msg = `Welcome! Done: ${done}.`;
+      clearIntentQuery();
+      const result = await api(p.path, p.body ?? {});
+      const msg = toastForReplay(intent, result);
       // A mounted component that shows this state reloads itself (useGateReplayed); otherwise reload the page.
       const handled = !window.dispatchEvent(new CustomEvent(GATE_REPLAYED_EVENT, { detail: { path: p.path }, cancelable: true }));
       if (!handled) {
@@ -151,9 +182,11 @@ async function replay(intent: Intent, router: ReturnType<typeof useRouter>): Pro
       return msg;
     }
     if (p.kind === "nav") {
+      clearIntentQuery();
       router.push(p.href);
       return "";
     }
+    clearIntentQuery();
     return "Welcome to Meet-Date-Party! You're signed in.";
   } catch (e) {
     return `You're signed in, but we couldn't ${done}: ${(e as Error).message}`;
@@ -167,6 +200,9 @@ export function useRequireAuth(): Gate {
 export function useAuthState() {
   const c = useContext(Ctx) ?? fallback;
   return { signedIn: c.signedIn, ready: c.ready };
+}
+export function useGateToast() {
+  return (useContext(Ctx) ?? fallback).showToast;
 }
 /** Join bar and slide-in for signed-out visitors; place it at the top of the page's main column. */
 export function GatePrompts() {

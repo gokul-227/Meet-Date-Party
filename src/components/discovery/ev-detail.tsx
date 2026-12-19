@@ -5,7 +5,8 @@ import Link from "next/link";
 import { CalendarPlus, ExternalLink, Share2, Ticket, Users, Handshake, Settings, ScanLine, Repeat, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/client";
 import { SaveButton } from "./soc-ui";
-import { AuthGate, GateButton, SignupTeaser, useGateReplayed } from "@/components/auth-gate";
+import { AuthGate, GATE_REPLAYED_EVENT, GateButton, JoinCard, SignupTeaser, useGateReplayed, useGateToast } from "@/components/auth-gate";
+import { peekIntent, readIntentParam, stripIntentParam, toastForReplay } from "@/lib/auth-gate/intent";
 import { usePrefetched, usePrefetchSearch } from "./prefetch";
 import { RemoteImg } from "@/components/remote-img";
 import { CoverCredit } from "@/components/cover-credit";
@@ -107,9 +108,60 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
   }, [slug, invite, adult, tick]);
 
   // Signed out -> signed in via the gate: the RSVP was repeated, so reload this event's state.
+  const showToast = useGateToast();
+  const intentApplied = useRef(false);
   useGateReplayed((path) => {
     if (path.startsWith("events/")) setTick((t) => t + 1);
   });
+  // URL fallback if sessionStorage did not survive the sign-up redirects (?intent=going|interested|save).
+  // A link can carry this param, so it is never applied on its own: the signed-in visitor confirms with one tap.
+  const [urlIntent, setUrlIntent] = useState<"going" | "interested" | "save" | null>(null);
+  useEffect(() => {
+    if (!me || !e || intentApplied.current) return;
+    const found = readIntentParam(window.location.search);
+    if (!found) return;
+    intentApplied.current = true;
+    try {
+      const cur = window.location.pathname + window.location.search + window.location.hash;
+      const clean = stripIntentParam(cur);
+      if (clean !== cur) window.history.replaceState(window.history.state, "", clean);
+    } catch {
+      /* ignore */
+    }
+    // The gate provider already replays a stored intent for this page; do not offer it twice.
+    const pending = peekIntent();
+    if (pending && pending.returnTo.split(/[?#]/)[0] === window.location.pathname) return;
+    const isPast = new Date(e.endsAt ?? new Date(new Date(e.startsAt).getTime() + 6 * 3600000)) < new Date();
+    if (found !== "save" && (e.status === "CANCELED" || isPast || !e.canRsvp)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from the URL once signed in
+    setUrlIntent(found);
+  }, [me, e]);
+  const applyUrlIntent = () => {
+    if (!e || !urlIntent) return;
+    const chosen = urlIntent;
+    setUrlIntent(null);
+    if (chosen === "save") {
+      api<{ saved: boolean }>("saved/toggle", { targetType: "EVENT", targetId: e.id, saved: true })
+        .then((res) => {
+          window.dispatchEvent(new CustomEvent(GATE_REPLAYED_EVENT, { detail: { path: "saved/toggle" }, cancelable: true }));
+          const text = toastForReplay({ action: "save", title: "save", payload: { kind: "api", path: "saved/toggle", body: { saved: true } } }, res);
+          showToast(text);
+          setMsg({ ok: text });
+        })
+        .catch((x) => setMsg({ err: (x as Error).message }));
+      return;
+    }
+    const status = chosen === "going" ? "GOING" : "INTERESTED";
+    const body = { status, ...(invite ? { invite } : {}) };
+    api<{ status: string | null }>(`events/${e.id}/rsvp`, body)
+      .then((res) => {
+        const text = toastForReplay({ action: chosen, title: chosen, payload: { kind: "api", path: `events/${e.id}/rsvp`, body } }, res);
+        showToast(text);
+        setMsg({ ok: text });
+        setTick((t) => t + 1);
+      })
+      .catch((x) => setMsg({ err: (x as Error).message }));
+  };
   // LIVE-011: the header city chip names this event's city while the page is open.
   const eventCity = e?.city?.name ?? null;
   useEffect(() => {
@@ -280,6 +332,19 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               </div>
               {my?.status === "DECLINED" && <p className="mdp-muted">The organizer declined your request.</p>}
             </>
+          )}
+          {urlIntent && (
+            <div className="ev-intent-confirm" role="group" aria-label="Finish what you started">
+              <p>{urlIntent === "save" ? "Save this event?" : urlIntent === "going" ? "Are you going to this event?" : "Mark this event as interested?"}</p>
+              <div className="mdp-actions">
+                <button type="button" className="mdp-btn mdp-primary" onClick={applyUrlIntent}>
+                  {urlIntent === "save" ? "Save event" : urlIntent === "going" ? "Yes, I'm going" : "I'm interested"}
+                </button>
+                <button type="button" className="mdp-btn" onClick={() => setUrlIntent(null)}>
+                  Not now
+                </button>
+              </div>
+            </div>
           )}
           <Status msg={msg} />
           <div className="mdp-actions">
@@ -477,12 +542,13 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
             <h2 id="att-h">
               <Users size={18} aria-hidden /> Who&apos;s going
             </h2>
-            <p className="mdp-muted">
-              {e.counts.interested + e.counts.going > 0
-                ? `${e.counts.going} going · ${e.counts.interested} interested`
-                : "No responses yet"}
-              {e.lookingForCompanyCount > 0 && ` · ${e.lookingForCompanyCount} looking for company`}
-            </p>
+            {/* With no responses the empty state below says "Be the first to say you're going", so no count line. */}
+            {e.counts.interested + e.counts.going > 0 && (
+              <p className="mdp-muted">
+                {`${e.counts.going} going · ${e.counts.interested} interested`}
+                {e.lookingForCompanyCount > 0 && ` · ${e.lookingForCompanyCount} looking for company`}
+              </p>
+            )}
             {!me ? (
               <SignupTeaser
                 action="attendees"
@@ -490,6 +556,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
                 count={e.counts.going + e.counts.interested}
                 noun={["person going or interested", "people going or interested"]}
                 cta="Sign up to see who's going"
+                emptyText="Be the first to say you're going"
               />
             ) : e.attendees.length ? (
               <ul className="ev-people">
@@ -499,10 +566,13 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
                   </li>
                 ))}
               </ul>
+            ) : e.counts.going + e.counts.interested === 0 ? (
+              <p className="mdp-muted">Be the first to say you&apos;re going.</p>
             ) : (
               <p className="mdp-muted">Nobody has chosen to show their attendance yet. Attendance is private unless each person opts in.</p>
             )}
           </section>
+          {!me && <JoinCard signedIn={false} />}
         </aside>
       </div>
 
@@ -543,10 +613,23 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
             <a className="mdp-btn mdp-primary" href={e.ticketUrl} target="_blank" rel="noopener noreferrer nofollow">
               Get tickets
             </a>
-          ) : (
+          ) : !me ? (
+            <GateButton action="rsvp" target={target} payload={rsvpPayload("GOING")} className="mdp-btn mdp-primary">
+              {e.requireApproval ? "Request to join" : "RSVP"}
+            </GateButton>
+          ) : !e.canRsvp ? (
             <a className="mdp-btn mdp-primary" href="#tickets">
-              {my ? rsvpLabel(my.status) : "RSVP"}
+              {my ? rsvpLabel(my.status) : "Tickets"}
             </a>
+          ) : (
+            <button
+              type="button"
+              className="mdp-btn mdp-primary"
+              disabled={busy || my?.status === "GOING" || my?.status === "PENDING_APPROVAL" || my?.status === "WAITLIST"}
+              onClick={() => rsvp("GOING")}
+            >
+              {my?.status === "GOING" ? "You're going" : my?.status === "WAITLIST" ? "On the waitlist" : my?.status === "PENDING_APPROVAL" ? "Request sent" : e.requireApproval ? "Request to join" : full ? (e.waitlistEnabled ? "Join waitlist" : "Sold out") : "RSVP"}
+            </button>
           )}
         </div>
       )}

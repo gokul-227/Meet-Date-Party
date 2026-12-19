@@ -120,6 +120,7 @@ export default function Landing({
               <Link href="/discover">Discover</Link>
               <Link href="/events">Events</Link>
               <Link href="/communities">Communities</Link>
+              <Link href="/pricing">Pricing</Link>
               {LEGAL_LINKS.map((l) => (
                 <Link key={l.href} href={l.href}>
                   {l.label}
