@@ -186,7 +186,7 @@ export function NameLine({ p }: { p: Profile }) {
 export const placeLine = (p: Profile) =>
   [p.city, p.distance != null ? `about ${p.distance} km away` : ""].filter(Boolean).join(" · ");
 export const shortDate = (v: string) =>
-  new Date(v).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" });
+  new Date(v).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export function Pager({
   offset,
