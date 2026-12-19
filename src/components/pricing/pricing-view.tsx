@@ -132,7 +132,7 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
                   className={`ui-btn ${plan.recommended ? "ui-btn--primary" : "ui-btn--secondary"}`}
                   href={signedIn ? "/home" : "/register"}
                 >
-                  {signedIn ? (plan.monthlyCents === 0 ? "Go to your feed" : "Included during launch") : "Start free"}
+                  {signedIn ? (plan.monthlyCents === 0 ? "Go to your feed" : "Included during launch") : "Join free"}
                 </Link>
               )}
             </div>

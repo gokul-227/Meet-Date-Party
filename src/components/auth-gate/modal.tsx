@@ -1,19 +1,36 @@
 "use client";
-// The sign-up modal: contextual headline, Google / Microsoft / email code, "Already have an account? Log in",
-// legal note. Native <dialog> (inert background) plus an explicit Tab trap, Escape and backdrop close.
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+// The sign-up modal: contextual headline, only actually configured OAuth providers, email code,
+// "Already have an account? Log in", and one legal note. Native <dialog> (inert background) plus an explicit
+// Tab trap, Escape and backdrop close.
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { Heart, X } from "lucide-react";
 import { CodeSignIn, ProviderIcon } from "@/components/account/code-sign-in";
 import { gateTitle, type GateRequest } from "@/lib/auth-gate/intent";
 import { trackGate } from "@/lib/auth-gate/track";
 
-const PROVIDERS = [
-  { id: "google", label: "Google" },
-  { id: "microsoft", label: "Microsoft" },
-] as const;
+type OAuthProvider = { id: string; label: string };
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+
+let cachedProviders: OAuthProvider[] | null = null;
+let providersPromise: Promise<OAuthProvider[]> | null = null;
+function loadProviders(): Promise<OAuthProvider[]> {
+  if (cachedProviders) return Promise.resolve(cachedProviders);
+  if (!providersPromise) {
+    providersPromise = fetch("/api/auth/providers")
+      .then((r) => (r.ok ? r.json() : { providers: [] }))
+      .then((d: { providers?: OAuthProvider[] }) => {
+        cachedProviders = Array.isArray(d?.providers) ? d.providers : [];
+        return cachedProviders;
+      })
+      .catch(() => {
+        providersPromise = null;
+        return [];
+      });
+  }
+  return providersPromise;
+}
 
 export function SignupModal({
   req,
@@ -28,7 +45,19 @@ export function SignupModal({
   const emailRef = useRef<HTMLInputElement>(null);
   const opener = useRef<Element | null>(null);
   const [mode, setMode] = useState<"signup" | "login">("signup");
+  const [providers, setProviders] = useState<OAuthProvider[]>(() => cachedProviders ?? []);
   const title = mode === "login" ? "Welcome back" : gateTitle(req);
+
+  useEffect(() => {
+    if (cachedProviders) return;
+    let live = true;
+    void loadProviders().then((list) => {
+      if (live) setProviders(list);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const d = ref.current;
@@ -38,6 +67,7 @@ export function SignupModal({
       else d.setAttribute("open", "");
     }
     const first =
+      d?.querySelector<HTMLElement>('input[type="email"]') ??
       d?.querySelector<HTMLElement>(".gate-oauth a") ??
       d?.querySelector<HTMLElement>(FOCUSABLE);
     first?.focus();
@@ -104,27 +134,32 @@ export function SignupModal({
         <p id="gate-sub" className="gate-sub">
           {mode === "login"
             ? "Log in with the same option you used before. No password needed."
-            : "Join for free without a password. You'll come right back here."}
+            : "Join free without a password. You'll come right back here to confirm."}
         </p>
-        <div className="gate-oauth">
-          {PROVIDERS.map((p) => (
-            <a
-              key={p.id}
-              className="ui-btn ui-btn--secondary ui-btn--lg ui-btn--block gate-provider"
-              href={`/api/auth/oauth/${p.id}/start?next=${next}`}
-              onClick={() => trackGate("started", req.action, { method: p.id })}
-            >
-              <ProviderIcon id={p.id} />
-              Continue with {p.label}
-            </a>
-          ))}
-        </div>
-        <p className="acc-divider gate-divider" role="separator">
-          or use an email code
-        </p>
+        {providers.length > 0 && (
+          <>
+            <div className="gate-oauth">
+              {providers.map((p) => (
+                <a
+                  key={p.id}
+                  className="ui-btn ui-btn--secondary ui-btn--lg ui-btn--block gate-provider"
+                  href={`/api/auth/oauth/${p.id}/start?next=${next}`}
+                  onClick={() => trackGate("started", req.action, { method: p.id })}
+                >
+                  <ProviderIcon id={p.id} />
+                  Continue with {p.label}
+                </a>
+              ))}
+            </div>
+            <p className="acc-divider gate-divider" role="separator">
+              or use an email code
+            </p>
+          </>
+        )}
         <CodeSignIn
           next={returnTo}
           emailRef={emailRef}
+          showLegal={false}
           onCodeRequested={() =>
             trackGate("started", req.action, { method: "email" })
           }
@@ -153,15 +188,14 @@ export function SignupModal({
                 className="gate-link"
                 onClick={() => setMode("signup")}
               >
-                Create a free account
+                Join free
               </button>
             </>
           )}
         </p>
         <p className="gate-legal">
-          By continuing you agree to our <Link href="/terms">Terms</Link> and
-          confirm you have read our <Link href="/privacy">Privacy Policy</Link>.
-          You must be 18 or older.
+          By continuing you agree to our <Link href="/terms">Terms</Link> and{" "}
+          <Link href="/privacy">Privacy Policy</Link>. Must be 18+ for dating.
         </p>
       </div>
     </dialog>
