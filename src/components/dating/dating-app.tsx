@@ -1,10 +1,5 @@
 "use client";
-import React, {
-  useState,
-  useEffect,
-  useCallback,
-  useRef,
-} from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 
 import {
   BrowserRouter,
@@ -149,7 +144,9 @@ function ErrorNote({ error }: { error: string }) {
   ) : null;
 }
 /** Screens that still use the earlier styles. */
-const old = (screen: React.ReactNode) => <div className="dating-app">{screen}</div>;
+const old = (screen: React.ReactNode) => (
+  <div className="dating-app">{screen}</div>
+);
 function Shell() {
   const nextRouter = useNextRouter();
   const { reload } = useApp();
@@ -175,7 +172,10 @@ function Shell() {
         <Route path="profile/edit" element={old(<ProfileEditor />)} />
         <Route path="onboarding" element={old(<ProfileEditor onboarding />)} />
         <Route path="preferences" element={<Preferences />} />
-        <Route path="settings" element={old(<SettingsPage onLogout={logout} />)} />
+        <Route
+          path="settings"
+          element={old(<SettingsPage onLogout={logout} />)}
+        />
         <Route path="notifications" element={old(<Notifications />)} />
         <Route path="plans" element={old(<Plans />)} />
         <Route path="checkout" element={old(<Checkout />)} />
@@ -186,7 +186,11 @@ function Shell() {
           path="*"
           element={
             <div className="dt-card">
-              <PageEmpty title="This page does not exist" text="The link may be old or mistyped." link="/discover" />
+              <PageEmpty
+                title="This page does not exist"
+                text="The link may be old or mistyped."
+                link="/discover"
+              />
             </div>
           }
         />
@@ -417,10 +421,80 @@ function OwnProfile() {
           Edit profile
         </Link>
       </Heading>
-      <div className="narrow">
-        <ProfileCard p={me!} detail />
+      <div className="own-profile">
+        <div className="narrow">
+          <ProfileCard p={me!} detail />
+        </div>
+        <ProfileChecklist p={me!} />
       </div>
     </>
+  );
+}
+/** What makes the profile easier to say hello to, from the profile itself. */
+function ProfileChecklist({ p }: { p: Profile }) {
+  const photos = p.photos?.length ?? 0;
+  const prompts = (p.prompts || []).filter((x: any) =>
+    x?.answer?.trim(),
+  ).length;
+  const items = [
+    {
+      done: photos >= 3,
+      label: "Photos",
+      note: `${photos} added · 3 or more help people say hello`,
+    },
+    {
+      done: p.bio?.trim().length >= 40,
+      label: "About you",
+      note: p.bio?.trim() ? "A few lines about you" : "Not written yet",
+    },
+    {
+      done: (p.interests?.length ?? 0) >= 3,
+      label: "Interests",
+      note: `${p.interests?.length ?? 0} chosen`,
+    },
+    {
+      done: prompts > 0,
+      label: "Prompts",
+      note: prompts
+        ? `${prompts} answered`
+        : "Answer one to start a conversation",
+    },
+    {
+      done: Boolean(p.verified),
+      label: "Photo verification",
+      note: p.verified ? "Verified" : "Ask our team in the Safety center",
+    },
+  ];
+  const done = items.filter((i) => i.done).length;
+  return (
+    <aside className="profile-checklist" aria-label="Profile checklist">
+      <h2>Your profile</h2>
+      <p>
+        {done} of {items.length} done
+      </p>
+      <div className="profile-meter" aria-hidden="true">
+        <span style={{ width: `${(done / items.length) * 100}%` }} />
+      </div>
+      <ul>
+        {items.map((i) => (
+          <li key={i.label} data-done={i.done || undefined}>
+            <span className="profile-check" aria-hidden="true">
+              {i.done ? "✓" : ""}
+            </span>
+            <span>
+              <b>{i.label}</b>
+              <small>{i.note}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Link className="button" to="/profile/edit">
+        Edit profile
+      </Link>
+      <Link className="button outline" to="/safety">
+        Safety center
+      </Link>
+    </aside>
   );
 }
 const interestOptions = [
@@ -1196,7 +1270,8 @@ function Safety() {
         <div className="form-panel">
           <h2>Report a concern</h2>
           <p>
-            Only moderators see reports. <a href="/safety#report">How reporting works</a>
+            Only moderators see reports.{" "}
+            <a href="/safety#report">How reporting works</a>
           </p>
           <form
             onSubmit={async (e) => {
@@ -1264,7 +1339,8 @@ function Safety() {
                 if (
                   !(await askConfirm({
                     title: `Unblock ${p.name}?`,
-                    message: "This also unblocks them in the Meet-Date-Party social app.",
+                    message:
+                      "This also unblocks them in the Meet-Date-Party social app.",
                     confirmLabel: "Unblock",
                   }))
                 )
@@ -1319,9 +1395,9 @@ function Account() {
         <p>Email {me!.email_verified ? "verified" : "awaiting verification"}</p>
         <h2>Delete dating profile</h2>
         <p>
-          This hides your dating profile and ends your matches. Your Meet-Date-Party
-          account remains available. Some records are retained for safety and
-          billing obligations.
+          This hides your dating profile and ends your matches. Your
+          Meet-Date-Party account remains available. Some records are retained
+          for safety and billing obligations.
         </p>
         <label>
           Type DELETE to confirm
@@ -1492,7 +1568,12 @@ function Admin() {
             Search members
             <input value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
-          <div className="table-wrap" role="region" tabIndex={0} aria-label="Members">
+          <div
+            className="table-wrap"
+            role="region"
+            tabIndex={0}
+            aria-label="Members"
+          >
             <table>
               <thead>
                 <tr>
@@ -1503,7 +1584,11 @@ function Admin() {
                 </tr>
               </thead>
               <tbody>
-                {!data.users.length && <tr><td colSpan={4}>No members found.</td></tr>}
+                {!data.users.length && (
+                  <tr>
+                    <td colSpan={4}>No members found.</td>
+                  </tr>
+                )}
                 {data.users.map((u: any) => (
                   <tr key={u.id}>
                     <td>{u.name}</td>
@@ -1545,7 +1630,11 @@ function Admin() {
                       await patch("/admin/reports/" + r.id, { status });
                       await reload();
                     } catch (e) {
-                      setError(e instanceof Error ? e.message : "Could not update this report.");
+                      setError(
+                        e instanceof Error
+                          ? e.message
+                          : "Could not update this report.",
+                      );
                     }
                   }}
                 >
@@ -1560,7 +1649,9 @@ function Admin() {
             onChange={reload}
           />
           <h2>Subscriptions</h2>
-          {!data.subscriptions.length && <p className="muted">No subscriptions.</p>}
+          {!data.subscriptions.length && (
+            <p className="muted">No subscriptions.</p>
+          )}
           {data.subscriptions.map((s: any) => (
             <p key={s.id}>
               {s.user_id} · {s.plan} · {s.status}
@@ -1595,8 +1686,7 @@ function Admin() {
             onClick={async () => {
               try {
                 await post("/admin/users/" + selected.id + "/status", {
-                  status:
-                    selected.status === "active" ? "suspended" : "active",
+                  status: selected.status === "active" ? "suspended" : "active",
                   reason,
                 });
                 setSelected(null);
@@ -1617,7 +1707,12 @@ function Admin() {
     </>
   );
 }
-function DatingDialog({ label, onClose, match, children }: {
+function DatingDialog({
+  label,
+  onClose,
+  match,
+  children,
+}: {
   label: string;
   onClose: () => void;
   match?: boolean;
@@ -1630,13 +1725,26 @@ function DatingDialog({ label, onClose, match, children }: {
     dialog.showModal();
     return () => {
       dialog.close();
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+      if (trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus();
     };
   }, []);
   return (
-    <dialog ref={ref} aria-label={label} className={match ? "match-modal" : "modal"}
-      onCancel={(event) => { event.preventDefault(); onClose(); }}>
-      <button type="button" className="dialog-close" aria-label="Close" onClick={onClose}>
+    <dialog
+      ref={ref}
+      aria-label={label}
+      className={match ? "match-modal" : "modal"}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <button
+        type="button"
+        className="dialog-close"
+        aria-label="Close"
+        onClick={onClose}
+      >
         <X size={20} />
       </button>
       {children}
@@ -1682,7 +1790,11 @@ class ErrorBoundary extends React.Component<
 function SharedAccountRedirect({ signup = false }: { signup?: boolean }) {
   const router = useNextRouter();
   useEffect(() => {
-    router.replace((signup ? "/register" : "/login") + "?next=" + encodeURIComponent("/dating"));
+    router.replace(
+      (signup ? "/register" : "/login") +
+        "?next=" +
+        encodeURIComponent("/dating"),
+    );
   }, [router, signup]);
   return <p>Opening your shared account…</p>;
 }
@@ -1694,9 +1806,9 @@ function Enrollment({ onDone }: { onDone: () => void }) {
       <span className="eyebrow">ONE ACCOUNT. MORE POSSIBILITIES.</span>
       <h1>Make room for a real connection.</h1>
       <p>
-        Your Meet-Date-Party account is already connected. Confirm your date of birth to
-        set up a private dating profile. Your birthday stays private; only your
-        age is shown.
+        Your Meet-Date-Party account is already connected. Confirm your date of
+        birth to set up a private dating profile. Your birthday stays private;
+        only your age is shown.
       </p>
       <form
         onSubmit={async (e) => {
@@ -1778,8 +1890,12 @@ export default function DatingApp({ socialUser }: { socialUser: SocialUser }) {
             ) : pending ? (
               <div className="dating-error" role="status">
                 Your dating profile is scheduled for deletion on{" "}
-                {new Date(pending).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" })}. It is
-                hidden until then.
+                {new Date(pending).toLocaleDateString("en", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}
+                . It is hidden until then.
                 <p>
                   <button
                     onClick={async () => {
