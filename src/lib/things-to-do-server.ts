@@ -265,7 +265,7 @@ export async function landingPages() {
 }
 
 /** Nearby cities (same country first, then by distance) that have an indexable city page. */
-export async function neighbourCities(city: LandingCity, limit = 8) {
+export async function neighbourCities(city: Pick<LandingCity, "slug" | "lat" | "lng">, limit = 8) {
   const counts = await landingCounts();
   const rows = await db.city.findMany({
     where: { slug: { in: [...counts.keys()].filter((s) => s !== city.slug && (counts.get(s)?.week ?? 0) >= MIN_ITEMS) } },

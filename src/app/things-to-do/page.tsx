@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { MapPin } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { JoinCard } from "@/components/auth-gate";
-import { absUrl, breadcrumbJsonLd, jsonLd, SITE_NAME } from "@/lib/seo";
+import { absUrl, breadcrumbJsonLd, clip, jsonLd, pageMeta, NOINDEX_FOLLOW } from "@/lib/seo";
 import { MIN_ITEMS, TOPICS, thingsToDoHref } from "@/lib/things-to-do";
 import { landingCounts } from "@/lib/things-to-do-server";
 import { archiveCities, archiveHref } from "@/lib/event-archive";
@@ -14,25 +14,15 @@ export const dynamic = "force-dynamic";
 const title = "Things to do this week, city by city";
 const description =
   "Concerts, nightlife, comedy, festivals, exhibitions and more: upcoming events this week, city by city.";
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: "/things-to-do" },
-  openGraph: {
-    title,
-    description,
-    url: "/things-to-do",
-    type: "website",
-    siteName: SITE_NAME,
-    images: [{ url: "/og/landing", width: 1200, height: 630 }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-    images: ["/og/landing"],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cities = [...((await landingCounts().catch(() => null))?.values() ?? [])]
+    .filter(c => c.week >= MIN_ITEMS).sort((a, b) => b.week - a.week);
+  const summary = cities.length
+    ? clip(`This week by city · ${cities.slice(0, 5).map(c => `${c.name} (${c.week})`).join(", ")}. Explore events by date and category.`, 154)
+    : description;
+  const meta = pageMeta(title, summary, "/things-to-do", undefined, "website", "/og/landing");
+  return cities.length ? meta : { ...meta, ...NOINDEX_FOLLOW };
+}
 
 export default async function Page() {
   const counts = await landingCounts().catch(() => null);

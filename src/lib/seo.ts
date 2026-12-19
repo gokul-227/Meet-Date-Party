@@ -8,7 +8,7 @@ import { memoPublic } from "@/lib/ttl-cache";
 import { resolveCitySlug } from "@/lib/discovery/handlers/geo";
 import { eventAutoDescription, tidyName, venueAutoDescription } from "@/lib/seo-descriptions";
 import { landingCounts } from "@/lib/things-to-do-server";
-import { topicForCategory } from "@/lib/things-to-do";
+import { MIN_ITEMS, topicForCategory } from "@/lib/things-to-do";
 
 export const SITE_NAME = "Meet-Date-Party";
 export const SITE_DESCRIPTION =
@@ -23,7 +23,7 @@ export const siteUrl = () =>
 export const absUrl = (path: string) =>
   siteUrl() + (path.startsWith("/") ? path : "/" + path);
 
-const clip = (s: string, n = 160) => {
+export const clip = (s: string, n = 160) => {
   const t = s.replace(/\s+/g, " ").trim();
   return t.length <= n ? t : t.slice(0, n - 1).replace(/\s+\S*$/, "") + "…";
 };
@@ -42,10 +42,10 @@ export const NOINDEX_FOLLOW: Metadata = { robots: { index: false, follow: true }
 export function fitTitle(...candidates: string[]): { absolute: string } {
   const suffix = ` | ${SITE_NAME}`;
   const xs = candidates.map((c) => c.replace(/\s+/g, " ").trim()).filter(Boolean);
-  const withSuffix = xs.find((c) => c.length + suffix.length <= 60);
+  const withSuffix = xs.find((c) => c.length + suffix.length < 60);
   if (withSuffix) return { absolute: withSuffix + suffix };
-  const alone = xs.find((c) => c.length <= 60);
-  return { absolute: alone ?? clip(xs[0] ?? SITE_NAME, 60) };
+  const alone = xs.find((c) => c.length < 60);
+  return { absolute: alone ?? clip(xs[0] ?? SITE_NAME, 59) };
 }
 
 // ── loaders (React cache: generateMetadata and the page share one query per request; memoPublic: public rows are
@@ -132,6 +132,7 @@ type SeoEvent = NonNullable<Awaited<ReturnType<typeof loadEvent>>>;
 export const isIndexableEvent = (e: SeoEvent) =>
   e.visibility === "PUBLIC" &&
   !e.isAdult &&
+  !e.venue?.adultOnly &&
   (e.status === "PUBLISHED" || e.status === "CANCELED");
 /** An event with no venue and no address has nothing to show on a map or in a rich result: noindex. */
 export const isThinEvent = (e: { venueName: string; address: string; venue: unknown }) =>
@@ -251,6 +252,16 @@ export const loadVenue = cache(memoPublic(async (slug: string) =>
   120_000,
 ));
 
+export const isThinHub = (count: number) => count < MIN_ITEMS;
+
+export const cityEventFilter = (now: Date) => ({
+  visibility: "PUBLIC" as const,
+  status: "PUBLISHED" as const,
+  isAdult: false,
+  NOT: { venue: { adultOnly: true } },
+  startsAt: { gte: now },
+});
+
 export const loadCity = cache(memoPublic(async (input: string) => {
   const slug = await resolveCitySlug(input);
   if (!slug) return null;
@@ -266,12 +277,7 @@ export const loadCity = cache(memoPublic(async (input: string) => {
       timezone: true,
       country: { select: { name: true } },
       events: {
-        where: {
-          visibility: "PUBLIC",
-          status: "PUBLISHED",
-          isAdult: false,
-          startsAt: { gte: now },
-        },
+        where: cityEventFilter(now),
         orderBy: { startsAt: "asc" },
         take: 20,
         select: {
@@ -291,12 +297,7 @@ export const loadCity = cache(memoPublic(async (input: string) => {
       _count: {
         select: {
           events: {
-            where: {
-              visibility: "PUBLIC",
-              status: "PUBLISHED",
-              isAdult: false,
-              startsAt: { gte: now },
-            },
+            where: cityEventFilter(now),
           },
           venues: { where: { status: "ACTIVE", adultOnly: false } },
         },
@@ -454,7 +455,7 @@ const humanize = (s: string) =>
     .replace(/^\w/, (c) => c.toUpperCase());
 const money = (cents: number) => (cents / 100).toFixed(2);
 
-function pageMeta(
+export function pageMeta(
   titleIn: string | { absolute: string },
   description: string,
   path: string,
@@ -472,7 +473,7 @@ function pageMeta(
   const images = list.length ? list : undefined;
   image = og ?? image;
   return {
-    title: titleIn,
+    title: typeof titleIn === "string" ? fitTitle(titleIn) : titleIn,
     description,
     alternates: { canonical: path },
     openGraph: {
@@ -493,6 +494,7 @@ function pageMeta(
 }
 
 export const LISTINGS: Record<string, [string, string]> = {
+  videos: ["Event videos", "Watch videos from events and discover places to go."],
   discover: [
     "Discover events, places and people nearby",
     "Find what is on tonight: events, nightlife, venues and communities in your city.",
@@ -542,11 +544,9 @@ export function eventTitle(e: Pick<SeoEvent, "title" | "venueName" | "startsAt" 
   const venue = place && !name.toLowerCase().includes(place.toLowerCase()) && place !== e.city.name ? place : "";
   const where = (v: string, c: string) => [v, c].filter(Boolean).join(", ");
   // Long names: keep the date (people search "<event> <date>") and clip the name instead.
-  const clipped = `${clip(name, 60 - date.length - 3)} · ${date}`;
-  return fitTitle(
-    ...[where(venue, city), city, ""].map((w) => `${name}${w ? ` – ${w}` : ""} · ${date}`),
-    clipped,
-  ).absolute;
+  const clipped = `${clip(name, 59 - date.length - 3)} · ${date}`;
+  const candidates = [where(venue, city), city, ""].map(w => `${name}${w ? ` – ${w}` : ""} · ${date}`);
+  return fitTitle(candidates.find(t => t.length < 60) ?? clipped).absolute;
 }
 
 /**
@@ -564,7 +564,7 @@ export function eventMetaDescription(
   const lead = `${e.status === "CANCELED" ? "Cancelled: " : ""}${shortDate(e.startsAt, e.timezone)}${place ? ` at ${place}` : ""}, ${e.city.name}${e.isFree ? " · free entry" : ""}. `;
   // The auto description already starts with these facts; do not repeat them.
   const text = body.replace(/\s+/g, " ").trim();
-  return clip(text.includes(e.city.name) && text.includes(e.title) ? text : lead + text, 155);
+  return clip(text.includes(e.city.name) && text.includes(e.title) ? text : lead + text, 154);
 }
 
 // Returned when a detail URL names an entity that does not exist (e.g. a past event the cleanup job deleted).
@@ -578,6 +578,8 @@ export async function discoveryMetadata(
 ): Promise<Metadata | typeof MISSING | null> {
   const [head, slug, extra] = segments;
   const path = "/" + segments.join("/");
+  if (path === "/nightlife/clubs")
+    return pageMeta("Nightclubs and dance venues", "Find clubs, explore their venues and plan your next night out.", path, undefined, "website", "/og/page/nightlife");
   if (!slug && LISTINGS[head])
     return pageMeta(LISTINGS[head][0], LISTINGS[head][1], path, undefined, "website", `/og/page/${head}`);
   if (!slug || extra || NON_ENTITY.has(slug)) return null;
@@ -587,7 +589,8 @@ export async function discoveryMetadata(
     if (!isIndexableEvent(e))
       return { title: e.isAdult ? "Event" : e.title, ...NOINDEX };
     const title = { absolute: eventTitle(e) };
-    const desc = eventMetaDescription(e, await eventDescription(e));
+    const ended = (e.endsAt ?? e.startsAt) < new Date();
+    const desc = clip((ended ? "Ended · " : "") + eventMetaDescription(e, await eventDescription(e)), 154);
     const meta = pageMeta(
       title,
       desc,
@@ -596,7 +599,7 @@ export async function discoveryMetadata(
       "article",
       `/og/event/${e.slug}`,
     );
-    return isThinEvent(e) ? { ...meta, ...NOINDEX_FOLLOW } : meta;
+    return isThinEvent(e) || (ended && !e.description.trim()) ? { ...meta, ...NOINDEX_FOLLOW } : meta;
   }
   if (head === "venues") {
     const v = await loadVenue(slug);
@@ -610,7 +613,7 @@ export async function discoveryMetadata(
       `${name}, ${v.city.name}`,
       name,
     );
-    const desc = clip(venueDescription(v), 155);
+    const desc = clip(venueDescription(v), 154);
     const meta = pageMeta(
       title,
       desc,
@@ -633,7 +636,7 @@ export async function discoveryMetadata(
     const n = (x: number) => x.toLocaleString("en-GB");
     const desc = clip(
       `${n(c._count.events)} upcoming events and ${n(c._count.venues)} venues in ${c.name}, ${c.country.name}: parties, concerts, meetups, bars and clubs, with dates, addresses and opening hours.`,
-      155,
+      154,
     );
     const meta = pageMeta(
       title,
@@ -643,10 +646,7 @@ export async function discoveryMetadata(
       "website",
       `/og/city/${c.slug}`,
     );
-    // Thin pages (no events or venues) stay out of the index.
-    return c._count.events + c._count.venues > 0
-      ? meta
-      : { ...meta, ...NOINDEX };
+    return isThinHub(c._count.events) ? { ...meta, ...NOINDEX_FOLLOW } : meta;
   }
   if (head === "communities") {
     const m = await loadCommunity(slug);
@@ -656,7 +656,7 @@ export async function discoveryMetadata(
     const desc = clip(
       m.description ||
         `${m.name}: a ${humanize(m.category).toLowerCase()} community${m.city ? ` in ${m.city.name}` : ""} on ${SITE_NAME}.`,
-      155,
+      154,
     );
     return pageMeta(
       fitTitle(
@@ -681,7 +681,7 @@ export async function discoveryMetadata(
       n
         ? `Upcoming events ${head === "organizers" ? "by" : "with"} ${name}${cities.length ? ` in ${cities.join(", ")}` : ""}: ${n}${n >= 20 ? "+" : ""} listed, next ${next.title} on ${shortDate(next.startsAt, next.timezone)}. Dates, venues and tickets.`
         : (o.bio || `${name} on ${SITE_NAME}. No upcoming events are listed right now.`),
-      155,
+      154,
     );
     const meta = pageMeta(
       fitTitle(
@@ -834,18 +834,15 @@ export function eventJsonLd(e: SeoEvent, description?: string) {
   // Listing photo (size unknown) plus the 1200x630 card, so Google always has an image at least 1200px wide.
   const images = [httpsImage(e.imageUrl), absUrl(`/og/event/${e.slug}`)].filter(Boolean) as string[];
   const offerUrl = httpsImage(e.ticketUrl) || httpsImage(e.externalUrl) || url;
-  const availability =
-    e.status === "CANCELED"
-      ? "https://schema.org/Discontinued"
-      : "https://schema.org/InStock";
   const base = {
     url: offerUrl,
-    availability,
-    validFrom: e.updatedAt.toISOString(),
+    ...(e.status === "CANCELED" || (e.endsAt ?? e.startsAt) < new Date()
+      ? { availability: "https://schema.org/Discontinued" }
+      : {}),
   };
-  const offers = e.isFree
+  const offers = !e.currency ? undefined : e.isFree
     ? { "@type": "Offer", price: "0", priceCurrency: e.currency, ...base }
-    : e.priceMinCents != null
+    : e.priceMinCents != null && e.priceMinCents >= 0
       ? e.priceMaxCents != null && e.priceMaxCents > e.priceMinCents
         ? {
             "@type": "AggregateOffer",
@@ -860,7 +857,7 @@ export function eventJsonLd(e: SeoEvent, description?: string) {
             priceCurrency: e.currency,
             ...base,
           }
-      : { "@type": "Offer", ...base }; // price unknown: still point to where tickets/details are
+      : undefined;
   const event = {
     "@type": "Event",
     "@id": id,
@@ -908,7 +905,7 @@ export function eventJsonLd(e: SeoEvent, description?: string) {
           })),
         }
       : {}),
-    offers,
+    ...(offers ? { offers } : {}),
   };
   const crumbs: Crumb[] = [
     ["Cities", "/cities"],

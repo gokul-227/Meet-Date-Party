@@ -1548,3 +1548,18 @@ body.mdp-noscroll {
     white-space: nowrap;
   }
 }
+
+.related-guides {
+  padding: 20px 16px;
+  color: var(--text-2);
+}
+.related-guides nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 12px;
+}
+.related-guides a {
+  color: var(--brand-text);
+  text-decoration: underline;
+}

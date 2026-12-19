@@ -9,7 +9,7 @@ import { CoverCredit } from "@/components/cover-credit";
 import { cityCoverPath, readCredit } from "@/lib/media/covers";
 import { Card, CardTitle } from "@/components/ui/card";
 import { JoinCard } from "@/components/auth-gate";
-import { absUrl, breadcrumbJsonLd, fitTitle, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
+import { absUrl, breadcrumbJsonLd, clip, fitTitle, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
 import { tidyName } from "@/lib/seo-descriptions";
 import { archiveHref } from "@/lib/event-archive";
 import { HUB_MIN_ITEMS, MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, thingsToDoHref, topicBySlug, whenPhrase } from "@/lib/things-to-do";
@@ -125,8 +125,8 @@ export async function landingMetadata(p: LandingParams): Promise<Metadata> {
   const titleObj =
     t && r.when
       ? r.when === WEEKEND
-        ? fitTitle(`${t.label} in ${name} this weekend (${short})`, `${t.label} in ${name} this weekend`, `${t.label} in ${name}`)
-        : fitTitle(`${t.label} in ${name} today and tonight`, `${t.label} in ${name} today`, `${t.label} in ${name}`)
+        ? fitTitle(`${t.label} in ${name} this weekend (${short})`, `${t.label} in ${name} this weekend`, `${name} weekend · ${t.label}`)
+        : fitTitle(`${t.label} in ${name} today and tonight`, `${t.label} in ${name} today`, `${name} today · ${t.label}`)
       : r.topic === TONIGHT
       ? fitTitle(`${name} events tonight: things to do today`, `${name} events tonight`, `Tonight in ${name}`)
       : r.topic === WEEKEND
@@ -138,14 +138,15 @@ export async function landingMetadata(p: LandingParams): Promise<Metadata> {
             )
           : fitTitle(`Things to do in ${name} this week (${short})`, `Things to do in ${name} this week`, `${name} this week`);
   const title = titleObj.absolute.replace(` | ${SITE_NAME}`, "");
-  const description =
+  const rawDescription =
     n > 0
       ? `${n} upcoming ${r.noun} in ${r.city.name}, ${r.city.country.name} for ${r.dates}${r.events[0] ? `, starting with ${r.events[0].title}` : ""}. See dates and venues, and find people to go with.`
       : `Upcoming ${r.noun} in ${r.city.name}, ${r.city.country.name} for ${r.dates}.`;
+  const description = clip(rawDescription, 154);
   const image = { url: ogImagePath(r.path), width: 1200, height: 630, alt: r.heading };
   return {
     title: titleObj,
-    description: description.length > 155 ? description.slice(0, 152).replace(/\s+\S*$/, "") + "…" : description,
+    description,
     alternates: { canonical: r.path },
     // Thin pages stay out of the index but still pass link equity.
     ...(n < r.min ? { robots: { index: false, follow: true } } : {}),

@@ -6,7 +6,6 @@ import {
   Heart,
   House,
   Search,
-  UserRound,
   UsersRound,
 } from "lucide-react";
 import "@/app/public-pages.css";
@@ -86,16 +85,9 @@ export function PublicBar({
           </div>
         ) : (
           <div>
+            <Link className="pub-login" href="/register">Sign up</Link>
             <Link
-              className="pub-round pub-account"
-              aria-label="Create an account"
-              title="Create an account"
-              href="/register"
-            >
-              <UserRound size={21} aria-hidden />
-            </Link>
-            <Link
-              className="pub-login"
+              className="pub-account"
               href={active === "home" ? "#join" : "/login"}
             >
               Log in

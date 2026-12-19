@@ -384,9 +384,10 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
               )}
             </div>
           ) : authPending ? null : (
-            <Link className="ui-btn ui-btn--primary mdp-signin" href="/login">
-              Log in
-            </Link>
+            <>
+              <Link href="/login">Log in</Link>
+              <Link className="ui-btn ui-btn--primary mdp-signin" href="/register">Sign up</Link>
+            </>
           )}
         </div>
       </header>
