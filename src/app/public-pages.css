@@ -376,12 +376,8 @@ html:has(.pub-bar) {
 
 /* Account entry: keep provider choices and form actions intact while clarifying the welcome panel. */
 .acc-auth:has(.acc-code) .acc-auth__card { border-radius: 14px; border-top: 4px solid #0866ff; box-shadow: 0 10px 28px rgb(22 57 115 / 12%); }
-.acc-auth:has(.acc-code) .acc-auth__side { border-radius: 14px; background: linear-gradient(145deg, #0866ff, #704be1); color: #fff; padding: 24px; }
-.acc-auth:has(.acc-code) .acc-auth__side :is(h1, h2, h3, p, li, a) { color: #fff; }
 .acc-auth:has(.acc-code) .acc-auth__perks { gap: 12px; }
-.acc-auth:has(.acc-code) .acc-auth__perks > * { border-radius: 10px; background: rgb(255 255 255 / 14%); padding: 12px; }
 .acc-auth:has(.acc-code) .acc-auth__links .acc-link { min-height: 44px; border-radius: 8px; }
-@media (max-width: 900px) { .acc-auth:has(.acc-code) .acc-auth__side { padding: 18px; } }
 .pub-quick-start { display: grid; gap: 14px; }
 .pub-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
 .pub-section-heading h2 { margin: 3px 0 0; font-size: 22px; }
@@ -2060,3 +2056,15 @@ html:has(.pub-bar) {
 .pub-home .pub-local a:nth-child(4n) { background: linear-gradient(125deg, #c2410c, #be123c); }
 
 @media (max-width: 600px) { .pub-home .pub-quick-start { display: none; } }
+
+/* Sign in and sign up: a colourful welcome side next to a plain, readable form. */
+.acc-standalone .acc-auth:has(.acc-code) { max-width: 1120px; align-items: stretch; }
+.acc-auth:has(.acc-code) .acc-auth__intro { padding: 28px; border-radius: 16px; background: linear-gradient(130deg, #0866ff, #7c3aed 58%, #e4405f); color: #fff; align-content: start; }
+.acc-auth:has(.acc-code) .acc-auth__intro :is(p, b, small, .acc-auth__headline, .acc-auth__para) { color: #fff; }
+.acc-auth__art { width: min(100%, 420px); margin: 0 auto 4px; }
+.acc-auth__art svg { display: block; width: 100%; height: auto; }
+.acc-auth:has(.acc-code) .acc-auth__perks li { background: rgb(15 23 42 / 22%); box-shadow: none; border-radius: 12px; }
+.acc-auth:has(.acc-code) .acc-auth__perk-icon { color: #fff; background: linear-gradient(135deg, #0866ff, #38bdf8); }
+.acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(2) .acc-auth__perk-icon { background: linear-gradient(135deg, #31a24c, #00a3a3); }
+.acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(3) .acc-auth__perk-icon { background: linear-gradient(135deg, #ff7a00, #e4405f); }
+@media (max-width: 900px) { .acc-auth__art { display: none; } .acc-auth:has(.acc-code) .acc-auth__intro { padding: 18px; } }
