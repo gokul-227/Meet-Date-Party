@@ -31,3 +31,7 @@
 [data-theme="dark"] .people-v3-hero--pink{background:linear-gradient(115deg,#442430,#342649)}
 [data-theme="dark"] .people-v3-hero p,[data-theme="dark"] .people-settings-hero p{color:#d0d5df}
 [data-theme="dark"] .people-v3-stat{background:#242526}
+/* Titles on the blue page banner stay readable. */
+.soc-page > .mdp-page-head .mdp-kicker,
+.soc-page > .mdp-page-head h1 { color: #fff; }
+.soc-page > .mdp-page-head .mdp-btn.mdp-primary { color: #0b4fd6; background: #fff; }
