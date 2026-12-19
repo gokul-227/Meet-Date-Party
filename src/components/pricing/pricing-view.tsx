@@ -87,6 +87,12 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
         </div>
       </header>
 
+      <section className="prc-overview" aria-label="Launch pricing summary">
+        <div><span className="prc-overview__icon prc-overview__green" aria-hidden="true">✓</span><span><b>Free during launch</b><small>Current price for launch plans</small></span></div>
+        <div><span className="prc-overview__icon prc-overview__blue" aria-hidden="true">€</span><span><b>{PLANS.length} plans</b><small>Compare the available options</small></span></div>
+        <div><span className="prc-overview__icon prc-overview__pink" aria-hidden="true">♡</span><span><b>No charge now</b><small>We will notify you before billing starts</small></span></div>
+      </section>
+
       <section aria-label="Plans" className="prc-grid">
         {PLANS.map((plan) => (
           <article
@@ -216,6 +222,12 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
           </table>
         </div>
       </section>
+
+      <aside className="prc-help" aria-label="Plan support">
+        <span className="prc-help__icon" aria-hidden="true"><Mail size={21} /></span>
+        <div><h2>Need help choosing?</h2><p>Contact us about the Business plan or any question about plan limits.</p></div>
+        <a className="ui-btn ui-btn--secondary" href={`mailto:${PRICING_CONTACT_EMAIL}`}>Contact the team</a>
+      </aside>
 
       <section className="prc-section" aria-labelledby="faq-h">
         <h2 id="faq-h">Frequently asked questions</h2>

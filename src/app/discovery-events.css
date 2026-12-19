@@ -2,7 +2,64 @@
    Tokens only (see docs/design/REDESIGN.md). Legacy mdp-* building blocks are re-skinned inside these pages
    so they match the ui- primitives without touching discovery-shell.css. */
 .ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap { display: grid; gap: var(--space-4); min-width: 0; }
+.ev-page, .vn-page, .nl-wrap { gap: 18px; }
+.ev-page .mdp-page-head, .vn-page .mdp-page-head { padding: clamp(22px, 3vw, 34px); border-radius: 14px; background: linear-gradient(120deg, #0866ff, #5148e5 58%, #8b5cf6); color: #fff; box-shadow: 0 8px 24px rgb(32 76 170 / 18%); }
+.ev-page .mdp-page-head :is(h1, p, small), .vn-page .mdp-page-head :is(h1, p, small) { color: #fff; }
+.ev-page .mdp-page-head h1, .vn-page .mdp-page-head h1 { font-size: clamp(26px, 3vw, 34px); }
+.ev-page .mdp-grid, .vn-page .mdp-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 16px; }
+.ev-page .mdp-grid > *, .vn-page .mdp-grid > * { border-radius: 12px; overflow: hidden; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ev-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ev-overview > div { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 13px; border: 1px solid var(--divider-soft); border-radius: 12px; background: var(--surface); box-shadow: 0 5px 16px rgb(20 50 90 / 7%); }
+.ev-overview > div > span:last-child { display: grid; gap: 3px; min-width: 0; }
+.ev-overview b { overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.ev-overview small { color: var(--text-2); }
+.ev-overview-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; color: white; background: #0866ff; }
+.ev-directory-title { display: flex; align-items: center; gap: 12px; }
+.ev-directory-title h1 { margin: 0; }
+.ev-directory-title p { margin: 3px 0 0; }
+.ev-directory-icon { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 14px; color: white; background: #0866ff; }
+.ev-directory-pink { background: linear-gradient(135deg, #e4405f, #8b5cf6); }
+.ev-directory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; padding: 0; list-style: none; }
+.ev-directory-grid > li { display: grid; gap: 8px; align-content: start; border-radius: 13px; border-top: 3px solid #0866ff; }
+.ev-directory-grid > li:nth-child(4n + 2) { border-top-color: #31a24c; } .ev-directory-grid > li:nth-child(4n + 3) { border-top-color: #8b5cf6; } .ev-directory-grid > li:nth-child(4n) { border-top-color: #e4405f; }
+.ev-profile { isolation: isolate; }
+.ev-profile-art { position: absolute; z-index: -1; right: 3%; top: 8px; width: min(28vw, 220px); height: 118px; opacity: .8; }
+.ticket-title { display: flex; align-items: center; gap: 12px; }
+.ticket-title h1 { margin: 0; } .ticket-title p { margin: 3px 0 0; }
+.ticket-title-icon { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 14px; color: white; background: linear-gradient(135deg, #0866ff, #8b5cf6); }
+.venue-submit-head { display: flex; align-items: center; gap: 16px; margin: -4px 0 18px; padding: 18px; border-radius: 13px; background: linear-gradient(110deg, #eaf2ff, #f3edff); }
+.venue-submit-head svg { width: 130px; flex: none; }
+.venue-submit-head h1, .venue-submit-head p { margin: 2px 0; }
+.venue-submit-card { border-radius: 14px; border-top: 4px solid #00a3a3; }
+@media (max-width: 600px) { .venue-submit-head { align-items: flex-start; flex-direction: column; } .venue-submit-head svg { width: 110px; } }
+@media (max-width: 700px) { .ev-profile-art { width: 140px; right: 0; opacity: .55; } }
+.ev-overview-green { background: #31a24c; } .ev-overview-purple { background: #8b5cf6; } .ev-overview-orange { background: #ff7a00; } .ev-overview-pink { background: #e4405f; }
+@media (max-width: 680px) { .ev-overview { grid-template-columns: 1fr; gap: 8px; } .ev-overview > div { min-height: 60px; } }
+
+/* Calendar grid gets the same colourful, compact event treatment as the listings. */
+.ev-cal { gap: 8px; }
+.ev-cal-d { min-height: 112px; border: 1px solid color-mix(in srgb, #0866ff 10%, var(--divider-soft)); transition: transform .16s ease, box-shadow .16s ease; }
+.ev-cal-d:not(.ev-cal-empty):hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgb(20 50 90 / 12%); }
+.ev-cal-today { outline: 2px solid #0866ff; background: color-mix(in srgb, #0866ff 5%, var(--surface)); }
+.ev-cal-e { display: block; min-height: 24px; padding: 4px 7px; background: linear-gradient(105deg, #0866ff, #5148e5); }
+.ev-cal-e.ev-st-going { background: linear-gradient(105deg, #31a24c, #00a3a3); }
+.ev-cal-e.ev-st-interested { background: linear-gradient(105deg, #e4405f, #8b5cf6); }
+.vn-results { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 16px; }
+.vn-card { border-radius: 14px; overflow: hidden; border-top: 3px solid #0866ff; box-shadow: 0 6px 20px rgb(20 50 90 / 8%); transition: transform .18s ease, box-shadow .18s ease; }
+.vn-card:nth-child(4n + 2) { border-top-color: #31a24c; } .vn-card:nth-child(4n + 3) { border-top-color: #8b5cf6; } .vn-card:nth-child(4n) { border-top-color: #ff7a00; }
+.vn-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(20 50 90 / 14%); }
+.vn-card-body { padding: 14px; }
+.vn-thumb { min-height: 150px; }
+.ev-card { border-radius: 14px; overflow: hidden; border-top: 3px solid #0866ff; box-shadow: 0 6px 20px rgb(20 50 90 / 8%); transition: transform .18s ease, box-shadow .18s ease; }
+.ev-card:nth-child(4n + 2) { border-top-color: #31a24c; } .ev-card:nth-child(4n + 3) { border-top-color: #8b5cf6; } .ev-card:nth-child(4n) { border-top-color: #e4405f; }
+.ev-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(20 50 90 / 14%); }
+.ev-card :is(img, .ev-hero-img) { transition: transform .25s ease; }
+.ev-card:hover :is(img, .ev-hero-img) { transform: scale(1.025); }
+.ev-citybadge { background: linear-gradient(110deg, #0866ff, #5148e5); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .ev-card, .ev-card :is(img, .ev-hero-img) { transition: none; } .ev-card:hover, .ev-card:hover :is(img, .ev-hero-img) { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ev-cal-d { transition: none; } .ev-cal-d:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vn-card { transition: none; } .vn-card:hover { transform: none; } }
 
 /* ---- Re-skinned building blocks (scoped) ---- */
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-card { background: var(--surface); color: var(--text-1); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--space-4); margin: 0; }
@@ -387,3 +444,23 @@
   margin: 0 0 8px;
   font-weight: 600;
 }
+
+/* Listing with a right column (Events). */
+.ev-columns { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; align-items: start; min-width: 0; }
+.ev-main-col { display: grid; gap: 14px; min-width: 0; }
+.ev-side .hub-btn { justify-content: center; }
+@media (max-width: 1180px) { .ev-columns { grid-template-columns: minmax(0, 1fr); } }
+.ev-badges .ev-srcbadge { display: block; line-height: 1.5; }
+:is(.ev-page, .vn-page) .mdp-page-head .mdp-btn.mdp-primary { background: #fff; color: #0b57d0; }
+:is(.ev-page, .vn-page) .mdp-page-head .mdp-btn.mdp-primary:hover { background: #eaf3ff; }
+
+.nl-wrap .nl-banner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 260px); gap: 20px; align-items: center; padding: 24px 28px; background: linear-gradient(120deg, #312e81, #7c3aed 55%, #e4405f); }
+.nl-wrap .nl-banner::before { display: none; }
+.nl-wrap .nl-banner :is(h1, p) { color: #fff; }
+.nl-wrap .nl-banner svg { width: 100%; height: auto; max-height: 150px; }
+.nl-cities { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; width: 100%; margin-top: 16px; }
+.nl-cities a { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 12px 14px; border-radius: 12px; color: #fff; font-weight: 700; background: linear-gradient(125deg, #0866ff, #0891b2); }
+.nl-cities a:nth-child(4n + 2) { background: linear-gradient(125deg, #7c3aed, #be185d); }
+.nl-cities a:nth-child(4n + 3) { background: linear-gradient(125deg, #15803d, #0f766e); }
+.nl-cities a:nth-child(4n) { background: linear-gradient(125deg, #c2410c, #be123c); }
+@media (max-width: 600px) { .nl-wrap .nl-banner { grid-template-columns: minmax(0, 1fr); } .nl-wrap .nl-banner svg { display: none; } }

@@ -51,7 +51,8 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
     else groups.push({ label, items: [n] });
   }
   return (
-    <div className="mdp-fill">
+    <div className="mdp-fill ntf-layout">
+    <div className="ntf-main">
     <Card className={"ntf" + (rows && rows.length < 6 ? "" : " mdp-grow")} aria-labelledby="ntf-title">
       <div className="ntf__head">
         <div>
@@ -144,12 +145,12 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
         ))
       )}
     </Card>
-    {rows && rows.length < 6 && (
-      <>
-        <SuggestedEvents limit={3} />
-        <SuggestedCommunities className="mdp-grow" limit={3} />
-      </>
-    )}
+    </div>
+    <aside className="ntf-context" aria-label="Explore Meet-Date-Party">
+      <div className="ntf-context__intro"><span className="ntf-context__icon" aria-hidden="true"><HeartHandshake size={21} /></span><div><b>Make a plan</b><span>Find events and communities for your next free evening.</span></div></div>
+      <SuggestedEvents limit={3} />
+      <SuggestedCommunities limit={3} />
+    </aside>
     </div>
   );
 }
