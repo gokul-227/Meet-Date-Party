@@ -1,15 +1,25 @@
 // /things-to-do: hub listing every city with an indexable "things to do" page and its top topics.
 import Link from "./guide-link";
 import type { Metadata } from "next";
-import { MapPin } from "lucide-react";
+import { CalendarDays, MapPin } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { JoinCard } from "@/components/auth-gate";
+import { CityGuideArt, SkylineArt, TopicArt } from "@/components/artwork/scenes";
 import { absUrl, breadcrumbJsonLd, clip, jsonLd, pageMeta, NOINDEX_FOLLOW } from "@/lib/seo";
-import { MIN_ITEMS, TOPICS, thingsToDoHref } from "@/lib/things-to-do";
+import { MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, thingsToDoHref } from "@/lib/things-to-do";
 import { landingCounts } from "@/lib/things-to-do-server";
 import { archiveCities, archiveHref } from "@/lib/event-archive";
 
 export const dynamic = "force-dynamic";
+
+const MOODS = [
+  ["/events?category=concert", "MUSIC", "Concerts"],
+  ["/nightlife", "NIGHTLIFE", "Nightlife"],
+  ["/events?category=food-drink", "FOOD", "Food & drink"],
+  ["/events?category=art", "ARTS", "Art"],
+  ["/events?category=sports", "SPORTS", "Sports"],
+  ["/events?category=singles", "DATING", "Singles events"],
+] as const;
 
 const title = "Things to do this week, city by city";
 const description =
@@ -53,7 +63,8 @@ export default async function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(ld) }}
       />
-      <header className="ttd-head">
+      <header className="ttd-head ttd-banner">
+        <div className="ttd-banner__copy">
         <h1>Things to do this week</h1>
         <p className="ttd-intro">
           Pick a city to see events today, this weekend or later in the week.
@@ -64,7 +75,21 @@ export default async function Page() {
         <Link className="ttd-primary" href="/cities">
           Find a city
         </Link>
+        </div>
+        <div className="ttd-banner__art">
+          <CityGuideArt />
+        </div>
       </header>
+      <nav className="ttd-moods" aria-label="Browse events by type">
+        {MOODS.map(([href, topic, label]) => (
+          <Link key={href} href={href}>
+            <span className="ttd-moods__bg">
+              <TopicArt topic={topic} />
+            </span>
+            <strong>{label}</strong>
+          </Link>
+        ))}
+      </nav>
       <JoinCard />
       {!counts || !archives ? (
         <Card pad role="alert">
@@ -72,33 +97,44 @@ export default async function Page() {
           <Link href="/events">Browse events</Link>
         </Card>
       ) : !cities.length ? (
-        <Card pad role="status">
-          No weekly guides yet. <Link href="/events">See upcoming events</Link>
+        <Card pad role="status" className="ttd-none">
+          <CalendarDays size={28} aria-hidden="true" />
+          <p>
+            <strong>No weekly guides yet.</strong> A city gets its own guide once {MIN_ITEMS} events are listed for the
+            next 7 days. <Link href="/events">See upcoming events</Link>
+          </p>
         </Card>
       ) : null}
       <ul className="ttd-cities">
-        {cities.map((c) => (
+        {cities.map((c, i) => (
           <li key={c.slug}>
-            <Card pad>
-              <h2>
-                <MapPin size={20} aria-hidden="true" />
-                <Link href={thingsToDoHref(c.slug)}>
-                  Things to do in {c.name}
-                </Link>
-              </h2>
-              <p className="ttd-muted">
-                {c.week} events this week · {c.countryCode} ·{" "}
-                <Link href={archiveHref(c.slug)}>All upcoming events</Link>
-              </p>
-              <p className="ttd-topiclinks">
-                {TOPICS.filter((t) => (c.topics[t.slug] ?? 0) >= MIN_ITEMS)
-                  .slice(0, 5)
-                  .map((t) => (
-                    <Link key={t.slug} href={thingsToDoHref(c.slug, t.slug)}>
-                      {t.label}
-                    </Link>
-                  ))}
-              </p>
+            <Card>
+              <span className="pk-sky">
+                <SkylineArt seed={c.slug} tone={i} />
+              </span>
+              <div className="ttd-city">
+                <h2>
+                  <MapPin size={20} aria-hidden="true" />
+                  <Link href={thingsToDoHref(c.slug)}>
+                    Things to do in {c.name}
+                  </Link>
+                </h2>
+                <p className="ttd-muted">
+                  {c.week} events this week · {c.countryCode} ·{" "}
+                  <Link href={archiveHref(c.slug)}>All upcoming events</Link>
+                </p>
+                <p className="ttd-topiclinks">
+                  {c.today >= MIN_ITEMS ? <Link href={thingsToDoHref(c.slug, TONIGHT)}>Today</Link> : null}
+                  {c.weekend >= MIN_ITEMS ? <Link href={thingsToDoHref(c.slug, WEEKEND)}>This weekend</Link> : null}
+                  {TOPICS.filter((t) => (c.topics[t.slug] ?? 0) >= MIN_ITEMS)
+                    .slice(0, 5)
+                    .map((t) => (
+                      <Link key={t.slug} href={thingsToDoHref(c.slug, t.slug)}>
+                        {t.label}
+                      </Link>
+                    ))}
+                </p>
+              </div>
             </Card>
           </li>
         ))}

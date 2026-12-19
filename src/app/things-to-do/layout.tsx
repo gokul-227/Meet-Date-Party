@@ -3,11 +3,11 @@
 import Link from "./guide-link";
 import { PublicBar } from "@/components/public-bar";
 import { CalendarDays, Map, MapPin, Plus, Ticket } from "lucide-react";
-import { ThemeToggle } from "@/components/ui/theme";
-import { LEGAL_LINKS } from "@/lib/legal";
+import { PublicFooter } from "@/components/public/kit";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { AuthGateProvider, GatePrompts } from "@/components/auth-gate";
 import "../public-pages.css";
+import "./guides.css";
 
 export default function ThingsToDoLayout({
   children,
@@ -57,21 +57,7 @@ export default function ThingsToDoLayout({
             {children}
           </main>
         </div>
-        <footer className="ttd-foot">
-          <div className="ttd-foot__row">
-            <Link href="/things-to-do">Things to do</Link>
-            <Link href="/events">Events</Link>
-            <Link href="/cities">Cities</Link>
-            <Link href="/pricing">Pricing</Link>
-            {LEGAL_LINKS.map((l) => (
-              <Link key={l.href} href={l.href}>
-                {l.label}
-              </Link>
-            ))}
-            <span>© {new Date().getFullYear()} Meet-Date-Party</span>
-            <ThemeToggle />
-          </div>
-        </footer>
+        <PublicFooter />
       </div>
     </AuthGateProvider>
   );
