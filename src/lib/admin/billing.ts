@@ -101,5 +101,5 @@ export async function revenue(now = new Date()) {
     x[r.kind as "subscription" | "ppv" | "tip"] += Number(r.cents);
     x.count += Number(r.n);
   }
-  return { months: Object.values(months), currency: "USD" };
+  return { months: Object.values(months), currency: "EUR" };
 }

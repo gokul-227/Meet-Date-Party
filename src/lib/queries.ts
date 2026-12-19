@@ -304,7 +304,8 @@ export async function adminData() {
 }
 export async function conversations(user: User) {
   const rows = await db.conversation.findMany({
-    where: { participants: { some: { userId: user.id } } },
+    // Outing, event and community chats live at /chats. Listed here they looked like a private chat with one member.
+    where: { kind: "DIRECT", participants: { some: { userId: user.id } } },
     include: {
       participants: { include: { user: { select: authorSelect } } },
       messages: { take: 1, orderBy: { createdAt: "desc" } },
@@ -351,8 +352,8 @@ export async function conversations(user: User) {
 }
 export async function thread(user: User, id: string, cursor?: string) {
   assert(
-    await db.conversationParticipant.findUnique({
-      where: { conversationId_userId: { conversationId: id, userId: user.id } },
+    await db.conversationParticipant.findFirst({
+      where: { conversationId: id, userId: user.id, conversation: { kind: "DIRECT" } },
     }),
     403,
     "Conversation access denied.",

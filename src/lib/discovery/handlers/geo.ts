@@ -113,7 +113,14 @@ export const geoHandler: Handler = async (ctx) => {
         imageCredit: true,
         country: { select: { name: true, code: true } },
         neighborhoods: { select: { id: true, name: true }, orderBy: { name: "asc" }, take: 200 },
-        _count: { select: { venues: true, events: true, communities: true } },
+        // Only what the page can show: no drafts, past events, closed places or removed communities.
+        _count: {
+          select: {
+            venues: { where: { status: "ACTIVE" } },
+            events: { where: { status: "PUBLISHED", visibility: "PUBLIC", startsAt: { gte: new Date() } } },
+            communities: { where: { removed: false, visibility: "PUBLIC" } },
+          },
+        },
       },
     });
     if (!city) throw new HttpError(404, "City not found.");

@@ -1392,10 +1392,14 @@
 .dating-app {
   display: grid;
   gap: var(--space-4);
+  width: 100%;
   max-width: 1080px;
   margin: 0 auto;
   color: var(--text-1);
   font-size: var(--fs-body);
+}
+.dating-app:has(> .editor) {
+  max-width: 680px;
 }
 .dating-app *,
 .dating-app *::before,
@@ -2125,7 +2129,9 @@
 .dating-app .photo-label h2 span {
   font-weight: 400;
 }
-.dating-app .photo-label p {
+.dating-app .photo-label p,
+.dating-app .form-panel .photo-label p {
+  color: var(--on-brand);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -2778,7 +2784,16 @@
   display: grid;
   margin-top: var(--space-4);
 }
+.dating-app .form-panel p a,
+.dating-app .form-panel > a:not(.button),
+.dating-app .muted a {
+  color: var(--brand-text);
+  font-weight: 600;
+}
 .dating-app .settings-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: var(--space-3);
   border-radius: var(--radius-sm);
   font-weight: 600;
@@ -3048,6 +3063,10 @@
 .dating-enroll p {
   color: var(--text-2);
   line-height: 1.5;
+}
+.dating-enroll p a {
+  color: var(--brand-text);
+  font-weight: 600;
 }
 .dating-enroll form {
   display: grid;

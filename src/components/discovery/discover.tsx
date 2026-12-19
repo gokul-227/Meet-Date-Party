@@ -14,7 +14,7 @@ import { Avatar } from "@/components/avatar";
 import type { ModuleProps } from "./router";
 import { useCity, writeCity, type CityChoice } from "./shell-widgets";
 import { eventTime } from "./ev-common";
-import { ErrorBox, useApi } from "./soc-ui";
+import { ErrorBox, label, useApi } from "./soc-ui";
 import { RemoteImg } from "@/components/remote-img";
 import { cityCoverPath, coverAlt, eventCover, type ImageCredit } from "@/lib/media/covers";
 import { CoverCredit } from "@/components/cover-credit";
@@ -81,7 +81,7 @@ type SearchResults = {
     events?: EventItem[];
     venues?: (Named & { categoryLabel: string; address: string; adultOnly: boolean })[];
     communities?: (Named & { category: string; memberCount: number })[];
-    people?: { id: string; name: string; username: string; avatarId: string | null; headline: string; city: { name: string } | null; isCreator: boolean; href: string }[];
+    people?: { id: string; name: string; username: string; avatarId: string | null; headline: string; city: { name: string } | null; isCreator: boolean; href: string | null }[];
     organizers?: (Named & { verified: boolean; eventCount: number })[];
     artists?: (Named & { genres: string[] })[];
     cities?: (Named & { countryCode: string; eventCount: number; venueCount: number })[];
@@ -103,6 +103,7 @@ function useAdult(signedIn: boolean) {
   return [on, set] as const;
 }
 
+const count = (n: number, one: string, many = one + "s") => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
 const fmt = (d: string, tz: string, endsAt?: string | null) => {
   try {
     return `${new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: tz }).format(new Date(d))} · ${eventTime({ startsAt: d, endsAt: endsAt ?? null, timezone: tz })}`;
@@ -371,7 +372,8 @@ function SearchView({ me }: { me: ModuleProps["me"] }) {
   };
   const r = res.data?.results;
   const section = (key: Exclude<TabKey, "all">, title: string, body: React.ReactNode, count: number) =>
-    (tab === "all" || tab === key) && (
+    // "All" lists only what was found; a single tab says when it has nothing.
+    (tab === key || (tab === "all" && count > 0)) && (
       <section key={key} aria-labelledby={`dsc-r-${key}`} className="dsc-results">
         <div className="dsc-head">
           <h2 id={`dsc-r-${key}`}>{title}</h2>
@@ -444,7 +446,7 @@ function SearchView({ me }: { me: ModuleProps["me"] }) {
                         <UsersRound size={18} aria-hidden />
                         <span>
                           <strong>{c.name}</strong>
-                          <small>{[c.category, `${c.memberCount} members`, c.city?.name].filter(Boolean).join(" · ")}</small>
+                          <small>{[label(c.category), count(c.memberCount, "member"), c.city?.name].filter(Boolean).join(" · ")}</small>
                         </span>
                       </Link>
                     </li>
@@ -461,17 +463,18 @@ function SearchView({ me }: { me: ModuleProps["me"] }) {
                   </p>
                 ) : (
                   <ul className="dsc-list">
-                    {r.people?.map((p) => (
-                      <li key={p.id}>
-                        <Link href={p.href}>
+                    {r.people?.map((p) => {
+                      const row = (
+                        <>
                           <Avatar user={p} />
                           <span>
                             <strong>{p.name}</strong> {p.isCreator && <span className="mdp-badge">Creator</span>}
                             <small>{["@" + p.username, p.headline, p.city?.name].filter(Boolean).join(" · ")}</small>
                           </span>
-                        </Link>
-                      </li>
-                    ))}
+                        </>
+                      );
+                      return <li key={p.id}>{p.href ? <Link href={p.href}>{row}</Link> : <div className="dsc-list__row">{row}</div>}</li>;
+                    })}
                   </ul>
                 ),
                 res.data.peopleRequiresSignIn ? 1 : (r.people?.length ?? 0),
@@ -523,7 +526,7 @@ function SearchView({ me }: { me: ModuleProps["me"] }) {
                         <span>
                           <strong>{c.name}</strong>
                           <small>
-                            {c.countryCode} · {c.eventCount} events · {c.venueCount} places
+                            {c.countryCode} · {count(c.eventCount, "event")} · {count(c.venueCount, "place")}
                           </small>
                         </span>
                       </Link>
@@ -566,8 +569,11 @@ function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
       </header>
       <div className="dsc-city-bar">
         <span>
-          <MapPin size={16} aria-hidden /> {city.name}, {city.country.name} · {city._count.events} events · {city._count.venues} places · {city._count.communities} communities ·{" "}
-          <Link href={thingsToDoHref(city.slug)}>Things to do this week</Link>
+          <MapPin size={16} aria-hidden />
+          <span>
+            {city.name}, {city.country.name} · {count(city._count.events, "event")} · {count(city._count.venues, "place")} · {count(city._count.communities, "community", "communities")}{" · "}
+            <Link href={thingsToDoHref(city.slug)}>Things to do this week</Link>
+          </span>
         </span>
         <button
           type="button"

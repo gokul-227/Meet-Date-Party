@@ -235,6 +235,7 @@ type BarcodeDetectorT = { detect: (src: CanvasImageSource) => Promise<{ rawValue
 export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
   const { data, error, loading } = useApi<ManageData>(me ? `events/${encodeURIComponent(slug)}/manage` : null);
   const [code, setCode] = useState(""),
+    [arrived, setArrived] = useState(0), // checked in since this page loaded
     [log, setLog] = useState<{ ok: boolean; text: string; at: Date }[]>([]),
     [scanning, setScanning] = useState(false),
     [canScan, setCanScan] = useState(false);
@@ -250,6 +251,7 @@ export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
     if (!raw.trim()) return;
     try {
       const r = await api<{ attendee: Person; ticketCode: string }>(`events/${e.id}/check-in`, { code: raw });
+      setArrived((n) => n + 1);
       setLog((l) => [{ ok: true, text: `✓ ${r.attendee.name} (${r.ticketCode})`, at: new Date() }, ...l].slice(0, 30));
     } catch (x) {
       setLog((l) => [{ ok: false, text: `✗ ${(x as Error).message}`, at: new Date() }, ...l].slice(0, 30));
@@ -294,10 +296,10 @@ export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
       <p className="mdp-kicker">Check-in</p>
       <h1>{e.title}</h1>
       <p className="mdp-muted">
-        {data.stats.checkedIn} checked in of {data.stats.counts.GOING ?? 0} going
+        {data.stats.checkedIn + arrived} checked in of {data.stats.counts.GOING ?? 0} going
       </p>
       <form
-        className="ev-search"
+        className="ev-checkin__form"
         onSubmit={(x) => {
           x.preventDefault();
           submit(code);

@@ -8,6 +8,7 @@ import {
   Search,
   UsersRound,
 } from "lucide-react";
+import { PublicBarAccount } from "./public-bar-account";
 import "@/app/public-pages.css";
 
 const tabs = [
@@ -20,11 +21,11 @@ const tabs = [
 
 export function PublicBar({
   active,
-  signedIn = false,
+  signedIn,
   returnTo,
 }: {
   active?: "home" | "events" | "legal";
-  /** A signed-in member gets a way back into the app instead of sign-up and log-in links. */
+  /** Leave out when the page cannot know; the bar then asks the browser. */
   signedIn?: boolean;
   /** Optional same-origin path to return to after joining or logging in. */
   returnTo?: string;
@@ -84,25 +85,7 @@ export function PublicBar({
             </Link>
           ))}
         </nav>
-        {signedIn ? (
-          <div>
-            <Link className="pub-login" href="/home">
-              Open the app
-            </Link>
-          </div>
-        ) : (
-          <div>
-            <Link className="pub-login" href={`/register${nextQuery}`}>
-              Join free
-            </Link>
-            <Link
-              className="pub-account"
-              href={active === "home" ? "#join" : `/login${nextQuery}`}
-            >
-              Log in
-            </Link>
-          </div>
-        )}
+        <PublicBarAccount signedIn={signedIn} home={active === "home"} nextQuery={nextQuery} />
       </header>
     </>
   );

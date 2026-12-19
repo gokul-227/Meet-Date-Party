@@ -24,7 +24,7 @@ import "./account.css";
 
 const money = (cents: number) => "€" + (cents / 100).toFixed(2);
 const day = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" }) : "-";
+  iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "-";
 const tone = (s: string) => {
   const v = s.toUpperCase();
   if (["ACTIVE", "SUCCEEDED", "APPROVED", "PAID"].includes(v)) return "is-good";
@@ -97,7 +97,7 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
       <PageHead
         icon={<CreditCard size={24} />}
         title="Subscriptions"
-        sub="Creators you support. Payments are processed securely by Stripe; cancel any time."
+        sub="Creators you support. You can cancel any time."
       />
       {!rows ? null : rows.length === 0 ? (
         <Card>
@@ -184,15 +184,16 @@ const STUDIO_TABS = [
 ];
 
 /** Creator studio header with route tabs. Rendered on every /creator/* page. */
-export function StudioHead({ route }: { route: string }) {
+export function StudioHead({ route, creator = true }: { route: string; creator?: boolean }) {
   const current = route.replace(/^\/creator\/?/, "") || "dashboard";
   const tab = STUDIO_TABS.find((t) => t.id === current);
   return (
     <PageHead
       icon={<Sparkles size={24} />}
       title={route === "/creator/settings" ? "Your creator space" : "Creator studio"}
-      sub={tab && tab.id !== "dashboard" ? tab.label : "Manage your posts, subscribers and earnings."}
+      sub={tab && tab.id !== "dashboard" ? tab.label : creator ? "Manage your posts, subscribers and earnings." : "Set up your page to start posting."}
       actions={
+        creator &&
         current !== "posts/new" && (
           <Button variant="primary" href="/creator/posts/new" icon={<PenSquare size={18} />}>
             Create post
@@ -200,11 +201,14 @@ export function StudioHead({ route }: { route: string }) {
         )
       }
     >
-      <Tabs
-        label="Creator studio"
-        value={current}
-        items={STUDIO_TABS.map((t) => ({ ...t, href: "/creator/" + t.id }))}
-      />
+      {/* The other tabs send people without a creator page straight back here. */}
+      {creator && (
+        <Tabs
+          label="Creator studio"
+          value={current}
+          items={STUDIO_TABS.map((t) => ({ ...t, href: "/creator/" + t.id }))}
+        />
+      )}
     </PageHead>
   );
 }

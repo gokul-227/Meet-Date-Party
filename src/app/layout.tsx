@@ -33,8 +33,9 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#242526" },
   ],
 };
+// Local development never reports to the live site's analytics.
 // Cloudflare Web Analytics: cookie-less, no personal data, so no consent banner is needed (see /privacy).
-const CF_BEACON_TOKEN = process.env.NEXT_PUBLIC_CF_BEACON_TOKEN || "4c450523160746f2bc19a3908b829099";
+const CF_BEACON_TOKEN = process.env.NEXT_PUBLIC_CF_BEACON_TOKEN || (process.env.NODE_ENV === "production" ? "4c450523160746f2bc19a3908b829099" : "");
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>

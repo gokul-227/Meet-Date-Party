@@ -415,11 +415,29 @@ try {
       (await req("GET", "/likes/received", undefined, b.cookie)).json().gated,
       true,
     );
+    // Launch default: paid limits are off, so everyone may send enhanced interest.
+    const before = process.env.PLAN_LIMITS_ENFORCED;
+    delete process.env.PLAN_LIMITS_ENFORCED;
     assert.equal(
-      (await req("POST", "/discovery/" + c.id + "/interest", {}, a.cookie))
-        .statusCode,
-      403,
+      (await req("GET", "/profile/me", undefined, a.cookie)).json().can_interest,
+      true,
     );
+    process.env.PLAN_LIMITS_ENFORCED = "true";
+    try {
+      assert.equal(
+        (await req("GET", "/profile/me", undefined, a.cookie)).json()
+          .can_interest,
+        false,
+      );
+      assert.equal(
+        (await req("POST", "/discovery/" + c.id + "/interest", {}, a.cookie))
+          .statusCode,
+        403,
+      );
+    } finally {
+      if (before === undefined) delete process.env.PLAN_LIMITS_ENFORCED;
+      else process.env.PLAN_LIMITS_ENFORCED = before;
+    }
     assert.equal(
       (
         await req(

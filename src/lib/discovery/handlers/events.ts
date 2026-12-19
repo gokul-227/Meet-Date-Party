@@ -292,7 +292,7 @@ async function eventDetail(ctx: Ctx, key: string) {
     // Who's going is a signed-in detail (sign-up gate): signed-out visitors and crawlers get the counts only.
     !u ? [] : db.eventRsvp.findMany({
       where: { eventId: e.id, status: { in: ["GOING", "INTERESTED"] }, showAttendance: true, user: { suspended: false }, ...(blocked.length ? { userId: { notIn: blocked } } : {}) },
-      select: { status: true, user: { select: personSelect } },
+      select: { status: true, user: { select: { ...personSelect, role: true } } },
       orderBy: { createdAt: "asc" },
       take: 24,
     }),
@@ -359,7 +359,8 @@ async function eventDetail(ctx: Ctx, key: string) {
     counts: { ...counts.get(e.id)!, waitlist },
     lookingForCompanyCount: company,
     goTogetherHref: `/go-together/event/${e.id}`,
-    attendees: attendees.map((a) => ({ ...a.user, status: a.status })),
+    // Only creators (and staff) have a public /username page; the client links those names only.
+    attendees: attendees.map(({ user: { role, ...person }, status }) => ({ ...person, status, hasPage: role !== "SUBSCRIBER" })),
     myRsvp: mine && mine.status !== "CANCELED" ? { status: mine.status, showAttendance: mine.showAttendance, lookingForCompany: mine.lookingForCompany, ticketCode: mine.status === "GOING" ? mine.ticketCode : null, checkedInAt: mine.checkedInAt } : null,
     canManage: manager,
     canRsvp: canRsvp(accessEvent(e), u, { ...facts, adultOptIn: true }),
@@ -643,7 +644,8 @@ async function checkIn(ctx: Ctx, e: FullEvent) {
   const res = await db.eventRsvp.updateMany({ where: { id: r.id, checkedInAt: null }, data: { checkedInAt: new Date() } });
   if (res.count === 0) {
     const again = await db.eventRsvp.findUnique({ where: { id: r.id }, select: { checkedInAt: true } });
-    throw new HttpError(409, `Already checked in at ${again?.checkedInAt?.toISOString() ?? "an earlier time"}.`);
+    const at = again?.checkedInAt?.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: safeTimezone(e.timezone) });
+    throw new HttpError(409, at ? `Already checked in: ${at}.` : "Already checked in.");
   }
   return ok({ ok: true, attendee: r.user, ticketCode: normalized, checkedInAt: new Date() });
 }

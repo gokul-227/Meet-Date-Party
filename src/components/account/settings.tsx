@@ -108,7 +108,7 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
             required
             autoComplete="username"
             maxLength={40}
-            hint={"Your profile link: /" + (v.username.trim() || "username")}
+            hint={me.role === "CREATOR" || me.role === "ADMIN" ? "Your profile link: /" + (v.username.trim() || "username") : "People use it to find, invite or block you."}
             value={v.username}
             onChange={(e) => set("username", e.target.value)}
           />
@@ -307,7 +307,7 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
             </p>
           )}
         </Section>
-        <Section id="billing" title="Subscriptions" hint="Payments are processed by Stripe. Manage each subscription on its page.">
+        <Section id="billing" title="Subscriptions" hint="Manage each subscription on its page.">
           <ul className="set-links">
             <li>
               <Link href="/subscriptions">
