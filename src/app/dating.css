@@ -1330,7 +1330,14 @@
     gap: var(--space-2);
   }
   .dt-deck__stack {
-    height: clamp(340px, calc(100dvh - var(--topbar-h) - var(--mdp-bottom-bar-h) - 52px - 44px - 64px - 24px), 620px);
+    height: clamp(
+      340px,
+      calc(
+        100dvh - var(--topbar-h) - var(--mdp-bottom-bar-h) - 52px - 44px -
+          64px - 24px
+      ),
+      620px
+    );
   }
   /* Answer buttons stay above the host app's bottom bar while the details scroll. */
   .dt-deck__actions {
@@ -1462,7 +1469,9 @@
   font-size: var(--fs-body);
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, transform 0.1s;
+  transition:
+    background 0.15s,
+    transform 0.1s;
 }
 .dating-app button:hover,
 .dating-app .button:hover {
@@ -1524,7 +1533,10 @@
   font-weight: 600;
   color: var(--text-1);
 }
-.dating-app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+.dating-app
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+    [type="file"]
+  ),
 .dating-app textarea,
 .dating-app select {
   width: 100%;
@@ -1538,9 +1550,12 @@
   font: inherit;
   font-size: var(--fs-body);
   font-weight: 400;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
-.dating-app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+.dating-app
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
 .dating-app textarea:focus,
 .dating-app select:focus {
   border-color: var(--brand);
@@ -1787,6 +1802,89 @@
 }
 .dating-app .narrow > .button {
   justify-self: center;
+}
+
+/* Own profile: the card and a checklist side by side when there is room. */
+.dating-app .own-profile {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (min-width: 1100px) {
+  .dating-app .own-profile {
+    grid-template-columns: minmax(0, 520px) minmax(240px, 300px);
+    justify-content: center;
+  }
+  .dating-app .own-profile > .narrow {
+    margin: 0;
+  }
+  .dating-app .profile-checklist {
+    position: sticky;
+    top: calc(var(--header-h, 56px) + var(--space-4));
+  }
+}
+.dating-app .profile-checklist {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.dating-app .profile-checklist h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.dating-app .profile-checklist > p {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.dating-app .profile-meter {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--surface-3);
+}
+.dating-app .profile-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+}
+.dating-app .profile-checklist ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dating-app .profile-checklist li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.dating-app .profile-checklist li b {
+  display: block;
+  font-size: 14px;
+}
+.dating-app .profile-checklist li small {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.dating-app .profile-check {
+  display: grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  font-size: 12px;
+  place-items: center;
+}
+.dating-app .profile-checklist li[data-done] .profile-check {
+  border-color: var(--brand);
+  color: #fff;
+  background: var(--brand);
 }
 
 /* ---------- Loading ---------- */
@@ -2690,7 +2788,7 @@
 }
 .dating-app .plans {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: var(--space-4);
 }
 .dating-app .plan {
@@ -2701,7 +2799,9 @@
   padding: var(--space-5);
 }
 .dating-app .plan.featured {
-  box-shadow: 0 0 0 2px var(--brand), var(--shadow-card);
+  box-shadow:
+    0 0 0 2px var(--brand),
+    var(--shadow-card);
 }
 .dating-app .plan > svg {
   color: var(--brand-text);
@@ -2744,7 +2844,11 @@
 }
 .dating-app .plan button,
 .dating-app .plan .button {
+  gap: 6px;
   margin-top: var(--space-3);
+  padding-inline: 12px;
+  /* Three plans share the column: keep each call to action on one line. */
+  white-space: nowrap;
 }
 .dating-app .safety-grid {
   display: grid;
@@ -2793,15 +2897,21 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.dating-app .modal > :is(h2, p, label) { flex-basis: 100%; }
-.dating-app .modal button:not(.dialog-close) { flex: 1; }
+.dating-app .modal > :is(h2, p, label) {
+  flex-basis: 100%;
+}
+.dating-app .modal button:not(.dialog-close) {
+  flex: 1;
+}
 .dating-app .match-modal[open] {
   display: grid;
   justify-items: center;
   gap: 8px;
   text-align: center;
 }
-.dating-app .match-modal > svg { color: var(--brand-text); }
+.dating-app .match-modal > svg {
+  color: var(--brand-text);
+}
 @media (max-width: 600px) {
   .dating-app dialog[open] {
     width: 100%;
@@ -2810,7 +2920,10 @@
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
     border-radius: 8px 8px 0 0;
   }
-  .dating-app dialog button.dialog-close { width: 44px; height: 44px; }
+  .dating-app dialog button.dialog-close {
+    width: 44px;
+    height: 44px;
+  }
 }
 .dating-app .match-modal p {
   color: var(--text-2);
@@ -3002,7 +3115,9 @@
     grid-template-columns: 1fr;
   }
   .dating-app .chat {
-    height: calc(100dvh - var(--topbar-h) - var(--mdp-bottom-bar-h, 0px) - 140px);
+    height: calc(
+      100dvh - var(--topbar-h) - var(--mdp-bottom-bar-h, 0px) - 140px
+    );
   }
   .dating-app .message {
     max-width: 85%;
