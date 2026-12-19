@@ -2,7 +2,7 @@
 // Billing: plans and prices, subscriptions, purchases, refunds (Stripe live, confirmed), revenue.
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
-import { ConfirmDialog, Failure, Head, Kpi, ListBody, Loading, Search, Select, Status, Table, Toolbar, money, useAdmin, useList, when, who, type UserCard } from "./kit";
+import { ConfirmDialog, Donut, Empty, Failure, Head, Kpi, ListBody, Loading, Monogram, Search, Select, Status, Table, Toolbar, money, useAdmin, useList, when, UserIdentity, type UserCard } from "./kit";
 import { EURO_PATTERN, euroToCents } from "@/lib/euro-input";
 import { PLAN_LIMIT_KEYS, PLAN_LIMIT_LABELS, PLANS, formatEur, formatLimit, isPlanLimitsEnforced } from "@/lib/plans";
 
@@ -13,7 +13,24 @@ export function AdminPlans() {
   const enforced = isPlanLimitsEnforced();
   return (
     <section>
-      <Head title="Plans & prices" sub="Single-source launch plan catalogue (read-only), Stripe prices (live) and creator membership tiers." />
+      <Head title="Plans & prices" sub="Single-source launch plan catalogue (read-only), Stripe prices (live) and creator membership tiers." accent="purple" />
+      <div className="adm-plan-grid">
+        {PLANS.map((plan) => (
+          <div className="adm-plan-card" key={plan.id}>
+            <h3>
+              {plan.name}
+              {plan.recommended && <Status value="FEATURED" />}
+            </h3>
+            <div className="adm-plan-card__price">
+              {plan.contactOnly ? "Contact us" : formatEur(plan.monthlyCents!)}
+              {!plan.contactOnly && <span className="mdp-muted" style={{ fontSize: 13, fontWeight: 600 }}> / mo</span>}
+            </div>
+            <p className="adm-plan-card__sub">
+              {plan.launchFree ? "Free during launch" : "Free forever"}
+            </p>
+          </div>
+        ))}
+      </div>
       <h2>Launch plan catalogue (read-only)</h2>
       <p className="mdp-muted">
         All paid plans are free during launch. Limit enforcement (<code>PLAN_LIMITS_ENFORCED</code>):{" "}
@@ -44,7 +61,7 @@ export function AdminPlans() {
       )}
       <h2>Creator membership tiers</h2>
       <Table caption="Tiers" filterBy="State" head={["Tier", "Creator", "Price", "Posts", "State"]}>
-        {data.tiers.length ? data.tiers.map((t) => <tr key={t.id}><td>{t.name}</td><td>{who(t.creator)}</td><td>{money(t.priceCents, t.currency)}</td><td>{t._count.posts}</td><td><Status value={t.active ? "ACTIVE" : "INACTIVE"} /></td></tr>)
+        {data.tiers.length ? data.tiers.map((t) => <tr key={t.id}><td>{t.name}</td><td><UserIdentity user={t.creator} /></td><td>{money(t.priceCents, t.currency)}</td><td>{t._count.posts}</td><td><Status value={t.active ? "ACTIVE" : "INACTIVE"} /></td></tr>)
           : <tr><td colSpan={5} className="mdp-muted">No tiers yet.</td></tr>}
       </Table>
     </section>
@@ -58,13 +75,18 @@ export function AdminSubscriptionsV3() {
   return (
     <section>
       <Head title="Subscriptions" sub="Creator subscriptions held by members." />
-      <div className="adm-kpi-grid">{["ACTIVE", "PENDING", "CANCELED", "EXPIRED"].map((s) => <Kpi key={s} label={s[0] + s.slice(1).toLowerCase()} value={counts[s] ?? 0} />)}</div>
+      <div className="adm-kpi-grid">
+        <Kpi accent="green" label="Active" value={counts.ACTIVE ?? 0} tone={counts.ACTIVE ? "ok" : undefined} />
+        <Kpi accent="orange" label="Pending" value={counts.PENDING ?? 0} tone={counts.PENDING ? "warn" : undefined} />
+        <Kpi accent="red" label="Canceled" value={counts.CANCELED ?? 0} tone={counts.CANCELED ? "bad" : undefined} />
+        <Kpi accent="purple" label="Expired" value={counts.EXPIRED ?? 0} />
+      </div>
       <Toolbar>
         <Search label="Search by username" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
         <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["", "All"], ["ACTIVE", "Active"], ["PENDING", "Pending"], ["CANCELED", "Canceled"], ["EXPIRED", "Expired"]]} />
       </Toolbar>
       <ListBody state={list} caption="Subscriptions" cols={["Subscriber", "Creator", "Price", "Status", "Renews", "Since"]} empty="No subscriptions."
-        row={(s) => <tr key={s.id}><td>{who(s.subscriber)}</td><td>{who(s.creator)}</td><td>{money(s.priceCents, s.currency)}</td><td><Status value={s.status} />{!s.renew && s.status === "ACTIVE" && <span className="mdp-muted"> (ends)</span>}</td><td data-sort={s.currentPeriodEnd ?? ""}>{when(s.currentPeriodEnd)}</td><td data-sort={s.createdAt ?? ""}>{when(s.createdAt)}</td></tr>} />
+        row={(s) => <tr key={s.id}><td><UserIdentity user={s.subscriber} /></td><td><UserIdentity user={s.creator} /></td><td>{money(s.priceCents, s.currency)}</td><td><Status value={s.status} />{!s.renew && s.status === "ACTIVE" && <span className="mdp-muted"> (ends)</span>}</td><td data-sort={s.currentPeriodEnd ?? ""}>{when(s.currentPeriodEnd)}</td><td data-sort={s.createdAt ?? ""}>{when(s.createdAt)}</td></tr>} />
     </section>
   );
 }
@@ -80,7 +102,7 @@ export function AdminPurchases() {
         <Search label="Search by username" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
       </Toolbar>
       <ListBody state={list} caption="Purchases" cols={["When", "Member", "Amount", "Status", "Provider", "Reference"]} empty="No payments."
-        row={(p) => <tr key={p.id}><td data-sort={p.createdAt ?? ""}>{when(p.createdAt)}</td><td>{who(p.user)}</td><td>{money(p.amountCents, p.currency)}</td><td><Status value={p.status} /></td><td>{p.provider}</td><td><code>{p.providerEventId ?? p.id}</code></td></tr>} />
+        row={(p) => <tr key={p.id}><td data-sort={p.createdAt ?? ""}>{when(p.createdAt)}</td><td><UserIdentity user={p.user} /></td><td>{money(p.amountCents, p.currency)}</td><td><Status value={p.status} /></td><td>{p.provider}</td><td><code>{p.providerEventId ?? p.id}</code></td></tr>} />
     </section>
   );
 }
@@ -103,10 +125,10 @@ export function AdminRefunds() {
       {done && <p role="status" className="adm-note">{done}</p>}
       <Table caption="Stripe charges" filterBy="Status" head={["When", "Charge", "Customer", "Amount", "Refunded", "Status", ""]}>
         {data.rows.length ? data.rows.map((c) => (
-          <tr key={c.id}><td data-sort={c.created ?? ""}>{when(c.created)}</td><td><code>{c.id}</code><div className="mdp-muted">{c.description}</div></td><td>{c.email || "—"}</td>
+          <tr key={c.id}><td data-sort={c.created ?? ""}>{when(c.created)}</td><td><code>{c.id}</code><div className="mdp-muted">{c.description}</div></td><td>{c.email ? <span className="adm-identity"><Monogram label={c.email} /><span>{c.email}</span></span> : "—"}</td>
             <td>{money(c.amount, c.currency.toUpperCase())}</td><td>{c.refunded ? money(c.refunded, c.currency.toUpperCase()) : "—"}</td><td><Status value={c.status} /></td>
             <td>{c.status === "succeeded" && c.refunded < c.amount && <Button size="sm" onClick={() => { setAmount(""); setConfirming(false); setTarget(c); }}>Refund…</Button>}</td></tr>
-        )) : <tr><td colSpan={7} className="mdp-muted">No charges.</td></tr>}
+        )) : <tr><td colSpan={7} className="adm-empty-cell"><Empty title="No charges recorded yet" /></td></tr>}
       </Table>
       {target && (
         <>
@@ -138,16 +160,39 @@ export function AdminRevenue() {
   if (error || !data) return <section><Head title="Revenue"/>{error ? <Failure error={error} retry={reload} /> : <Loading />}</section>;
   const max = Math.max(1, ...data.months.map((m) => m.subscription + m.ppv + m.tip));
   const total = data.months.reduce((s, m) => s + m.subscription + m.ppv + m.tip, 0);
+  const subTotal = data.months.reduce((s, m) => s + m.subscription, 0);
+  const ppvTotal = data.months.reduce((s, m) => s + m.ppv, 0);
+  const tipTotal = data.months.reduce((s, m) => s + m.tip, 0);
   return (
     <section>
-      <Head title="Revenue" sub="Succeeded payments recorded by MDP, last 6 months." />
-      <div className="adm-kpi-grid"><Kpi label="6-month total" value={money(total, data.currency)} /><Kpi label="Payments" value={data.months.reduce((s, m) => s + m.count, 0)} /></div>
-      <ul className="adm-bars adm-wide">
-        {data.months.length ? data.months.map((m) => {
-          const t = m.subscription + m.ppv + m.tip;
-          return <li key={m.month}><span className="adm-bar-label">{m.month}</span><span className="adm-bar-track"><span className="adm-bar" style={{ width: `${(t / max) * 100}%` }} /></span><span className="adm-bar-value">{money(t, data.currency)}</span></li>;
-        }) : <li className="mdp-muted">No revenue recorded yet.</li>}
-      </ul>
+      <Head title="Revenue" sub="Succeeded payments recorded by MDP, last 6 months." accent="purple" />
+      <div className="adm-kpi-grid">
+        <Kpi accent="purple" label="6-month total" value={money(total, data.currency)} />
+        <Kpi accent="blue" label="Payments" value={data.months.reduce((s, m) => s + m.count, 0)} />
+        <Kpi accent="green" label="Subscriptions" value={money(subTotal, data.currency)} />
+        <Kpi accent="orange" label="Tips & pay-per-view" value={money(ppvTotal + tipTotal, data.currency)} />
+      </div>
+      <div className="adm-two">
+        <Card pad className="adm-overview-card adm-accent-blue">
+          <h2>Revenue by month</h2>
+          <ul className="adm-bars adm-wide">
+            {data.months.length ? data.months.map((m) => {
+              const t = m.subscription + m.ppv + m.tip;
+              return <li key={m.month}><span className="adm-bar-label">{m.month}</span><span className="adm-bar-track"><span className="adm-bar" style={{ width: `${(t / max) * 100}%` }} /></span><span className="adm-bar-value">{money(t, data.currency)}</span></li>;
+            }) : <li className="mdp-muted">No revenue recorded yet.</li>}
+          </ul>
+        </Card>
+        <Donut
+          accent="purple"
+          title="Revenue mix (6 months)"
+          unit={data.currency}
+          items={[
+            { label: "Subscriptions", value: Number((subTotal / 100).toFixed(2)), color: "#0866ff" },
+            { label: "Pay-per-view", value: Number((ppvTotal / 100).toFixed(2)), color: "#8b5cf6" },
+            { label: "Tips", value: Number((tipTotal / 100).toFixed(2)), color: "#31a24c" },
+          ]}
+        />
+      </div>
       <Table caption="Revenue by month" head={["Month", "Subscriptions", "Pay-per-view", "Tips", "Payments"]}>
         {data.months.map((m) => <tr key={m.month}><td>{m.month}</td><td>{money(m.subscription, data.currency)}</td><td>{money(m.ppv, data.currency)}</td><td>{money(m.tip, data.currency)}</td><td>{m.count}</td></tr>)}
       </Table>

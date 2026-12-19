@@ -21,9 +21,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AdminSide, SIDE_MODULES } from "./side";
-import { Avatar, Button, Card, EmptyState, Modal, ThemeToggle } from "@/components/ui";
+import { Avatar, Button, Card, Modal, ThemeToggle } from "@/components/ui";
 import { api } from "@/lib/client";
-import { Filter } from "./kit";
+import { Filter, Head, Empty } from "./kit";
 import { AdminSources } from "./sources";
 import { AdminEvents, AdminNightlife, AdminOrganizers, AdminVenues } from "./listings";
 import { AdminAge, AdminModeration, AdminPayouts } from "./trust";
@@ -56,14 +56,15 @@ type Badges = {
   pendingPayouts: number;
 };
 type Item = [slug: string, label: string, badge?: keyof Badges];
-type Section = { name: string; icon: LucideIcon; items: Item[] };
+type Section = { name: string; icon: LucideIcon; accent: string; items: Item[] };
 
 export const SECTIONS: Section[] = [
-  { name: "Overview", icon: LayoutDashboard, items: [["", "Overview"]] },
-  { name: "Moderation queue", icon: ClipboardList, items: [["queue", "Moderation queue", "openReports"]] },
+  { name: "Overview", icon: LayoutDashboard, accent: "blue", items: [["", "Overview"]] },
+  { name: "Moderation queue", icon: ClipboardList, accent: "red", items: [["queue", "Moderation queue", "openReports"]] },
   {
     name: "Reports and trust",
     icon: ShieldCheck,
+    accent: "purple",
     items: [
       ["moderation", "Social reports"],
       ["blocks", "Blocks"],
@@ -72,10 +73,11 @@ export const SECTIONS: Section[] = [
       ["dating", "Dating safety"],
     ],
   },
-  { name: "People", icon: Users, items: [["users", "People"]] },
+  { name: "People", icon: Users, accent: "green", items: [["users", "People"]] },
   {
     name: "Content",
     icon: Newspaper,
+    accent: "orange",
     items: [
       ["posts", "Posts"],
       ["comments", "Comments"],
@@ -86,6 +88,7 @@ export const SECTIONS: Section[] = [
   {
     name: "Listings and venues",
     icon: CalendarDays,
+    accent: "teal",
     items: [
       ["events", "Events", "pendingEvents"],
       ["venues", "Venues", "pendingVenues"],
@@ -97,6 +100,7 @@ export const SECTIONS: Section[] = [
   {
     name: "Sources and imports",
     icon: Database,
+    accent: "pink",
     items: [
       ["sources", "Data sources"],
       ["imports", "Import runs and failures"],
@@ -108,6 +112,7 @@ export const SECTIONS: Section[] = [
   {
     name: "Insights",
     icon: ChartColumn,
+    accent: "blue",
     items: [
       ["analytics", "Analytics"],
       ["usage", "Usage and limits"],
@@ -117,6 +122,7 @@ export const SECTIONS: Section[] = [
   {
     name: "Operations",
     icon: Settings,
+    accent: "amber",
     items: [
       ["support", "Support tickets", "openTickets"],
       ["incidents", "Incidents", "openIncidents"],
@@ -131,6 +137,7 @@ export const SECTIONS: Section[] = [
   {
     name: "Billing",
     icon: CreditCard,
+    accent: "purple",
     items: [
       ["plans", "Plans and prices"],
       ["subscriptions", "Subscriptions"],
@@ -140,7 +147,7 @@ export const SECTIONS: Section[] = [
       ["payouts", "Payouts", "pendingPayouts"],
     ],
   },
-  { name: "Staff", icon: UserCog, items: [["staff", "Staff and roles"]] },
+  { name: "Staff", icon: UserCog, accent: "teal", items: [["staff", "Staff and roles"]] },
 ];
 
 const href = (slug: string) => (slug ? "/admin/" + slug : "/admin");
@@ -149,17 +156,24 @@ const tabs = SECTIONS.filter((s) => ["", "queue", "users", "posts"].includes(s.i
 function Dating() {
   return (
     <section>
-      <header className="mdp-page-head">
-        <h1>Dating safety reports</h1>
-      </header>
-      <Card pad>
+      <Head title="Dating safety reports" sub="Separate dating database and moderation workspace." accent="purple" />
+      <Card pad className="adm-overview-card adm-accent-purple">
+        <div className="adm-card-head">
+          <div className="adm-card-head__title">
+            <span className="adm-card-tile" aria-hidden="true"><ShieldCheck size={18} /></span>
+            <h2>Dating moderation service</h2>
+          </div>
+        </div>
         <p>
           Dating profiles, matches and safety reports (unmatch, block, harassment) live in the dating service, which has its own database and admin.
         </p>
         <p className="mdp-muted">Find reports about posts, comments, profiles, events and communities in the moderation queue.</p>
-        <Button variant="primary" href="/dating/admin">
-          Open dating admin
-        </Button>
+        <div className="adm-actions">
+          <Button variant="primary" href="/dating/admin">
+            Open dating admin
+          </Button>
+          <Button href="/admin/queue">Back to moderation queue</Button>
+        </div>
       </Card>
     </section>
   );
@@ -251,8 +265,12 @@ function Screen({ mod }: { mod: string }) {
       return <AdminAuditV3 security />;
   }
   return (
-    <Card>
-      <EmptyState title="Unknown admin screen" action={{ label: "Back to dashboard", href: "/admin" }} />
+    <Card pad>
+      <Empty title="Unknown admin screen">
+        <Button variant="primary" href="/admin">
+          Back to dashboard
+        </Button>
+      </Empty>
     </Card>
   );
 }
@@ -269,6 +287,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
   const raw = route.split("/").filter(Boolean)[1] ?? "";
   const mod = ALIAS[raw] ?? raw;
   const section = SECTIONS.find((s) => s.items.some(([slug]) => slug === mod)) ?? SECTIONS[0];
+  const showContextRail = mod === "" || SIDE_MODULES.has(mod);
   const [badges, setBadges] = useState<Partial<Badges>>({});
   const [panel, setPanel] = useState<"More" | "Search" | "Account" | null>(null);
   const [scope, setScope] = useState("all");
@@ -324,7 +343,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
         </div>
         <nav className="adm-tabs" aria-label="Shortcuts">
           {tabs.map((s, i) => (
-            <a key={s.name} href={href(s.items[0][0])} aria-label={s.name} title={s.name} aria-current={s === section ? "location" : undefined}>
+            <a key={s.name} className={`adm-accent-${s.accent}`} href={href(s.items[0][0])} aria-label={s.name} title={s.name} aria-current={s === section ? "location" : undefined}>
               <s.icon size={24} />
               <span>{["Home", "Queue", "People", "Content"][i]}</span>
             </a>
@@ -335,6 +354,9 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
           </button>
         </nav>
         <div className="adm-tools">
+          <span className="adm-theme-btn">
+            <ThemeToggle />
+          </span>
           <Link
             className="adm-round"
             href="/admin/queue"
@@ -352,7 +374,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
       <aside className="adm-rail">{navigation}</aside>
       <main id="adm-main" className="adm-main" tabIndex={-1}>
         {section.items.length > 1 && (
-          <nav className="adm-subnav" aria-label={section.name}>
+          <nav className={`adm-subnav adm-accent-${section.accent}`} aria-label={section.name}>
             {section.items.map(([slug, label, key]) => (
               <a key={slug} href={href(slug)} aria-current={slug === mod ? "page" : undefined}>
                 {label}
@@ -361,11 +383,11 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
             ))}
           </nav>
         )}
-        <div className={SIDE_MODULES.has(mod) ? "adm-body adm-body--side" : "adm-body"}>
+        <div className={showContextRail ? "adm-body adm-body--side" : "adm-body"}>
           <div className="adm-content">
             <Screen key={mod} mod={mod} />
           </div>
-          {SIDE_MODULES.has(mod) && (
+          {showContextRail && (
             <AdminSide
               work={SECTIONS.flatMap((s) => s.items)
                 .filter(([, , key]) => key)
@@ -373,6 +395,16 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
             />
           )}
         </div>
+        <footer className="adm-footer">
+          <Link className="adm-footer__brand" href="/">Meet-Date-Party</Link>
+          <nav aria-label="Admin help and legal">
+            <Link href="/about">About</Link>
+            <Link href="/safety">Safety</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/contact">Help and contact</Link>
+          </nav>
+        </footer>
       </main>
       {panel && (
         <Modal open onClose={() => setPanel(null)} title={panel}>

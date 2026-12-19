@@ -1,7 +1,7 @@
 "use client";
 // Trust & content: creator approvals, blocks, posts, comments, outings, communities, event delete.
 import { Button } from "@/components/ui";
-import { Head, ListBody, Search, Select, Status, Toolbar, useConfirm, useList, when, who, type UserCard } from "./kit";
+import { Head, ListBody, Monogram, Search, Select, Status, Toolbar, useConfirm, useList, when, UserIdentity, type UserCard } from "./kit";
 
 type Creator = { id: string; verification: string; verificationNote: string; category: string; bio: string; updatedAt: string; user: { id: string; username: string; name: string; email: string } };
 export function AdminCreators() {
@@ -17,7 +17,7 @@ export function AdminCreators() {
       <ListBody state={list} caption="Creators" cols={["Creator", "Category", "Bio", "Status", "Updated", ""]} empty="No creators in this state."
         row={(c) => (
           <tr key={c.id}>
-            <td><strong>{c.user.name}</strong><br /><span className="mdp-muted">@{c.user.username} · {c.user.email}</span></td>
+            <td><span className="adm-identity"><Monogram label={c.user.name || c.user.username} /><span><strong>{c.user.name}</strong><br /><span className="mdp-muted">@{c.user.username} · {c.user.email}</span></span></span></td>
             <td>{c.category}</td><td className="adm-clip">{c.bio || "—"}</td><td><Status value={c.verification} />{c.verificationNote && <div className="mdp-muted">{c.verificationNote}</div>}</td><td data-sort={c.updatedAt ?? ""}>{when(c.updatedAt)}</td>
             <td className="adm-actions">
               {c.verification !== "APPROVED" && <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve @${c.user.username}?`, text: "They can post right away and are notified.", path: `console/creators/${c.user.id}/approve`, label: "Approve" })}>Approve</Button>}
@@ -40,7 +40,7 @@ export function AdminBlocks() {
       <Toolbar><Search label="Search by username" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} /></Toolbar>
       <ListBody state={list} caption="Blocks" cols={["Blocker", "Blocked", "Since", ""]} empty="No blocks."
         row={(b) => (
-          <tr key={b.id}><td>{who(b.blocker)}</td><td>{who(b.blocked)}</td><td data-sort={b.createdAt ?? ""}>{when(b.createdAt)}</td>
+          <tr key={b.id}><td><UserIdentity user={b.blocker} /></td><td><UserIdentity user={b.blocked} /></td><td data-sort={b.createdAt ?? ""}>{when(b.createdAt)}</td>
             <td><Button size="sm" onClick={() => ask({ title: "Remove this block?", path: `console/blocks/${b.id}/remove`, danger: true, reason: "required", label: "Remove block" })}>Remove</Button></td></tr>
         )} />
       {dialog}
@@ -62,7 +62,7 @@ export function AdminPosts({ query = "" }: { query?: string }) {
       <ListBody state={list} caption="Posts" cols={["Post", "Author", "Where", "Engagement", "Posted", "State", ""]} empty="No posts."
         row={(p) => (
           <tr key={p.id}>
-            <td className="adm-clip">{p.body || <span className="mdp-muted">(media only)</span>}</td><td>{who(p.author)}</td><td>{p.community?.name ?? p.visibility.toLowerCase()}</td>
+            <td className="adm-clip">{p.body || <span className="mdp-muted">(media only)</span>}</td><td><UserIdentity user={p.author} /></td><td>{p.community?.name ?? p.visibility.toLowerCase()}</td>
             <td>{p._count.likes} likes · {p._count.comments} comments{p._count.reports ? ` · ${p._count.reports} reports` : ""}</td><td data-sort={p.createdAt ?? ""}>{when(p.createdAt)}</td>
             <td><Status value={p.removed ? "REMOVED" : "LIVE"} /></td>
             <td>{p.removed
@@ -85,7 +85,7 @@ export function AdminComments() {
       <Toolbar><Search label="Search comments" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} /></Toolbar>
       <ListBody state={list} caption="Comments" cols={["Comment", "Author", "Post", "Posted", ""]} empty="No comments."
         row={(c) => (
-          <tr key={c.id}><td className="adm-clip">{c.body}</td><td>{who(c.author)}</td><td><code>{c.postId.slice(0, 10)}</code></td><td data-sort={c.createdAt ?? ""}>{when(c.createdAt)}</td>
+          <tr key={c.id}><td className="adm-clip">{c.body}</td><td><UserIdentity user={c.author} /></td><td><code>{c.postId.slice(0, 10)}</code></td><td data-sort={c.createdAt ?? ""}>{when(c.createdAt)}</td>
             <td><Button size="sm" onClick={() => ask({ title: "Delete this comment?", text: "Comments are deleted permanently.", path: `console/comments/${c.id}/delete`, danger: true, reason: "required", label: "Delete" })}>Delete</Button></td></tr>
         )} />
       {dialog}
@@ -106,7 +106,7 @@ export function AdminOutings() {
       </Toolbar>
       <ListBody state={list} caption="Outings" cols={["Outing", "Host", "City", "When", "Members", "Status", ""]} empty="No outings."
         row={(o) => (
-          <tr key={o.id}><td><strong>{o.title}</strong><br /><span className="mdp-muted">{o.kind.replace(/_/g, " ").toLowerCase()}</span></td><td>{who(o.host)}</td><td>{o.city.name}</td><td data-sort={o.startsAt ?? ""}>{when(o.startsAt)}</td>
+          <tr key={o.id}><td><span className="adm-identity"><Monogram label={o.title} shape="square" /><span><strong>{o.title}</strong><br /><span className="mdp-muted">{o.kind.replace(/_/g, " ").toLowerCase()}</span></span></span></td><td><UserIdentity user={o.host} /></td><td>{o.city.name}</td><td data-sort={o.startsAt ?? ""}>{when(o.startsAt)}</td>
             <td>{o._count.members}/{o.maxSize}</td><td><Status value={o.status} /></td>
             <td>{o.status !== "CANCELED" && <Button size="sm" onClick={() => ask({ title: `Cancel "${o.title}"?`, path: `console/outings/${o.id}/cancel`, danger: true, reason: "required", label: "Cancel outing" })}>Cancel</Button>}</td></tr>
         )} />
@@ -130,8 +130,8 @@ export function AdminCommunitiesV3() {
       <ListBody state={list} caption="Communities" cols={["Community", "Owner", "City", "Members", "Badges", ""]} empty="No communities."
         row={(c) => (
           <tr key={c.id}>
-            <td><a href={`/communities/${c.slug}`} target="_blank" rel="noreferrer"><strong>{c.name}</strong></a><br /><span className="mdp-muted">{c.category}</span></td>
-            <td>{who(c.owner)}</td><td>{c.city?.name ?? "—"}</td><td>{c.memberCount}</td>
+            <td><span className="adm-identity"><Monogram label={c.name} shape="square" /><span><a href={`/communities/${c.slug}`} target="_blank" rel="noreferrer"><strong>{c.name}</strong></a><br /><span className="mdp-muted">{c.category}</span></span></span></td>
+            <td><UserIdentity user={c.owner} /></td><td>{c.city?.name ?? "—"}</td><td>{c.memberCount}</td>
             <td>{c.official && <Status value="OFFICIAL" />} {c.featured && <Status value="FEATURED" />} {c.removed && <Status value="HIDDEN" />}</td>
             <td className="adm-actions">
               <Button size="sm" onClick={() => ask({ title: c.featured ? "Unfeature?" : "Feature this community?", path: `${base(c)}/${c.featured ? "unfeature" : "feature"}` })}>{c.featured ? "Unfeature" : "Feature"}</Button>

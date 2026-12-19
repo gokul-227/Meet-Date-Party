@@ -3,7 +3,55 @@
 import { Fragment, Children, cloneElement, isValidElement, useId, useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { Button, EmptyState, ErrorState, Modal, Skeleton } from "@/components/ui";
-import { Inbox } from "lucide-react";
+import { Activity, BarChart3, CalendarDays, CircleDollarSign, Database, LayoutDashboard, Newspaper, Settings, Shield, ShieldAlert, TrendingDown, TrendingUp, Users } from "lucide-react";
+
+export type Accent = "blue" | "green" | "purple" | "orange" | "red" | "teal" | "pink" | "amber";
+
+/** Deterministic colourful monogram bucket (0..5) from any string label/id. */
+export function monogramTone(seed: string): number {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return h % 6;
+}
+
+export function Monogram({ label, shape = "round", size = "md" }: { label: string; shape?: "round" | "square"; size?: "md" | "lg" }) {
+  const clean = (label || "?").trim();
+  const initial = clean.charAt(0).toUpperCase() || "?";
+  const tone = monogramTone(clean);
+  return (
+    <span
+      className={`adm-monogram adm-mono-${tone}${shape === "square" ? " adm-listing-mark" : ""}${size === "lg" ? " adm-monogram--lg" : ""}`}
+      aria-hidden="true"
+    >
+      {initial}
+    </span>
+  );
+}
+
+export function EmptyIllustration({ compact = false }: { compact?: boolean }) {
+  return (
+    <svg className={compact ? undefined : "adm-empty-art"} viewBox="0 0 88 76" role="img" aria-label="Empty state illustration">
+      <circle cx="68" cy="18" r="10" fill="#ffd166" />
+      <circle cx="18" cy="22" r="5" fill="#c4b5fd" />
+      <circle cx="72" cy="54" r="4" fill="#6ee7b7" />
+      <rect x="14" y="22" width="60" height="42" rx="10" fill="#e7f0ff" stroke="#b9d4ff" strokeWidth="1.5" />
+      <rect x="24" y="31" width="24" height="5" rx="2.5" fill="#93c5fd" />
+      <rect x="24" y="40" width="16" height="4" rx="2" fill="#bfdbfe" />
+      <path d="M18 47h15l5 7h12l5-7h15v9a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6z" fill="#0866ff" />
+      <circle cx="58" cy="36" r="11" fill="#31a24c" />
+      <path d="m53 36 3.5 3.5 7-7.5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function CompactEmpty({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="adm-empty-compact">
+      <EmptyIllustration compact />
+      <p>{children}</p>
+    </div>
+  );
+}
 
 export function useAdmin<T>(path: string) {
   const [data, setData] = useState<T | null>(null);
@@ -47,18 +95,41 @@ export function Failure({ error, retry }: { error: string; retry: () => void }) 
 }
 export function Empty({ children, title = "Nothing here" }: { children?: React.ReactNode; title?: string }) {
   return (
-    <EmptyState icon={<Inbox size={28} strokeWidth={1.75} />} title={title} headingLevel={3}>
+    <EmptyState icon={<EmptyIllustration />} title={title} headingLevel={3}>
       {children}
     </EmptyState>
   );
 }
 
-export function Head({ title, children, sub }: { title: string; sub?: string; children?: React.ReactNode }) {
+function moduleMeta(title: string): { Icon: typeof Activity; accent: Accent } {
+  const n = title.toLowerCase();
+  if (/overview|dashboard/.test(n)) return { Icon: LayoutDashboard, accent: "blue" };
+  if (/queue|moderation/.test(n)) return { Icon: Shield, accent: "red" };
+  if (/report|trust|safety|age|dating/.test(n)) return { Icon: Shield, accent: "purple" };
+  if (/people|user|directory/.test(n)) return { Icon: Users, accent: "green" };
+  if (/staff|role/.test(n)) return { Icon: Users, accent: "teal" };
+  if (/creator/.test(n)) return { Icon: Users, accent: "purple" };
+  if (/event|venue|listing|outing|nightlife|community|organizer|categor/.test(n)) return { Icon: CalendarDays, accent: "teal" };
+  if (/source|import|data|geo|duplicate|job|background/.test(n)) return { Icon: Database, accent: "pink" };
+  if (/insight|analytics|usage|search|seo/.test(n)) return { Icon: BarChart3, accent: "blue" };
+  if (/billing|revenue|payment|purchase|subscription|payout|refund|plan/.test(n)) return { Icon: CircleDollarSign, accent: "purple" };
+  if (/content|post|comment/.test(n)) return { Icon: Newspaper, accent: "orange" };
+  if (/operation|config|integrat|incident|support|ticket|security|flag|audit|announcement/.test(n)) return { Icon: Settings, accent: "amber" };
+  return { Icon: Activity, accent: "blue" };
+}
+
+export function Head({ title, children, sub, accent }: { title: string; sub?: string; accent?: Accent; children?: React.ReactNode }) {
+  const meta = moduleMeta(title);
+  const Icon = meta.Icon;
+  const tone = accent ?? meta.accent;
   return (
-    <header className="mdp-page-head">
-      <div>
-        <h1>{title}</h1>
-        {sub && <p className="mdp-muted adm-sub">{sub}</p>}
+    <header className={`mdp-page-head adm-accent-${tone}`}>
+      <div className="adm-title-group">
+        <span className="adm-title-icon" aria-hidden="true"><Icon size={22} /></span>
+        <div>
+          <h1>{title}</h1>
+          {sub && <p className="mdp-muted adm-sub">{sub}</p>}
+        </div>
       </div>
       {children && <div className="adm-head-tools">{children}</div>}
     </header>
@@ -348,6 +419,11 @@ export function Status({ value }: { value: string }) {
 
 export type UserCard = { id: string; username: string; name: string; role?: string; suspended?: boolean } | null;
 export const who = (u: UserCard | undefined) => (u ? `${u.name} (@${u.username})` : "—");
+export function UserIdentity({ user }: { user: UserCard | undefined }) {
+  if (!user) return "—";
+  const label = user.name || user.username;
+  return <span className="adm-identity"><Monogram label={label} /><span>{who(user)}</span></span>;
+}
 
 // ───────────── Console v3 primitives (tables with paging, drawers, confirm dialogs, KPIs, charts) ─────────────
 
@@ -596,38 +672,146 @@ export function useConfirm(onDone: () => void) {
   return { ask: setSpec, dialog };
 }
 
-export function Kpi({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: string; tone?: "ok" | "warn" | "bad" }) {
+export function Kpi({
+  label,
+  value,
+  hint,
+  tone,
+  accent,
+  trend,
+}: {
+  label: string;
+  value: React.ReactNode;
+  hint?: string;
+  tone?: "ok" | "warn" | "bad";
+  accent?: Accent;
+  trend?: { label: string; direction: "up" | "down" | "flat" };
+}) {
+  const normalized = label.toLowerCase();
+  const Icon = /report|moderation|incident|ticket|safety|flag/.test(normalized) ? ShieldAlert
+    : /account|user|people|creator|staff|member|subscriber/.test(normalized) ? Users
+      : /event|venue|listing|community|post|outing/.test(normalized) ? CalendarDays
+        : /import|source|job|database|city|region|countr/.test(normalized) ? Database
+          : /revenue|payment|purchase|subscription|payout|refund|price|total/.test(normalized) ? CircleDollarSign
+            : /conversion|rate|sign-in|gate|prompt/.test(normalized) ? BarChart3 : Activity;
+  const cls = ["adm-kpi2", tone ? `adm-tone-${tone}` : "", accent ? `adm-accent-${accent}` : ""].filter(Boolean).join(" ");
   return (
-    <div className={`adm-kpi2 ${tone ? "adm-tone-" + tone : ""}`}>
-      <span className="adm-kpi2-label">{label}</span>
+    <div className={cls}>
+      <div className="adm-kpi2-top">
+        <span className="adm-kpi2-label">
+          <span className="adm-kpi2-icon" aria-hidden="true"><Icon size={17} /></span>
+          <span>{label}</span>
+        </span>
+        {trend && (
+          <span className={`adm-trend adm-trend--${trend.direction}`}>
+            {trend.direction === "up" ? <TrendingUp size={12} aria-hidden="true" /> : trend.direction === "down" ? <TrendingDown size={12} aria-hidden="true" /> : null}
+            {trend.label}
+          </span>
+        )}
+      </div>
       <strong className="adm-kpi2-value">{value}</strong>
       {hint && <span className="adm-kpi2-hint">{hint}</span>}
     </div>
   );
 }
 
-/** Daily column chart (SVG, token colours, accessible summary). */
-export function Columns({ title, data }: { title: string; data: { day: string; n: number }[] }) {
+/** Daily column chart (SVG, token colours, accessible summary, real data only). */
+export function Columns({ title, data, accent }: { title: string; data: { day: string; n: number }[]; accent?: Accent }) {
   const max = Math.max(1, ...data.map((d) => d.n));
   const total = data.reduce((s, d) => s + d.n, 0);
+  const avg = data.length ? Math.round((total / data.length) * 10) / 10 : 0;
   const w = 100 / Math.max(1, data.length);
   return (
-    <figure className="adm-chart">
+    <figure className={`adm-chart${accent ? ` adm-accent-${accent}` : ""}`}>
       <figcaption>
         <span>{title}</span>
         <strong>{total.toLocaleString("en-GB")}</strong>
       </figcaption>
-      <svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`${title}: ${total} over ${data.length} days, peak ${max}`}>
-        {data.map((d, i) => (
-          <rect key={d.day} x={i * w + w * 0.15} width={w * 0.7} y={40 - (d.n / max) * 38} height={(d.n / max) * 38} rx={0.6}>
-            <title>{`${d.day}: ${d.n}`}</title>
-          </rect>
-        ))}
-      </svg>
-      <div className="adm-chart-axis">
-        <span>{data[0]?.day.slice(5)}</span>
-        <span>{data[data.length - 1]?.day.slice(5)}</span>
-      </div>
+      {total === 0 ? (
+        <CompactEmpty>No {title.toLowerCase()} recorded in this period.</CompactEmpty>
+      ) : (
+        <>
+          <svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`${title}: ${total} over ${data.length} days, peak ${max}`}>
+            {data.map((d, i) => {
+              const barH = d.n > 0 ? Math.max(1.5, (d.n / max) * 38) : 0;
+              return (
+                <rect key={d.day} x={i * w + w * 0.14} width={w * 0.72} y={40 - barH} height={barH} rx={0.7}>
+                  <title>{`${d.day}: ${d.n}`}</title>
+                </rect>
+              );
+            })}
+          </svg>
+          <div className="adm-chart-axis">
+            <span>{data[0]?.day.slice(5)}</span>
+            <span>Peak {max.toLocaleString("en-GB")} · Avg {avg}/day</span>
+            <span>{data[data.length - 1]?.day.slice(5)}</span>
+          </div>
+        </>
+      )}
+    </figure>
+  );
+}
+
+const DONUT_COLORS = ["#0866ff", "#31a24c", "#8b5cf6", "#ff7a00", "#00a3a3", "#e4405f"];
+
+/** Ring / donut chart built from real data slices. */
+export function Donut({ title, items, unit = "", accent }: { title: string; items: { label: string; value: number; color?: string }[]; unit?: string; accent?: Accent }) {
+  const clean = items.filter((i) => i.value > 0);
+  const total = clean.reduce((s, i) => s + i.value, 0);
+  const r = 44;
+  const c = 2 * Math.PI * r;
+  const slices = clean.reduce<{ label: string; value: number; color: string; dash: number; offset: number }[]>((acc, item, i) => {
+    const start = acc.length ? acc[acc.length - 1].offset + acc[acc.length - 1].dash : 0;
+    const dash = total > 0 ? (item.value / total) * c : 0;
+    acc.push({ label: item.label, value: item.value, color: item.color ?? DONUT_COLORS[i % DONUT_COLORS.length], dash, offset: start });
+    return acc;
+  }, []);
+  return (
+    <figure className={`adm-chart adm-donut-card${accent ? ` adm-accent-${accent}` : ""}`}>
+      <figcaption>
+        <span>{title}</span>
+        <strong>{total.toLocaleString("en-GB")}{unit ? ` ${unit}` : ""}</strong>
+      </figcaption>
+      {total === 0 ? (
+        <CompactEmpty>No data recorded yet.</CompactEmpty>
+      ) : (
+        <div className="adm-donut-wrap">
+          <svg className="adm-donut" viewBox="0 0 120 120" role="img" aria-label={`${title}: ${slices.map((s) => `${s.label} ${s.value}`).join(", ")}`}>
+            <circle cx="60" cy="60" r={r} fill="none" stroke="var(--surface-3)" strokeWidth="18" />
+            {slices.map((s) => (
+              <circle
+                key={s.label}
+                cx="60"
+                cy="60"
+                r={r}
+                fill="none"
+                stroke={s.color}
+                strokeWidth="18"
+                strokeDasharray={`${s.dash} ${c - s.dash}`}
+                strokeDashoffset={-s.offset}
+                transform="rotate(-90 60 60)"
+              >
+                <title>{`${s.label}: ${s.value.toLocaleString("en-GB")} (${Math.round((s.value / total) * 100)}%)`}</title>
+              </circle>
+            ))}
+            <text x="60" y="59" textAnchor="middle" className="adm-donut-center">
+              {total.toLocaleString("en-GB")}
+            </text>
+            <text x="60" y="72" textAnchor="middle" className="adm-donut-sub">
+              total
+            </text>
+          </svg>
+          <ul className="adm-donut-legend">
+            {slices.map((s) => (
+              <li key={s.label}>
+                <span className="adm-donut-swatch" style={{ background: s.color }} aria-hidden="true" />
+                <span>{s.label}</span>
+                <strong>{s.value.toLocaleString("en-GB")} ({Math.round((s.value / total) * 100)}%)</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </figure>
   );
 }

@@ -12,3 +12,4 @@ test-results/
 **/dist/
 **/.server/
 modules/dating/node_modules/
+.design-shots/
