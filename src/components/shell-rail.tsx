@@ -1,10 +1,11 @@
 "use client";
-// Default right rail for "feed" layout pages: upcoming events near you, suggested communities, contacts.
+// Default right rail for "feed" and "rail" layout pages: upcoming events near you, suggested communities, contacts.
 import Link from "next/link";
 import { RemoteImg } from "@/components/remote-img";
-import { eventCover } from "@/lib/media/covers";
+import { communityCover, eventCover } from "@/lib/media/covers";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { memberText } from "@/lib/official";
 import { useCity } from "./discovery/shell-widgets";
 import { Avatar } from "./ui/avatar";
 import { ListSkeleton } from "./ui/skeleton";
@@ -44,8 +45,8 @@ function RailSection({ title, href, children }: { title: string; href?: string; 
 
 export function ShellRightRail({ user }: { user: SocialUser | null }) {
   const city = useCity();
-  const events = useLoad<{ items: RailEvent[] }>(city ? `events?city=${city.slug}&limit=3` : "events?limit=3");
-  const comms = useLoad<{ items: RailCommunity[] }>(city ? `communities?city=${city.slug}&limit=3` : "communities?limit=3");
+  const events = useLoad<{ items: RailEvent[] }>(city ? `events?city=${city.slug}&limit=4` : "events?limit=4");
+  const comms = useLoad<{ items: RailCommunity[] }>(city ? `communities?city=${city.slug}&limit=4` : "communities?limit=4");
   const convs = useLoad<{ id: string; other: Contact; unread: number }[]>(user ? "conversations" : null);
   const creators = useLoad<Contact[]>("creators");
   const contacts: Contact[] = (convs.data ?? []).length
@@ -53,7 +54,7 @@ export function ShellRightRail({ user }: { user: SocialUser | null }) {
     : (creators.data ?? []).slice(0, 6).map((c) => ({ ...c, href: "/" + c.username }));
   return (
     <>
-      <RailSection title={city ? `Upcoming events in ${city.name}` : "Upcoming events near you"} href="/events">
+      <RailSection title={city ? `Events in ${city.name}` : "Upcoming events"} href="/events">
         {events.loading ? (
           <ListSkeleton rows={3} />
         ) : events.data?.items.length ? (
@@ -81,18 +82,18 @@ export function ShellRightRail({ user }: { user: SocialUser | null }) {
         )}
       </RailSection>
       <div className="mdp-rail-divider" />
-      <RailSection title="Suggested communities" href="/communities">
+      <RailSection title="Communities for you" href="/communities">
         {comms.loading ? (
           <ListSkeleton rows={2} />
         ) : comms.data?.items.length ? (
           comms.data.items.map((c) => (
             <Link key={c.id} className="mdp-rail-row" href={`/communities/${c.slug}`}>
-              <span className="mdp-ico" aria-hidden="true">
-                {c.name[0]?.toUpperCase()}
+              <span className="mdp-rail-comm" aria-hidden="true">
+                <RemoteImg src={communityCover(c).src} width={36} height={36} sizes="36px" />
               </span>
               <span className="mdp-rail-row__text">
                 <strong>{c.name}</strong>
-                <small>{c.memberCount} members</small>
+                <small>{memberText(c.memberCount)}</small>
               </span>
             </Link>
           ))

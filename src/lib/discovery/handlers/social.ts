@@ -356,7 +356,7 @@ async function saved(ctx: Ctx) {
   const ids = (t: string) => rows.filter((r) => r.targetType === t).map((r) => r.targetId);
   const [events, venues, communities, outings] = await Promise.all([
     db.event.findMany({ where: { id: { in: ids("EVENT") } }, select: { id: true, slug: true, title: true, startsAt: true, venueName: true, imageUrl: true, visibility: true, status: true, createdById: true, city: { select: { name: true } } } }),
-    db.venue.findMany({ where: { id: { in: ids("VENUE") } }, select: { id: true, slug: true, name: true, category: true, city: { select: { name: true } } } }),
+    db.venue.findMany({ where: { id: { in: ids("VENUE") } }, select: { id: true, slug: true, name: true, category: true, imageUrl: true, city: { select: { name: true } } } }),
     db.community.findMany({ where: { id: { in: ids("COMMUNITY") }, removed: false }, select: { id: true, slug: true, name: true, category: true, memberCount: true } }),
     db.outing.findMany({ where: { id: { in: ids("OUTING") }, OR: [{ visibility: "PUBLIC" }, { hostId: user.id }, { members: { some: { userId: user.id } } }] }, select: { id: true, title: true, startsAt: true, status: true, kind: true, city: { select: { name: true } } } }),
   ]);

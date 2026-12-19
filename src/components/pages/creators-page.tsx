@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { BadgeCheck, CalendarDays, Compass, Search, Store, Users, UsersRound } from "lucide-react";
 import type { Creator } from "@/lib/types";
+import { SuggestedCommunities, SuggestedEvents } from "../suggestions";
 import { Avatar, Card, Chip, EmptyState, ListSkeleton, PillRow } from "../ui";
 import "./pages.css";
 
@@ -26,7 +27,7 @@ export function CreatorsPage({ creators, loading, explore = false }: { creators:
       (!needle || (c.name + " " + c.username + " " + c.category + " " + c.bio).toLowerCase().includes(needle)),
   );
   return (
-    <div className="pg-stack">
+    <div className="mdp-fill">
       <Card pad className="pg-head">
         <div className="pg-head__row">
           <span className="pg-head__icon" aria-hidden="true">
@@ -77,6 +78,7 @@ export function CreatorsPage({ creators, loading, explore = false }: { creators:
           </EmptyState>
         </Card>
       ) : (
+        <>
         <div className="pg-creator-grid">
           {rows.map((c) => (
             <Link className="ui-card pg-creator" href={"/" + c.username} key={c.id}>
@@ -101,6 +103,9 @@ export function CreatorsPage({ creators, loading, explore = false }: { creators:
             </Link>
           ))}
         </div>
+        {rows.length < 4 && <SuggestedCommunities limit={3} />}
+        {rows.length < 7 && <SuggestedEvents className="mdp-grow" limit={3} />}
+        </>
       )}
     </div>
   );

@@ -44,7 +44,6 @@ import {
   type MenuItem,
 } from "./ui";
 import {
-  Bell,
   Bookmark,
   Lock,
   Sparkles,
@@ -106,11 +105,6 @@ export default function Experience({
     [oauthError, setOauthError] = useState(""),
     [editing, setEditing] = useState<Post | null>(null),
     [comments, setComments] = useState<Record<string, Comment[]>>({});
-  const title =
-    route === "/"
-      ? "Your people. Your space."
-      : (route.split("/").filter(Boolean).at(-1)?.replaceAll("-", " ") ??
-        "Home");
   const confirm = useConfirm();
   const toast = useToast();
   const [reporting, setReporting] = useState<Post | null>(null);
@@ -604,17 +598,6 @@ export default function Experience({
           }}
         />
       )}
-      {!["/home", "/feed"].includes(route) && !accountPage && !redesigned && (
-      <header>
-        <div>
-          <small>MAKE ROOM FOR INSPIRATION</small>
-          <h1>{title}</h1>
-        </div>
-        <Link className="icon" href="/notifications">
-          <Bell size={22} />
-        </Link>
-      </header>
-      )}
       {me && !me.emailVerified && (
         <p className="notice">
           Verify your email to publish, subscribe, or send messages.{" "}
@@ -642,7 +625,11 @@ export default function Experience({
       {(route === "/explore" || route === "/creators") && (!error || creators.length > 0) && (
         <CreatorsPage creators={creators} loading={busy} explore={route === "/explore"} />
       )}
-      {busy && !["/home", "/feed", "/bookmarks"].includes(route) && !accountPage && !redesigned && <div className="skeleton">Loading…</div>}
+      {busy && !["/home", "/feed", "/bookmarks"].includes(route) && !accountPage && !redesigned && (
+        <div role="status" aria-label="Loading">
+          <PostSkeleton count={2} />
+        </div>
+      )}
       {busy && accountPage && !data.dashboard && !data.subscriptions && !(route === "/settings" && me) && !route.startsWith("/creator/posts") && (
         <AccountSkeleton />
       )}
