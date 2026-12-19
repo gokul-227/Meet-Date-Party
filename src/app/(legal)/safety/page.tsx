@@ -9,7 +9,7 @@ const title = "Safety: meeting people, blocking and reporting";
 const description =
   "How to stay safe on Meet-Date-Party: tips for meeting someone in person, how to block and report people and content, and our 18+ rules.";
 export const metadata: Metadata = {
-  title,
+  title: { absolute: title },
   description,
   alternates: { canonical: "/safety" },
   openGraph: { title, description, url: "/safety", type: "article", siteName: SITE_NAME, images: [{ url: "/og/site", width: 1200, height: 630 }] },

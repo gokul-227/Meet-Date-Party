@@ -2,6 +2,7 @@ import { viewer, publicUser } from "@/lib/security";
 import { redirect } from "next/navigation";
 import { loginRedirect } from "@/lib/login-redirect";
 import DatingEntry from "@/components/dating/entry";
+export const metadata = { title: "Dating", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 export default async function DatingPage({
   params,

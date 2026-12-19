@@ -1,13 +1,18 @@
+import { pageMeta } from "@/lib/seo";
 import { LegalArticle } from "../legal-article";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 import { ContactForm } from "./contact-form";
 
-export const metadata = { title: "Contact", description: "Contact Meet-Date-Party: support, listings, data corrections, press and legal requests. We answer by email at contact@meet-date-party.com.", alternates: { canonical: "/contact" }, openGraph: { title: "Contact", description: "Contact Meet-Date-Party: support, listings, data corrections, press and legal requests. We answer by email at contact@meet-date-party.com.", url: "/contact" } };
+export const metadata = pageMeta(
+  "Contact",
+  "Contact Meet-Date-Party: support, listings, data corrections, press and legal requests. We answer by email at contact@meet-date-party.com.",
+  "/contact", undefined, "article", "/og/site",
+);
 
 export default function ContactPage() {
   return (
-    <LegalArticle>
+    <LegalArticle crumb={["Contact", "/contact"]}>
       <h1>Contact</h1>
       <p>
         The fastest way to reach us is email: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We usually reply

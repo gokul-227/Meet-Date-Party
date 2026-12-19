@@ -50,7 +50,7 @@ export function checkEvent(e: Node) {
   if (o) {
     if (o["@type"] !== "Offer" && o["@type"] !== "AggregateOffer") errors.push("offers.@type");
     if (!o.url) warnings.push("offers.url");
-    if (!String(o.availability ?? "").startsWith(SCHEMA)) warnings.push("offers.availability");
+    if (o.availability !== undefined && !String(o.availability ?? "").startsWith(SCHEMA)) warnings.push("offers.availability");
     const price = o["@type"] === "AggregateOffer" ? o.lowPrice : o.price;
     if (price === undefined) warnings.push("offers.price");
     else {
@@ -169,7 +169,13 @@ describe("Event rich result (offline Rich Results Test)", () => {
     expect(ev.organizer).toBeUndefined();
     expect(ev.performer).toBeUndefined();
     expect((ev.location as Node).geo).toBeUndefined();
-    expect((ev.offers as Node).price).toBeUndefined();
+    expect(ev.offers).toBeUndefined();
+  });
+  it("only emits supported prices and does not infer a sale date", () => {
+    const free = events(parse(eventJsonLd(asEvent({ ...bareEvent, isFree: true, currency: "EUR" }))))[0];
+    expect(free.offers).toMatchObject({ price: "0", priceCurrency: "EUR" });
+    expect(free.offers).not.toHaveProperty("validFrom");
+    expect(events(parse(eventJsonLd(asEvent({ ...baseEvent, currency: "" }))))[0].offers).toBeUndefined();
   });
   it("marks cancelled events and keeps the attribution on the WebPage node", () => {
     const doc = parse(eventJsonLd(asEvent(cancelled)));
@@ -184,19 +190,19 @@ describe("Event rich result (offline Rich Results Test)", () => {
 
 describe("event metadata", () => {
   it("title follows '<Event> – <Venue>, <City> · <Day Date>' within 60 characters", () => {
-    expect(eventTitle(asEvent(baseEvent))).toBe("Techno Night – Tresor, Berlin · Sat 12 Dec | Meet-Date-Party");
+    expect(eventTitle(asEvent(baseEvent))).toBe("Techno Night – Tresor, Berlin · Sat 12 Dec");
     const long = eventTitle(asEvent({ ...baseEvent, title: "Das Digital-Zebra: die öffentliche Digital-Beratung in der Bibliothek" }));
-    expect(long.length).toBeLessThanOrEqual(60);
+    expect(long.length).toBeLessThan(60);
   });
   it("drops the venue, then the city, before clipping the name", () => {
     const t = eventTitle(asEvent({ ...baseEvent, title: "Weihnachtsmarkt am Gendarmenmarkt mit Musik" }));
-    expect(t.length).toBeLessThanOrEqual(60);
+    expect(t.length).toBeLessThan(60);
     expect(t).toContain("Sat 12 Dec");
   });
   it("description leads with date, venue and city and stays within 155 characters", () => {
     const d = eventMetaDescription(asEvent(baseEvent), "Four DJs, two floors. ".repeat(20));
     expect(d.startsWith("Sat 12 Dec at Tresor, Berlin. Four DJs")).toBe(true);
-    expect(d.length).toBeLessThanOrEqual(155);
+    expect(d.length).toBeLessThan(155);
     // Two dates of a recurring listing with the same source text get different descriptions.
     const d2 = eventMetaDescription(asEvent({ ...baseEvent, startsAt: new Date("2026-12-19T22:00:00Z") }), "Four DJs, two floors.");
     expect(d2).not.toBe(eventMetaDescription(asEvent(baseEvent), "Four DJs, two floors."));
