@@ -27,7 +27,7 @@ export function useAdmin<T>(path: string) {
 
 export const money = (cents: number, currency = "USD") => new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100);
 export const when = (d: string | Date | null | undefined) =>
-  d ? new Date(d).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";
+  d ? new Date(d).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" }) : "—";
 
 export function Loading({ rows = 5 }: { rows?: number }) {
   return (
@@ -367,7 +367,7 @@ export function Pager({ page, pages, total, onPage }: { page: number; pages: num
   return (
     <nav className="adm-pager" aria-label="Pagination">
       <span className="mdp-muted">
-        {total.toLocaleString()} total · page {page} of {pages}
+        {total.toLocaleString("en-GB")} total · page {page} of {pages}
       </span>
       <button className="mdp-btn adm-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
         Previous
@@ -615,7 +615,7 @@ export function Columns({ title, data }: { title: string; data: { day: string; n
     <figure className="adm-chart">
       <figcaption>
         <span>{title}</span>
-        <strong>{total.toLocaleString()}</strong>
+        <strong>{total.toLocaleString("en-GB")}</strong>
       </figcaption>
       <svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`${title}: ${total} over ${data.length} days, peak ${max}`}>
         {data.map((d, i) => (
@@ -639,7 +639,7 @@ export function Meter({ label, used, limit, unit }: { label: string; used: numbe
       <div className="adm-meter-top">
         <span>{label}</span>
         <span>
-          {used.toLocaleString()} / {limit.toLocaleString()} {unit} · {p}%
+          {used.toLocaleString("en-GB")} / {limit.toLocaleString("en-GB")} {unit} · {p}%
         </span>
       </div>
       <div className="adm-meter-track" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p} aria-label={label}>

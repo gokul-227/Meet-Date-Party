@@ -103,14 +103,14 @@ describe("date presets", () => {
     const late = presetRange("tonight", new Date("2026-12-10T01:00:00Z"), tz); // 02:00 local
     expect(late.to!.toISOString()).toBe("2026-12-10T05:00:00.000Z");
   });
-  it("weekend is Friday 17:00 to Monday 06:00, starting now when inside it", () => {
+  it("weekend is Friday 17:00 through Sunday 23:59 local, starting now when inside it", () => {
     const r = presetRange("weekend", wed, tz);
     expect(r.from.toISOString()).toBe("2026-12-11T16:00:00.000Z");
-    expect(r.to!.toISOString()).toBe("2026-12-14T05:00:00.000Z");
+    expect(r.to!.toISOString()).toBe("2026-12-13T23:00:00.000Z");
     const sat = new Date("2026-12-12T20:00:00Z");
     const s = presetRange("weekend", sat, tz);
     expect(s.from).toEqual(sat);
-    expect(s.to!.toISOString()).toBe("2026-12-14T05:00:00.000Z");
+    expect(s.to!.toISOString()).toBe("2026-12-13T23:00:00.000Z");
   });
   it("this-week ends at the end of Sunday", () => {
     expect(presetRange("this-week", wed, tz).to!.toISOString()).toBe("2026-12-13T23:00:00.000Z");

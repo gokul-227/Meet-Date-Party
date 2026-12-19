@@ -282,7 +282,7 @@ function OwnerPanel() {
               <label>Payout amount (€, min 10.00)<input {...euroProps} placeholder="10.00" required value={payout} onChange={(e) => setPayout(e.target.value)} /></label>
               <button className="mdp-btn mdp-primary" disabled={busy || earn.data.availableCents < 1000}>{earn.data.availableCents < 1000 ? "Need at least €10 available" : "Request payout"}</button>
             </form>
-            {!earn.data.payouts.length ? <p className="mdp-muted">No payouts yet.</p> : <ul>{earn.data.payouts.map((p) => <li key={p.id}>{money(p.amountCents)} · {p.status.replace(/_/g, " ").toLowerCase()} · {new Date(p.createdAt).toLocaleDateString()}</li>)}</ul>}
+            {!earn.data.payouts.length ? <p className="mdp-muted">No payouts yet.</p> : <ul>{earn.data.payouts.map((p) => <li key={p.id}>{money(p.amountCents)} · {p.status.replace(/_/g, " ").toLowerCase()} · {new Date(p.createdAt).toLocaleDateString("en-GB", { timeZone: "UTC" })}</li>)}</ul>}
           </>
         )}
       </section>

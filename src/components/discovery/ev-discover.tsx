@@ -9,7 +9,7 @@ import { CalendarPlus, Ticket, CalendarDays, Search, LayoutGrid, List } from "lu
 import { api } from "@/lib/client";
 import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
-import { useCity } from "./shell-widgets";
+import { CitySelector, useCity } from "./shell-widgets";
 import { usePrefetchCity } from "./prefetch";
 import { AdultToggle, Empty, ErrorBox, EventCard, Loading, genreLabel, useAdultPref, type EventCardT } from "./ev-common";
 import { DayGroupedList } from "./ev-list";
@@ -203,7 +203,7 @@ export function EventsDiscover({ me }: ModuleProps) {
       </div>
       <p className="ev-count" aria-live="polite">
         {/* LIVE-009: always say which window the number covers ("all upcoming" here, "next 30 days" on Discover). */}
-        {loading ? "Counting…" : total !== null ? `${total.toLocaleString()} event${total === 1 ? "" : "s"} · ${f.preset === "upcoming" ? "all upcoming" : f.preset === "custom" ? "selected dates" : dateLabel.toLowerCase()}${city ? ` in ${city.name}` : " worldwide (choose a city in the top bar for local listings)"}` : ""}
+        {loading ? "Counting…" : total !== null ? `${new Intl.NumberFormat("en-GB").format(total)} event${total === 1 ? "" : "s"} · ${f.preset === "upcoming" ? "all upcoming" : f.preset === "custom" ? "selected dates" : dateLabel.toLowerCase()}${city ? ` in ${city.name}` : " worldwide (choose a city in the top bar for local listings)"}` : ""}
       </p>
 
       {popular.length > 0 && tab === "all" && !f.q && (
@@ -220,6 +220,7 @@ export function EventsDiscover({ me }: ModuleProps) {
       )}
 
       {error && <ErrorBox error={error} retry={() => setTick((t) => t + 1)} />}
+      {!city && <div className="ev-actions ev-center"><CitySelector /></div>}
       {loading ? (
         <Loading label="Loading events" />
       ) : items.length === 0 && !error ? (

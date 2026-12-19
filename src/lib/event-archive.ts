@@ -33,22 +33,25 @@ export const archiveCount = cache(async (cityId: string, topicSlug: string | nul
 
 export const archiveEvents = cache(async (cityId: string, topicSlug: string | null, page: number) => {
   const t = topicSlug ? topicBySlug(topicSlug) : null;
-  return db.event.findMany({
-    where: where(cityId, t, new Date()),
-    orderBy: [{ startsAt: "asc" }, { id: "asc" }],
-    skip: (page - 1) * ARCHIVE_PAGE_SIZE,
-    take: ARCHIVE_PAGE_SIZE,
-    select: {
-      slug: true,
-      title: true,
-      startsAt: true,
-      timezone: true,
-      status: true,
-      isFree: true,
-      venueName: true,
-      venue: { select: { name: true, slug: true, adultOnly: true } },
-    },
-  });
+  const now = new Date();
+  const base = where(cityId, t, now);
+  const onNow: Prisma.EventWhereInput = { AND: [base, { startsAt: { lt: now }, endsAt: { gte: now } }] };
+  const upcoming: Prisma.EventWhereInput = { AND: [base, { startsAt: { gte: now } }] };
+  const offset = (page - 1) * ARCHIVE_PAGE_SIZE;
+  const onNowCount = await db.event.count({ where: onNow });
+  const skipOnNow = Math.min(offset, onNowCount);
+  const takeOnNow = Math.max(0, Math.min(ARCHIVE_PAGE_SIZE, onNowCount - skipOnNow));
+  const skipUpcoming = Math.max(0, offset - onNowCount);
+  const takeUpcoming = ARCHIVE_PAGE_SIZE - takeOnNow;
+  const select = {
+    slug: true, title: true, startsAt: true, endsAt: true, timezone: true, status: true, isFree: true,
+    venueName: true, venue: { select: { name: true, slug: true, adultOnly: true } },
+  } satisfies Prisma.EventSelect;
+  const [current, next] = await Promise.all([
+    takeOnNow ? db.event.findMany({ where: onNow, orderBy: [{ startsAt: "asc" }, { id: "asc" }], skip: skipOnNow, take: takeOnNow, select }) : [],
+    takeUpcoming ? db.event.findMany({ where: upcoming, orderBy: [{ startsAt: "asc" }, { id: "asc" }], skip: skipUpcoming, take: takeUpcoming, select }) : [],
+  ]);
+  return [...current, ...next];
 });
 
 /** Cities with at least one indexable upcoming event, busiest first (home and directory links to the archives). */

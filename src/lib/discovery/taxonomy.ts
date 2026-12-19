@@ -35,7 +35,15 @@ export const EVENT_CATEGORIES = [
 ] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number][0];
 export const EVENT_CATEGORY_SLUGS = EVENT_CATEGORIES.map(([s]) => s) as [EventCategory, ...EventCategory[]];
-export const NIGHTLIFE_CATEGORIES: EventCategory[] = ["techno", "dj-night", "nightlife", "concert", "festival"];
+export const NIGHTLIFE_CATEGORIES: EventCategory[] = ["techno", "dj-night", "nightlife"];
+export function qualifiesForNightlife(category: string, startsAt: Date, timeZone: string, venueCategory?: string | null): boolean {
+  if (category === "family") return false;
+  if ((NIGHTLIFE_VENUE_CATEGORIES as readonly string[]).includes(venueCategory ?? "")) return true;
+  if (NIGHTLIFE_CATEGORIES.includes(category as EventCategory)) return true;
+  if (category !== "concert" && category !== "festival") return false;
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone }).format(startsAt));
+  return hour >= 19;
+}
 export const PROFESSIONAL_CATEGORIES: EventCategory[] = ["startup", "ai", "developer", "hackathon", "networking", "business", "corporate"];
 /** Event categories that are always age-gated (isAdult = true). */
 export const ADULT_EVENT_CATEGORIES: EventCategory[] = ["adult"];

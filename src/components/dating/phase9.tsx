@@ -440,7 +440,7 @@ export function DatePlans({ matches }: { matches: any[] }) {
     "My date plans",
     name && `Meeting: ${name}`,
     where && `Where: ${where}`,
-    when && `When: ${new Date(when).toLocaleString()}`,
+    when && `When: ${new Date(when).toLocaleString("en-GB")}`,
     checkIn && `I'll check in with you by: ${checkIn}`,
     "If you don't hear from me, please call me.",
   ]
@@ -515,7 +515,7 @@ export function VerificationReview({ items, onChange }: { items: any[]; onChange
           {v.photo_id && <img src={"/api/dating/v1/media/" + v.photo_id} alt={"Verification photo for " + v.name} width={64} height={64} />}
           <div>
             <strong>{v.name}</strong>
-            <p>Requested {new Date(v.created_at).toLocaleString()}</p>
+            <p>Requested {new Date(v.created_at).toLocaleString("en-GB")}</p>
           </div>
           {(["verified", "rejected"] as const).map((status) => (
             <button

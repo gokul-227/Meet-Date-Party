@@ -6,7 +6,7 @@ import { eventCover } from "@/lib/media/covers";
 import { useState } from "react";
 import { Bookmark, BookmarkCheck, MapPin, Ticket, Users } from "lucide-react";
 import { api } from "@/lib/client";
-import { fmtDate, priceText, type EventCardT } from "./ev-common";
+import { eventTime, fmtDate, priceText, type EventCardT } from "./ev-common";
 
 export function dayKey(e: EventCardT) {
   return fmtDate(e.startsAt, e.timezone, { weekday: "short", day: "numeric", month: "short" }).toUpperCase();
@@ -66,7 +66,7 @@ export function EventRow({ e, signedIn, adult, priority }: { e: EventCardT; sign
         </div>
         {e.artists.length > 0 && <p className="ev-lineup">{e.artists.map((a) => a.name).join(", ")}</p>}
         <p className="ev-row-meta">
-          <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone, { hour: "2-digit", minute: "2-digit" })}</time>
+          <time dateTime={e.startsAt}>{eventTime(e)}</time>
           {(e.venue || e.venueName) && (
             <>
               {" · "}

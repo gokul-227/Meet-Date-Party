@@ -100,6 +100,10 @@ export async function generateMetadata(props: { params: Promise<{ slug?: string[
 async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const segments = (await params).slug ?? [];
   const route = "/" + segments.join("/");
+  if (route === "/organizers" || route === "/artists") {
+    const count = route === "/organizers" ? await db.organizer.count() : await db.artist.count();
+    if (count === 0) return NOINDEX;
+  }
   if (route === "/") {
     const cities = [...((await landingCounts().catch(() => null))?.values() ?? [])]
       .filter(c => c.week > 0).sort((a, b) => b.week - a.week);
@@ -263,6 +267,10 @@ export default async function Page({
       select: { id: true },
     });
     if (!creator) notFound();
+  }
+  if (route === "/organizers" || route === "/artists") {
+    const count = route === "/organizers" ? await db.organizer.count() : await db.artist.count();
+    if (count === 0) return NOINDEX;
   }
   if (route === "/") {
     // Signed-in visitors go straight to their feed; everyone else gets the sign-in landing page.

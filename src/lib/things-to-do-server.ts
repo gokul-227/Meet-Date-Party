@@ -55,11 +55,16 @@ function zonedMidnight(y: number, m: number, d: number, tz: string) {
   return new Date(t);
 }
 
-/** Local midnight of the day containing `d`. */
-function zonedDayStart(d: Date, timeZone: string) {
-  const tz = safeZone(timeZone);
-  const p = zoneParts(d, tz);
-  return zonedMidnight(p.y, p.m, p.d, tz);
+function zonedAt(y: number, m: number, d: number, hour: number, minute: number, tz: string) {
+  const midnight = zonedMidnight(y, m, d, tz);
+  let t = midnight.getTime() + hour * 3_600_000 + minute * 60_000;
+  for (let i = 0; i < 2; i++) {
+    const p = zoneParts(new Date(t), tz);
+    const target = Date.UTC(y, m - 1, d, hour, minute);
+    const shown = Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.s);
+    t += target - shown;
+  }
+  return new Date(t);
 }
 
 export type Windows = { now: Date; todayStart: Date; todayEnd: Date; weekendStart: Date; weekendEnd: Date; weekEnd: Date; monthEnd: Date };
@@ -68,10 +73,13 @@ export function windows(timeZone: string, now = new Date()): Windows {
   const tz = safeZone(timeZone);
   const p = zoneParts(now, tz);
   const todayEnd = zonedMidnight(p.y, p.m, p.d + 1, tz);
-  // Weekend = Saturday 00:00 to Monday 00:00; on Sat/Sun it is the current one.
-  const toSat = p.dow === 0 ? -1 : 6 - p.dow;
-  const weekendStart = new Date(Math.max(now.getTime(), zonedMidnight(p.y, p.m, p.d + toSat, tz).getTime()));
-  const weekendEnd = zonedMidnight(p.y, p.m, p.d + toSat + 2, tz);
+  // Weekend window: Friday 17:00 to Monday 00:00 local.
+  const toFri = (5 - p.dow + 7) % 7;
+  const friOffset = p.dow >= 5 ? -(p.dow - 5) : p.dow === 0 ? -2 : toFri;
+  const start = zonedAt(p.y, p.m, p.d + friOffset, 17, 0, tz);
+  const end = zonedMidnight(p.y, p.m, p.d + friOffset + 3, tz);
+  const weekendStart = new Date(Math.max(now.getTime(), start.getTime()));
+  const weekendEnd = end;
   return {
     now,
     todayStart: zonedMidnight(p.y, p.m, p.d, tz),
@@ -131,7 +139,7 @@ export const loadLandingEvents = cache(async (citySlug: string, topic: string | 
   const t = topic && !isPseudoTopic(topic) ? topicBySlug(topic) : null;
   const span = when ?? (isPseudoTopic(topic) ? topic : null);
   const end = span === TONIGHT ? w.todayEnd : span === WEEKEND ? w.weekendEnd : t ? w.monthEnd : w.weekEnd;
-  const start = span === TONIGHT ? { gte: w.todayStart } : span === WEEKEND ? { gte: zonedDayStart(w.weekendStart, city.timezone) } : {};
+  const start = span === TONIGHT ? { gte: w.todayStart } : span === WEEKEND ? { gte: w.weekendStart } : {};
   return db.event.findMany({
     where: { AND: [baseWhere(w.now), { cityId: city.id, startsAt: { lt: end, ...start } }, t ? topicWhere(t) : {}] },
     orderBy: [{ startsAt: "asc" }, { id: "asc" }],
@@ -159,11 +167,11 @@ export type CityCounts = {
   week: number;
   /** Events starting today, local time ("tonight" page). */
   today: number;
-  /** Events on the coming (or current) Saturday and Sunday, local time ("this weekend" page). */
+  /** Events from Friday 17:00 through Sunday 23:59 local time ("this weekend" page). */
   weekend: number;
   /** Events per topic in the next 30 days (topic pages). */
   topics: Record<string, number>;
-  /** Events per topic today / this weekend (topic × timeframe hubs). */
+  /** Events per topic today / this weekend (Friday 17:00 through Sunday 23:59 local). */
   topicsToday: Record<string, number>;
   topicsWeekend: Record<string, number>;
   updatedAt: Date;
@@ -183,9 +191,12 @@ async function queryCounts(): Promise<Map<string, CityCounts>> {
             WHERE e."title" ILIKE (${patterns}::text[])[i]) AS tw,
       count(*) FILTER (WHERE e."startsAt" < now() + interval '7 days') AS week,
       count(*) FILTER (WHERE ((e."startsAt" AT TIME ZONE 'UTC') AT TIME ZONE c."timezone")::date = (now() AT TIME ZONE c."timezone")::date) AS today,
-      count(*) FILTER (WHERE ((e."startsAt" AT TIME ZONE 'UTC') AT TIME ZONE c."timezone")::date - (now() AT TIME ZONE c."timezone")::date
-        BETWEEN (CASE WHEN extract(isodow FROM now() AT TIME ZONE c."timezone") = 7 THEN -1 ELSE 6 - extract(isodow FROM now() AT TIME ZONE c."timezone")::int END)
-            AND (CASE WHEN extract(isodow FROM now() AT TIME ZONE c."timezone") = 7 THEN 0 ELSE 7 - extract(isodow FROM now() AT TIME ZONE c."timezone")::int END)) AS weekend,
+      count(*) FILTER (WHERE ((e."startsAt" AT TIME ZONE 'UTC') AT TIME ZONE c."timezone") >= GREATEST(
+        now() AT TIME ZONE c."timezone",
+        date_trunc('day', now() AT TIME ZONE c."timezone")
+          + (5 - extract(isodow FROM now() AT TIME ZONE c."timezone")::int) * interval '1 day' + interval '17 hours')
+        AND ((e."startsAt" AT TIME ZONE 'UTC') AT TIME ZONE c."timezone") < date_trunc('day', now() AT TIME ZONE c."timezone")
+          + (8 - extract(isodow FROM now() AT TIME ZONE c."timezone")::int) * interval '1 day') AS weekend,
       count(*) AS month,
       max(e."updatedAt") AS updated
     FROM "Event" e
