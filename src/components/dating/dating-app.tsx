@@ -12,13 +12,11 @@ import {
   Route,
   Link,
   useNavigate,
-  useParams,
   useLocation,
   Navigate,
 } from "react-router-dom";
 import {
   Heart,
-  MessageCircle,
   Bell,
   Shield,
   Star,
@@ -29,7 +27,6 @@ import {
   Check,
   ArrowRight,
   MapPin,
-  Send,
   Camera,
 } from "lucide-react";
 import { api, post, patch, remove, type Profile } from "./api";
@@ -40,7 +37,6 @@ import {
   IntentionField,
   PromptsEditor,
   MessageFirstSetting,
-  MatchStatus,
   VerificationPanel,
   SafetyTips,
   DatePlans,
@@ -50,6 +46,9 @@ import {
 
 import { SocialShell, type SocialUser } from "../social-shell";
 import { DatingContext, SocialContext, useApp, useLoad } from "./context";
+import { Chats } from "./chat";
+import { Likes } from "./likes";
+import { Matches } from "./matches";
 import { Discover, Person } from "./discover";
 import { Empty as PageEmpty } from "./parts";
 import { Preferences } from "./preferences";
@@ -168,10 +167,10 @@ function Shell() {
       <Routes>
         <Route path="discover" element={<Discover />} />
         <Route path="people/:id" element={<Person />} />
-        <Route path="likes" element={old(<Likes />)} />
-        <Route path="matches" element={old(<Connections />)} />
-        <Route path="messages" element={old(<Connections messages />)} />
-        <Route path="messages/:id" element={old(<Chat />)} />
+        <Route path="likes" element={<Likes />} />
+        <Route path="matches" element={<Matches />} />
+        <Route path="messages" element={<Chats />} />
+        <Route path="messages/:id" element={<Chats />} />
         <Route path="profile" element={old(<OwnProfile />)} />
         <Route path="profile/edit" element={old(<ProfileEditor />)} />
         <Route path="onboarding" element={old(<ProfileEditor onboarding />)} />
@@ -345,75 +344,6 @@ function ProfileCard({
     </div>
   );
 }
-function Likes() {
-  const [tab, setTab] = useState("received"),
-    [offset, setOffset] = useState(0);
-  const { data, error, reload } = useLoad("/likes/" + tab + "?offset=" + offset);
-  return (
-    <>
-      <Heading
-        title="A little mutual interest."
-        sub="Every connection begins with a spark."
-      />
-      <div className="tabs">
-        {["received", "sent"].map((t) => (
-          <button
-            className={tab === t ? "selected" : ""}
-            key={t}
-            onClick={() => {
-              setTab(t);
-              setOffset(0);
-            }}
-          >
-            {t === "received" ? "Likes you" : "Your likes"}
-          </button>
-        ))}
-      </div>
-      <LoadError error={error} onRetry={reload} />
-      {!data && !error ? (
-        <div className="profile-grid">
-          <ProfileCardSkeleton label="Loading likes" />
-          <ProfileCardSkeleton label="Loading likes" />
-        </div>
-      ) : data?.gated ? (
-        <div className="paywall">
-          <Heart size={35} />
-          <h2>
-            {data.count
-              ? `${data.count} people liked your profile`
-              : "See who feels a spark"}
-          </h2>
-          <p>Meet your admirers with Meet-Date-Party Premium.</p>
-          <Link to="/plans" className="button">
-            Explore Premium
-          </Link>
-        </div>
-      ) : data?.items.length ? (
-        <div className="profile-grid">
-          {data.items.map((p: Profile) => (
-            <div key={p.id}>
-              <ProfileCard p={p} />
-              <small>
-                {new Date(p.created_at).toLocaleDateString()} · {p.kind}
-              </small>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <Empty
-          title="Your next spark is out there."
-          text="Explore profiles and let someone know you’re interested."
-          link="/discover"
-        />
-      )}
-      <Pager
-        offset={offset}
-        setOffset={setOffset}
-        more={data?.items.length === 20}
-      />
-    </>
-  );
-}
 function Pager({
   offset,
   setOffset,
@@ -439,233 +369,6 @@ function Pager({
       >
         Next
       </button>
-    </div>
-  );
-}
-function Connections({ messages = false }: { messages?: boolean }) {
-  const [offset, setOffset] = useState(0);
-  const { data, error, reload } = useLoad("/matches?offset=" + offset);
-  return (
-    <>
-      <Heading
-        over="BETTER TOGETHER"
-        title={
-          messages ? "Good conversations start here." : "Your connections."
-        }
-        sub={
-          messages
-            ? "A small hello. A whole new possibility."
-            : "The feeling is mutual. Make the first move."
-        }
-      />
-      <LoadError error={error} onRetry={reload} />
-      {!data && !error ? (
-        <div className="connection-list">
-          <ListSkeleton rows={4} />
-        </div>
-      ) : data?.items.length ? (
-        <div className="connection-list">
-          {data.items.map((m: any) => (
-            <Link
-              key={m.id}
-              className="connection"
-              to={"/messages/" + m.conversation_id}
-            >
-              <span className="avatar">{m.profile.name[0]}</span>
-              <div>
-                <strong>{m.profile.name}</strong>
-                <p>
-                  Connected {new Date(m.created_at).toLocaleDateString()}
-                  {m.state === "pending" && " · say hello before it expires"}
-                  {m.state === "expired" && " · expired"}
-                </p>
-              </div>
-              {m.unread > 0 && <span className="badge">{m.unread}</span>}
-              <MessageCircle size={20} />
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <Empty
-          title="Make room for someone new."
-          text="When you both like each other, your connection will appear here."
-          link="/discover"
-        />
-      )}
-      <Pager
-        offset={offset}
-        setOffset={setOffset}
-        more={data?.items.length === 20}
-      />
-    </>
-  );
-}
-function Chat() {
-  const chatNavigate = useNavigate();
-  const { id } = useParams(),
-    { me, socket, typing } = useApp();
-  const { data, error, loading: loadingMessages, reload } = useLoad(
-    "/conversations/" + id + "/messages?limit=20",
-  );
-  // CODE-007: fetch this conversation's match directly (not via the first 50).
-  const { data: match, reload: reloadMatches } = useLoad<any>(
-    id ? "/conversations/" + id + "/match" : null,
-  );
-  const [text, setText] = useState(""),
-    [err, setErr] = useState(""),
-    [older, setOlder] = useState<any[]>([]),
-    [loading, setLoading] = useState(false),
-    [confirm, setConfirm] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    setOlder([]);
-  }, [id]);
-  const messageIds = data?.items.map((m: any) => m.id).join(",") || "";
-  useEffect(() => {
-    if (messageIds) {
-      void post("/conversations/" + id + "/read").catch(() => {});
-      end.current?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [id, messageIds]);
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
-    if (!text.trim() || loading) return;
-    setLoading(true);
-    setErr("");
-    try {
-      await post("/conversations/" + id + "/messages", {
-        body: text,
-        clientId: crypto.randomUUID(),
-      });
-      setText("");
-      await reload();
-      await reloadMatches();
-    } catch (e: any) {
-      setErr(e.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-  const blocked = match && !match.can_message;
-  return (
-    <div className="chat">
-      <div className="chat-header">
-        <Link to="/messages" aria-label="Back to messages">
-          <ChevronLeft />
-        </Link>
-        <span className="avatar">{match?.profile?.name?.[0] || "♡"}</span>
-        <strong>{match?.profile?.name || "Conversation"}</strong>
-        <Link
-          to={
-            match?.peer_id
-              ? "/safety?user=" + encodeURIComponent(match.peer_id)
-              : "/safety"
-          }
-        >
-          Safety
-        </Link>
-        <button className="text-button" onClick={() => setConfirm(true)}>
-          Unmatch
-        </button>
-      </div>
-      <ErrorNote error={err} />
-      <LoadError error={error} onRetry={reload} />
-      <MatchStatus match={match} onChange={reloadMatches} />
-      <div className="message-history">
-        {loadingMessages && !error && <ListSkeleton rows={3} />}
-        {data?.items.length === 20 && (
-          <button
-            className="text-button"
-            onClick={async () => {
-              try {
-                const d = await api(
-                  "/conversations/" +
-                    id +
-                    "/messages?offset=" +
-                    (older.length + 20),
-                );
-                setOlder([...d.items, ...older]);
-              } catch (e: any) {
-                setErr(e.message);
-              }
-            }}
-          >
-            Load earlier messages
-          </button>
-        )}
-        {[...older, ...(data?.items || [])]
-          .filter((m, i, a) => a.findIndex((x) => x.id === m.id) === i)
-          .map((m: any) => (
-            <div
-              key={m.id}
-              className={"message " + (m.sender_id === me?.id ? "mine" : "")}
-            >
-              {m.deleted_at ? (
-                <p>
-                  <em>Message deleted</em>
-                </p>
-              ) : (
-                <p style={{ whiteSpace: "pre-line" }}>{m.body}</p>
-              )}
-              <small>
-                {new Date(m.created_at).toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-                {m.sender_id === me?.id
-                  ? " · " +
-                    (m.read_at ? "Read" : m.delivered_at ? "Delivered" : "Sent")
-                  : ""}
-              </small>
-            </div>
-          ))}
-        {typing === id && <p className="muted">Typing…</p>}
-        <div ref={end} />
-      </div>
-      <form className="composer" onSubmit={send}>
-        <input
-          aria-label="Message"
-          value={text}
-          maxLength={2000}
-          placeholder={
-            blocked
-              ? match.state === "expired"
-                ? "This match has expired"
-                : "Waiting for their opening message"
-              : "Say something kind…"
-          }
-          disabled={Boolean(blocked)}
-          onChange={(e) => {
-            setText(e.target.value);
-            if (socket.current?.readyState === 1)
-              socket.current.send(
-                JSON.stringify({ type: "typing", conversationId: id }),
-              );
-          }}
-        />
-        <button
-          aria-label="Send message"
-          disabled={loading || !text.trim() || Boolean(blocked)}
-        >
-          <Send size={20} />
-        </button>
-      </form>
-      {confirm && (
-        <Confirm
-          title="End this connection?"
-          text="You won't be able to send each other messages."
-          onCancel={() => setConfirm(false)}
-          onConfirm={async () => {
-            try {
-              await remove("/matches/" + match?.id);
-              chatNavigate("/matches");
-            } catch (e: any) {
-              setErr(e.message);
-              setConfirm(false);
-            }
-          }}
-        />
-      )}
     </div>
   );
 }

@@ -1,18 +1,45 @@
 "use client";
 // Discover: the card deck, the open profile beside it, quick filters, and the single profile page.
 import React, { useCallback, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ChevronDown, EyeOff, Heart, MapPin, RotateCcw, SlidersHorizontal, Sparkles, Star, UserRoundPen, X } from "lucide-react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import {
+  ChevronDown,
+  EyeOff,
+  Heart,
+  MapPin,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  Star,
+  UserRoundPen,
+  X,
+} from "lucide-react";
 import { Button, Modal, Skeleton, useToast } from "@/components/ui";
 import { post, type Profile } from "./api";
 import { profileChecklist, useApp, useLoad } from "./context";
 import { filterSummary } from "./options";
-import { Checklist, Empty, Face, LinkButton, LoadError, MatchStrip, Note, PageHead, SafetyCard } from "./parts";
+import {
+  Checklist,
+  Empty,
+  Face,
+  LinkButton,
+  LoadError,
+  MatchStrip,
+  Note,
+  PageHead,
+  SafetyCard,
+} from "./parts";
 import { PreferencesForm } from "./preferences";
 import { PhotoCard, ProfileDetails } from "./profile-view";
 import { SwipeDeck, type SwipeKind } from "./swipe-deck";
 
-export function FiltersDialog({ onClose, onSaved }: { onClose: () => void; onSaved?: () => void }) {
+export function FiltersDialog({
+  onClose,
+  onSaved,
+}: {
+  onClose: () => void;
+  onSaved?: () => void;
+}) {
   const toast = useToast();
   return (
     <Modal open onClose={onClose} title="Who you see">
@@ -45,13 +72,21 @@ export function InterestDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <p className="dt-dialog-text">
-        Enhanced interest is a stronger way to say you like someone. It comes with the Plus and Premium plans. A normal like is
-        always free.
+        Enhanced interest is a stronger way to say you like someone. It comes
+        with the Plus and Premium plans. A normal like is always free.
       </p>
     </Modal>
   );
 }
-export function MatchDialog({ match, person, onClose }: { match: { conversationId: string }; person: Profile; onClose: () => void }) {
+export function MatchDialog({
+  match,
+  person,
+  onClose,
+}: {
+  match: { conversationId: string };
+  person: Profile;
+  onClose: () => void;
+}) {
   const { me } = useApp();
   return (
     <Modal open onClose={onClose} title="It is a match">
@@ -60,8 +95,15 @@ export function MatchDialog({ match, person, onClose }: { match: { conversationI
           <Face p={me} size={96} />
           <Face p={person} size={96} />
         </div>
-        <p>You and {person.name} like each other. Say hello within 72 hours to keep the match.</p>
-        <LinkButton to={"/messages/" + match.conversationId} variant="primary" block>
+        <p>
+          You and {person.name} like each other. Say hello within 72 hours to
+          keep the match.
+        </p>
+        <LinkButton
+          to={"/messages/" + match.conversationId}
+          variant="primary"
+          block
+        >
           Say hello
         </LinkButton>
         <Button variant="secondary" block onClick={onClose}>
@@ -73,7 +115,15 @@ export function MatchDialog({ match, person, onClose }: { match: { conversationI
 }
 
 /** The deck is empty. Say the real reason first: an unfinished or hidden profile cannot see anyone. */
-function DeckEmpty({ onFilters, onRewind, busy }: { onFilters: () => void; onRewind?: () => void; busy: boolean }) {
+function DeckEmpty({
+  onFilters,
+  onRewind,
+  busy,
+}: {
+  onFilters: () => void;
+  onRewind?: () => void;
+  busy: boolean;
+}) {
   const { me } = useApp();
   const todo = profileChecklist(me!).filter((x) => !x.done);
   if (!me!.complete)
@@ -81,7 +131,11 @@ function DeckEmpty({ onFilters, onRewind, busy }: { onFilters: () => void; onRew
       <Empty
         icon={<UserRoundPen size={28} />}
         title="Finish your profile to meet people"
-        text={todo.length ? `${todo.length} ${todo.length === 1 ? "step is" : "steps are"} left. Then you can see others and they can see you.` : "Everything is ready. Go to the last step to join."}
+        text={
+          todo.length
+            ? `${todo.length} ${todo.length === 1 ? "step is" : "steps are"} left. Then you can see others and they can see you.`
+            : "Everything is ready. Go to the last step to join."
+        }
         link="/onboarding"
         linkLabel="Finish your profile"
       />
@@ -113,16 +167,24 @@ function DeckEmpty({ onFilters, onRewind, busy }: { onFilters: () => void; onRew
       title="You have seen everyone for now"
       text={
         <>
-          No one new fits your filters: {f.who.toLowerCase()}, aged {f.age}, {f.distance.toLowerCase()}. Try a wider range or come
-          back later.
+          No one new fits your filters: {f.who.toLowerCase()}, aged {f.age},{" "}
+          {f.distance.toLowerCase()}. Try a wider range or come back later.
         </>
       }
     >
-      <Button variant="primary" icon={<SlidersHorizontal size={16} />} onClick={onFilters}>
+      <Button
+        variant="primary"
+        icon={<SlidersHorizontal size={16} />}
+        onClick={onFilters}
+      >
         Change filters
       </Button>
       {onRewind && (
-        <Button icon={<RotateCcw size={16} />} onClick={onRewind} disabled={busy}>
+        <Button
+          icon={<RotateCcw size={16} />}
+          onClick={onRewind}
+          disabled={busy}
+        >
           Undo last pass
         </Button>
       )}
@@ -135,13 +197,18 @@ export function Discover() {
   const { data, error, reload } = useLoad<{ items: Profile[] }>("/discovery");
   const [busy, setBusy] = useState(false),
     [err, setErr] = useState(""),
-    [match, setMatch] = useState<{ conversationId: string; person: Profile } | null>(null),
+    [match, setMatch] = useState<{
+      conversationId: string;
+      person: Profile;
+    } | null>(null),
     [rewound, setRewound] = useState<Profile | null>(null),
     [lastPass, setLastPass] = useState(false),
     [filters, setFilters] = useState(false),
     [locked, setLocked] = useState(false);
   const items = data?.items || [];
-  const queue = rewound ? [rewound, ...items.filter((x) => x.id !== rewound.id)] : items;
+  const queue = rewound
+    ? [rewound, ...items.filter((x) => x.id !== rewound.id)]
+    : items;
   const top = queue[0];
   async function act(kind: SwipeKind, p: Profile, extra: unknown = {}) {
     if (busy) return;
@@ -179,7 +246,10 @@ export function Discover() {
     <div className={"dt-discover" + (top ? " has-deck" : "")}>
       <div className="dt-discover__deck">
         <PageHead title="Discover">
-          <Button icon={<SlidersHorizontal size={16} />} onClick={() => setFilters(true)}>
+          <Button
+            icon={<SlidersHorizontal size={16} />}
+            onClick={() => setFilters(true)}
+          >
             Filters
           </Button>
         </PageHead>
@@ -187,7 +257,12 @@ export function Discover() {
         {error && !data ? (
           <LoadError error={error} onRetry={reload} />
         ) : !data ? (
-          <div className="dt-deck" role="status" aria-busy="true" aria-label="Finding people">
+          <div
+            className="dt-deck"
+            role="status"
+            aria-busy="true"
+            aria-label="Finding people"
+          >
             <div className="dt-deck__stack dt-deck__stack--loading">
               <Skeleton height="100%" style={{ borderRadius: 0 }} />
             </div>
@@ -207,16 +282,25 @@ export function Discover() {
                 <button
                   type="button"
                   className="dt-photo__more"
-                  onClick={() => document.getElementById("dt-about")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  onClick={() =>
+                    document
+                      .getElementById("dt-about")
+                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
                 >
-                  <ChevronDown size={18} aria-hidden="true" /> More about {p.name}
+                  <ChevronDown size={18} aria-hidden="true" /> More about{" "}
+                  {p.name}
                 </button>
               </PhotoCard>
             )}
           />
         ) : (
           <div className="dt-card dt-deck-empty">
-            <DeckEmpty onFilters={() => setFilters(true)} onRewind={lastPass ? rewind : undefined} busy={busy} />
+            <DeckEmpty
+              onFilters={() => setFilters(true)}
+              onRewind={lastPass ? rewind : undefined}
+              busy={busy}
+            />
           </div>
         )}
       </div>
@@ -225,24 +309,40 @@ export function Discover() {
           <ProfileDetails
             key={top.id}
             p={top}
-            onReact={(target, comment) => act("like", top, { target, ...(comment ? { comment } : {}) })}
+            onReact={(target, comment) =>
+              act("like", top, { target, ...(comment ? { comment } : {}) })
+            }
             safety={() => {
               if (rewound?.id === top.id) setRewound(null);
               void reload();
             }}
           />
         )}
-        {data && !top && !me!.complete && <Checklist linkTo={(step) => "/onboarding?step=" + step} />}
+        {data && !top && !me!.complete && (
+          <Checklist linkTo={(step) => "/onboarding?step=" + step} />
+        )}
         <MatchStrip />
         <SafetyCard />
         {top && (
           <p className="dt-keys">
-            Keyboard: <kbd>←</kbd> pass, <kbd>→</kbd> like, <kbd>↑</kbd> interest, <kbd>Backspace</kbd> undo
+            Keyboard: <kbd>←</kbd> pass, <kbd>→</kbd> like, <kbd>↑</kbd>{" "}
+            interest, <kbd>Backspace</kbd> undo
           </p>
         )}
       </div>
-      {match && <MatchDialog match={match} person={match.person} onClose={() => setMatch(null)} />}
-      {filters && <FiltersDialog onClose={() => setFilters(false)} onSaved={() => void reload()} />}
+      {match && (
+        <MatchDialog
+          match={match}
+          person={match.person}
+          onClose={() => setMatch(null)}
+        />
+      )}
+      {filters && (
+        <FiltersDialog
+          onClose={() => setFilters(false)}
+          onSaved={() => void reload()}
+        />
+      )}
       {locked && <InterestDialog onClose={() => setLocked(false)} />}
     </div>
   );
@@ -251,10 +351,18 @@ export function Discover() {
 /** One person's full profile (/people/:id). */
 export function Person() {
   const { id } = useParams();
+  /** Opened from "You liked": the answer is already given, so there is nothing to press. */
+  const answered = Boolean(useLocation().state?.answered);
   const { me } = useApp();
   const nav = useNavigate();
   const toast = useToast();
-  const { data: p, error, status, loading, reload } = useLoad<Profile>("/discovery/" + id);
+  const {
+    data: p,
+    error,
+    status,
+    loading,
+    reload,
+  } = useLoad<Profile>("/discovery/" + id);
   const [busy, setBusy] = useState(false),
     [err, setErr] = useState(""),
     [match, setMatch] = useState<{ conversationId: string } | null>(null),
@@ -268,7 +376,12 @@ export function Person() {
       const d = await post(`/discovery/${p.id}/${kind}`, extra);
       if (d.matched) setMatch(d);
       else {
-        toast(kind === "pass" ? `You passed on ${p.name}.` : `${p.name} will see that someone liked them.`, "success");
+        toast(
+          kind === "pass"
+            ? `You passed on ${p.name}.`
+            : `${p.name} will see that someone liked them.`,
+          "success",
+        );
         nav("/discover");
       }
     } catch (e: any) {
@@ -303,7 +416,12 @@ export function Person() {
       <div className="dt-person__grid">
         <div className="dt-person__photo">
           {loading || !p ? (
-            <div className="dt-card" role="status" aria-busy="true" aria-label="Loading profile">
+            <div
+              className="dt-card"
+              role="status"
+              aria-busy="true"
+              aria-label="Loading profile"
+            >
               <Skeleton height="auto" style={{ aspectRatio: "4 / 5" }} />
             </div>
           ) : (
@@ -311,17 +429,38 @@ export function Person() {
               <div className="dt-card dt-card--flush">
                 <PhotoCard key={p.id} p={p} />
               </div>
-              <div className="dt-deck__actions" role="toolbar" aria-label="Respond to profile">
-                <button type="button" className="dt-act" disabled={busy} onClick={() => act("pass")}>
-                  <X size={22} /> Pass
-                </button>
-                <button type="button" className="dt-act dt-act--interest" disabled={busy} onClick={() => act("interest")}>
-                  <Star size={20} /> Interest
-                </button>
-                <button type="button" className="dt-act dt-act--like" disabled={busy} onClick={() => act("like")}>
-                  <Heart size={20} fill="currentColor" /> Like
-                </button>
-              </div>
+              {!answered && (
+                <div
+                  className="dt-deck__actions"
+                  role="toolbar"
+                  aria-label="Respond to profile"
+                >
+                  <button
+                    type="button"
+                    className="dt-act"
+                    disabled={busy}
+                    onClick={() => act("pass")}
+                  >
+                    <X size={22} /> Pass
+                  </button>
+                  <button
+                    type="button"
+                    className="dt-act dt-act--interest"
+                    disabled={busy}
+                    onClick={() => act("interest")}
+                  >
+                    <Star size={20} /> Interest
+                  </button>
+                  <button
+                    type="button"
+                    className="dt-act dt-act--like"
+                    disabled={busy}
+                    onClick={() => act("like")}
+                  >
+                    <Heart size={20} fill="currentColor" /> Like
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -329,7 +468,12 @@ export function Person() {
           {p ? (
             <ProfileDetails
               p={p}
-              onReact={(target, comment) => act("like", { target, ...(comment ? { comment } : {}) })}
+              onReact={
+                answered
+                  ? undefined
+                  : (target, comment) =>
+                      act("like", { target, ...(comment ? { comment } : {}) })
+              }
               safety={() => nav("/discover")}
             />
           ) : (
@@ -342,7 +486,13 @@ export function Person() {
           <SafetyCard />
         </div>
       </div>
-      {match && p && <MatchDialog match={match} person={p} onClose={() => nav("/discover")} />}
+      {match && p && (
+        <MatchDialog
+          match={match}
+          person={p}
+          onClose={() => nav("/discover")}
+        />
+      )}
       {locked && <InterestDialog onClose={() => setLocked(false)} />}
     </div>
   );
