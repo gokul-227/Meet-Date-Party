@@ -314,32 +314,6 @@
   line-height: 1.5;
   color: var(--text-2);
 }
-.prc-foot {
-  border-top: 1px solid var(--divider-soft);
-  background: var(--surface);
-  padding: 16px;
-}
-.prc-foot__row {
-  max-width: 1120px;
-  margin: 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  font-size: 13px;
-  color: var(--text-2);
-}
-.prc-foot__row a {
-  color: var(--text-2);
-  text-decoration: none;
-  min-height: 24px;
-  display: inline-flex;
-  align-items: center;
-}
-.prc-foot__row a:hover {
-  text-decoration: underline;
-  color: var(--text-1);
-}
 @media (max-width: 960px) {
   .prc-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -371,4 +345,56 @@
 }
 
 .prc-main .prc-head h1 { color: #fff; }
-.dark .prc-help, [data-theme="dark"] .prc-help { background: linear-gradient(110deg, #17263b, #28213d); }
+
+/* Colourful header, plan accents and a two-column FAQ. Comes last so it wins over the base rules above. */
+.prc-main { max-width: 1400px; padding: 20px 20px 40px; }
+.prc-main .prc-head { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); align-items: center; gap: 28px; border-radius: 20px; background: linear-gradient(120deg, #0756d6, #5b21b6 60%, #9d174d); }
+.prc-head__copy { display: grid; gap: 16px; justify-items: start; min-width: 0; }
+.prc-main .prc-head h1 { font-size: clamp(32px, 4vw, 52px); line-height: 1.08; font-weight: 800; letter-spacing: -.025em; }
+.prc-main .prc-head .prc-lede { font-size: 17px; line-height: 1.5; color: #fff; }
+.prc-head__art { width: 100%; max-width: 400px; justify-self: center; }
+.prc-head .prc-toggle { border-radius: 12px; }
+.prc-head .prc-toggle button { min-height: 44px; border-radius: 9px; }
+.prc-head .prc-toggle button:focus-visible { outline-color: #fff; }
+.prc-overview { margin: 0; gap: 16px; }
+.prc-overview > div { padding: 18px; border-radius: 16px; }
+.prc-overview__icon { width: 48px; height: 48px; border-radius: 14px; background: #0756d6; }
+.prc-overview__green { background: #15803d; }
+.prc-overview__pink { background: #be185d; }
+.prc-overview b { font-size: 17px; }
+.prc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.prc-main .prc-card { --accent: #0756d6; position: relative; gap: 14px; padding: 26px 24px 24px; border: 0; border-radius: 18px; overflow: hidden; }
+.prc-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--accent); }
+.prc-main .prc-card:nth-child(2) { --accent: #15803d; }
+.prc-main .prc-card:nth-child(3) { --accent: #7c3aed; }
+.prc-main .prc-card:nth-child(4) { --accent: #be185d; }
+.prc-main .prc-card:nth-child(5) { --accent: #c2410c; }
+.prc-main .prc-card:nth-child(6) { --accent: #334155; }
+.prc-card h2 { font-size: 24px; font-weight: 800; }
+.prc-card__tag { min-height: 2.8em; font-size: 15px; }
+.prc-price strong { font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
+.prc-list { gap: 11px; }
+.prc-list li { font-size: 15px; }
+.prc-card__cta .ui-btn { min-height: 46px; border-radius: 10px; }
+.prc-section { border-radius: 18px; padding: 24px; }
+.prc-section h2 { font-size: 24px; font-weight: 800; }
+.prc-main .prc-help { margin: 0; padding: 22px 24px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-card); }
+.prc-help .ui-btn { min-height: 44px; }
+.prc-faq { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.prc-faq details { padding: 14px 18px; border-radius: 12px; }
+@media (max-width: 960px) {
+  .prc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .prc-main { padding: 12px 12px 28px; gap: 16px; }
+  .prc-main .prc-head { grid-template-columns: minmax(0, 1fr); gap: 14px; border-radius: 16px; padding: 24px 20px; }
+  .prc-head__art { max-width: 250px; }
+  .prc-head .prc-toggle button { padding: 0 10px; }
+  .prc-overview, .prc-grid, .prc-faq { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .prc-main .prc-card { padding: 24px 18px 18px; }
+  .prc-card__tag { min-height: 0; }
+  .prc-section { padding: 18px 16px; }
+  .prc-main .prc-help { padding: 18px 16px; }
+  .prc-help .ui-btn { width: 100%; }
+}
+.prc-table-wrap:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }

@@ -186,7 +186,7 @@ html:has(.pub-bar) {
   box-shadow: 0 4px 12px rgb(0 0 0 / 22%);
   line-height: 1.05;
 }
-.ev-date-badge b { font-size: 10px; font-weight: 800; color: #e4405f; letter-spacing: 0.04em; }
+.ev-date-badge b { font-size: 10px; font-weight: 800; color: var(--danger); letter-spacing: 0.04em; }
 .ev-date-badge strong { font-size: 16px; font-weight: 800; padding: 0; }
 
 /* Recovery and not found pages keep clear routes back into the real product. */
@@ -681,8 +681,7 @@ html:has(.pub-bar) {
   font: 15px/1.4 var(--font);
   overflow-wrap: anywhere;
 }
-.ttd-body,
-.ttd-foot {
+.ttd-body {
   width: min(100%, 1400px);
   margin: auto;
   padding: 16px;
@@ -711,8 +710,7 @@ html:has(.pub-bar) {
   gap: 8px;
   align-items: center;
 }
-.ttd-body a,
-.ttd-foot a {
+.ttd-body a {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
@@ -720,8 +718,7 @@ html:has(.pub-bar) {
   max-width: 100%;
   scroll-margin-block: 86px;
 }
-.ttd-body a:hover,
-.ttd-foot a:hover {
+.ttd-body a:hover {
   text-decoration: underline;
 }
 .ttd-shell :focus-visible,
@@ -819,15 +816,13 @@ html:has(.pub-bar) {
 .ttd-pills,
 .ttd-topiclinks,
 .ttd-pager,
-.ttd-pager ol,
-.ttd-foot__row {
+.ttd-pager ol {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
 .ttd-crumbs,
-.ttd-foot,
 .ttd-muted,
 .ttd-kicker {
   font-size: 13px;
@@ -950,9 +945,6 @@ html:has(.pub-bar) {
   font-weight: 600;
   color: var(--text-1);
   font-size: 17px;
-}
-.ttd-foot__row {
-  gap: 6px 16px;
 }
 @media (max-width: 980px) {
   .ttd-body {
@@ -1210,10 +1202,7 @@ html:has(.pub-bar) {
     height: 44px;
   }
   body:has(.gate-bar) .mdp-main {
-    padding-bottom: 72px;
-  }
-  body:has(.gate-bar) .ttd-shell {
-    padding-bottom: 72px;
+    padding-bottom: calc(72px + var(--mdp-bottom-bar-h, 0px));
   }
 }
 /* Event pages on phones already have their own sticky RSVP bar: keep only that one. */
@@ -1603,3 +1592,31 @@ html:has(.pub-bar) {
 .acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(2) .acc-auth__perk-icon { background: linear-gradient(135deg, #31a24c, #00a3a3); }
 .acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(3) .acc-auth__perk-icon { background: linear-gradient(135deg, #ff7a00, #e4405f); }
 @media (max-width: 900px) { .acc-auth__art { display: none; } .acc-auth:has(.acc-code) .acc-auth__intro { padding: 18px; } }
+
+/* Sign in and sign up: both columns fill the first screen on desktop; the form stays first on phones. */
+.acc-standalone .acc-auth:has(.acc-code) { max-width: 1280px; gap: 28px; margin-block: clamp(20px, 4vh, 48px); grid-template-columns: minmax(0, 1fr) minmax(0, 460px); }
+.acc-auth:has(.acc-code) .acc-auth__intro { display: grid; align-content: center; gap: 4px; padding: clamp(24px, 3vw, 44px); border-radius: 20px; background: linear-gradient(130deg, #0756d6, #5b21b6 58%, #9d174d); }
+.acc-auth__art { width: min(100%, 470px); }
+.acc-auth:has(.acc-code) .acc-auth__headline { font-size: clamp(28px, 3vw, 42px); line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+.acc-auth:has(.acc-code) .acc-auth__para { font-size: 17px; }
+.acc-auth:has(.acc-code) .acc-auth__perk-icon { background: #0756d6; }
+.acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(2) .acc-auth__perk-icon { background: #15803d; }
+.acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(3) .acc-auth__perk-icon { background: #be185d; }
+.acc-auth:has(.acc-code) .acc-auth__side { display: grid; align-content: space-between; gap: 16px; }
+.acc-auth:has(.acc-code) .acc-auth__card { padding: 28px; border: 0; border-radius: 20px; }
+.acc-auth:has(.acc-code) .acc-auth__card h1 { font-size: 28px; font-weight: 800; letter-spacing: -.015em; }
+.acc-auth__browse { display: grid; gap: 6px; padding: 22px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-card); }
+.acc-auth__browse :is(h2, p) { margin: 0; }
+.acc-auth__browse h2 { font-size: 18px; font-weight: 800; }
+.acc-auth__browse p { color: var(--text-2); }
+.acc-auth__browse div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.acc-auth__browse a { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 84px; padding: 10px 4px; border-radius: 14px; background: var(--surface-2); color: var(--text-1); font-size: 14px; font-weight: 700; text-align: center; }
+.acc-auth__browse a:hover { background: var(--surface-3); }
+.acc-auth__browse svg { color: var(--brand-text); }
+.acc-auth__browse a:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+@media (max-width: 900px) {
+  .acc-standalone .acc-auth:has(.acc-code) { grid-template-columns: minmax(0, 1fr); max-width: 560px; gap: 16px; margin-block: 12px; }
+  .acc-auth:has(.acc-code) .acc-auth__card { padding: 20px 16px; }
+  .acc-auth__art { display: block; max-width: 300px; }
+  .acc-auth:has(.acc-code) .acc-auth__foot a { min-height: 44px; }
+}

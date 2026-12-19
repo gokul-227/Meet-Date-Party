@@ -1,9 +1,7 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { PublicBar } from "@/components/public-bar";
-import { ThemeToggle } from "@/components/ui/theme";
+import { PublicFooter } from "@/components/public/kit";
 import { PricingView } from "@/components/pricing/pricing-view";
-import { LEGAL_LINKS } from "@/lib/legal";
 import { PLANS, PRICING_CONTACT_EMAIL, PRICING_FAQ } from "@/lib/plans";
 import { absUrl, breadcrumbJsonLd, jsonLd, SITE_NAME } from "@/lib/seo";
 import { viewer } from "@/lib/security";
@@ -122,20 +120,7 @@ export default async function PricingPage() {
       <main id="main-content">
         <PricingView signedIn={!!user} />
       </main>
-      <footer className="prc-foot">
-        <div className="prc-foot__row">
-          <Link href="/events">Events</Link>
-          <Link href="/things-to-do">Things to do</Link>
-          <Link href="/pricing">Pricing</Link>
-          {LEGAL_LINKS.map((l) => (
-            <Link key={l.href} href={l.href}>
-              {l.label}
-            </Link>
-          ))}
-          <span>© {new Date().getFullYear()} Meet-Date-Party</span>
-          <ThemeToggle />
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

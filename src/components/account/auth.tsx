@@ -1,10 +1,10 @@
 "use client";
 // Auth pages: passwordless "Log in or sign up" (/login, /register), verify email, complete profile.
 import Link from "next/link";
-import { HeroCityPartyArt } from "@/components/artwork/illustrations";
+import { FriendsOutArt } from "@/components/artwork/scenes";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, CircleCheck, Heart, MailCheck, MailWarning, PartyPopper, Users } from "lucide-react";
+import { CalendarDays, CircleCheck, Compass, Heart, MailCheck, MailWarning, PartyPopper, Ticket, Users } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { api as request } from "@/lib/client";
 import { oauthNext } from "@/lib/auth-messages";
@@ -349,7 +349,7 @@ export function AuthPanel({
             <small>Go out. Meet people. Fall for someone.</small>
           </span>
         </Link>
-        <div className="acc-auth__art"><HeroCityPartyArt /></div>
+        <div className="acc-auth__art"><FriendsOutArt /></div>
         <p className="acc-auth__headline">
           Meet people near you.
         </p>
@@ -363,7 +363,7 @@ export function AuthPanel({
             </span>
             <span>
               <b>Discover events and nightlife</b>
-              <small>Concerts, parties, workshops and venues in your city, updated every day.</small>
+              <small>Concerts, parties, workshops and venues in your city.</small>
             </span>
           </li>
           <li>
@@ -417,6 +417,23 @@ export function AuthPanel({
             )}
           </div>
         </Card>
+        {isSignIn && (
+          <nav className="acc-auth__browse" aria-labelledby="acc-browse-title">
+            <h2 id="acc-browse-title">Just looking around?</h2>
+            <p>You can browse all of this without an account.</p>
+            <div>
+              <Link href="/events">
+                <Ticket size={22} aria-hidden="true" /> Events
+              </Link>
+              <Link href="/things-to-do">
+                <Compass size={22} aria-hidden="true" /> Things to do
+              </Link>
+              <Link href="/communities">
+                <Users size={22} aria-hidden="true" /> Communities
+              </Link>
+            </div>
+          </nav>
+        )}
         <footer className="acc-auth__foot">
           <nav aria-label="Legal">
             <Link href="/terms">Terms</Link>

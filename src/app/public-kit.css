@@ -218,3 +218,9 @@
   .pk-btn, .pk-faq summary svg { transition: none; }
   .pk-btn:hover { transform: none; }
 }
+
+/* Keep the end of the footer above the fixed phone bars (tab bar, then the sign-up bar on guide pages). */
+@media (max-width: 800px) {
+  .pk-foot { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  body:has(.gate-bar) .pk-foot { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
+}

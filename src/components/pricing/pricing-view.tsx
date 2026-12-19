@@ -12,6 +12,8 @@ import {
   formatLimit,
   type Plan,
 } from "@/lib/plans";
+import { LaunchGiftArt, FriendsOutArt } from "@/components/artwork/scenes";
+import { JoinBand } from "@/components/public/kit";
 import "./pricing.css";
 
 function PlanPriceBlock({
@@ -58,6 +60,7 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="prc-main">
       <header className="prc-head">
+        <div className="prc-head__copy">
         <span className="prc-badge prc-badge--free">Free during launch</span>
         <h1>Plans &amp; pricing</h1>
         <p className="prc-lede">
@@ -85,12 +88,16 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
             Yearly (2 months free)
           </button>
         </div>
+        </div>
+        <div className="prc-head__art">
+          <LaunchGiftArt />
+        </div>
       </header>
 
       <section className="prc-overview" aria-label="Launch pricing summary">
         <div><span className="prc-overview__icon prc-overview__green" aria-hidden="true">✓</span><span><b>Free during launch</b><small>Current price for launch plans</small></span></div>
         <div><span className="prc-overview__icon prc-overview__blue" aria-hidden="true">€</span><span><b>{PLANS.length} plans</b><small>Compare the available options</small></span></div>
-        <div><span className="prc-overview__icon prc-overview__pink" aria-hidden="true">♡</span><span><b>No charge now</b><small>We will notify you before billing starts</small></span></div>
+        <div><span className="prc-overview__icon prc-overview__pink" aria-hidden="true"><Mail size={20} /></span><span><b>No charge now</b><small>We will notify you before billing starts</small></span></div>
       </section>
 
       <section aria-label="Plans" className="prc-grid">
@@ -111,11 +118,6 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
             </div>
             <p className="prc-card__tag">{plan.tagline}</p>
             <PlanPriceBlock plan={plan} cycle={cycle} />
-            {plan.recommended && plan.launchFree ? (
-              <span className="prc-badge prc-badge--free">
-                Free during launch
-              </span>
-            ) : null}
             <ul className="prc-list">
               {plan.highlights.map((item) => (
                 <li key={item}>
@@ -148,7 +150,7 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
 
       <section className="prc-section" aria-labelledby="compare-h">
         <h2 id="compare-h">Compare plans</h2>
-        <div className="prc-table-wrap">
+        <div className="prc-table-wrap" role="region" aria-labelledby="compare-h" tabIndex={0}>
           <table className="prc-table">
             <caption>
               Standard EUR prices shown for reference ({cycle === "yearly" ? "yearly — 2 months free" : "monthly"}). Every paid plan is free during launch.
@@ -243,6 +245,13 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
           ))}
         </div>
       </section>
+
+      {!signedIn && (
+        <JoinBand title="Start free today" art={<FriendsOutArt />}>
+          Every paid plan is free during launch and we do not ask for card details. Join with an email code and explore
+          your city.
+        </JoinBand>
+      )}
     </div>
   );
 }
