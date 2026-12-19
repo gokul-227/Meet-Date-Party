@@ -10,7 +10,7 @@ import "./account-deletion.css";
 
 const longDate = (iso: string) => {
   const d = new Date(iso);
-  return isNaN(d.getTime()) ? "" : d.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
+  return isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 };
 
 export function RestoreAccount() {

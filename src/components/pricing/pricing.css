@@ -27,6 +27,8 @@
 }
 .prc-badge {
   display: inline-flex;
+  justify-self: start;
+  align-self: start;
   align-items: center;
   min-height: 24px;
   padding: 2px 10px;

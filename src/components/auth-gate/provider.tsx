@@ -198,8 +198,10 @@ export function useRequireAuth(): Gate {
   return (useContext(Ctx) ?? fallback).requireAuth;
 }
 export function useAuthState() {
-  const c = useContext(Ctx) ?? fallback;
-  return { signedIn: c.signedIn, ready: c.ready };
+  const ctx = useContext(Ctx);
+  const c = ctx ?? fallback;
+  // `provided` is false on pages without a provider, where the answer is only a default.
+  return { signedIn: c.signedIn, ready: c.ready, provided: !!ctx };
 }
 export function useGateToast() {
   return (useContext(Ctx) ?? fallback).showToast;

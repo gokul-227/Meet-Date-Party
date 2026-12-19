@@ -163,7 +163,7 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
           <p className="ev-count" aria-live="polite">
             {loading
               ? "Searching…"
-              : `${(data?.total ?? 0).toLocaleString("en-GB")}${(data?.total ?? 0) >= 1000 ? "+" : ""} places ${bbox ? "in this map area" : city ? `in ${city.name}` : ""}${(data?.total ?? 0) > items.length ? ` · top ${items.length} by rating shown, zoom in for more` : ""}`}
+              : `${(data?.total ?? 0).toLocaleString("en-GB")}${(data?.total ?? 0) >= 1000 ? "+" : ""} ${data?.total === 1 ? "place" : "places"} ${bbox ? "in this map area" : city ? `in ${city.name}` : ""}${(data?.total ?? 0) > items.length ? ` · top ${items.length} by rating shown, zoom in for more` : ""}`}
           </p>
           {error && <ErrorBox error={error} retry={() => setTick((t) => t + 1)} />}
           {loading && !data ? (
@@ -595,7 +595,7 @@ function VenueFavorites({ me }: ModuleProps) {
       {loading ? (
         <Loading />
       ) : !data?.length ? (
-        <Empty title="No saved places">
+        <Empty title="No saved places" icon={<Heart size={28} />}>
           <p>
             Tap Save on any <Link href="/venues">place</Link> to keep it here.
           </p>

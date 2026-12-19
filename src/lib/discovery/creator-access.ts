@@ -39,10 +39,20 @@ export function decideAccess(input: {
 export async function canReadPpvOrTier(postId: string, user: Pick<User, "id" | "role"> | null) {
   const post = await db.post.findUnique({
     where: { id: postId },
-    select: { authorId: true, ppvPriceCents: true, tier: { select: { priceCents: true } } },
+    select: {
+      authorId: true,
+      ppvPriceCents: true,
+      tier: { select: { priceCents: true } },
+      community: { select: { visibility: true, removed: true, members: { where: { userId: user?.id ?? "" }, select: { status: true } } } },
+    },
   });
   if (!post) return false;
   const isOwnerOrAdmin = !!user && (user.id === post.authorId || user.role === "ADMIN");
+  // Community posts are stored as PUBLIC; the community decides who may read them.
+  if (post.community && !isOwnerOrAdmin) {
+    const status = post.community.members[0]?.status;
+    if (post.community.removed || status === "BANNED" || (post.community.visibility !== "PUBLIC" && status !== "ACTIVE")) return false;
+  }
   const tierPriceCents = post.tier?.priceCents ?? null;
   if (isOwnerOrAdmin || (tierPriceCents === null && !post.ppvPriceCents)) return true;
   if (!user) return false;

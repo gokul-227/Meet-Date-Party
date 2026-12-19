@@ -19,7 +19,7 @@ type Source = {
 type ConnectorInfo = { id: string; name: string; entity: string; description: string; defaultConfig: Record<string, unknown>; license: string; attribution: string; commercialUse: string; needsApiKey: boolean };
 type Paged<T> = { items: T[]; total: number; page: number; pages: number };
 
-const fmt = (d: string | null | undefined) => (d ? new Date(d).toLocaleString() : "—");
+const fmt = (d: string | null | undefined) => (d ? new Date(d).toLocaleString("en-GB") : "—");
 const ACTIVE = new Set(["QUEUED", "RUNNING"]);
 const statusClass = (s: string) => `mdp-badge mdp-data-status mdp-data-${s.toLowerCase()}`;
 
@@ -70,7 +70,7 @@ function Stats({ j }: { j: Job }) {
   return (
     <dl className="mdp-data-stats">
       {([["Fetched", j.fetched], ["Created", j.created], ["Updated", j.updated], ["Unchanged", j.unchanged], ["Skipped", skipped], ["Possible duplicates", j.duplicates], ["Failed", j.failed]] as const).map(([k, v]) => (
-        <div key={k}><dt>{k}</dt><dd>{v.toLocaleString()}</dd></div>
+        <div key={k}><dt>{k}</dt><dd>{v.toLocaleString("en-GB")}</dd></div>
       ))}
     </dl>
   );
@@ -157,7 +157,7 @@ function RecordBrowser({ source }: { source: Source }) {
   if (!data?.items.length) return <p className="mdp-empty">No records yet. Records appear after this source&apos;s first successful import.</p>;
   return (
     <div>
-      <p className="mdp-muted">{data.total.toLocaleString()} imported records</p>
+      <p className="mdp-muted">{data.total.toLocaleString("en-GB")} imported records</p>
       <Table caption="Source records" head={["External id", "Entity", "Status", "Last seen"]} serverPage search>
             {data.items.map((r) => (
               <tr key={r.id}>
@@ -313,7 +313,7 @@ function SourcesPanel() {
                         {s.enabled && s.nextSyncAt && <div className="mdp-muted">Next: {fmt(s.nextSyncAt)}</div>}
                         {j && <div className="mdp-muted">{j.created} new · {j.updated} updated · {j.failed} failed</div>}
                       </td>
-                      <td>{s.records.toLocaleString()}</td>
+                      <td>{s.records.toLocaleString("en-GB")}</td>
                       <td>
                         <div className="mdp-data-actions">
                           <button className="mdp-btn mdp-primary" disabled={running || busy === s.id || keyMissing || !s.license} title={keyMissing ? "Store an API key first" : !s.license ? "Record the licence first" : running ? "Import in progress" : undefined} onClick={() => void mutate(s, "run", { params: {} })}>
@@ -364,7 +364,7 @@ function JobDetail({ id, onClose }: { id: string; onClose: () => void }) {
           {data.params && Object.keys(data.params).length > 0 && <p className="mdp-muted">Parameters: <code>{JSON.stringify(data.params)}</code></p>}
           <Stats j={data} />
           {data.error && <p className="mdp-error" role="alert">{data.error}</p>}
-          <h3>Failures ({data.failed.toLocaleString()})</h3>
+          <h3>Failures ({data.failed.toLocaleString("en-GB")})</h3>
           {data.errors.length === 0 ? (
             <p className="mdp-muted">No record-level failures.</p>
           ) : (
@@ -420,7 +420,7 @@ function ImportsPanel() {
                     <td>{fmt(j.startedAt ?? j.createdAt)}</td>
                     <td>{j.source?.name}<div className="mdp-muted">{j.triggeredBy ? `@${j.triggeredBy.username}` : "worker/CLI"}</div></td>
                     <td><span className={statusClass(j.status)}>{j.status}</span>{j.error && <div className="mdp-muted mdp-data-clip" title={j.error}>{j.error}</div>}</td>
-                    <td>{j.fetched.toLocaleString()}</td><td>{j.created.toLocaleString()}</td><td>{j.updated.toLocaleString()}</td><td>{j.unchanged.toLocaleString()}</td><td>{j.duplicates}</td><td>{j.failed}</td>
+                    <td>{j.fetched.toLocaleString("en-GB")}</td><td>{j.created.toLocaleString("en-GB")}</td><td>{j.updated.toLocaleString("en-GB")}</td><td>{j.unchanged.toLocaleString("en-GB")}</td><td>{j.duplicates}</td><td>{j.failed}</td>
                     <td><button className="mdp-btn" onClick={() => setJobId(j.id)}>Details</button></td>
                   </tr>
                 ))}
@@ -542,15 +542,15 @@ function GeoPanel() {
         ) : (
           <>
             <dl className="mdp-data-stats">
-              <div><dt>Countries</dt><dd>{geo.data.countries.toLocaleString()}</dd></div>
-              <div><dt>Regions</dt><dd>{geo.data.regions.toLocaleString()}</dd></div>
-              <div><dt>Cities</dt><dd>{geo.data.cities.toLocaleString()}</dd></div>
-              <div><dt>With Wikidata id</dt><dd>{geo.data.withWikidata.toLocaleString()}</dd></div>
+              <div><dt>Countries</dt><dd>{geo.data.countries.toLocaleString("en-GB")}</dd></div>
+              <div><dt>Regions</dt><dd>{geo.data.regions.toLocaleString("en-GB")}</dd></div>
+              <div><dt>Cities</dt><dd>{geo.data.cities.toLocaleString("en-GB")}</dd></div>
+              <div><dt>With Wikidata id</dt><dd>{geo.data.withWikidata.toLocaleString("en-GB")}</dd></div>
               <div><dt>Featured</dt><dd>{geo.data.featured.length}</dd></div>
             </dl>
             <h3>Featured launch cities</h3>
             <Table caption="Cities" head={["City", "Population", "Time zone", "Wikidata", "Venues", "Events"]}>{geo.data.featured.map((c) => (
-                  <tr key={c.slug}><td><a href={`/cities/${c.slug}`}>{c.name}</a>, {c.countryCode}</td><td>{c.population.toLocaleString()}</td><td>{c.timezone}</td><td>{c.wikidataId ?? "—"}</td><td>{c._count.venues.toLocaleString()}</td><td>{c._count.events.toLocaleString()}</td></tr>
+                  <tr key={c.slug}><td><a href={`/cities/${c.slug}`}>{c.name}</a>, {c.countryCode}</td><td>{c.population.toLocaleString("en-GB")}</td><td>{c.timezone}</td><td>{c.wikidataId ?? "—"}</td><td>{c._count.venues.toLocaleString("en-GB")}</td><td>{c._count.events.toLocaleString("en-GB")}</td></tr>
                 ))}</Table>
 
             <p className="mdp-attribution">City data: GeoNames (geonames.org), CC BY 4.0.</p>
@@ -575,9 +575,9 @@ function GeoPanel() {
           <Table caption="City coverage" head={["City", "Venues", "Venue categories", "Upcoming events", "Event categories"]}>{!cov.data.cities.length ? <tr><td colSpan={5}>No coverage yet. Run a venue or event source to see coverage here. <button className="adm-link" onClick={cov.reload}>Refresh</button></td></tr> : cov.data.cities.map((c) => (
                 <tr key={c.slug}>
                   <td><a href={`/cities/${c.slug}`}>{c.name}</a>, {c.countryCode}</td>
-                  <td>{c.venueTotal.toLocaleString()}</td>
+                  <td>{c.venueTotal.toLocaleString("en-GB")}</td>
                   <td><div className="mdp-data-pills">{Object.entries(c.venues).sort((a, b) => b[1] - a[1]).map(([k, n]) => <span key={k} className="mdp-badge">{k.toLowerCase().replace(/_/g, " ")} {n}</span>)}</div></td>
-                  <td>{c.eventTotal.toLocaleString()}</td>
+                  <td>{c.eventTotal.toLocaleString("en-GB")}</td>
                   <td><div className="mdp-data-pills">{Object.entries(c.events).sort((a, b) => b[1] - a[1]).map(([k, n]) => <span key={k} className="mdp-badge">{k} {n}</span>)}</div></td>
                 </tr>
               ))}</Table>

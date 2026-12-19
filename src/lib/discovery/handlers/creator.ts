@@ -308,7 +308,7 @@ async function creatorRoutes(ctx: Ctx) {
           const payouts = await tx.payout.findMany({ where: { userId: u.id } });
           const available = availableForPayout(e.netCents, payouts);
           assert(amountCents <= available, 400, "Amount exceeds your available balance.");
-          return tx.payout.create({ data: { userId: u.id, amountCents } });
+          return tx.payout.create({ data: { userId: u.id, amountCents, currency: "EUR" } });
         },
         { isolationLevel: "Serializable" },
       );

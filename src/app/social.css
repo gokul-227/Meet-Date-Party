@@ -464,7 +464,7 @@ body.mdp-noscroll {
   border-top: 1px solid var(--divider);
   border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
-.mdp-everything svg:last-child {
+.mdp-everything > svg:last-child {
   margin-left: auto;
   color: var(--text-2);
 }

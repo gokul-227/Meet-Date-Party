@@ -175,7 +175,7 @@ async function searchAll(ctx: Ctx) {
         const ids = await trgmIds({ table: "Organizer", col: "name" }, query, limit, notIn("ownerId", blocked));
         const rows = await db.organizer.findMany({
           where: { id: { in: ids } },
-          select: { id: true, slug: true, name: true, verified: true, city: { select: { slug: true, name: true } }, _count: { select: { events: true } } },
+          select: { id: true, slug: true, name: true, verified: true, city: { select: { slug: true, name: true } }, _count: { select: { events: { where: { status: "PUBLISHED", visibility: "PUBLIC", startsAt: { gte: new Date() } } } } } },
         });
         results.organizers = inOrder(ids, rows).map(({ _count, ...o }) => ({ ...o, eventCount: _count.events, href: `/organizers/${o.slug}` }));
       } else if (t === "artists") {
@@ -186,7 +186,12 @@ async function searchAll(ctx: Ctx) {
         const ids = await trgmIds({ table: "City", col: "asciiName" }, query, limit, Prisma.sql`TRUE`);
         const rows = await db.city.findMany({
           where: { id: { in: ids } },
-          select: { id: true, slug: true, name: true, countryCode: true, population: true, _count: { select: { events: true, venues: true } } },
+          select: { id: true, slug: true, name: true, countryCode: true, population: true, _count: {
+              select: {
+                events: { where: { status: "PUBLISHED", visibility: "PUBLIC", startsAt: { gte: new Date() } } },
+                venues: { where: { status: "ACTIVE" } },
+              },
+            } },
         });
         results.cities = inOrder(ids, rows)
           .sort((a, b) => b.population - a.population)
@@ -226,6 +231,7 @@ async function searchPeople(viewer: User, query: string, limit: number, blocked:
       profile: { select: { headline: true, homeCity: { select: { slug: true, name: true } } } },
     },
   });
+  const hasPage = (u: (typeof users)[number]) => !!u.creator && (u.role === "CREATOR" || u.role === "ADMIN");
   return inOrder(ids, users).map((u) => ({
     id: u.id,
     name: u.name,
@@ -233,8 +239,9 @@ async function searchPeople(viewer: User, query: string, limit: number, blocked:
     avatarId: u.avatarId,
     headline: u.profile?.headline || u.creator?.category || "",
     city: u.profile?.homeCity ?? null, // city-level only, never coordinates
-    isCreator: !!u.creator && (u.role === "CREATOR" || u.role === "ADMIN"),
-    href: `/${u.username}`,
+    isCreator: hasPage(u),
+    // Only creators have a public page; anyone else would lead to "not found".
+    href: hasPage(u) ? `/${u.username}` : null,
   }));
 }
 
