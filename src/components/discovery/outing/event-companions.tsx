@@ -70,7 +70,7 @@ export function EventCompanions({
           {me && (
             <Link
               className="mdp-btn mdp-primary"
-              href={`/go-together/new?eventId=${data.event.id}`}
+              href={`/go-together/new?event=${data.event.id}`}
             >
               Start a group
             </Link>

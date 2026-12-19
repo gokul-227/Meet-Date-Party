@@ -25,15 +25,15 @@ function dayLabel(iso: string) {
   const diff = Math.round((startOfDay(new Date()) - startOfDay(d)) / DAY);
   if (diff === 0) return "Today";
   if (diff === 1) return "Yesterday";
-  if (diff < 7) return d.toLocaleDateString("en", { weekday: "long" });
-  return d.toLocaleDateString("en", {
+  if (diff < 7) return d.toLocaleDateString("en-GB", { weekday: "long" });
+  return d.toLocaleDateString("en-GB", {
     weekday: "short",
     day: "numeric",
     month: "short",
     ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}),
   });
 }
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const sameDay = (a: string, b: string) => startOfDay(new Date(a)) === startOfDay(new Date(b));
 
 /**
@@ -231,6 +231,9 @@ export function MessagesPage({
         <div className="msg-list__head">
           <div className="msg-list__title"><span className="msg-list__glyph" aria-hidden="true"><MessageCircle size={19} /></span><div><h1 id="msg-list-title">Messages</h1><small>Your conversations</small></div></div>
           {unreadTotal > 0 && <span className="msg-list__count">{unreadTotal} unread</span>}
+          <Button size="sm" variant="secondary" className="msg-list__groups" href="/chats">
+            Group chats
+          </Button>
         </div>
         <label className="msg-search">
           <Search size={16} aria-hidden="true" />
@@ -291,13 +294,24 @@ export function MessagesPage({
                 <ArrowLeft size={20} />
               </IconButton>
               {active ? (
-                <Link href={"/" + active.other.username} className="msg-thread__who">
-                  <Avatar user={active.other} size={40} />
-                  <span>
-                    <b>{active.other.name}</b>
-                    <small>@{active.other.username}</small>
+                active.other.creator ? (
+                  <Link href={"/" + active.other.username} className="msg-thread__who">
+                    <Avatar user={active.other} size={40} />
+                    <span>
+                      <b>{active.other.name}</b>
+                      <small>@{active.other.username}</small>
+                    </span>
+                  </Link>
+                ) : (
+                  // Only creators have a public page; a link here would end in a 404.
+                  <span className="msg-thread__who">
+                    <Avatar user={active.other} size={40} />
+                    <span>
+                      <b>{active.other.name}</b>
+                      <small>@{active.other.username}</small>
+                    </span>
                   </span>
-                </Link>
+                )
               ) : (
                 <span className="msg-thread__who">
                   <Skeleton width={40} height={40} circle />

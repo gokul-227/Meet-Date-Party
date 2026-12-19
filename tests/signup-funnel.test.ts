@@ -180,7 +180,7 @@ describe("sign-up funnel architecture invariants", () => {
 
   it("uses consistent Join free primary CTAs and shows a signed-out Dating preview", () => {
     for (const file of [
-      "src/components/public-bar.tsx",
+      "src/components/public-bar-account.tsx",
       "src/components/ui/public-header.tsx",
       "src/components/social-shell.tsx",
       "src/components/auth-gate/join-card.tsx",

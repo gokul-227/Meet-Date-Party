@@ -64,10 +64,11 @@ export const post = (path: string, data: unknown = {}) =>
   api(path, { method: "POST", body: JSON.stringify(data) });
 export const patch = (path: string, data: unknown) =>
   api(path, { method: "PATCH", body: JSON.stringify(data) });
-export const remove = (path: string, data?: unknown) =>
+/** The service answers 400 to a JSON request without a body, so one is always sent. */
+export const remove = (path: string, data: unknown = {}) =>
   api(path, {
     method: "DELETE",
-    body: data ? JSON.stringify(data) : undefined,
+    body: JSON.stringify(data),
   });
 export type Profile = {
   id: string;

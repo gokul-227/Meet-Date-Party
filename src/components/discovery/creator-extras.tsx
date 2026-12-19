@@ -18,7 +18,7 @@ type TiersResp = {
   tiers: Tier[];
 };
 type Locked = { id: string; preview: string; ppvPriceCents: number | null; tier: { id: string; name: string; priceCents: number } | null; purchaseStatus: string | null; unlocked: boolean };
-const money = (c: number, cur = "EUR") => new Intl.NumberFormat(undefined, { style: "currency", currency: cur }).format(c / 100);
+const money = (c: number, cur = "EUR") => new Intl.NumberFormat("en-GB", { style: "currency", currency: cur }).format(c / 100);
 const toCents = (v: string) => euroToCents(v) ?? 0;
 /** Throws the validation message for a euro amount in [min, max] cents (shown by the caller). */
 function checkEuro(v: string, min: number, max: number) {

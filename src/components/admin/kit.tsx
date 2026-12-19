@@ -73,7 +73,7 @@ export function useAdmin<T>(path: string) {
   return { data, error, loading: loadedKey !== key, reload };
 }
 
-export const money = (cents: number, currency = "USD") => new Intl.NumberFormat(undefined, { style: "currency", currency }).format(cents / 100);
+export const money = (cents: number, currency = "EUR") => new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(cents / 100);
 export const when = (d: string | Date | null | undefined) =>
   d ? new Date(d).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" }) : "—";
 

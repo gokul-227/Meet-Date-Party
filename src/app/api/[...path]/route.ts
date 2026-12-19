@@ -991,10 +991,12 @@ async function handler(
                 subscriberId: user.id,
                 creatorId: data.creatorId,
                 priceCents: creator.monthlyPriceCents,
+                currency: "EUR",
               },
               update: {
                 status: "PENDING",
                 priceCents: creator.monthlyPriceCents,
+                currency: "EUR",
               },
             });
             return tx.paymentTransaction.create({
@@ -1002,6 +1004,7 @@ async function handler(
                 userId: user.id,
                 subscriptionId: sub.id,
                 amountCents: creator.monthlyPriceCents,
+                currency: "EUR",
                 idempotencyKey: data.idempotencyKey,
               },
             });
@@ -1105,7 +1108,7 @@ async function handler(
       }
       if (path[0] === "conversations" && path[1]) {
         const c = await db.conversation.findFirst({
-          where: { id: path[1], participants: { some: { userId: user.id } } },
+          where: { id: path[1], kind: "DIRECT", participants: { some: { userId: user.id } } },
           include: {
             participants: {
               include: { user: { include: { settings: true } } },

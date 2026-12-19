@@ -36,9 +36,9 @@ export function EventCard({
 }) {
   const d = new Date(event.startsAt);
   const tz = event.timezone;
-  const month = d.toLocaleDateString("en", { month: "short", timeZone: tz });
-  const day = d.toLocaleDateString("en", { day: "numeric", timeZone: tz });
-  const when = d.toLocaleString("en", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
+  const month = d.toLocaleDateString("en-GB", { month: "short", timeZone: tz });
+  const day = d.toLocaleDateString("en-GB", { day: "numeric", timeZone: tz });
+  const when = d.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
   const where = [event.venue, event.city].filter(Boolean).join(" · ");
   const counts = [
     event.interested ? `${event.interested} interested` : "",

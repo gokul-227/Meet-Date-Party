@@ -1,13 +1,13 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { ModuleProps } from "../router";
 import { useCity } from "../shell-widgets";
 import { ErrorBox, OUTING_KIND_LABELS, SignInPrompt, Skeleton, useAction, useApi } from "../soc-ui";
 
 export function NewOuting({ me }: { me: ModuleProps["me"] }) {
-  const [eventId] = useState(() =>
-    new URLSearchParams(window.location.search).get("eventId"),
-  );
+  const params = useSearchParams();
+  const eventId = params.get("event") ?? params.get("eventId"); // eventId: links shared before the two were unified
   const ev = useApi<{ event: { title: string; startsAt: string } }>(
     eventId ? `go-together/event/${eventId}` : null,
   );

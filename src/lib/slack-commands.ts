@@ -427,7 +427,7 @@ command("billing revenue", "", "Revenue: Stripe charges in the last 30 days, MDP
   const out: Record<string, unknown> = {};
   for (const [cur, x] of Object.entries(byCur)) out[`Stripe ${cur.toUpperCase()}`] = `${x.n} charges, gross ${money(x.gross, cur)}, refunded ${money(x.refunded, cur)}${ch.has_more ? " (first 100)" : ""}`;
   if (!Object.keys(out).length) out.Stripe = "no charges";
-  out["MDP payments"] = `${local._count}, ${money(local._sum.amountCents ?? 0, "USD")}`;
+  out["MDP payments"] = `${local._count}, ${money(local._sum.amountCents ?? 0, "EUR")}`;
   return kv(":moneybag: Revenue (30 days)", out);
 }, { aliases: ["revenue"] });
 

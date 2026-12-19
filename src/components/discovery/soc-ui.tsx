@@ -5,7 +5,7 @@ import { Button, Card, EmptyState, ListSkeleton } from "@/components/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { usePrefetched } from "./prefetch";
-import { GateButton, useGateReplayed, useRequireAuth } from "@/components/auth-gate";
+import { GateButton, useAuthState, useGateReplayed, useRequireAuth } from "@/components/auth-gate";
 
 export type UserCard = {
   id: string;
@@ -189,7 +189,7 @@ export const label = (s: string) =>
 
 export { OUTING_KIND_LABELS } from "./outing-kinds";
 
-/** Toggles a SavedItem. Initial state is unknown until the first click (the list lives at /saved). */
+/** Saves or unsaves an item. Signed-in visitors see whether it is already saved (GET saved/status). */
 export function SaveButton({
   targetType,
   targetId,
@@ -203,6 +203,18 @@ export function SaveButton({
   const [saved, setSaved] = useState<boolean | null>(null);
   const act = useAction();
   const gate = useRequireAuth();
+  const { signedIn } = useAuthState();
+  // Without this a saved item said "Save" after a reload, and pressing it removed the item.
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    api<{ saved: boolean }>(`saved/status?targetType=${targetType}&targetId=${encodeURIComponent(targetId)}`)
+      .then((r) => live && setSaved((cur) => cur ?? r.saved))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [signedIn, targetType, targetId]);
   useGateReplayed((path) => {
     if (path === "saved/toggle") setSaved(true);
   });
@@ -228,13 +240,14 @@ export function SaveButton({
               const r = await act.run<{ saved: boolean }>("saved/toggle", {
                 targetType,
                 targetId,
+                saved: !saved,
               });
               if (r) setSaved(r.saved);
             },
           )
         }
       >
-        {saved ? "Saved ✓" : saved === false ? "Removed from saved" : "Save"}
+        {saved ? "Saved ✓" : "Save"}
       </button>
       {act.error && <span className="mdp-error">{act.error}</span>}
     </>

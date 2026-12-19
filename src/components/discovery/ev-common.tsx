@@ -158,7 +158,7 @@ export function eventTime(e: Pick<EventCardT, "startsAt" | "endsAt" | "timezone"
 }
 export function fmtMoney(cents: number, currency: string) {
   try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
+    return new Intl.NumberFormat("en-GB", { style: "currency", currency, maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
   } catch {
     return `${(cents / 100).toFixed(2)} ${currency}`;
   }
