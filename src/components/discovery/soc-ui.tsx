@@ -25,7 +25,11 @@ export function useApi<T>(path: string | null) {
     key: string | null;
     data: T | null;
     error: string;
-  }>(() => (seed !== undefined && path ? { key: `${path}#0`, data: seed, error: "" } : { key: null, data: null, error: "" }));
+  }>(() =>
+    seed !== undefined && path
+      ? { key: `${path}#0`, data: seed, error: "" }
+      : { key: null, data: null, error: "" },
+  );
   useEffect(() => {
     if (!path || !key) return;
     if (seeded.current === key) {
@@ -77,7 +81,8 @@ export function useAction() {
         return await api<T>(path, data);
       } catch (e) {
         // 401: the sign-up gate has opened (lib/client.ts), so no inline error.
-        if ((e as { status?: number }).status !== 401) setError((e as Error).message || "Something went wrong.");
+        if ((e as { status?: number }).status !== 401)
+          setError((e as Error).message || "Something went wrong.");
         return null;
       } finally {
         setBusy(false);
@@ -135,10 +140,17 @@ export function SignInPrompt({ what }: { what: string }) {
         title={`Sign in to ${what}.`}
       />
       <div className="soc-actions soc-actions-center">
-        <GateButton action="other" title={`Sign up to ${what}`} className="ui-btn ui-btn--primary">
+        <GateButton
+          action="other"
+          title={`Sign up to ${what}`}
+          className="ui-btn ui-btn--primary"
+        >
           Sign up free
         </GateButton>
-        <Button variant="secondary" href={`/login?next=${encodeURIComponent(typeof window === "undefined" ? "/home" : location.pathname + location.search)}`}>
+        <Button
+          variant="secondary"
+          href={`/login?next=${encodeURIComponent(typeof window === "undefined" ? "/home" : location.pathname + location.search)}`}
+        >
           Log in
         </Button>
       </div>
@@ -164,10 +176,15 @@ export const ago = (d: string | Date) => {
   if (s < 86400) return `${Math.round(s / 3600)}h`;
   return `${Math.round(s / 86400)}d`;
 };
+/** Abbreviations that stay in capitals inside a label ("AI and tech", not "Ai and tech"). */
+const ACRONYMS = new Set(["ai", "lgbtq", "lgbtq+", "diy", "dj", "ux", "ui"]);
 export const label = (s: string) =>
   s
     .toLowerCase()
     .replace(/_/g, " ")
+    .split(" ")
+    .map((w) => (ACRONYMS.has(w) ? w.toUpperCase() : w))
+    .join(" ")
     .replace(/^./, (c) => c.toUpperCase());
 
 export { OUTING_KIND_LABELS } from "./outing-kinds";
@@ -194,13 +211,24 @@ export function SaveButton({
         aria-pressed={!!saved}
         disabled={act.busy}
         onClick={() =>
-          gate({ action: "save", target: name, payload: { kind: "api", path: "saved/toggle", body: { targetType, targetId, saved: true } } }, async () => {
-            const r = await act.run<{ saved: boolean }>("saved/toggle", {
-              targetType,
-              targetId,
-            });
-            if (r) setSaved(r.saved);
-          })
+          gate(
+            {
+              action: "save",
+              target: name,
+              payload: {
+                kind: "api",
+                path: "saved/toggle",
+                body: { targetType, targetId, saved: true },
+              },
+            },
+            async () => {
+              const r = await act.run<{ saved: boolean }>("saved/toggle", {
+                targetType,
+                targetId,
+              });
+              if (r) setSaved(r.saved);
+            },
+          )
         }
       >
         {saved ? "Saved ✓" : saved === false ? "Removed from saved" : "Save"}
