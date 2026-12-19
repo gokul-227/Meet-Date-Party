@@ -145,6 +145,32 @@ export function stripIntentParam(pathWithSearch: string): string {
   return `${path}${qs ? `?${qs}` : ""}${hash}`;
 }
 
+/** Human-friendly explicit confirmation prompt shown before applying a pending API action after sign-in. */
+export function confirmCopyFor(
+  intent: Pick<Intent, "action" | "title" | "payload">,
+): { prompt: string; confirmLabel: string } {
+  const p = intent.payload;
+  const cleanPath = p.kind === "api" ? p.path.replace(/^\/?(api\/)?/, "").split("?")[0] : "";
+  const label = intent.title.replace(/^(Sign up|Join free) to /, "");
+  if (p.kind === "api" && /^events\/[^/]+\/rsvp$/.test(cleanPath)) {
+    const status = (p.body as { status?: unknown } | null)?.status;
+    if (status === "INTERESTED") {
+      return { prompt: `You're signed in! Confirm: ${label}?`, confirmLabel: "Mark interested" };
+    }
+    return { prompt: `You're signed in! Confirm: ${label}?`, confirmLabel: "Confirm RSVP" };
+  }
+  if (p.kind === "api" && (cleanPath === "saved/toggle" || /^events\/[^/]+\/save$/.test(cleanPath) || /^venues\/[^/]+\/(favorite|save)$/.test(cleanPath))) {
+    return { prompt: `You're signed in! Confirm: ${label}?`, confirmLabel: "Save" };
+  }
+  if (p.kind === "api" && (/^(organizers|artists|venues)\/[^/]+\/follow$/.test(cleanPath) || cleanPath === "follow")) {
+    return { prompt: `You're signed in! Confirm: ${label}?`, confirmLabel: "Follow" };
+  }
+  if (p.kind === "api" && /^communities\/[^/]+\/join$/.test(cleanPath)) {
+    return { prompt: `You're signed in! Confirm: ${label}?`, confirmLabel: "Join" };
+  }
+  return { prompt: `You're signed in! Confirm: ${label}?`, confirmLabel: "Confirm" };
+}
+
 /** Human-friendly toast shown after a pending action is applied when returning signed in. */
 export function toastForReplay(intent: Pick<Intent, "action" | "title" | "payload">, result?: unknown): string {
   const p = intent.payload;

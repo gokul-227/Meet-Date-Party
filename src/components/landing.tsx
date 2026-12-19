@@ -143,7 +143,7 @@ export default function Landing({
         </div>
         <section className="pub-side" aria-label="Log in">
           <div className="pub-panel" id="join" tabIndex={-1}>
-            <h2>Log in or sign up</h2>
+            <h2>Join free or log in</h2>
             <p>
               Save events and join plans with one account. No password needed.
             </p>

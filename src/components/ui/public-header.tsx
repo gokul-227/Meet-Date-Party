@@ -28,8 +28,11 @@ export function PublicHeader() {
           <Link className="ui-pubbar__round" href="/events" aria-label="Explore events" title="Explore events">
             <CalendarDays size={20} aria-hidden="true" />
           </Link>
-          <Link className="ui-btn ui-btn--primary ui-pubbar__login" href="/login">
+          <Link className="ui-btn ui-btn--secondary ui-pubbar__login" href="/login">
             Log in
+          </Link>
+          <Link className="ui-btn ui-btn--primary ui-pubbar__login" href="/register">
+            Join free
           </Link>
         </nav>
       </header>

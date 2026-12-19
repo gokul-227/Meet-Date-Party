@@ -1,0 +1,51 @@
+import { test, expect } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
+import { seedCode } from "./code-login";
+
+try {
+  process.loadEnvFile();
+} catch {}
+
+test.describe("sign-up funnel improvements", () => {
+  test("public pricing and dating preview show Join free with preserved return URL", async ({ page }) => {
+    await page.goto("/pricing");
+    const join = page.getByRole("link", { name: "Join free" }).first();
+    await expect(join).toBeVisible();
+    await expect(join).toHaveAttribute("href", /\/register\?next=%2Fpricing/);
+
+    await page.goto("/dating/discover");
+    await expect(page).toHaveURL(/\/dating\/discover$/);
+    await expect(page.getByRole("heading", { name: /Date people who go to the same things/i })).toBeVisible();
+    const datingJoin = page.getByRole("link", { name: "Join free" }).first();
+    await expect(datingJoin).toHaveAttribute("href", /\/register\?next=%2Fdating%2Fdiscover/);
+  });
+
+  test("new email-code sign-up shows spam hint, asks for name + one consent box, and resumes next directly", async ({ page }) => {
+    const db = new PrismaClient();
+    const suffix = Date.now().toString(36);
+    const email = `funnel_${suffix}@example.test`;
+    try {
+      await page.goto("/register?next=%2Fpricing");
+      await page.getByLabel("Email address", { exact: true }).fill(email);
+      await page.getByRole("button", { name: "Email me a sign-in code" }).click();
+
+      await expect(page.getByLabel("6-digit code")).toBeVisible();
+      await expect(page.getByText(/spam or junk folder/i)).toBeVisible();
+      await expect(page.getByText(/Resend code in \d+s/i)).toBeVisible();
+
+      const code = await seedCode(email);
+      await page.getByLabel("6-digit code").fill(code);
+
+      await expect(page).toHaveURL(/\/complete-profile\?next=%2Fpricing/);
+      await page.getByLabel("Your name").fill("Funnel Tester");
+      await page.getByRole("checkbox", { name: /I am 18 or older/i }).check();
+      await page.getByRole("button", { name: "Continue" }).click();
+
+      // Returns directly to /pricing instead of forcing the 3-step /welcome wizard.
+      await expect(page).toHaveURL(/\/pricing/);
+    } finally {
+      await db.user.deleteMany({ where: { email } }).catch(() => {});
+      await db.$disconnect();
+    }
+  });
+});

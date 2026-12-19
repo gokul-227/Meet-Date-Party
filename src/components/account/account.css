@@ -151,6 +151,41 @@
   color: var(--danger);
   font-size: var(--fs-meta);
 }
+.acc-status-msg {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+  font-size: var(--fs-meta);
+  line-height: 1.4;
+}
+.acc-legal-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  text-align: center;
+}
+.acc-legal-note a {
+  color: var(--brand-text);
+  text-decoration: underline;
+}
+.acc-optional-row {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+}
+.acc-optional-row strong {
+  color: var(--text-1);
+}
+.acc-optional-row .acc-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
 
 .acc-divider {
   display: flex;
@@ -558,6 +593,16 @@
   color: var(--text-2);
   font-size: var(--fs-meta);
   line-height: 1.5;
+}
+.acc-code__spam {
+  margin: -4px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+}
+.acc-code__spam span {
+  font-weight: 600;
+  color: var(--text-1);
 }
 .acc-code__sent strong {
   color: var(--text-1);

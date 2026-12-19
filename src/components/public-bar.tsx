@@ -21,11 +21,18 @@ const tabs = [
 export function PublicBar({
   active,
   signedIn = false,
+  returnTo,
 }: {
   active?: "home" | "events" | "legal";
   /** A signed-in member gets a way back into the app instead of sign-up and log-in links. */
   signedIn?: boolean;
+  /** Optional same-origin path to return to after joining or logging in. */
+  returnTo?: string;
 }) {
+  const nextQuery =
+    returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") && returnTo !== "/"
+      ? `?next=${encodeURIComponent(returnTo)}`
+      : "";
   return (
     <>
       <a className="mdp-skip" href="#main-content">
@@ -85,10 +92,12 @@ export function PublicBar({
           </div>
         ) : (
           <div>
-            <Link className="pub-login" href="/register">Sign up</Link>
+            <Link className="pub-login" href={`/register${nextQuery}`}>
+              Join free
+            </Link>
             <Link
               className="pub-account"
-              href={active === "home" ? "#join" : "/login"}
+              href={active === "home" ? "#join" : `/login${nextQuery}`}
             >
               Log in
             </Link>

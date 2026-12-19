@@ -89,7 +89,10 @@ export function RestoreAccount() {
             }}
           >
             <Input label="6-digit code" inputMode="numeric" required maxLength={6} pattern="\d{6}" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} autoComplete="one-time-code" />
-            <p className="acc-hint">We sent a 6-digit code to {email.trim()}. It expires in 10 minutes.</p>
+            <p className="acc-hint">
+              We sent a 6-digit code to {email.trim()}. It expires in 10 minutes. Don&apos;t see it? Check your spam or
+              junk folder (sent by contact@meet-date-party.com).
+            </p>
             <Button variant="primary" type="submit" loading={busy}>
               Cancel deletion and sign in
             </Button>
