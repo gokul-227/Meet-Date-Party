@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { api } from "@/lib/client";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { Failure, Loading, Table, useAdmin, when } from "./kit";
+import { MessageSquare } from "lucide-react";
+import { Empty, Failure, Loading, Monogram, Table, useAdmin, when } from "./kit";
 
 type Identity = { id: string; slackUserId: string; slackTeamId: string; slackUsername: string | null; createdAt: string; lastUsedAt: string | null };
 type Links = { identities: Identity[]; signingSecret: boolean; bot: boolean };
@@ -40,8 +41,13 @@ export function AdminIntegrations() {
   return (
     <section>
 
-      <Card pad>
-        <h2>Slack (/mdp)</h2>
+      <Card pad className="adm-overview-card adm-accent-purple">
+        <div className="adm-card-head">
+          <div className="adm-card-head__title">
+            <span className="adm-card-tile" aria-hidden="true"><MessageSquare size={18} /></span>
+            <h2>Slack (/mdp)</h2>
+          </div>
+        </div>
         <p className="mdp-muted">
           Link your Slack user to manage MDP and receive alerts from Slack, then run <code>/mdp help</code> in the Meet-Date-Party workspace. Codes are single use and expire.
         </p>
@@ -62,13 +68,13 @@ export function AdminIntegrations() {
         <Table caption="My linked Slack users" head={["Slack user", "Workspace", "Linked", "Last used", ""]}>
           {data?.identities.length ? data.identities.map((i) => (
             <tr key={i.id}>
-              <td>{i.slackUsername ? `@${i.slackUsername}` : i.slackUserId}</td>
+              <td><span className="adm-identity"><Monogram label={i.slackUsername ?? i.slackUserId} /><span>{i.slackUsername ? `@${i.slackUsername}` : i.slackUserId}</span></span></td>
               <td>{i.slackTeamId || "—"}</td>
               <td data-sort={i.createdAt ?? ""}>{when(i.createdAt)}</td>
               <td data-sort={i.lastUsedAt ?? ""}>{when(i.lastUsedAt)}</td>
               <td><Button size="sm" onClick={() => unlink(i.id)}>Unlink</Button></td>
             </tr>
-          )) : <tr><td colSpan={5}>No Slack user linked yet.</td></tr>}
+          )) : <tr><td colSpan={5} className="adm-empty-cell"><Empty title="No Slack user linked yet" /></td></tr>}
         </Table>
       )}
     </section>

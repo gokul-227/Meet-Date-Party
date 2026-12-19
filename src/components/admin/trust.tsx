@@ -1,7 +1,7 @@
 "use client";
 // Moderation queue, age verification, payments, payouts and subscriptions (creator-admin agent).
 import { useState } from "react";
-import { Empty, Failure, Filter, Head, Loading, RowActions, Status, Table, money, useAdmin, when, who, type UserCard } from "./kit";
+import { Empty, Failure, Filter, Head, Kpi, Loading, Monogram, RowActions, Status, Table, money, useAdmin, when, who, type UserCard } from "./kit";
 
 const TYPES = [["", "All"], ["POST", "Posts"], ["EVENT", "Events"], ["VENUE", "Venues"], ["COMMUNITY", "Communities"], ["USER", "Users"], ["OUTING", "Outings"], ["STORY", "Stories"], ["MESSAGE", "Messages"]] as const;
 const targetHref: Record<string, (id: string) => string | null> = {
@@ -14,6 +14,10 @@ const targetHref: Record<string, (id: string) => string | null> = {
   STORY: () => null,
   MESSAGE: () => null,
 };
+function Identity({ user }: { user: UserCard | undefined }) {
+  return user ? <span className="adm-identity"><Monogram label={user.name || user.username} /><span>{who(user)}</span></span> : "—";
+}
+
 type ReportRow = {
   id: string; targetType: string; targetId: string | null; reason: string; status: string; resolution: string; createdAt: string;
   reporter: UserCard; post: { id: string; preview: string; removed: boolean } | null;
@@ -24,9 +28,16 @@ export function AdminModeration() {
   const [type, setType] = useState<(typeof TYPES)[number][0]>("");
   const qs = new URLSearchParams({ status, ...(type && { type }) });
   const { data, error, loading, reload } = useAdmin<{ rows: ReportRow[]; openByType: Record<string, number> }>(`admin-v2/reports?${qs}`);
+  const openTotal = Object.values(data?.openByType ?? {}).reduce((s, n) => s + n, 0);
   return (
     <section>
-      <Head title="Content moderation" sub="One queue for reports on posts, events, venues, communities, users, outings, stories and messages. Oldest first." />
+      <Head title="Content moderation" sub="One queue for reports on posts, events, venues, communities, users, outings, stories and messages. Oldest first." accent="red" />
+      {data && (
+        <div className="adm-kpi-grid">
+          <Kpi accent="red" label="Open reports" value={openTotal} tone={openTotal ? "warn" : "ok"} />
+          <Kpi accent="blue" label="Showing now" value={data.rows.length} hint={`Status: ${status.toLowerCase()}`} />
+        </div>
+      )}
       <Filter label="Report status" value={status} options={[["OPEN", "Open"], ["RESOLVED", "Resolved"], ["DISMISSED", "Dismissed"]] as const} onChange={setStatus} />
       <Filter label="Target type" value={type} options={TYPES.map(([v, l]) => [v, data?.openByType[v] ? `${l} (${data.openByType[v]} open)` : l] as const)} onChange={setType} />
       <Table caption="Reports" head={["Target", "Reason", "Reporter", "Filed", status === "OPEN" ? "Decide" : "Outcome"]}>
@@ -46,7 +57,7 @@ export function AdminModeration() {
                   {r.post && <div className="adm-meta">“{r.post.preview.slice(0, 120)}” {r.post.removed && "(removed)"}</div>}
                 </td>
                 <td className="adm-wrap">{r.reason}</td>
-                <td>{who(r.reporter)}</td>
+                <td><Identity user={r.reporter} /></td>
                 <td data-sort={r.createdAt ?? ""}>{when(r.createdAt)}</td>
                 <td>
                   {status === "OPEN" ? (
@@ -89,7 +100,7 @@ export function AdminAge() {
           </td></tr>
         ) : data.rows.map((v) => (
             <tr key={v.id}>
-              <td>{who(v.user)}</td>
+              <td><Identity user={v.user} /></td>
               <td>{v.method.replace(/_/g, " ").toLowerCase()}</td>
               <td data-sort={v.createdAt ?? ""}>{when(v.createdAt)}</td>
               <td><Status value={v.status} />{v.note && <div className="adm-meta">{v.note}</div>}</td>
@@ -122,7 +133,7 @@ export function AdminPayouts() {
           </td></tr>
         ) : data.rows.map((p) => (
             <tr key={p.id}>
-              <td>{who(p.user)}</td>
+              <td><Identity user={p.user} /></td>
               <td>{money(p.amountCents, p.currency)}</td>
               <td data-sort={p.createdAt ?? ""}>{when(p.createdAt)}</td>
               <td><Status value={p.status} /></td>
@@ -156,8 +167,8 @@ export function AdminSubscriptions() {
           </td></tr>
         ) : data.rows.map((s) => (
             <tr key={s.id}>
-              <td>{who(s.subscriber)}</td>
-              <td>{who(s.creator)}</td>
+              <td><Identity user={s.subscriber} /></td>
+              <td><Identity user={s.creator} /></td>
               <td>{money(s.priceCents, s.currency)}</td>
               <td><Status value={s.status} /></td>
               <td data-sort={s.currentPeriodEnd ?? ""}>{when(s.currentPeriodEnd)}</td>

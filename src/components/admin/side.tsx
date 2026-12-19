@@ -3,7 +3,8 @@
 // Every row comes from an existing admin API; a section the role may not read is left out.
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { Status, useAdmin, when } from "./kit";
+import { Activity, BarChart3, CalendarDays, Compass, Database, ShieldAlert, Users } from "lucide-react";
+import { CompactEmpty, Status, useAdmin, when } from "./kit";
 
 /** Modules with compact tables. Wide tables keep the full width. */
 export const SIDE_MODULES = new Set([
@@ -12,7 +13,7 @@ export const SIDE_MODULES = new Set([
   "refunds", "revenue", "payouts",
 ]);
 
-const WIDE = "(min-width: 1360px)";
+const WIDE = "(min-width: 1100px)";
 const subscribe = (cb: () => void) => {
   const m = window.matchMedia(WIDE);
   m.addEventListener("change", cb);
@@ -32,6 +33,14 @@ const words = (action: string) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
+const SHORTCUTS = [
+  { href: "/admin/queue", label: "Review reports", Icon: ShieldAlert, accent: "red" },
+  { href: "/admin/events", label: "Manage events", Icon: CalendarDays, accent: "teal" },
+  { href: "/admin/users", label: "People directory", Icon: Users, accent: "green" },
+  { href: "/admin/sources", label: "Data sources", Icon: Database, accent: "pink" },
+  { href: "/admin/analytics", label: "Insights & analytics", Icon: BarChart3, accent: "blue" },
+] as const;
+
 function Panel({ work }: { work: Work[] }) {
   const actions = useAdmin<{ rows: { id: string; action: string; createdAt: string; actor: { username: string } | null }[] }>("console/audit?action=admin.&take=6");
   const imports = useAdmin<{ items: { id: string; source?: { name: string }; status: string; createdAt: string }[] }>("admin-sources/jobs?page=1");
@@ -39,8 +48,13 @@ function Panel({ work }: { work: Work[] }) {
   return (
     <aside className="adm-side" aria-label="Summary">
       {known.length > 0 && (
-        <section>
-          <h2>Waiting for staff</h2>
+        <section className="adm-accent-red">
+          <div className="adm-card-head">
+            <div className="adm-card-head__title">
+              <span className="adm-card-tile" aria-hidden="true"><ShieldAlert size={17} /></span>
+              <h2>Waiting for staff</h2>
+            </div>
+          </div>
           <ul>
             {known.map((w) => (
               <li key={w.href}>
@@ -53,9 +67,32 @@ function Panel({ work }: { work: Work[] }) {
           </ul>
         </section>
       )}
+      <section className="adm-accent-blue">
+        <div className="adm-card-head">
+          <div className="adm-card-head__title">
+            <span className="adm-card-tile" aria-hidden="true"><Compass size={17} /></span>
+            <h2>Quick shortcuts</h2>
+          </div>
+        </div>
+        <ul>
+          {SHORTCUTS.map(({ href, label, Icon, accent }) => (
+            <li key={href}>
+              <Link className={`adm-shortcut adm-accent-${accent}`} href={href}>
+                <span className="adm-shortcut__icon" aria-hidden="true"><Icon size={16} /></span>
+                <span>{label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       {actions.data && (
-        <section>
-          <h2>Recent staff actions</h2>
+        <section className="adm-accent-purple">
+          <div className="adm-card-head">
+            <div className="adm-card-head__title">
+              <span className="adm-card-tile" aria-hidden="true"><Activity size={17} /></span>
+              <h2>Recent staff actions</h2>
+            </div>
+          </div>
           {actions.data.rows.length ? (
             <ul>
               {actions.data.rows.slice(0, 6).map((a) => (
@@ -68,7 +105,7 @@ function Panel({ work }: { work: Work[] }) {
               ))}
             </ul>
           ) : (
-            <p className="mdp-muted">No staff actions recorded yet.</p>
+            <CompactEmpty>No staff actions recorded yet.</CompactEmpty>
           )}
           <Link className="adm-link" href="/admin/audit">
             Open audit log
@@ -76,8 +113,13 @@ function Panel({ work }: { work: Work[] }) {
         </section>
       )}
       {imports.data && imports.data.items.length > 0 && (
-        <section>
-          <h2>Import health</h2>
+        <section className="adm-accent-teal">
+          <div className="adm-card-head">
+            <div className="adm-card-head__title">
+              <span className="adm-card-tile" aria-hidden="true"><Database size={17} /></span>
+              <h2>Import health</h2>
+            </div>
+          </div>
           <ul>
             {imports.data.items.slice(0, 4).map((j) => (
               <li key={j.id}>
