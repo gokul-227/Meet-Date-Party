@@ -5,7 +5,7 @@ import { Button, Card, EmptyState, ListSkeleton } from "@/components/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { usePrefetched } from "./prefetch";
-import { GateButton, useRequireAuth } from "@/components/auth-gate";
+import { GateButton, useGateReplayed, useRequireAuth } from "@/components/auth-gate";
 
 export type UserCard = {
   id: string;
@@ -203,6 +203,9 @@ export function SaveButton({
   const [saved, setSaved] = useState<boolean | null>(null);
   const act = useAction();
   const gate = useRequireAuth();
+  useGateReplayed((path) => {
+    if (path === "saved/toggle") setSaved(true);
+  });
   return (
     <>
       <button

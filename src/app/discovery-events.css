@@ -375,3 +375,15 @@
 .ev-srcbadge { max-width: min(100%, 280px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vn-panel .ev-search { flex: none; }
 .vn-panel .ev-search button { white-space: nowrap; flex: none; }
+
+/* Signed-in return with ?intent= but no stored intent: one-tap confirmation, never auto-applied. */
+.ev-intent-confirm {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.ev-intent-confirm p {
+  margin: 0 0 8px;
+  font-weight: 600;
+}

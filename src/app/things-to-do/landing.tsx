@@ -8,6 +8,7 @@ import { RemoteImg } from "@/components/remote-img";
 import { CoverCredit } from "@/components/cover-credit";
 import { cityCoverPath, readCredit } from "@/lib/media/covers";
 import { Card, CardTitle } from "@/components/ui/card";
+import { JoinCard } from "@/components/auth-gate";
 import { absUrl, breadcrumbJsonLd, fitTitle, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
 import { tidyName } from "@/lib/seo-descriptions";
 import { archiveHref } from "@/lib/event-archive";
@@ -339,6 +340,7 @@ export async function LandingPage({ params }: { params: LandingParams }) {
           </Link>
         ))}
       </nav>
+      <JoinCard />
 
       {secs.length === 0 ? (
         <Card pad className="ttd-empty">

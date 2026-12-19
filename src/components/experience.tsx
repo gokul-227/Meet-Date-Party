@@ -699,6 +699,7 @@ export default function Experience({
         <MessagesPage rows={data.conversations ?? []} me={me} act={act} loading={busy} />
       )}
       <footer className="legal">
+        <Link href="/pricing">Pricing</Link>
         {LEGAL_LINKS.map((l) => (
           <Link key={l.href} href={l.href}>
             {l.label}

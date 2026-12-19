@@ -4,14 +4,37 @@ import { useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { ConfirmDialog, Failure, Head, Kpi, ListBody, Loading, Search, Select, Status, Table, Toolbar, money, useAdmin, useList, when, who, type UserCard } from "./kit";
 import { EURO_PATTERN, euroToCents } from "@/lib/euro-input";
+import { PLAN_LIMIT_KEYS, PLAN_LIMIT_LABELS, PLANS, formatEur, formatLimit, isPlanLimitsEnforced } from "@/lib/plans";
 
 type Plans = { tiers: { id: string; name: string; priceCents: number; currency: string; active: boolean; creator: UserCard; _count: { posts: number } }[]; prices: { id: string; nickname: string | null; unitAmount: number | null; currency: string; interval: string; product: string }[]; stripeError: string };
 export function AdminPlans() {
   const { data, error, reload } = useAdmin<Plans>("console/billing/plans");
   if (error || !data) return <section><Head title="Plans & prices"/>{error ? <Failure error={error} retry={reload} /> : <Loading />}</section>;
+  const enforced = isPlanLimitsEnforced();
   return (
     <section>
-      <Head title="Plans & prices" sub="Stripe prices (live) and creator membership tiers." />
+      <Head title="Plans & prices" sub="Single-source launch plan catalogue (read-only), Stripe prices (live) and creator membership tiers." />
+      <h2>Launch plan catalogue (read-only)</h2>
+      <p className="mdp-muted">
+        All paid plans are free during launch. Limit enforcement (<code>PLAN_LIMITS_ENFORCED</code>):{" "}
+        <strong>{enforced ? "on" : "off (everyone has full access)"}</strong>.
+      </p>
+      <Table caption="Launch plan catalogue" head={["Plan", "Monthly (EUR)", "Yearly (EUR)", "Launch status", ...PLAN_LIMIT_KEYS.map((k) => PLAN_LIMIT_LABELS[k])]}>
+        {PLANS.map((plan) => (
+          <tr key={plan.id}>
+            <td>
+              <strong>{plan.name}</strong>
+              {plan.recommended ? " (Recommended)" : ""}
+            </td>
+            <td>{plan.contactOnly ? "Contact us" : formatEur(plan.monthlyCents!)}</td>
+            <td>{plan.contactOnly ? "Contact us" : plan.yearlyCents === 0 ? "€0" : formatEur(plan.yearlyCents!)}</td>
+            <td>{plan.launchFree ? "Free during launch" : "Free forever"}</td>
+            {PLAN_LIMIT_KEYS.map((k) => (
+              <td key={k}>{formatLimit(plan.limits[k])}</td>
+            ))}
+          </tr>
+        ))}
+      </Table>
       <h2>Stripe prices</h2>
       {data.stripeError ? <p className="mdp-error">{data.stripeError}</p> : (
         <Table caption="Stripe prices" filterBy="Interval" head={["Price", "Name", "Amount", "Interval", "Product"]}>

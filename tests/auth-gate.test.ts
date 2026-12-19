@@ -1,8 +1,9 @@
 // Sign-up gate client logic: contextual copy, intent storage and replay rules, prompt dismissal.
 import { describe, it, expect } from "vitest";
 import {
-  INTENT_KEY, INTENT_TTL_MS, DISMISS_MS, actionForApi, countView, dismiss, dismissedRecently, gateTitle, ignoredApi, peekIntent,
-  replayable, safePath, saveIntent, takeIntent, clearIntent,
+  INTENT_KEY, INTENT_TTL_MS, DISMISS_MS, actionForApi, countView, dismiss, dismissedRecently, gateTitle, ignoredApi,
+  intentParamFor, peekIntent, readIntentParam, replayable, safePath, saveIntent, stripIntentParam, takeIntent,
+  toastForReplay, withIntentParam, clearIntent,
 } from "@/lib/auth-gate/intent";
 
 function store() {
@@ -80,6 +81,48 @@ describe("intent storage and replay", () => {
     expect(safePath("/events/x?y=1")).toBe(true);
     expect(safePath("/\\evil")).toBe(false);
     expect(safePath("http://x")).toBe(false);
+  });
+  it("persists and strips URL intent params for event actions", () => {
+    expect(intentParamFor({ action: "rsvp", payload: { kind: "api", path: "events/e1/rsvp", body: { status: "GOING" } } })).toBe("going");
+    expect(intentParamFor({ action: "interested", payload: { kind: "api", path: "events/e1/rsvp", body: { status: "INTERESTED" } } })).toBe("interested");
+    expect(intentParamFor({ action: "rsvp", payload: { kind: "api", path: "events/e1/rsvp", body: { status: "INTERESTED" } } })).toBe("interested");
+    expect(intentParamFor({ action: "save" })).toBe("save");
+    expect(intentParamFor({ action: "follow" })).toBeNull();
+
+    expect(withIntentParam("/events/nairobi-gig", "going")).toBe("/events/nairobi-gig?intent=going");
+    expect(withIntentParam("/events/nairobi-gig?invite=abc#top", "interested")).toBe("/events/nairobi-gig?invite=abc&intent=interested#top");
+    expect(withIntentParam("//evil.example/x", "going")).toBe("//evil.example/x");
+
+    expect(readIntentParam("?intent=going")).toBe("going");
+    expect(readIntentParam("?intent=interested")).toBe("interested");
+    expect(readIntentParam("?intent=save")).toBe("save");
+    expect(readIntentParam("?intent=delete")).toBeNull();
+
+    expect(stripIntentParam("/events/nairobi-gig?intent=going")).toBe("/events/nairobi-gig");
+    expect(stripIntentParam("/events/nairobi-gig?invite=abc&intent=save#att")).toBe("/events/nairobi-gig?invite=abc#att");
+  });
+  it("builds human-friendly replay toasts", () => {
+    expect(
+      toastForReplay({ action: "rsvp", title: "Sign up to RSVP to Gig", payload: { kind: "api", path: "events/e1/rsvp", body: { status: "GOING" } } }, { status: "GOING" }),
+    ).toBe("You're going");
+    expect(
+      toastForReplay({ action: "interested", title: "Sign up to mark yourself interested", payload: { kind: "api", path: "events/e1/rsvp", body: { status: "INTERESTED" } } }, { status: "INTERESTED" }),
+    ).toBe("You're interested");
+    expect(
+      toastForReplay({ action: "rsvp", title: "Sign up to RSVP", payload: { kind: "api", path: "events/e1/rsvp", body: { status: "GOING" } } }, { status: "WAITLIST" }),
+    ).toBe("You're on the waitlist");
+    expect(
+      toastForReplay({ action: "rsvp", title: "Sign up to RSVP", payload: { kind: "api", path: "events/e1/rsvp", body: { status: "GOING" } } }, { status: "PENDING_APPROVAL" }),
+    ).toBe("Request sent");
+    expect(
+      toastForReplay({ action: "save", title: "Sign up to save Gig", payload: { kind: "api", path: "saved/toggle", body: { saved: true } } }, { saved: true }),
+    ).toBe("Saved");
+    expect(
+      toastForReplay({ action: "save", title: "Sign up to save Gig", payload: { kind: "api", path: "saved/toggle", body: { saved: false } } }, { saved: false }),
+    ).toBe("Removed from saved");
+    expect(
+      toastForReplay({ action: "join", title: "Sign up to join Club", payload: { kind: "api", path: "communities/c1/join", body: {} } }),
+    ).toBe("Welcome! Done: join Club.");
   });
 });
 
