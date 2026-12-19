@@ -1,8 +1,7 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Heart, Star, X, RotateCcw } from "lucide-react";
+import { Heart, RotateCcw, Star, X } from "lucide-react";
 import type { Profile } from "./api";
-import "./swipe-deck.css";
 
 export type SwipeKind = "like" | "pass" | "interest";
 
@@ -10,53 +9,53 @@ export type SwipeKind = "like" | "pass" | "interest";
 const COMMIT = 0.3;
 
 function reducedMotion() {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-  );
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
-
 function isTypingTarget(el: EventTarget | null) {
   if (!(el instanceof HTMLElement)) return false;
-  return (
-    el.isContentEditable ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
-  );
+  return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
 }
 
 /**
- * Swipe card stack: drag the top card left (pass), right (like) or up
- * (enhanced interest). Buttons and keyboard shortcuts do the same thing.
+ * Card stack: drag the top card left (pass), right (like) or up (enhanced interest). The labelled buttons and the
+ * keyboard shortcuts do the same thing. `canInterest` false sends the tap to `onLocked` instead of the server.
  */
 export function SwipeDeck({
   profiles,
   busy,
   canRewind,
+  canInterest,
   keyboardEnabled = true,
   onAction,
+  onLocked,
   onRewind,
   renderCard,
 }: {
   profiles: Profile[];
   busy: boolean;
   canRewind: boolean;
+  canInterest: boolean;
   keyboardEnabled?: boolean;
   onAction: (kind: SwipeKind, p: Profile) => Promise<void> | void;
+  onLocked: () => void;
   onRewind: () => Promise<void> | void;
   renderCard: (p: Profile) => React.ReactNode;
 }) {
   const top = profiles[0];
-  const cardRef = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const [drag, setDrag] = useState({ x: 0, y: 0 });
   const [cardW, setCardW] = useState(360);
   const [leaving, setLeaving] = useState<SwipeKind | null>(null);
-  const [hintOpen, setHintOpen] = useState(true);
   const [announce, setAnnounce] = useState("");
 
   const commit = useCallback(
     async (kind: SwipeKind) => {
       if (!top || busy || leaving) return;
+      if (kind === "interest" && !canInterest) {
+        setDrag({ x: 0, y: 0 });
+        onLocked();
+        return;
+      }
       setAnnounce(
         `${kind === "pass" ? "Passed on" : kind === "like" ? "Liked" : "Sent enhanced interest to"} ${top.name}`,
       );
@@ -71,9 +70,8 @@ export function SwipeDeck({
         setDrag({ x: 0, y: 0 });
       }
     },
-    [top, busy, leaving, onAction],
+    [top, busy, leaving, canInterest, onAction, onLocked],
   );
-
   const rewind = useCallback(async () => {
     if (!canRewind || busy) return;
     await onRewind();
@@ -85,7 +83,7 @@ export function SwipeDeck({
     function onKey(e: KeyboardEvent) {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       if (isTypingTarget(e.target)) return;
-      if (document.querySelector('[aria-modal="true"]')) return;
+      if (document.querySelector('[aria-modal="true"], dialog[open], [role="menu"]')) return;
       const map: Record<string, () => void> = {
         ArrowLeft: () => commit("pass"),
         ArrowRight: () => commit("like"),
@@ -103,8 +101,7 @@ export function SwipeDeck({
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (busy || leaving || e.button !== 0) return;
-    if ((e.target as HTMLElement).closest("button,a,input,textarea,select"))
-      return;
+    if ((e.target as HTMLElement).closest("button,a,input,textarea,select")) return;
     start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     setCardW(e.currentTarget.offsetWidth || 360);
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -116,127 +113,89 @@ export function SwipeDeck({
   function onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
     if (!start.current || start.current.id !== e.pointerId) return;
     start.current = null;
-    const w = e.currentTarget.offsetWidth || 360;
-    const h = e.currentTarget.offsetHeight || 560;
-    if (drag.x > w * COMMIT) commit("like");
-    else if (drag.x < -w * COMMIT) commit("pass");
-    else if (drag.y < -h * COMMIT && Math.abs(drag.x) < w * COMMIT)
-      commit("interest");
+    const w = e.currentTarget.offsetWidth || 360,
+      h = e.currentTarget.offsetHeight || 560;
+    if (drag.x > w * COMMIT) void commit("like");
+    else if (drag.x < -w * COMMIT) void commit("pass");
+    else if (drag.y < -h * COMMIT && Math.abs(drag.x) < w * COMMIT) void commit("interest");
     else setDrag({ x: 0, y: 0 });
   }
 
-  const w = cardW;
-  const likeO = Math.max(0, Math.min(1, drag.x / (w * COMMIT)));
-  const nopeO = Math.max(0, Math.min(1, -drag.x / (w * COMMIT)));
-  const superO = Math.max(0, Math.min(1, -drag.y / (w * COMMIT))) * (1 - Math.max(likeO, nopeO));
-  const dragging = drag.x !== 0 || drag.y !== 0;
-  const style: React.CSSProperties = leaving
-    ? {}
-    : dragging
+  const ratio = (v: number) => Math.max(0, Math.min(1, v / (cardW * COMMIT)));
+  const like = ratio(drag.x),
+    pass = ratio(-drag.x),
+    up = ratio(-drag.y) * (1 - Math.max(like, pass));
+  const style: React.CSSProperties =
+    !leaving && (drag.x || drag.y)
       ? {
-          transform: `translate(${drag.x}px, ${drag.y}px) rotate(${Math.max(-15, Math.min(15, drag.x / 20))}deg)`,
+          transform: `translate(${drag.x}px, ${drag.y}px) rotate(${Math.max(-8, Math.min(8, drag.x / 30))}deg)`,
           transition: "none",
         }
       : {};
-
+  if (!top) return null;
   return (
-    <div className="swipe-deck">
-      <div className="swipe-stack" aria-live="off">
-        {profiles
-          .slice(1, 3)
-          .reverse()
-          .map((p, i, arr) => (
-            <div
-              key={p.id}
-              className={"swipe-card behind depth-" + (arr.length - i)}
-              aria-hidden="true"
-              inert
-            >
-              {renderCard(p)}
-            </div>
-          ))}
-        {top && (
-          <div
-            key={top.id}
-            ref={cardRef}
-            className={"swipe-card top" + (leaving ? " leaving-" + leaving : "")}
-            style={style}
-            role="group"
-            aria-roledescription="profile card"
-            aria-label={`${top.name}${top.age ? ", " + top.age : ""}. Drag right to like, left to pass, up for enhanced interest.`}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={() => {
-              start.current = null;
-              setDrag({ x: 0, y: 0 });
-            }}
-          >
-            <span className="swipe-stamp like" style={{ opacity: likeO }} aria-hidden="true">
-              LIKE
-            </span>
-            <span className="swipe-stamp nope" style={{ opacity: nopeO }} aria-hidden="true">
-              PASS
-            </span>
-            <span className="swipe-stamp super" style={{ opacity: superO }} aria-hidden="true">
-              INTEREST
-            </span>
-            {renderCard(top)}
+    <div className="dt-deck">
+      <div className="dt-deck__stack">
+        {profiles[1] && (
+          <div key={profiles[1].id} className="dt-deck__card is-behind" aria-hidden="true" inert>
+            {renderCard(profiles[1])}
           </div>
         )}
+        <div
+          key={top.id}
+          className={"dt-deck__card is-top" + (leaving ? " is-leaving-" + leaving : "")}
+          style={style}
+          role="group"
+          aria-roledescription="profile card"
+          aria-label={`${top.name}${top.age ? ", " + top.age : ""}. Drag right to like, left to pass, up for enhanced interest.`}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => {
+            start.current = null;
+            setDrag({ x: 0, y: 0 });
+          }}
+        >
+          {renderCard(top)}
+          <span className="dt-cue dt-cue--like" style={{ opacity: like }} aria-hidden="true">
+            <Heart size={22} fill="currentColor" /> Like
+          </span>
+          <span className="dt-cue dt-cue--pass" style={{ opacity: pass }} aria-hidden="true">
+            <X size={22} /> Pass
+          </span>
+          <span className="dt-cue dt-cue--interest" style={{ opacity: up }} aria-hidden="true">
+            <Star size={22} /> Interest
+          </span>
+        </div>
       </div>
-      <div className="actions" role="toolbar" aria-label="Respond to profile">
+      <div className="dt-deck__actions" role="toolbar" aria-label="Respond to profile">
         <button
-          className="action rewind"
-          aria-label={
-            canRewind ? "Rewind last pass (Backspace)" : "Rewind unavailable: no recent pass"
-          }
-          title={canRewind ? "Rewind last pass" : "No recent pass to rewind"}
+          type="button"
+          className="dt-act dt-act--rewind"
+          aria-label={canRewind ? "Undo last pass (Backspace)" : "Undo is not available: no recent pass"}
+          title={canRewind ? "Undo last pass" : "No recent pass to undo"}
           disabled={!canRewind || busy}
           onClick={rewind}
         >
           <RotateCcw size={20} />
         </button>
-        <button
-          className="action pass"
-          aria-label="Pass (Left arrow)"
-          disabled={busy || !top}
-          onClick={() => commit("pass")}
-        >
-          <X size={29} />
+        <button type="button" className="dt-act" aria-label="Pass (Left arrow)" title="Pass (Left arrow)" disabled={busy} onClick={() => commit("pass")}>
+          <X size={22} /> Pass
         </button>
         <button
-          className="action super"
-          aria-label="Enhanced interest (Up arrow)"
-          disabled={busy || !top}
+          type="button"
+          className="dt-act dt-act--interest"
+          aria-label="Interest: send enhanced interest (Up arrow)"
+          title="Enhanced interest (Up arrow)"
+          disabled={busy}
           onClick={() => commit("interest")}
         >
-          <Star size={25} />
+          <Star size={20} /> Interest
         </button>
-        <button
-          className="action like"
-          aria-label="Like (Right arrow)"
-          disabled={busy || !top}
-          onClick={() => commit("like")}
-        >
-          <Heart size={30} fill="currentColor" />
+        <button type="button" className="dt-act dt-act--like" aria-label="Like (Right arrow)" title="Like (Right arrow)" disabled={busy} onClick={() => commit("like")}>
+          <Heart size={20} fill="currentColor" /> Like
         </button>
       </div>
-      {hintOpen && (
-        <div className="swipe-hint" role="note" aria-label="Keyboard shortcuts">
-          <span>
-            <kbd>←</kbd> pass · <kbd>→</kbd> like · <kbd>↑</kbd> interest ·{" "}
-            <kbd>Backspace</kbd> rewind
-          </span>
-          <button
-            className="text-button"
-            aria-label="Dismiss keyboard shortcut hint"
-            onClick={() => setHintOpen(false)}
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
       <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>
