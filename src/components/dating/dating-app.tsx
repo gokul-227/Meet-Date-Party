@@ -2,8 +2,6 @@
 import React, {
   useState,
   useEffect,
-  createContext,
-  useContext,
   useCallback,
   useRef,
 } from "react";
@@ -13,7 +11,6 @@ import {
   Routes,
   Route,
   Link,
-  NavLink,
   useNavigate,
   useParams,
   useLocation,
@@ -26,14 +23,12 @@ import {
   Shield,
   Star,
   LogOut,
-  SlidersHorizontal,
   X,
   ChevronLeft,
   ChevronRight,
   Check,
   ArrowRight,
   MapPin,
-  Sparkles,
   Send,
   Camera,
 } from "lucide-react";
@@ -44,7 +39,6 @@ import {
   IdentityFields,
   IntentionField,
   PromptsEditor,
-  IntentPreferences,
   MessageFirstSetting,
   MatchStatus,
   VerificationPanel,
@@ -55,21 +49,15 @@ import {
 } from "./phase9";
 
 import { SocialShell, type SocialUser } from "../social-shell";
-import { SwipeDeck, type SwipeKind } from "./swipe-deck";
+import { DatingContext, SocialContext, useApp, useLoad } from "./context";
+import { Discover, Person } from "./discover";
+import { Empty as PageEmpty } from "./parts";
+import { Preferences } from "./preferences";
+import { DatingShell } from "./shell";
 import { ProfileCardSkeleton } from "./skeleton";
 import { ListSkeleton } from "@/components/ui";
 import { ConfirmDialog, useConfirm } from "@/components/ui/confirm-dialog";
 import { useRouter as useNextRouter } from "next/navigation";
-const SocialContext = createContext<SocialUser | null>(null);
-type Context = {
-  me: Profile | null;
-  reload: () => Promise<void>;
-  revision: number;
-  socket: React.RefObject<WebSocket | null>;
-  typing: string;
-};
-const C = createContext<Context>(null!);
-const useApp = () => useContext(C);
 function App() {
   const [me, setMe] = useState<Profile | null>(null),
     [ready, setReady] = useState(false),
@@ -132,7 +120,7 @@ function App() {
       </div>
     );
   return (
-    <C.Provider value={{ me, reload, revision, socket, typing }}>
+    <DatingContext.Provider value={{ me, reload, revision, socket, typing }}>
       <Routes>
         <Route
           path="/"
@@ -151,7 +139,7 @@ function App() {
         <Route path="/reset" element={<SharedAccountRedirect />} />
         <Route path="/*" element={me ? <Shell /> : <SharedAccountRedirect />} />
       </Routes>
-    </C.Provider>
+    </DatingContext.Provider>
   );
 }
 function ErrorNote({ error }: { error: string }) {
@@ -161,91 +149,50 @@ function ErrorNote({ error }: { error: string }) {
     </div>
   ) : null;
 }
+/** Screens that still use the earlier styles. */
+const old = (screen: React.ReactNode) => <div className="dating-app">{screen}</div>;
 function Shell() {
   const nextRouter = useNextRouter();
-  const social = useContext(SocialContext),
-    { me, reload } = useApp(),
-    loc = useLocation();
+  const { reload } = useApp();
+  const logout = async () => {
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    await reload();
+    nextRouter.push("/login");
+  };
   return (
-    <SocialShell user={social} activeRoute={"/dating" + loc.pathname}>
-      <div className="dating-app">
-        <nav className="dating-section-nav" aria-label="Dating navigation">
-          {[
-            ["/discover", "Discover"],
-            ["/likes", "Likes"],
-            ["/matches", "Matches"],
-            ["/messages", "Messages"],
-            ["/profile", "Your profile"],
-            ["/preferences", "Preferences"],
-            ["/notifications", "Notifications"],
-            ["/plans", "Membership"],
-            ["/safety", "Safety"],
-          ].map(([url, label]) => (
-            <NavLink key={url} to={url}>
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-        {!me?.email_verified && (
-          <div className="banner">
-            Verify your shared account email in{" "}
-            <a href="/settings">account settings</a> before completing your
-            dating profile.
-          </div>
-        )}
-        {!me?.complete && !loc.pathname.startsWith("/onboarding") && (
-          <div className="banner">
-            <Link to="/onboarding">
-              Finish your dating profile to join discovery
-            </Link>
-          </div>
-        )}
-        <Routes>
-          <Route path="discover" element={<Discover />} />
-          <Route path="people/:id" element={<Person />} />
-          <Route path="likes" element={<Likes />} />
-          <Route path="matches" element={<Connections />} />
-          <Route path="messages" element={<Connections messages />} />
-          <Route path="messages/:id" element={<Chat />} />
-          <Route path="profile" element={<OwnProfile />} />
-          <Route path="profile/edit" element={<ProfileEditor />} />
-          <Route path="onboarding" element={<ProfileEditor onboarding />} />
-          <Route path="preferences" element={<Preferences />} />
-          <Route
-            path="settings"
-            element={
-              <SettingsPage
-                onLogout={async () => {
-                  await fetch("/api/auth/logout", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: "{}",
-                  });
-                  await reload();
-                  nextRouter.push("/login");
-                }}
-              />
-            }
-          />
-          <Route path="notifications" element={<Notifications />} />
-          <Route path="plans" element={<Plans />} />
-          <Route path="checkout" element={<Checkout />} />
-          <Route path="safety" element={<Safety />} />
-          <Route path="account" element={<Account />} />
-          <Route path="admin" element={<Admin />} />
-          <Route
-            path="*"
-            element={
-              <Empty
-                title="This page wandered off."
-                text="Let's find your way back."
-                link="/discover"
-              />
-            }
-          />
-        </Routes>
-      </div>
-    </SocialShell>
+    <DatingShell>
+      <Routes>
+        <Route path="discover" element={<Discover />} />
+        <Route path="people/:id" element={<Person />} />
+        <Route path="likes" element={old(<Likes />)} />
+        <Route path="matches" element={old(<Connections />)} />
+        <Route path="messages" element={old(<Connections messages />)} />
+        <Route path="messages/:id" element={old(<Chat />)} />
+        <Route path="profile" element={old(<OwnProfile />)} />
+        <Route path="profile/edit" element={old(<ProfileEditor />)} />
+        <Route path="onboarding" element={old(<ProfileEditor onboarding />)} />
+        <Route path="preferences" element={<Preferences />} />
+        <Route path="settings" element={old(<SettingsPage onLogout={logout} />)} />
+        <Route path="notifications" element={old(<Notifications />)} />
+        <Route path="plans" element={old(<Plans />)} />
+        <Route path="checkout" element={old(<Checkout />)} />
+        <Route path="safety" element={old(<Safety />)} />
+        <Route path="account" element={old(<Account />)} />
+        <Route path="admin" element={old(<Admin />)} />
+        <Route
+          path="*"
+          element={
+            <div className="dt-card">
+              <PageEmpty title="This page does not exist" text="The link may be old or mistyped." link="/discover" />
+            </div>
+          }
+        />
+      </Routes>
+    </DatingShell>
   );
 }
 function Heading({
@@ -293,32 +240,6 @@ function Empty({
       )}
     </div>
   );
-}
-/**
- * Loads `url` (skipped when null). `loading` is true until the first response
- * for the current url; `error` is cleared on success. CODE-004.
- */
-function useLoad<T = any>(url: string | null) {
-  const { revision } = useApp();
-  const [data, setData] = useState<T | null>(null),
-    [error, setError] = useState(""),
-    [loading, setLoading] = useState(url !== null);
-  const reload = useCallback(async () => {
-    if (url === null) return;
-    setLoading(true);
-    try {
-      setData(await api(url));
-      setError("");
-    } catch (e: any) {
-      setError(e.message || "Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, [url]);
-  useEffect(() => {
-    void reload();
-  }, [reload, revision]);
-  return { data, error, loading: loading && data === null, reload };
 }
 /** Error with a retry button for failed loads. CODE-004. */
 function LoadError({ error, onRetry }: { error: string; onRetry: () => void }) {
@@ -422,195 +343,6 @@ function ProfileCard({
         )}
       </div>
     </div>
-  );
-}
-function Discover() {
-  const { data, error, reload } = useLoad<{ items: Profile[] }>("/discovery");
-  const [busy, setBusy] = useState(false),
-    [err, setErr] = useState(""),
-    [match, setMatch] = useState<any>(null),
-    [rewound, setRewound] = useState<Profile | null>(null),
-    [lastPass, setLastPass] = useState(false);
-  const items = data?.items || [];
-  const queue = rewound
-    ? [rewound, ...items.filter((x) => x.id !== rewound.id)]
-    : items;
-  async function act(kind: SwipeKind, p: Profile, extra: unknown = {}) {
-    if (busy) return;
-    setBusy(true);
-    setErr("");
-    try {
-      const d = await post(`/discovery/${p.id}/${kind}`, extra);
-      if (d.matched) setMatch(d);
-      setLastPass(kind === "pass");
-      if (rewound?.id === p.id) setRewound(null);
-      await reload();
-    } catch (e: any) {
-      setErr(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function rewind() {
-    if (busy) return;
-    setBusy(true);
-    setErr("");
-    try {
-      const d = await post("/discovery/rewind");
-      setLastPass(false);
-      if (d.profile) setRewound(d.profile);
-      await reload();
-    } catch (e: any) {
-      setErr(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <>
-      <Heading
-        title="Someone worth a hello."
-        sub="A world of people. A connection that's yours."
-      >
-        <Link className="outline button" to="/preferences">
-          <SlidersHorizontal size={17} />
-          Preferences
-        </Link>
-      </Heading>
-      <div className="discovery-layout">
-        <section className="discovery-stage">
-          <div className="stage-caption">
-            <span>
-              <i /> Discover your kind of person
-            </span>
-            <Shield size={16} />
-          </div>
-          <ErrorNote error={err} />
-          <LoadError error={error} onRetry={reload} />
-          {!data && !error ? (
-            <ProfileCardSkeleton label="Finding connections" />
-          ) : queue.length ? (
-            <>
-              <Link
-                className="card-link"
-                to={"/people/" + queue[0].id}
-                aria-label={"View " + queue[0].name + " profile"}
-              >
-                View full profile <ArrowRight size={14} />
-              </Link>
-              <SwipeDeck
-                profiles={queue}
-                busy={busy}
-                canRewind={lastPass}
-                keyboardEnabled={!match}
-                onAction={(kind, p) => act(kind, p)}
-                onRewind={rewind}
-                renderCard={(p) => (
-                  <ProfileCard
-                    p={p}
-                    onReact={(target, comment) =>
-                      act("like", p, {
-                        target,
-                        ...(comment ? { comment } : {}),
-                      })
-                    }
-                  />
-                )}
-              />
-              <p className="action-hint">
-                Take your time. The right connection is worth it.
-              </p>
-            </>
-          ) : (
-            <>
-              <Empty
-                title="You're all caught up."
-                text="Try widening your preferences, or come back for new faces."
-                link="/preferences"
-              />
-              {lastPass && (
-                <button className="text-button" onClick={rewind} disabled={busy}>
-                  Rewind your last pass
-                </button>
-              )}
-            </>
-          )}
-        </section>
-        <aside className="discovery-aside">
-          <div className="editorial">
-            <span className="eyebrow">MAKE IT MEANINGFUL</span>
-            <span className="editorial-star" aria-hidden="true">
-              ✳
-            </span>
-            <h2>
-              It starts with
-              <br />
-              being <em>you.</em>
-            </h2>
-            <p>
-              The best connections happen when you show up as yourself. A little
-              honesty goes a long way.
-            </p>
-            <Link to="/profile/edit">
-              Let your profile shine <ArrowRight size={16} />
-            </Link>
-          </div>
-          <div className="safety-tip">
-            <Shield size={20} />
-            <div>
-              <strong>Your comfort comes first</strong>
-              <p>You&apos;re always in control of who you connect with.</p>
-              <Link to="/safety">Visit the safety center</Link>
-            </div>
-          </div>
-          <p className="aside-footer">
-            A little spark can change everything. ♡
-          </p>
-        </aside>
-      </div>
-      {match && (
-        <MatchModal match={match} onClose={() => setMatch(null)} />
-      )}
-    </>
-  );
-}
-function MatchModal({ match, onClose }: { match: any; onClose: () => void }) {
-  return (
-    <DatingDialog label="It’s a connection" onClose={onClose} match>
-      <Sparkles size={45} aria-hidden="true" />
-      <span className="eyebrow">THE FEELING IS MUTUAL</span>
-      <h2 id="match-modal-title">It&apos;s a connection.</h2>
-      <p>A little hello could be the start of something wonderful.</p>
-      <Link className="button" to={"/messages/" + match.conversationId}>
-        Say hello <MessageCircle size={17} />
-      </Link>
-      <button className="text-button" onClick={onClose}>
-        Keep discovering
-      </button>
-    </DatingDialog>
-  );
-}
-function Person() {
-  const { id } = useParams();
-  const { data, error, loading, reload } = useLoad<Profile>("/discovery/" + id);
-  return (
-    <>
-      <Heading title="A little more about them." />
-      <LoadError error={error} onRetry={reload} />
-      {loading && !error && (
-        <div className="narrow">
-          <ProfileCardSkeleton label="Loading profile" />
-        </div>
-      )}
-      {data && (
-        <div className="narrow">
-          <ProfileCard p={data} detail />
-          <Link className="button outline" to="/discover">
-            Back to discovery
-          </Link>
-        </div>
-      )}
-    </>
   );
 }
 function Likes() {
@@ -1442,91 +1174,6 @@ function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
           )}
         </div>
       </div>
-    </>
-  );
-}
-function Preferences() {
-  const { me, reload } = useApp();
-  const [p, setP] = useState({ ...me!.preferences }),
-    [error, setError] = useState(""),
-    [saved, setSaved] = useState(false);
-  return (
-    <>
-      <Heading
-        title="Your kind of connection."
-        sub="A few preferences. A world of possibilities."
-      />
-      <form
-        className="form-panel"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          try {
-            await patch("/profile/preferences", p);
-            await reload();
-            setSaved(true);
-            setError("");
-          } catch (e: any) {
-            setError(e.message);
-          }
-        }}
-      >
-        <label>
-          Distance: {p.distance_km} km
-          <input
-            type="range"
-            min={1}
-            max={500}
-            value={p.distance_km}
-            onChange={(e) => setP({ ...p, distance_km: +e.target.value })}
-          />
-        </label>
-        <div className="two-col">
-          <label>
-            Minimum age
-            <input
-              type="number"
-              min={18}
-              max={100}
-              value={p.min_age}
-              onChange={(e) => setP({ ...p, min_age: +e.target.value })}
-            />
-          </label>
-          <label>
-            Maximum age
-            <input
-              type="number"
-              min={18}
-              max={100}
-              value={p.max_age}
-              onChange={(e) => setP({ ...p, max_age: +e.target.value })}
-            />
-          </label>
-        </div>
-        <fieldset>
-          <legend>Interested in</legend>
-          {["woman", "man", "nonbinary"].map((g) => (
-            <label className="check-row" key={g}>
-              <input
-                type="checkbox"
-                checked={p.genders.includes(g)}
-                onChange={(e) =>
-                  setP({
-                    ...p,
-                    genders: e.target.checked
-                      ? [...p.genders, g]
-                      : p.genders.filter((x: string) => x !== g),
-                  })
-                }
-              />
-              {g}
-            </label>
-          ))}
-        </fieldset>
-        <IntentPreferences p={p} setP={setP} />
-        <ErrorNote error={error} />
-        {saved && <div className="success">Preferences saved.</div>}
-        <button>Save preferences</button>
-      </form>
     </>
   );
 }
