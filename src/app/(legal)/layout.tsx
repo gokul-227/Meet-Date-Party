@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { PublicHeader } from "@/components/ui/public-header";
-import "./legal.css";
+import { PublicBar } from "@/components/public-bar";
+import "../public-pages.css";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { LegalNav } from "./legal-nav";
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="legal-shell">
-      <PublicHeader />
+      <PublicBar active="legal" />
       <div className="legal-body">
         <LegalNav />
         <main className="legal-page" id="main-content">
