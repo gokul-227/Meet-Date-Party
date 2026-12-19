@@ -1,3 +1,4 @@
+import { plainEventText } from "@/lib/plain-event-text";
 // Events, organizers, artists and tickets API (Phase 7, nightlife guide for Phase 8).
 // Routes (all under /api):
 //   GET  events                      list with filters (city|lat/lng radius, category, genre, preset/from/to, free, priceMax, q, adult, sort, cursor)
@@ -23,7 +24,7 @@ import { resolveCitySlug } from "./geo";
 import { HttpError, assert, audit, hash, rateLimit, token } from "@/lib/security";
 import { body, httpUrl, idSchema, ok, q, qFloat, qInt, signedIn, admin, slugify, type Ctx, type Handler } from "../http";
 import { idsNear, validNear } from "../geo";
-import { EVENT_CATEGORY_SLUGS, MUSIC_GENRES, NIGHTLIFE_CATEGORIES, NIGHTLIFE_VENUE_CATEGORIES } from "../taxonomy";
+import { EVENT_CATEGORY_SLUGS, MUSIC_GENRES, NIGHTLIFE_CATEGORIES, NIGHTLIFE_VENUE_CATEGORIES, qualifiesForNightlife } from "../taxonomy";
 import { asPreset, decodeDateCursor, decodeOffset, encodeDateCursor, encodeOffset, monthRange, presetRange, safeTimezone } from "../events-dates";
 import { ACTIVE_STATUSES, approvalStatus, canManage, canRsvp, canViewEvent, decideRsvp, describeRrule, normalizeTicketCode, pickPromotions, submissionStatus, ticketCode, validRrule, type AccessFacts } from "../events-rules";
 import { buildIcs } from "../events-ics";
@@ -223,13 +224,14 @@ async function nightlifeGuide(ctx: Ctx) {
   const genre = q(ctx, "genre", 40);
   const base: Prisma.EventWhereInput[] = [
     { cityId: city.id, status: "PUBLISHED", visibility: "PUBLIC" },
-    { OR: [{ category: { in: NIGHTLIFE_CATEGORIES } }, { venue: { category: { in: [...NIGHTLIFE_VENUE_CATEGORIES] } } }] },
+    { category: { notIn: ["family"] } },
+    { OR: [{ category: { in: [...NIGHTLIFE_CATEGORIES, "concert", "festival"] } }, { venue: { category: { in: [...NIGHTLIFE_VENUE_CATEGORIES] } } }] },
   ];
   if (!adult) base.push({ isAdult: false });
   if (blocked.length) base.push({ OR: [{ createdById: null }, { createdById: { notIn: blocked } }] });
   if (genre && MUSIC_GENRES.includes(genre)) base.push({ genres: { has: genre } });
   const inRange: Prisma.EventWhereInput = { startsAt: { gte: range.from, ...(range.to ? { lt: range.to } : {}) } };
-  const [events, popular, clubs] = await Promise.all([
+  const [rawEvents, rawPopular, clubs] = await Promise.all([
     db.event.findMany({ where: { AND: [...base, inRange] }, include: eventCardInclude, orderBy: [{ startsAt: "asc" }, { id: "asc" }], take: 80 }),
     db.event.findMany({
       where: { AND: [...base, { startsAt: { gte: new Date(Date.now() - 4 * 3600000), lt: new Date(Date.now() + 30 * 86400000) } }] },
@@ -244,6 +246,9 @@ async function nightlifeGuide(ctx: Ctx) {
       take: 24,
     }),
   ]);
+  const lateConcertOrFestival = (e: (typeof rawEvents)[number]) => qualifiesForNightlife(e.category, e.startsAt, city.timezone, e.venue?.category);
+  const events = rawEvents.filter(lateConcertOrFestival);
+  const popular = rawPopular.filter(lateConcertOrFestival);
   const ids = [...new Set([...events, ...popular].map((e) => e.id))];
   const counts = await rsvpCounts(ids);
   const mine = u ? await db.eventRsvp.findMany({ where: { userId: u.id, eventId: { in: ids } }, select: { eventId: true, status: true } }) : [];
@@ -316,7 +321,7 @@ async function eventDetail(ctx: Ctx, key: string) {
   return ok({
     ...eventCard(e, counts.get(e.id)),
     imageCredit: readCredit(e.imageCredit),
-    description: e.description,
+    description: plainEventText(e.description),
     autoDescription: e.description.trim()
       ? ""
       : eventAutoDescription({
@@ -672,7 +677,7 @@ async function manageView(ctx: Ctx, e: FullEvent) {
       id: e.id,
       slug: e.slug,
       title: e.title,
-      description: e.description,
+      description: plainEventText(e.description),
       category: e.category,
       genres: e.genres,
       tags: e.tags,
@@ -914,7 +919,7 @@ export const eventsHandler: Handler = async (ctx) => {
       const ics = buildIcs({
         id: e.id,
         title: e.title,
-        description: e.description,
+        description: plainEventText(e.description),
         startsAt: e.startsAt,
         endsAt: e.endsAt,
         location: [venue?.name || e.venueName, venue?.address || e.address].filter(Boolean).join(", "),

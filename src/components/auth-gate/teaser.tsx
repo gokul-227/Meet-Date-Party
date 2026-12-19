@@ -21,7 +21,7 @@ export function SignupTeaser({ count, noun, cta, emptyText = "No one yet. Be the
       <p className="gate-teaser__count">
         {count > 0 ? (
           <>
-            <strong>{count.toLocaleString()}</strong> {count === 1 ? noun[0] : noun[1]}
+            <strong>{count.toLocaleString("en-GB")}</strong> {count === 1 ? noun[0] : noun[1]}
           </>
         ) : (
           <>{emptyText}</>

@@ -77,13 +77,13 @@ export function presetRange(preset: DatePreset, now: Date, tz: string, custom?: 
       return { from: later(now, at(0, 17)), to: at(1, 6) };
     }
     case "weekend": {
-      // Weekend window: Friday 17:00 to Monday 06:00.
+      // Weekend window: Friday 17:00 to Monday 00:00 (exclusive).
       const toFriday = (4 - p.dow + 7) % 7; // Fri=4
-      if (p.dow >= 4) {
-        const fri = -(p.dow - 4);
-        return { from: later(now, at(fri, 17)), to: at(fri + 3, 6) };
+      if (p.dow >= 4 || p.dow === 0) {
+        const fri = p.dow === 0 ? -2 : 4 - p.dow;
+        return { from: later(now, at(fri, 17)), to: at(fri + 3, 0) };
       }
-      return { from: at(toFriday, 17), to: at(toFriday + 3, 6) };
+      return { from: at(toFriday, 17), to: at(toFriday + 3, 0) };
     }
     case "this-week":
       return { from: now, to: at(7 - p.dow, 0) };

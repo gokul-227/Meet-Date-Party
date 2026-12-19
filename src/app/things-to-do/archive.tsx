@@ -112,8 +112,11 @@ export async function ArchivePage({ params }: { params: ArchiveParams }) {
   const { city, topic, t, page, pages } = r;
   const events = await archiveEvents(city.id, topic, page);
   const topics = page === 1 && !topic ? await archiveTopics(city.id).catch(() => []) : [];
+  const now = new Date();
+  const onNow = events.filter((e) => e.startsAt < now && e.endsAt && e.endsAt >= now);
+  const upcoming = events.filter((e) => !onNow.includes(e));
   const groups = new Map<string, typeof events>();
-  for (const e of events) {
+  for (const e of upcoming) {
     const k = dayKey(e.startsAt, e.timezone || city.timezone);
     groups.set(k, [...(groups.get(k) ?? []), e]);
   }
@@ -191,6 +194,7 @@ export async function ArchivePage({ params }: { params: ArchiveParams }) {
       </header>
       <JoinCard />
       <Pager city={city.slug} topic={topic} page={page} pages={pages} />
+      {onNow.length > 0 && <section className="ttd-section" aria-labelledby="arc-on-now"><h2 id="arc-on-now">On now</h2><ul className="ttd-archive">{onNow.map((e) => <li key={e.slug}><time dateTime={e.startsAt.toISOString()}>{time(e.startsAt, e.timezone || city.timezone)}</time><span><Link href={`/events/${e.slug}`}>{e.title}</Link>{e.venueName ? <span className="ttd-muted"> · {tidyName(e.venueName)}</span> : null}</span></li>)}</ul></section>}
       {[...groups.entries()].map(([day, evs], i) => (
         <section key={day} className="ttd-section" aria-labelledby={`arc-${i}`}>
           <h2 id={`arc-${i}`}>{day}</h2>
