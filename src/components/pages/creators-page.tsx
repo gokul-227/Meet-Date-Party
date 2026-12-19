@@ -9,6 +9,7 @@ import type { Creator } from "@/lib/types";
 import { SuggestedCommunities, SuggestedEvents } from "../suggestions";
 import { Avatar, Card, Chip, EmptyState, ListSkeleton, PillRow } from "../ui";
 import "./pages.css";
+import "@/app/detail-pages.css";
 
 const BASE_CATEGORIES = ["Art & design", "Photography", "Music", "Wellness", "Food"];
 
@@ -27,7 +28,7 @@ export function CreatorsPage({ creators, loading, explore = false }: { creators:
       (!needle || (c.name + " " + c.username + " " + c.category + " " + c.bio).toLowerCase().includes(needle)),
   );
   return (
-    <div className="mdp-fill">
+    <div className="mdp-fill mdp-directory">
       <Card pad className="pg-head">
         <div className="pg-head__row">
           <span className="pg-head__icon" aria-hidden="true">

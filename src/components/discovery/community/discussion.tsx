@@ -19,7 +19,7 @@ export function Discussion({ slug, canPost }: { slug: string; canPost: boolean }
   const act = useAction();
   const [text, setText] = useState("");
   return (
-    <div>
+    <div className="mdp-stack">
       {canPost && (
         <form
           className="mdp-card mdp-form"
