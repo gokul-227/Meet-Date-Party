@@ -77,7 +77,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       return (
         <>
           <Ld data={organizationJsonLd()} />
-          <div className="sr-only">
+          <div className="sr-only ttd-home-summary">
             <h1>{SITE_NAME}</h1>
             <p>{SITE_DESCRIPTION}</p>
             <nav aria-label="Explore">

@@ -2,38 +2,49 @@
 import Link from "next/link";
 import { captureClientError } from "@/lib/sentry-client";
 import { useEffect } from "react";
-import { RefreshCw, TriangleAlert } from "lucide-react";
+import { Heart, RefreshCw, TriangleAlert } from "lucide-react";
 import { CONTACT_EMAIL } from "@/lib/legal";
 import "./globals.css";
-import "./states.css";
-import "@/components/ui/ui.css";
+import "./public-pages.css";
 
 // Last-resort boundary for errors in the root layout itself (must render its own <html>).
-export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({
+  error,
+  retry,
+}: {
+  error: Error & { digest?: string };
+  retry: () => void;
+}) {
   useEffect(() => {
     captureClientError(error);
   }, [error]);
   return (
     <html lang="en">
       <body>
-        <main className="standalone-state" id="main-content">
-          <section className="state-card" role="alert" aria-labelledby="state-title">
-            <span className="state-icon" aria-hidden="true">
-              <TriangleAlert size={40} />
+        <Link className="recovery-brand" href="/">
+          <Heart size={24} fill="currentColor" aria-hidden="true" />{" "}
+          Meet-Date-Party
+        </Link>
+        <main className="recovery recovery-root" id="main-content">
+          <section
+            className="recovery-panel"
+            role="alert"
+            aria-labelledby="state-title"
+          >
+            <span className="recovery-icon" aria-hidden="true">
+              <TriangleAlert size={26} />
             </span>
-            <p className="state-code">Something went wrong</p>
-            <h1 id="state-title">We hit a snag</h1>
+            <p className="recovery-code">Something went wrong</p>
+            <h1 id="state-title">Meet-Date-Party couldn&apos;t load</h1>
             <p>
               Please try again in a moment. If it keeps happening, write to{" "}
               <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>.
             </p>
-            <div className="state-actions">
-              <button type="button" className="ui-btn ui-btn--primary ui-btn--lg" onClick={reset}>
+            <div className="recovery-actions">
+              <button type="button" onClick={retry}>
                 <RefreshCw size={18} /> Try again
               </button>
-              <Link className="ui-btn ui-btn--secondary ui-btn--lg" href="/">
-                Go to the homepage
-              </Link>
+              <Link href="/">Go to the homepage</Link>
             </div>
           </section>
         </main>

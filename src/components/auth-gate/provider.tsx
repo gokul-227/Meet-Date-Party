@@ -10,7 +10,7 @@ import { actionForApi, gateTitle, ignoredApi, replayable, saveIntent, takeIntent
 import { trackGate } from "@/lib/auth-gate/track";
 import { SignupModal } from "./modal";
 import { SignupPrompts } from "./prompts";
-import "./auth-gate.css";
+import "@/app/public-pages.css";
 
 export const GATE_REPLAYED_EVENT = "mdp:gate-replayed";
 const TOAST_KEY = "mdp-gate-toast";

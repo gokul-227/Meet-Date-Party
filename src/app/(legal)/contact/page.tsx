@@ -1,3 +1,4 @@
+import { LegalArticle } from "../legal-article";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 import { ContactForm } from "./contact-form";
@@ -6,7 +7,7 @@ export const metadata = { title: "Contact", description: "Contact Meet-Date-Part
 
 export default function ContactPage() {
   return (
-    <article>
+    <LegalArticle>
       <h1>Contact</h1>
       <p>
         The fastest way to reach us is email: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We usually reply
@@ -24,6 +25,6 @@ export default function ContactPage() {
         In an emergency, contact your local emergency services first. See also our <Link href="/privacy">Privacy Policy</Link>{" "}
         and <Link href="/terms">Terms of Service</Link>.
       </p>
-    </article>
+    </LegalArticle>
   );
 }

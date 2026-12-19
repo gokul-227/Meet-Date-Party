@@ -1,6 +1,6 @@
 // "All events in <city>" (and per topic): paginated, server-rendered archive of every indexable upcoming event.
 // Data: src/lib/event-archive.ts. Self-canonical pages, no rel=prev/next, plain links only.
-import Link from "next/link";
+import Link from "./guide-link";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { absUrl, breadcrumbJsonLd, fitTitle, jsonLd, NOINDEX_FOLLOW, siteUrl, SITE_NAME } from "@/lib/seo";
@@ -170,8 +170,8 @@ export async function ArchivePage({ params }: { params: ArchiveParams }) {
           {r.total === 0
             ? `No upcoming ${t ? t.noun : "events"} are listed in ${city.name} yet.`
             : `${r.total} upcoming ${t ? t.noun : r.total === 1 ? "event" : "events"} in ${city.name}, sorted by date.${pages > 1 ? ` Showing ${first}–${first + events.length - 1}.` : ""}`}{" "}
-          <Link href={thingsToDoHref(city.slug, topic)}>{t ? `${t.label} in ${city.name} this month` : `What's on in ${city.name} this week`}</Link>
         </p>
+        <Link className="ttd-primary" href={thingsToDoHref(city.slug, topic)}>{t ? `${t.label} in ${city.name} this month` : `What's on in ${city.name} this week`}</Link>
         {topics.length ? (
           <nav aria-label={`All events by topic in ${city.name}`} className="ttd-topiclinks">
             {topics.map((x) => (

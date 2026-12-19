@@ -1,13 +1,12 @@
 // Shared metadata and view for /things-to-do/<city> and /things-to-do/<city>/<topic>. Everything on the page is
 // derived from the listings (counts, dates, venue names): no generated prose and nothing invented.
-import Link from "next/link";
+import Link from "./guide-link";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { EventCard } from "@/components/ui/event-card";
 import { RemoteImg } from "@/components/remote-img";
 import { CoverCredit } from "@/components/cover-credit";
 import { cityCoverPath, readCredit } from "@/lib/media/covers";
-import { Pill } from "@/components/ui/pill";
 import { Card, CardTitle } from "@/components/ui/card";
 import { absUrl, breadcrumbJsonLd, fitTitle, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
 import { tidyName } from "@/lib/seo-descriptions";
@@ -226,7 +225,7 @@ const Ld = ({ data }: { data: unknown }) => <script type="application/ld+json" d
 export async function LandingPage({ params }: { params: LandingParams }) {
   const r = await resolveLanding(params);
   const { city, topic } = r;
-  const secs = sections(r);
+  const secs = sections(r).filter((section) => section.events.length);
   const t = topic && !isPseudoTopic(topic) ? topicBySlug(topic) : null;
   const counts = (await landingCounts().catch(() => null))?.get(city.slug);
   const neighbours = await neighbourCities(city).catch(() => []);
@@ -295,48 +294,51 @@ export async function LandingPage({ params }: { params: LandingParams }) {
           ))}
         </ol>
       </nav>
-      {(() => {
-        const credit = readCredit(city.imageCredit);
-        const photo = city.imageUrl && credit ? city.imageUrl : "";
-        return (
-          <figure className="ttd-hero">
-            <RemoteImg className="ttd-hero__img" src={photo || cityCoverPath(city.slug)} alt={photo ? city.name : `Illustration: ${city.name}`} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
-            <CoverCredit ai={!photo} credit={credit} />
-          </figure>
-        );
-      })()}
-      <header className="ttd-head">
-        <p className="ttd-kicker">
-          {city.name}, {city.country.name} · {r.dates}
-        </p>
-        <h1>{r.heading}</h1>
-        <p className="ttd-intro">{intro(r, secs, counts?.topics)}</p>
-        <nav aria-label={`Topics in ${city.name}`} className="ttd-pills">
-          <Pill size="sm" href={thingsToDoHref(city.slug)} active={!topic}>
-            This week{counts ? ` · ${counts.week}` : ""}
-          </Pill>
-          {(counts?.today ?? 0) >= MIN_ITEMS || topic === TONIGHT ? (
-            <Pill size="sm" href={thingsToDoHref(city.slug, TONIGHT)} active={topic === TONIGHT}>
-              Today{counts ? ` · ${counts.today}` : ""}
-            </Pill>
-          ) : null}
-          {(counts?.weekend ?? 0) >= MIN_ITEMS || topic === WEEKEND ? (
-            <Pill size="sm" href={thingsToDoHref(city.slug, WEEKEND)} active={topic === WEEKEND}>
-              This weekend{counts ? ` · ${counts.weekend}` : ""}
-            </Pill>
-          ) : null}
-          {t ? (
-            <Pill size="sm" href={r.path} active>
-              {t.label} · {r.total}
-            </Pill>
-          ) : null}
-          {topicLinks.map((x) => (
-            <Pill key={x.slug} size="sm" href={thingsToDoHref(city.slug, x.slug)}>
-              {x.label} · {counts?.topics[x.slug]}
-            </Pill>
-          ))}
-        </nav>
-      </header>
+      <div className="ttd-overview">
+        {(() => {
+          const credit = readCredit(city.imageCredit);
+          const photo = city.imageUrl && credit ? city.imageUrl : "";
+          return (
+            <figure className="ttd-hero">
+              <RemoteImg className="ttd-hero__img" src={photo || cityCoverPath(city.slug)} alt={photo ? city.name : `Illustration: ${city.name}`} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+              <CoverCredit ai={!photo} credit={credit} />
+            </figure>
+          );
+        })()}
+        <header className="ttd-head">
+          <p className="ttd-kicker">
+            {city.name}, {city.country.name} · {r.dates}
+          </p>
+          <h1>{r.heading}</h1>
+          <p className="ttd-intro">{intro(r, secs, counts?.topics)}</p>
+          <Link className="ttd-primary" href={archiveHref(city.slug, t?.slug)}>All upcoming {t?.noun ?? "events"}</Link>
+        </header>
+      </div>
+      <nav aria-label={`Topics in ${city.name}`} className="ttd-pills">
+        <Link href={thingsToDoHref(city.slug)} aria-current={!topic ? "page" : undefined}>
+          This week{counts ? ` · ${counts.week}` : ""}
+        </Link>
+        {(counts?.today ?? 0) >= MIN_ITEMS || topic === TONIGHT ? (
+          <Link href={thingsToDoHref(city.slug, TONIGHT)} aria-current={topic === TONIGHT ? "page" : undefined}>
+            Today{counts ? ` · ${counts.today}` : ""}
+          </Link>
+        ) : null}
+        {(counts?.weekend ?? 0) >= MIN_ITEMS || topic === WEEKEND ? (
+          <Link href={thingsToDoHref(city.slug, WEEKEND)} aria-current={topic === WEEKEND ? "page" : undefined}>
+            This weekend{counts ? ` · ${counts.weekend}` : ""}
+          </Link>
+        ) : null}
+        {t ? (
+          <Link href={r.path} aria-current="page">
+            {t.label} · {r.total}
+          </Link>
+        ) : null}
+        {topicLinks.map((x) => (
+          <Link key={x.slug} href={thingsToDoHref(city.slug, x.slug)}>
+            {x.label} · {counts?.topics[x.slug]}
+          </Link>
+        ))}
+      </nav>
 
       {secs.length === 0 ? (
         <Card pad className="ttd-empty">

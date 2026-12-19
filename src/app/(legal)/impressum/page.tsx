@@ -1,10 +1,11 @@
+import { LegalArticle } from "../legal-article";
 import { CONTACT_EMAIL } from "@/lib/legal";
 
 export const metadata = { title: "Legal notice (Impressum)", description: "Legal notice (Impressum) for Meet-Date-Party: the operator, contact address and responsible person under German law.", alternates: { canonical: "/impressum" }, openGraph: { title: "Legal notice (Impressum)", description: "Legal notice (Impressum) for Meet-Date-Party: the operator, contact address and responsible person under German law.", url: "/impressum" } };
 
 export default function ImpressumPage() {
   return (
-    <article>
+    <LegalArticle>
       <h1>Legal notice</h1>
       <p className="updated">Impressum</p>
       <h2>Service</h2>
@@ -29,6 +30,6 @@ export default function ImpressumPage() {
       <p>
         We are neither obliged nor willing to take part in dispute resolution proceedings before a consumer arbitration board.
       </p>
-    </article>
+    </LegalArticle>
   );
 }
