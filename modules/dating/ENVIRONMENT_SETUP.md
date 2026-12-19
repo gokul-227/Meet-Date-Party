@@ -13,7 +13,7 @@ Run commands from the `match-making/` directory. `npm ci` installs the exact loc
 
 | Variable | Default / meaning |
 |---|---|
-| `DATABASE_URL` | `postgres://pairly:pairly_local@127.0.0.1:55439/pairly`; replace for deployment |
+| `DATABASE_URL` | `postgres://pairly:REPLACE_WITH_RANDOM_HEX@127.0.0.1:55439/pairly`; replace for deployment |
 | `APP_ORIGIN` | `http://127.0.0.1:5179`; exact allowed browser origin |
 | `PORT` | `3079`; API port |
 | `HOST` | `127.0.0.1` locally; container sets `0.0.0.0` |

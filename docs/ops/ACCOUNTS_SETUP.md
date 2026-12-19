@@ -26,32 +26,14 @@ What this means:
 
 ## 1. Service inventory
 
-"New" means a new MDP account. "Reuse" means MDP uses RAP's account.
-
-| Service | What RAP uses it for | Does MDP need it? | Free tier (check on signup day) | Account for MDP |
-|---|---|---|---|---|
-| **Oracle Cloud (OCI)** | Production VM: A1 arm64 Ubuntu, 4 OCPU / about 22 GB, runs compose `rap-prod` (Postgres, Redis, API, worker, Caddy) | Yes: the VM for `ops/deploy/docker-compose.prod.yml` (Postgres+PostGIS, dating Postgres, app, worker, Caddy) | Always Free: A1 Flex up to 4 OCPU and 24 GB RAM in total, 200 GB block storage in total, 10 TB/month egress. Card needed for identity check. **One account per person** | New, **only if it is truly someone else's** (see above). Otherwise owner decision |
-| **Porkbun** | Not used by RAP | Yes: registrar of `meet-date-party.com` | Domain is already paid | Already exists (owner) |
-| **Cloudflare** | DNS and proxy for RAP hostnames, Full (strict) TLS; R2 support in storage code | Yes: DNS zone, proxy, TLS edge, optionally Tunnel; R2 for media and backups | Free plan: unlimited zones/DNS, proxy, Tunnel free. R2: 10 GB-month storage, 1M Class A and 10M Class B ops per month, no egress fees. R2 needs a card on file; usage above the free amount is billed | New |
-| **Infisical** | Secrets for RAP(own project, envs prod and dev), exported to `/opt/rap/.env`, synced to Render/GitHub | Yes: all MDP runtime and backup secrets | Free plan: enough for one small project with a few environments and members | New account, new project |
-| **Stripe** | RAP payments (live, sole trader) | Yes: dating plans (`STRIPE_*`) | No monthly fee; per-transaction fees only | **Reuse RAP's account** (owner decision). Use test mode first; later a separate live webhook endpoint and MDP-only products/prices |
-| **Email (Resend)** | RAP sends mail via Resend (`EMAIL_PROVIDER=resend`) | Yes: MDP sends mail via SMTP (`MAIL_MODE`, `SMTP_URL`, `MAIL_FROM`, nodemailer). Resend offers SMTP | Free: 3,000 emails/month, 100/day, 1 domain | New |
-| **Object storage (R2)** | RAP files buckets (`STORAGE_PROVIDER` s3/r2) and offsite encrypted DB backups (`ARCHIVE_S3_*`) | Yes: media (`MEDIA_DRIVER`, `S3_*`) and offsite backups (`/backup` path in Infisical) | See Cloudflare R2 above. Two buckets fit in the free 10 GB at launch | New (inside the new Cloudflare account) |
-| **GitHub** | Code, GHCR images, Actions (currently disabled; manual deploys) | Yes: code repo. Actions not needed while deploys are manual | Free: unlimited private repos | **Reuse** your personal GitHub account. A new account is not needed and GitHub's terms allow one free personal account per person. Keep the repo private |
-| **UptimeRobot** | Uptime monitors for RAP | Yes (`MONITORING.md`, gate G8) | Free: 50 monitors, 5-minute interval | New (or reuse; new keeps alerts separate) |
-| **Slack** (alerts) | Alert channel for RAP monitors | Optional: MDP alerts via an incoming webhook (`/alerts/SLACK_WEBHOOK_URL`) | Free workspace | Reuse the workspace; new channel and new webhook |
-| **Sentry** | RAP error tracking (`SENTRY_DSN`) | Not wired in MDP code today. Optional later | Developer plan: 1 user, about 5k errors/month | New only when MDP adds Sentry |
-| **WorkOS** | RAP API accepts WorkOS tokens (multi-issuer auth) | **No.** MDP has its own session-cookie auth (`src/lib/security.ts`, `fo_session`) | n/a | Not needed |
-| **Supabase** | RAP auth (Supabase Auth is RAP's identity provider) and DB pooler | **No.** MDP runs its own Postgres on the VM | n/a | Not needed |
-| **Render** | RAP frontend hosting / deploy hooks | No. MDP is one Next.js app on the VM | n/a | Not needed |
-| **Upstash, PostHog, Twilio, Groq, Jooble** | RAP Redis/analytics/SMS/AI/job-feed integrations | No. MDP has no such integrations. Ticketmaster-style keys are entered in Admin > Sources and stored encrypted in the DB, not in env | n/a | Not needed |
+See private ops notes for provider mappings.
 
 ### What the owner must create
 
 1. Oracle Cloud account (only if legitimately separate, see the warning) and one A1 VM.
 2. Cloudflare account, zone `meet-date-party.com`, R2 (two buckets).
 3. Change nameservers at Porkbun to Cloudflare's.
-4. Infisical account and project `meet-date-party`.
+4. Infisical account and project `<private-project>`.
 5. Resend account and verified sending domain.
 6. In the existing Stripe account: MDP products, prices and a webhook endpoint (test mode first).
 7. UptimeRobot account and monitors (after first deploy).
@@ -68,12 +50,12 @@ Only after reading the one-account warning above.
 1. Sign up at `https://signup.cloud.oracle.com`. Home region: **Germany Central (Frankfurt)**. The home region cannot be changed later. Frankfurt A1 capacity is often short; if the VM create fails with "Out of capacity", retry later or try another availability domain. Do not upgrade to Pay As You Go to get capacity: that is a paid account (no spending is the rule).
 2. Turn on MFA for the admin user.
 3. Networking > Virtual Cloud Networks > Start VCN wizard > "Create VCN with Internet Connectivity". Name `mdp-vcn`.
-4. Security list ingress: TCP 22 from your own IP only. TCP 80 and 443 from `0.0.0.0/0` only if you use A records (if you use Cloudflare Tunnel, open nothing but 22).
+4. Apply the private ingress policy. Keep administrative access restricted and database ports private.
 5. Compute > Instances > Create:
    - Name `mdp-prod`, image **Canonical Ubuntu 24.04 (aarch64)**.
    - Shape **VM.Standard.A1.Flex**, 4 OCPU / 24 GB (or less; all of it is free in a new tenancy).
    - Boot volume 100 to 150 GB (200 GB is the free total).
-   - Upload a **new** SSH public key made only for MDP (`ssh-keygen -t ed25519 -f ~/.ssh/mdp_prod`). Never reuse the RAP VM key.
+   - Upload a dedicated SSH public key. Keep private keys outside the repository.
 6. Reserve the public IP (Networking > Reserved public IPs) so it survives restarts.
 7. Then follow `docs/ops/RUNBOOK.md` (Docker, `/opt/mdp/`, compose).
 
@@ -103,20 +85,20 @@ Idle-instance note: Oracle may reclaim Always Free instances that stay almost id
 ### Step 4: Cloudflare R2 buckets (media and backups)
 
 1. Cloudflare dashboard > R2 > enable R2 (asks for a card; free usage is not charged). Location hint: **Europe (EEUR)** or jurisdiction EU.
-2. Create bucket `mdp-media` (private) and bucket `mdp-backups` (private).
+2. Create bucket `EXAMPLE_MEDIA_BUCKET` (private) and bucket `EXAMPLE_BACKUP_BUCKET` (private).
 3. R2 > Manage API tokens: create **two** tokens, each "Object Read & Write" scoped to one bucket:
-   - `mdp-media-rw` -> Infisical `/runtime`: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
-   - `mdp-backups-rw` -> Infisical `/backup`: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
+   - `EXAMPLE_MEDIA_BUCKET-rw` -> Infisical `<private-scope>`: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
+   - `EXAMPLE_BACKUP_BUCKET-rw` -> Infisical `<private-scope>`: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
 4. Endpoint: `https://<account-id>.r2.cloudflarestorage.com` -> `S3_ENDPOINT` and `OFFSITE_ENDPOINT`. Region: `auto` -> `S3_REGION` and `OFFSITE_REGION`.
-5. Optional lifecycle rule on `mdp-backups` to delete objects older than 30 days to stay inside 10 GB.
+5. Optional lifecycle rule on `EXAMPLE_BACKUP_BUCKET` to delete objects older than 30 days to stay inside 10 GB.
 
 ### Step 5: Infisical project
 
 1. Sign up at `https://app.infisical.com` (choose the **EU** cloud, `eu.infisical.com`, since you are in Berlin). Turn on 2FA.
-2. Create project **`meet-date-party`**. Environments: `prod` (and `dev` if wanted).
-3. Create folders `/runtime`, `/backup`, `/alerts` in `prod` and add these secret names (values typed straight into Infisical):
+2. Create a dedicated private project with isolated environments.
+3. Separate runtime, backup and alert credentials. Store values directly in the secret manager.
 
-`/runtime` (from `.env.example` and `RUNBOOK.md`):
+Runtime settings from the example environment and runbook follow.
 
 | Secret | Value source |
 |---|---|
@@ -134,8 +116,8 @@ Idle-instance note: Oracle may reclaim Always Free instances that stay almost id
 | `SMTP_URL` | `smtps://resend:<Resend API key>@smtp.resend.com:465` |
 | `MAIL_FROM` | `Meet-Date-Party <contact@meet-date-party.com>` |
 | `MEDIA_DRIVER` | `s3` |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` | R2 endpoint, `auto`, `mdp-media` |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | R2 token `mdp-media-rw` |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET` | R2 endpoint, `auto`, `EXAMPLE_MEDIA_BUCKET` |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | R2 token `EXAMPLE_MEDIA_BUCKET-rw` |
 | `STRIPE_SECRET_KEY` | Stripe **test** secret key (restricted key preferred) |
 | `STRIPE_WEBHOOK_SECRET` | from the MDP webhook endpoint |
 | `STRIPE_PLUS_PRICE`, `STRIPE_PREMIUM_PRICE` | MDP price IDs |
@@ -146,9 +128,9 @@ Idle-instance note: Oracle may reclaim Always Free instances that stay almost id
 
 `DATABASE_URL`, `DATING_DATABASE_URL`, `DATING_PORT` and `HOST` are set by the compose file from the passwords above; add them only if RUNBOOK says so.
 
-`/backup`: `BACKUP_GPG_RECIPIENT`, `OFFSITE_ENDPOINT`, `OFFSITE_REGION`, `OFFSITE_BUCKET` (`mdp-backups`), `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (backup-only token).
+Backup settings include `BACKUP_GPG_RECIPIENT`, `OFFSITE_ENDPOINT`, `OFFSITE_REGION`, `OFFSITE_BUCKET` (`EXAMPLE_BACKUP_BUCKET`), `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (backup-only token).
 
-`/alerts`: `SLACK_WEBHOOK_URL` (optional).
+Alerts use `SLACK_WEBHOOK_URL` (optional).
 
 4. Create a **machine identity** (Universal Auth) with read-only access to `prod`, for the VM to export `/opt/mdp/.env`. Store its client secret only on the VM.
 5. Never reuse RAP's Infisical project or its machine identity.
@@ -174,14 +156,14 @@ Receiving mail (for `hello@`): Cloudflare Email Routing (free) can forward to yo
 
 ### Step 8: GitHub
 
-1. Use your existing personal account. Keep the MDP repo **private**. Given the November 2026 compromise, check that 2FA is on, sessions were revoked and no unknown SSH/deploy keys or OAuth apps exist.
-2. Branch protection on `main` after go-live.
-3. Actions stay off; deploys are manual (`ops/deploy/manual-deploy.sh`). No GitHub secrets needed for now.
+1. Keep the portfolio public. Require MFA and review deploy keys and authorized apps.
+2. Protect main and require review for workflow changes.
+3. Restrict the production environment to approved main deployments. See [VM operations](VM.md).
 
 ### Step 9: Monitoring (after the first deploy)
 
 1. UptimeRobot: sign up with the MDP mailbox, create the monitors listed in `docs/ops/MONITORING.md` with the `MDP` prefix.
-2. Optional: Slack channel `#mdp-alerts`, incoming webhook into Infisical `/alerts/SLACK_WEBHOOK_URL`, connect it in UptimeRobot.
+2. Optional: Slack channel `#mdp-alerts`, incoming webhook into Infisical `SLACK_WEBHOOK_URL`, connect it in UptimeRobot.
 
 ### Not needed for MDP
 

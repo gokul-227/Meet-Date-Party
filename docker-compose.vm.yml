@@ -1,6 +1,6 @@
 # Meet-Date-Party on the shared Oracle VM (the one that runs Remote AI Platform).
 # Project name "mdp", directory /opt/mdp. Fully isolated from RAP:
-#   - own network (mdp_net), no access to rap-prod_* / rap-ops_* networks
+#   - own network (mdp_net), no access to other workload networks
 #   - no host ports: ingress is a Cloudflare Tunnel (outbound-only connection from cloudflared)
 #   - hard caps so MDP can never starve RAP (RAP containers use the default cpu weight 1024)
 #   - own Postgres 17 + PostGIS (data in /opt/mdp/pgdata), own Redis, job worker and backup runner

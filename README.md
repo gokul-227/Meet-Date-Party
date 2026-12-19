@@ -11,7 +11,7 @@ npm ci
 npm run env:init
 npm run db:generate
 npm run db:local
-docker compose -f modules/dating/compose.yaml up -d
+docker compose --env-file .env -f modules/dating/compose.yaml up -d
 npm run db:migrate
 npm run dating:migrate
 # Optional fictional local accounts and content:
@@ -93,3 +93,11 @@ Browser/API integration tests need the local database and application running. S
 - [Architecture](docs/ARCHITECTURE.md)
 - [Deployment requirements](docs/PRODUCTION_REQUIREMENTS.md)
 - [Verification results](docs/FINAL_VERIFICATION.md)
+
+## Public repository and local configuration
+
+See [public repository boundaries](docs/SECURITY.md). Fresh local environments get random database and demo credentials from `npm run env:init`. Existing environments are preserved. Set `DATING_DB_PASSWORD` to match the dating database role and URL, and set a separate random `DATING_DEMO_PASSWORD` before local seeding. Rotate existing roles and seeded accounts separately. Changing environment values alone does not reset them.
+
+Dating uses the shared city directory. Standalone installations need a trusted `DATING_CITY_CATALOG` JSON array of city names and public reference points as shown in the module example. The synthetic entries are for local testing only.
+
+Custom feeds require an exact origin in `IMPORT_EXTRA_ORIGINS` on the app and worker. Use comma-separated public HTTPS origins without paths or trailing slashes. Review the destination and configure the final URL directly. Imports refuse redirects.
