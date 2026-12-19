@@ -6,6 +6,7 @@ import { GateButton, JoinCard } from "@/components/auth-gate";
 import { thingsToDoHref } from "@/lib/things-to-do";
 import "@/app/discovery-discover.css";
 import Link from "next/link";
+import { CitySkylineArt } from "@/components/artwork/illustrations";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { CalendarDays, Flame, MapPin, Search, Sparkles, Store, UsersRound, UserRound, Mic2, Building2, Globe2 } from "lucide-react";
@@ -215,7 +216,8 @@ function HubView({ me, city }: { me: ModuleProps["me"]; city: { slug: string; na
   return (
     <div className="dsc">
       <header className="dsc-hero">
-        <div>
+        <div className="dsc-hero__art"><CitySkylineArt /></div>
+        <div className="dsc-hero__copy">
           <span className="mdp-kicker">Discover</span>
           <h1>{city ? `What's on in ${city.name}` : "Discover what's happening"}</h1>
           <p className="mdp-muted">{city ? "Events, places and people near you, updated as organizers publish and imports run." : "Choose a city in the top bar to see what's on near you."}</p>
@@ -239,6 +241,7 @@ function HubView({ me, city }: { me: ModuleProps["me"]; city: { slug: string; na
             <CategoryBrowser categories={d.categories} />
           </section>
 
+          {(d.trending.length > 0 || d.upcoming.length === 0) && (
           <section aria-labelledby="dsc-trend">
             <div className="dsc-head">
               <h2 id="dsc-trend">
@@ -256,6 +259,7 @@ function HubView({ me, city }: { me: ModuleProps["me"]; city: { slug: string; na
               <Empty title="Nothing is trending yet">Trending is ranked by RSVPs from the last 7 days. It fills in as people RSVP to events.</Empty>
             )}
           </section>
+          )}
 
           {d.upcoming.length > 0 && (
             <section aria-labelledby="dsc-soon">

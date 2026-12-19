@@ -1,6 +1,7 @@
 "use client";
 // Auth pages: passwordless "Log in or sign up" (/login, /register), verify email, complete profile.
 import Link from "next/link";
+import { HeroCityPartyArt } from "@/components/artwork/illustrations";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, CircleCheck, Heart, MailCheck, MailWarning, PartyPopper, Users } from "lucide-react";
@@ -238,6 +239,7 @@ export function AuthPanel({
             <small>Go out. Meet people. Fall for someone.</small>
           </span>
         </Link>
+        <div className="acc-auth__art"><HeroCityPartyArt /></div>
         <p className="acc-auth__headline">
           Meet people near you.
         </p>
