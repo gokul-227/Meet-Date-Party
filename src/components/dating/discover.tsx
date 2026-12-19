@@ -73,7 +73,7 @@ export function InterestDialog({ onClose }: { onClose: () => void }) {
     >
       <p className="dt-dialog-text">
         Enhanced interest is a stronger way to say you like someone. It comes
-        with the Plus and Premium plans. A normal like is always free.
+        with the paid plans. A normal like is always free.
       </p>
     </Modal>
   );
@@ -272,7 +272,7 @@ export function Discover() {
             profiles={queue}
             busy={busy}
             canRewind={lastPass}
-            canInterest={me!.plan !== "free"}
+            canInterest={Boolean(me!.can_interest)}
             keyboardEnabled={!match}
             onAction={(kind, p) => act(kind, p)}
             onLocked={openLocked}
@@ -369,7 +369,7 @@ export function Person() {
     [locked, setLocked] = useState(false);
   async function act(kind: SwipeKind, extra: unknown = {}) {
     if (!p) return;
-    if (kind === "interest" && me!.plan === "free") return setLocked(true);
+    if (kind === "interest" && !me!.can_interest) return setLocked(true);
     setBusy(true);
     setErr("");
     try {

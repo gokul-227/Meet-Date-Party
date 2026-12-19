@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import type { ModuleProps } from "../router";
@@ -10,9 +11,9 @@ import { OutingCard, PersonCard } from "./cards";
 
 export function Hub({ me }: { me: ModuleProps["me"] }) {
   const city = useCity();
-  const [kind] = useState(
-    () => new URLSearchParams(window.location.search).get("kind") ?? "",
-  );
+  // Read from the router, so the "Kinds of outing" links also work while this page is open.
+  const requested = useSearchParams().get("kind") ?? "";
+  const kind = requested in OUTING_KIND_LABELS ? requested : "";
   const cityData = useApi<{
     city: { name: string };
     tonight: Outing[];

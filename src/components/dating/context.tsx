@@ -108,3 +108,9 @@ export function profileChecklist(me: Profile) {
     },
   ];
 }
+
+/** Onboarding step to open first: the one in the link when valid, otherwise where the member stopped. */
+export function startStep(wanted: string | null, saved: number) {
+  const n = wanted && /^\d{1,2}$/.test(wanted) ? Number(wanted) : saved;
+  return Math.max(0, Math.min(n, 12));
+}

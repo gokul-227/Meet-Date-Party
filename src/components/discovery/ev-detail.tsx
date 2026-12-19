@@ -37,7 +37,7 @@ type Detail = EventCardT & {
   counts: { going: number; interested: number; waitlist: number };
   lookingForCompanyCount: number;
   goTogetherHref: string;
-  attendees: (Person & { status: string })[];
+  attendees: (Person & { status: string; hasPage: boolean })[];
   myRsvp: { status: string; showAttendance: boolean; lookingForCompany: boolean; ticketCode: string | null; checkedInAt: string | null } | null;
   canManage: boolean;
   canRsvp: boolean;
@@ -562,7 +562,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               <ul className="ev-people">
                 {e.attendees.map((p) => (
                   <li key={p.id}>
-                    <Avatar p={p} /> <Link href={`/${p.username}`}>{p.name}</Link> <small className="mdp-muted">{rsvpLabel(p.status)}</small>
+                    <Avatar p={p} /> {p.hasPage ? <Link href={`/${p.username}`}>{p.name}</Link> : <span>{p.name}</span>} <small className="mdp-muted">{rsvpLabel(p.status)}</small>
                   </li>
                 ))}
               </ul>

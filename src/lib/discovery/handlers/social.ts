@@ -29,7 +29,7 @@ const profileSchema = z.object({
 });
 
 async function readablePost(postId: string, user: User | null) {
-  const post = await db.post.findUnique({ where: { id: postId }, include: { author: { select: { suspended: true } }, community: { select: { visibility: true, removed: true } } } });
+  const post = await db.post.findUnique({ where: { id: postId }, include: { author: { select: { suspended: true } }, community: { select: { slug: true, visibility: true, removed: true } } } });
   if (!post || post.removed || !post.published || post.author.suspended) throw new HttpError(404, "Post not found.");
   if (user && (await isBlockedPair(user.id, post.authorId))) throw new HttpError(404, "Post not found.");
   if (post.communityId && post.community) {
@@ -41,6 +41,9 @@ async function readablePost(postId: string, user: User | null) {
   if (!(await canRead(post.authorId, post.visibility, user, post.id))) throw new HttpError(403, "Subscribe to interact with this content.");
   return post;
 }
+
+/** Where a notification about this post leads: its community page, or the feed. */
+const postHref = (post: { community: { slug: string } | null }) => (post.community ? `/communities/${post.community.slug}` : "/home");
 
 async function reactionSummary(postId: string, userId?: string) {
   const groups = await db.like.groupBy({ by: ["kind"], where: { postId }, _count: { _all: true } });
@@ -206,7 +209,7 @@ async function social(ctx: Ctx) {
     else {
       const existing = await db.like.findUnique({ where });
       await db.like.upsert({ where, create: { postId: post.id, userId: user.id, kind: d.kind }, update: { kind: d.kind } });
-      if (!existing && post.authorId !== user.id) await notify(post.authorId, "like", `${user.name} reacted to your post.`, "/home");
+      if (!existing && post.authorId !== user.id) await notify(post.authorId, "like", `${user.name} reacted to your post.`, postHref(post));
     }
     return ok(await reactionSummary(post.id, user.id));
   }
@@ -227,7 +230,7 @@ async function social(ctx: Ctx) {
     const d = await body(ctx.req, z.object({ body: z.string().trim().min(1).max(1000) }));
     await rateLimit(`comment:${user.id}`, 120, 3600);
     const c = await db.comment.create({ data: { postId: post.id, authorId: user.id, body: d.body } });
-    if (post.authorId !== user.id) await notify(post.authorId, "comment", `${user.name} commented on your post.`, "/home");
+    if (post.authorId !== user.id) await notify(post.authorId, "comment", `${user.name} commented on your post.`, postHref(post));
     return ok({ id: c.id }, 201);
   }
   if (a === "reactors" && b && ctx.method === "GET") {
@@ -350,6 +353,12 @@ async function saved(ctx: Ctx) {
     if (old) await db.savedItem.delete({ where });
     else await db.savedItem.create({ data: { userId: user.id, targetType: d.targetType, targetId: d.targetId } });
     return ok({ saved: !old });
+  }
+  if (ctx.path[1] === "status" && ctx.method === "GET") {
+    const type = z.enum(SAVED_TYPES).parse(q(ctx, "targetType"));
+    const targetId = idSchema.parse(q(ctx, "targetId"));
+    const row = await db.savedItem.findUnique({ where: { userId_targetType_targetId: { userId: user.id, targetType: type, targetId } }, select: { id: true } });
+    return ok({ saved: !!row });
   }
   if (ctx.path.length > 1 || ctx.method !== "GET") return null;
   const rows = await db.savedItem.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 300 });

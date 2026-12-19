@@ -12,8 +12,8 @@ import { OutingDetail } from "./outing/outing-detail";
 export function GoTogetherModule(props: ModuleProps) {
   const [head, a, b] = props.segments;
   let body: React.ReactNode;
-  if (head === "outings" && a) body = <OutingDetail id={a} me={props.me} />;
-  else if (a === "new") body = <NewOuting me={props.me} />;
+  if (a === "new") body = <NewOuting me={props.me} />; // also /outings/new
+  else if (head === "outings" && a) body = <OutingDetail id={a} me={props.me} />;
   else if (a === "settings")
     body = props.me ? (
       <ProfileSettings />

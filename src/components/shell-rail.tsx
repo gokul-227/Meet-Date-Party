@@ -67,7 +67,7 @@ export function ShellRightRail({ user }: { user: SocialUser | null }) {
                 </span>
                 <span className="mdp-rail-event__text">
                   <small>
-                    {d.toLocaleString("en", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: e.timezone })}
+                    {d.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: e.timezone })}
                   </small>
                   <strong>{e.title}</strong>
                   <span>{e.venue?.name ?? e.venueName}</span>

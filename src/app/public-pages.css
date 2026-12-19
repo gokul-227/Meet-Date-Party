@@ -25,6 +25,7 @@
   justify-content: end;
 }
 .pub-brand {
+  flex: none;
   color: var(--brand-text);
   font-size: 18px;
   letter-spacing: -0.5px;
@@ -41,6 +42,9 @@
   border-radius: 50%;
   background: var(--surface-3);
   padding: 0;
+}
+.pub-brand span {
+  flex: none;
 }
 .pub-brand span,
 .pub-login {
@@ -60,7 +64,7 @@
   background: var(--surface-2);
   border-radius: 24px;
   gap: 0;
-  max-width: 180px;
+  flex: 0 1 180px;
   margin-right: 12px;
 }
 .pub-bar button {

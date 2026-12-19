@@ -90,7 +90,7 @@ export function EventCalendar({ me }: ModuleProps) {
             <ChevronLeft size={16} />
           </button>
           <h2 className="ev-month" aria-live="polite">
-            {first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+            {first.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
           </h2>
           <button className="mdp-btn" aria-label="Next month" onClick={() => shift(1)}>
             <ChevronRight size={16} />

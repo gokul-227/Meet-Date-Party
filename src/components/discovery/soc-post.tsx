@@ -2,7 +2,7 @@
 // Facebook-style post card pieces: "See more" truncation, reaction summary with who-reacted list, inline comments.
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
-import { ErrorBox, type UserCard, ago, useAction, useApi } from "./soc-ui";
+import { ErrorBox, type UserCard, ago, label, useAction, useApi } from "./soc-ui";
 
 const EMOJI: Record<string, string> = { LIKE: "👍", LOVE: "❤️", HAHA: "😆", WOW: "😮", SAD: "😢", ANGRY: "😠" };
 
@@ -61,7 +61,7 @@ export function PostSocial({ postId, commentCount }: { postId: string; commentCo
       )}
       <div className="soc-reactions" role="group" aria-label="Post actions">
         <button type="button" className="soc-react" aria-pressed={!!s?.mine} disabled={act.busy} onClick={() => react(s?.mine ? null : "LIKE")}>
-          {s?.mine ? `${EMOJI[s.mine]} ${s.mine.toLowerCase()}` : "👍 Like"}
+          {s?.mine ? `${EMOJI[s.mine]} ${label(s.mine)}` : "👍 Like"}
         </button>
         <button type="button" className="soc-react" aria-expanded={picker} aria-label="Choose a reaction" onClick={() => setPicker(!picker)}>
           😊 React

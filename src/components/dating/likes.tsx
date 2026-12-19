@@ -79,15 +79,12 @@ export function Likes() {
                 title={data.count ? `${data.count} ${data.count === 1 ? "person has" : "people have"} liked you` : "No likes yet"}
                 text={
                   data.count
-                    ? "Premium shows you who they are. Without it you can still match: if you like someone who liked you, it becomes a match right away."
+                    ? "We do not show who they are yet. You can still match: if you like someone who liked you, it becomes a match right away."
                     : "When someone likes you, the number shows here. A finished profile with clear photos helps."
                 }
               >
-                <LinkButton to="/discover" variant={data.count ? "secondary" : "primary"}>
+                <LinkButton to="/discover" variant="primary">
                   Go to Discover
-                </LinkButton>
-                <LinkButton to="/plans" variant={data.count ? "primary" : "secondary"}>
-                  See Premium
                 </LinkButton>
               </Empty>
             </div>

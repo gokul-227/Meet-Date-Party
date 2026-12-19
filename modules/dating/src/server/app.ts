@@ -140,6 +140,10 @@ async function plan(user: string) {
     ).rows[0]?.plan || "free"
   );
 }
+/** Paid limits are off during launch, as the pricing page says; PLAN_LIMITS_ENFORCED=true turns them on. */
+async function canInterest(user: string) {
+  return process.env.PLAN_LIMITS_ENFORCED !== "true" || (await plan(user)) !== "free";
+}
 export async function profiles(
   q: typeof query,
   ids: string[],
@@ -464,6 +468,7 @@ export async function buildApp(
       ).rows,
       preferences: pref,
       plan: await plan(u.id),
+      can_interest: await canInterest(u.id),
     };
   });
   const profileSchema = z
@@ -785,8 +790,8 @@ export async function buildApp(
           fail(400, "Passes cannot carry a comment");
         if (extra.comment && !extra.target)
           fail(400, "Choose a prompt or photo to comment on");
-        if (action === "interest" && (await plan(u.id)) === "free")
-          fail(403, "Enhanced interest requires Pairly Plus");
+        if (action === "interest" && !(await canInterest(u.id)))
+          fail(403, "Enhanced interest needs a paid plan");
         const result = await transaction(async (q) => {
           await pairlock(q, u.id, target);
           if (!(await eligible(q, u.id, target)).length)

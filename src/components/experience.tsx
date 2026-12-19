@@ -376,7 +376,7 @@ export default function Experience({
             authorHref={"/" + p.author.username}
             meta={
               <>
-                <time dateTime={String(p.createdAt)} title={new Date(p.createdAt).toLocaleString()}>
+                <time dateTime={String(p.createdAt)} title={new Date(p.createdAt).toLocaleString("en-GB")}>
                   {timeAgo(p.createdAt)}
                 </time>
                 <span aria-hidden="true">·</span>
@@ -621,7 +621,7 @@ export default function Experience({
           {!me && <Link href="/login"> Sign in</Link>}
         </div>
       )}
-      {(route === "/creator" || route.startsWith("/creator/")) && <StudioHead route={route} />}
+      {(route === "/creator" || route.startsWith("/creator/")) && <StudioHead route={route} creator={me?.role === "CREATOR" || me?.role === "ADMIN"} />}
       {(route === "/explore" || route === "/creators") && (!error || creators.length > 0) && (
         <CreatorsPage creators={creators} loading={busy} explore={route === "/explore"} />
       )}

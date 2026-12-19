@@ -40,7 +40,7 @@ import {
 } from "./phase9";
 
 import { SocialShell, type SocialUser } from "../social-shell";
-import { DatingContext, SocialContext, useApp, useLoad } from "./context";
+import { DatingContext, SocialContext, startStep, useApp, useLoad } from "./context";
 import { Chats } from "./chat";
 import { Likes } from "./likes";
 import { Matches } from "./matches";
@@ -342,7 +342,6 @@ function ProfileCard({
                 </p>
               ))}
             </div>
-            <Link to={"/safety?user=" + p.id}>Safety & reporting</Link>
           </>
         )}
       </div>
@@ -529,10 +528,12 @@ const steps = [
 ];
 function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
   const { me, reload } = useApp(),
-    nav = useNavigate();
+    nav = useNavigate(),
+    wanted = new URLSearchParams(useLocation().search).get("step");
   const [p, setP] = useState<Profile>({ ...me! }),
+    // The profile checklist links to one step: /onboarding?step=10.
     [step, setStep] = useState(
-      onboarding ? Math.min(me!.onboarding_step, 12) : 0,
+      onboarding ? startStep(wanted, me!.onboarding_step) : 0,
     ),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
@@ -540,6 +541,11 @@ function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
   const pref = p.preferences;
   function set(k: string, v: any) {
     setP({ ...p, [k]: v });
+  }
+  /** Change step and bring its heading back into view; phones stay scrolled down otherwise. */
+  function go(n: number) {
+    setStep(n);
+    window.scrollTo({ top: 0 });
   }
   async function save(next = false) {
     setBusy(true);
@@ -571,9 +577,9 @@ function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
         genders: pref.genders,
       });
       await reload();
-      setMessage("Your changes are saved.");
-      if (next && step < 12) setStep(step + 1);
-      else if (next) nav("/discover");
+      setMessage(next ? "" : "Your changes are saved.");
+      if (next && step < 12) go(step + 1);
+      else if (next || onboarding) nav("/discover");
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -664,7 +670,7 @@ function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
                     })
                   }
                 />
-                {g}
+                {{ woman: "Women", man: "Men", nonbinary: "Nonbinary people" }[g]}
               </label>
             ))}
           </fieldset>
@@ -927,7 +933,7 @@ function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
         )}
         <div className="form-actions">
           {onboarding && step > 0 && (
-            <button className="outline" onClick={() => setStep(step - 1)}>
+            <button className="outline" onClick={() => go(step - 1)}>
               Back
             </button>
           )}
@@ -1012,7 +1018,7 @@ function SettingsPage({ onLogout }: { onLogout: () => Promise<void> }) {
                 })
               }
             />
-            {k} notifications
+            {{ match: "New matches", message: "New messages", like: "New likes", account: "Account updates" }[k]}
           </label>
         ))}
         <div className="settings-links">
@@ -1041,6 +1047,12 @@ function SettingsPage({ onLogout }: { onLogout: () => Promise<void> }) {
     </>
   );
 }
+/** Where each kind of dating notification leads. */
+const NOTIFICATION_LINKS: Record<string, string> = {
+  match: "/matches",
+  message: "/messages",
+  like: "/likes",
+};
 function Notifications() {
   const [offset, setOffset] = useState(0);
   const { data, error, loading, reload } = useLoad(
@@ -1063,8 +1075,14 @@ function Notifications() {
             >
               <Bell size={20} />
               <div>
-                <strong>{n.body}</strong>
-                <p>{new Date(n.created_at).toLocaleString()}</p>
+                <strong>
+                  {NOTIFICATION_LINKS[n.kind] ? (
+                    <Link to={NOTIFICATION_LINKS[n.kind]}>{n.body}</Link>
+                  ) : (
+                    n.body
+                  )}
+                </strong>
+                <p>{new Date(n.created_at).toLocaleString("en-GB")}</p>
               </div>
               {!n.read_at && (
                 <button
@@ -1164,7 +1182,7 @@ function Plans() {
         data.history.map((s: any) => (
           <p key={s.id}>
             {s.plan} · {s.status} ·{" "}
-            {new Date(s.created_at).toLocaleDateString()}
+            {new Date(s.created_at).toLocaleDateString("en-GB")}
           </p>
         ))
       ) : (
@@ -1184,11 +1202,12 @@ function Checkout() {
         <h2>
           {data?.plan && data.plan !== "free"
             ? "Your membership is active"
-            : "Waiting for provider confirmation"}
+            : data
+              ? "You are on the Free plan"
+              : "Checking your plan"}
         </h2>
         <p>
-          Your plan is {data?.plan || "being checked"}. Returning from checkout
-          does not confirm a payment.
+          Every paid plan is free while we launch, so there is nothing to pay.
         </p>
         <Link to="/plans">View membership status</Link>
       </div>
@@ -1201,6 +1220,8 @@ function Safety() {
   const { data, reload } = useLoad("/blocks");
   const { me } = useApp();
   const { data: matchList } = useLoad("/matches?limit=50");
+  const people: { peer_id: string; profile: Profile }[] =
+    matchList?.items || [];
   const [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [confirm, setConfirm] = useState(false);
@@ -1238,7 +1259,14 @@ function Safety() {
             Only moderators see reports.{" "}
             <a href="/safety#report">How reporting works</a>
           </p>
+          {!user && people.length === 0 && (
+            <p>
+              To report someone, open their profile in Discover and choose
+              Report. People you match with are also listed here.
+            </p>
+          )}
           <form
+            hidden={!user && people.length === 0}
             onSubmit={async (e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
@@ -1255,13 +1283,23 @@ function Safety() {
             }}
           >
             <label>
-              Member ID
-              <input
+              Who is it about?
+              <select
+                key={people.length}
                 name="user"
                 defaultValue={user || ""}
                 required
-                placeholder="Member UUID"
-              />
+              >
+                <option value="">Choose a person</option>
+                {user && !people.some((m) => m.peer_id === user) && (
+                  <option value={user}>The person you were viewing</option>
+                )}
+                {people.map((m) => (
+                  <option key={m.peer_id} value={m.peer_id}>
+                    {m.profile.name}, {m.profile.age}
+                  </option>
+                ))}
+              </select>
             </label>
             <label>
               Category
@@ -1626,7 +1664,7 @@ function Admin() {
           {!data.audit.length && <p className="muted">No audit entries.</p>}
           {data.audit.map((a: any) => (
             <p className="audit" key={a.id}>
-              {new Date(a.created_at).toLocaleString()} · {a.action} ·{" "}
+              {new Date(a.created_at).toLocaleString("en-GB")} · {a.action} ·{" "}
               {a.actor_id}
             </p>
           ))}
@@ -1807,6 +1845,11 @@ function Enrollment({ onDone }: { onDone: () => void }) {
           {busy ? "Connecting…" : "Create dating profile"}
         </button>
       </form>
+      {/* The safety center and membership pages need a dating profile; these two do not. */}
+      <p>
+        Read first: <a href="/safety">how we keep dating safe</a> ·{" "}
+        <a href="/pricing">plans and prices</a>
+      </p>
       {error && (
         <p className="dating-error" role="alert">
           {error}
@@ -1855,7 +1898,7 @@ export default function DatingApp({ socialUser }: { socialUser: SocialUser }) {
             ) : pending ? (
               <div className="dating-error" role="status">
                 Your dating profile is scheduled for deletion on{" "}
-                {new Date(pending).toLocaleDateString("en", {
+                {new Date(pending).toLocaleDateString("en-GB", {
                   day: "numeric",
                   month: "long",
                   year: "numeric",

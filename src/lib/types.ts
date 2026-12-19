@@ -58,7 +58,7 @@ export interface Message {
 }
 export interface Conversation {
   id: string;
-  other: Identity;
+  other: Identity & { creator?: { category: string } | null };
   lastMessage: string;
   updatedAt: string;
   unread: number;

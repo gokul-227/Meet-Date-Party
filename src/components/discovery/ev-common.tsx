@@ -129,9 +129,9 @@ export const genreLabel = (g: string) => g.replace(/-and-/g, " & ").replace(/-/g
 
 export function fmtDate(iso: string, tz?: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) {
   try {
-    return new Intl.DateTimeFormat(undefined, { ...opts, timeZone: tz || undefined }).format(new Date(iso));
+    return new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: tz || undefined }).format(new Date(iso));
   } catch {
-    return new Date(iso).toLocaleString();
+    return new Date(iso).toLocaleString("en-GB");
   }
 }
 /** "Today", "Tomorrow" or the weekday for the next 6 days (in the event's time zone), otherwise null. */
@@ -152,7 +152,7 @@ export function whenText(iso: string, tz?: string) {
 }
 export function fmtMoney(cents: number, currency: string) {
   try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
+    return new Intl.NumberFormat("en-GB", { style: "currency", currency, maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
   } catch {
     return `${(cents / 100).toFixed(2)} ${currency}`;
   }

@@ -203,7 +203,7 @@ export function EventsDiscover({ me }: ModuleProps) {
       </div>
       <p className="ev-count" aria-live="polite">
         {/* LIVE-009: always say which window the number covers ("all upcoming" here, "next 30 days" on Discover). */}
-        {loading ? "Counting…" : total !== null ? `${total.toLocaleString()} event${total === 1 ? "" : "s"} · ${f.preset === "upcoming" ? "all upcoming" : f.preset === "custom" ? "selected dates" : dateLabel.toLowerCase()}${city ? ` in ${city.name}` : " worldwide (choose a city in the top bar for local listings)"}` : ""}
+        {loading ? "Counting…" : total !== null ? `${total.toLocaleString("en-GB")} event${total === 1 ? "" : "s"} · ${f.preset === "upcoming" ? "all upcoming" : f.preset === "custom" ? "selected dates" : dateLabel.toLowerCase()}${city ? ` in ${city.name}` : " worldwide (choose a city in the top bar for local listings)"}` : ""}
       </p>
 
       {popular.length > 0 && tab === "all" && !f.q && (

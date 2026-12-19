@@ -9,7 +9,7 @@ import { api } from "@/lib/client";
 import "./account-deletion.css";
 
 export const GRACE_DAYS = 30;
-const longDate = (d: Date) => d.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
+const longDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 export function AccountSection() {
   const [open, setOpen] = useState(false);
