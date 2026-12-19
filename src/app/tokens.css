@@ -152,6 +152,7 @@
   /* ---- Shell metrics ---- */
   --topbar-h: 56px;
   --sidebar-w: 300px;
+  --module-w: 320px;
   --rail-w: 300px;
   --feed-w: 680px;
   --mdp-bottom-bar-h: 0px; /* height of the shell bottom tab bar (set < 900px in social.css) */
