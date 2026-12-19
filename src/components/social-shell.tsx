@@ -39,6 +39,7 @@ import { CitySelector, CreateMenu } from "./discovery/shell-widgets";
 import { Avatar } from "./ui/avatar";
 import { ThemeToggle } from "./ui/theme";
 import { AuthGateProvider, GatePrompts } from "./auth-gate";
+import { ModuleBar, ModuleNav, moduleFor } from "./shell-modules";
 import dynamic from "next/dynamic";
 // Right rail (desktop only, client-fetched suggestions) loads after hydration, off the critical path.
 const ShellRightRail = dynamic(() => import("./shell-rail").then((m) => m.ShellRightRail), { ssr: false });
@@ -84,10 +85,14 @@ export type SocialUser = {
 };
 /**
  * layout: "feed" = 680px centre column with the right rail (Home, feeds);
- *         "wide" = wide content, no right rail (grids, lists, detail pages) - default;
+ *         "rail" = the centre column fills the space next to the right rail (personal lists);
+ *         "module" = the left column shows the section's own menu and the content is wide (events, places, groups ...);
+ *         "wide" = wide content, no right rail (profiles, dating) - default;
  *         "full" = no sidebars at all (maps, chat, wizards).
  */
-export type ShellLayout = "feed" | "wide" | "full";
+export type ShellLayout = "feed" | "rail" | "module" | "wide" | "full";
+/** Personal lists that are often short: the right rail keeps real suggestions next to them. */
+const RAIL_ROUTES = ["/notifications", "/bookmarks", "/saved", "/subscriptions", "/chats", "/videos", "/explore", "/creators", "/creator/settings"];
 export type SocialShellProps = {
   user: SocialUser | null;
   activeRoute: string;
@@ -161,11 +166,11 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
   };
   const pathname = usePathname();
   const route = activeRoute || pathname || "/";
-  const mode: ShellLayout = layout ?? (route === "/home" || route === "/feed" ? "feed" : "wide");
   const [drawer, setDrawer] = useState(false),
     [account, setAccount] = useState(false),
     [searchOpen, setSearchOpen] = useState(false),
     [more, setMore] = useState(false),
+    [everything, setEverything] = useState(false),
     [error, setError] = useState("");
   const accountRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -173,6 +178,9 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
   const countFor = (href: string) =>
     href === "/messages" ? unread.messages : href === "/notifications" ? unread.notifications : 0;
   const isCreator = user?.role === "CREATOR" || user?.role === "ADMIN";
+  const section = moduleFor(route, isCreator);
+  const mode: ShellLayout = layout ?? (route === "/home" || route === "/feed" ? "feed" : section ? "module" : RAIL_ROUTES.includes(route) ? "rail" : "wide");
+  const menu = mode === "module" ? section : null;
   const profileHref = isCreator && user?.username ? "/" + user.username : "/settings";
 
   useEffect(() => {
@@ -245,7 +253,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           )}
           <form className="mdp-search" action="/discover/search" role="search">
             <Search size={16} aria-hidden="true" />
-            <input ref={searchRef} aria-label="Search Meet-Date-Party" name="q" placeholder="Search Meet-Date-Party" />
+            <input ref={searchRef} aria-label="Search Meet-Date-Party" name="q" placeholder="Search" />
           </form>
           {!searchOpen && (
             <button className="mdp-round mdp-search-toggle" aria-label="Search" onClick={() => setSearchOpen(true)}>
@@ -376,6 +384,19 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
       {drawer && <div className="mdp-scrim" onClick={() => setDrawer(false)} aria-hidden="true" />}
       <div className="mdp-layout">
         <aside className={"mdp-left-sidebar" + (drawer ? " mdp-mobile-open" : "")} aria-label="Shortcuts">
+          {menu && (
+            <>
+              <ModuleNav m={menu} route={route} signedIn={!!user} />
+              <button className="mdp-shortcut mdp-everything" aria-expanded={everything} onClick={() => setEverything(!everything)}>
+                <span className="mdp-ico" aria-hidden="true">
+                  <Menu size={20} />
+                </span>
+                <span className="mdp-shortcut__label">All of Meet-Date-Party</span>
+                <ChevronDown size={18} aria-hidden="true" style={{ transform: everything ? "rotate(180deg)" : undefined }} />
+              </button>
+            </>
+          )}
+          <div className={"mdp-global" + (menu && !everything ? " is-folded" : "")}>
           <nav aria-label="All destinations" className="mdp-shortcuts">
             {user ? (
               <Link className="mdp-shortcut" href={profileHref}>
@@ -406,6 +427,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
               <ShortcutLink key={d.href} d={d} route={route} />
             ))}
           </div>
+          </div>
           <div className="mdp-drawer-city">
             <h2>Your city</h2>
             <CitySelector />
@@ -434,10 +456,11 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           </footer>
         </aside>
         <main id="main-content" className="mdp-main" tabIndex={-1}>
+          {menu && <ModuleBar m={menu} route={route} signedIn={!!user} />}
           <GatePrompts />
           {children}
         </main>
-        {mode === "feed" && (
+        {(mode === "feed" || mode === "rail") && (
           <aside className="mdp-right-sidebar" aria-label="Upcoming events, communities and contacts">
             {rightRail ?? <ShellRightRail user={user} />}
           </aside>

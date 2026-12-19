@@ -1,10 +1,11 @@
 // Serves the AI cover library from the private B2 bucket (ai-covers/<key>.webp). Exact hits are immutable for a
 // year (Cloudflare caches .webp at the edge); a slot that is not generated yet maps to an existing slot of the same
 // category (or the generic "city" set) with a one-hour cache, so pages fill in as the worker grows the library.
-// Nothing at all yet: a brand-gradient SVG. A small in-memory cache keeps B2 reads rare.
+// Nothing at all yet: a plain coloured SVG with a category icon. A small in-memory cache keeps B2 reads rare.
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { db } from "@/lib/db";
 import { COVER_CATEGORIES } from "@/lib/media/covers";
+import { fallbackCover } from "@/lib/media/fallback-cover";
 
 export const dynamic = "force-dynamic";
 
@@ -46,13 +47,6 @@ async function read(key: string): Promise<Buffer | null> {
   }
 }
 
-function svg(seed: string) {
-  let h = 0;
-  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const a = 330 + (h % 40), b = (a + 40) % 360;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${a} 72% 52%)"/><stop offset="1" stop-color="hsl(${b} 70% 30%)"/></linearGradient></defs><rect width="16" height="9" fill="url(#g)"/></svg>`;
-}
-
 export async function GET(_req: Request, ctx: { params: Promise<{ key: string[] }> }) {
   const parts = (await ctx.params).key.map((p) => decodeURIComponent(p));
   const last = parts.at(-1) ?? "";
@@ -71,7 +65,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ key: string[] 
   }
   const buf = key ? await read(key) : null;
   if (!buf) {
-    return new Response(svg(want), { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=600, s-maxage=600" } });
+    return new Response(fallbackCover(want), { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=600, s-maxage=600" } });
   }
   return new Response(new Uint8Array(buf), {
     headers: {

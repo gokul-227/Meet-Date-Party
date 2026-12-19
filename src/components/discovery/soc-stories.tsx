@@ -1,4 +1,5 @@
 "use client";
+import { ChevronLeft, ChevronRight, Pause, Play, Plus, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 // Stories: bar (self + followed users), composer (text or photo/video), and a full-screen viewer with progress
 // bars and keyboard navigation. Stories expire after 24 hours.
@@ -24,7 +25,7 @@ export function StoriesBar({ me }: { me: UserCard | { id: string; name: string; 
     <section className="soc-stories" aria-label="Stories">
       <button type="button" className="soc-story-tile soc-story-new" onClick={() => setComposing(true)}>
         <span className="soc-story-plus" aria-hidden="true">
-          +
+          <Plus size={22} />
         </span>
         <span>Create story</span>
       </button>
@@ -40,7 +41,12 @@ export function StoriesBar({ me }: { me: UserCard | { id: string; name: string; 
         </button>
       ))}
       {loading && <p role="status">Loading stories…</p>}
-      {!loading && !error && groups.length === 0 && !mine && <p className="mdp-muted soc-story-empty">Stories from you and people you follow appear here for 24 hours.</p>}
+      {!loading && !error && groups.length === 0 && !mine && 
+        <p className="soc-story-empty">
+          <strong>Share a moment</strong>
+          Photos, videos and short texts from you and people you follow stay here for 24 hours.
+        </p>
+      }
       {error && <ErrorBox error={error} onRetry={reload} />}
       {composing && (
         <StoryComposer
@@ -216,10 +222,10 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
           <strong>{g.isMe ? "Your story" : g.author.name}</strong>
           <span>{ago(s.createdAt)}</span>
           <button type="button" className="soc-icon" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play" : "Pause"}>
-            {paused ? "▶" : "❚❚"}
+            {paused ? <Play size={20} aria-hidden /> : <Pause size={20} aria-hidden />}
           </button>
           <button type="button" className="soc-icon" onClick={onClose} aria-label="Close stories">
-            ✕
+            <X size={20} aria-hidden />
           </button>
         </header>
         <div className="soc-viewer-body">
@@ -233,10 +239,10 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
           {s.text && <p className="soc-viewer-text">{s.text}</p>}
         </div>
         <button type="button" className="soc-nav soc-nav-prev" onClick={prev} aria-label="Previous story">
-          ‹
+          <ChevronLeft size={24} aria-hidden />
         </button>
         <button type="button" className="soc-nav soc-nav-next" onClick={next} aria-label="Next story">
-          ›
+          <ChevronRight size={24} aria-hidden />
         </button>
         {g.isMe && (
           <footer className="soc-viewer-foot">
