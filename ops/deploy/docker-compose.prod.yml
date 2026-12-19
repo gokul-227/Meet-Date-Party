@@ -3,7 +3,7 @@
 #   infisical export --projectId <MDP project> --env=prod --path=/runtime --format=dotenv > /opt/mdp/.env   (chmod 600)
 #   MDP_IMAGE=meet-date-party:<sha> docker compose --env-file /opt/mdp/.env -f ops/deploy/docker-compose.prod.yml up -d
 #
-# Compose project `mdp-prod` is fully separate from RAP's `rap-prod`: its own
+# Compose project `mdp-prod` is fully separate from other compose projects: its own
 # networks, volumes and database containers. It never joins RAP's network or DB.
 # Only Caddy publishes ports. If RAP's Caddy already owns 80/443 on a shared VM,
 # see docs/ops/RUNBOOK.md ("Shared VM edge") before starting this stack.

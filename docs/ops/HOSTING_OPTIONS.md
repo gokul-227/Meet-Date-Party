@@ -4,21 +4,9 @@ Date: 2026-12-04. Read-only review of `remote-ai-platform` (RAP) repo files and 
 
 Owner constraint: **RAP must not be affected at any cost.** Cost must stay at $0.
 
-## 1. What RAP uses today (from its repo)
+## 1. Existing services
 
-| Item | Finding | Source |
-|---|---|---|
-| VM shape | Oracle Cloud A1 (arm64), **4 OCPU, about 22 GB RAM**, block storage | `infra/docker/postgres/postgresql.conf` header |
-| Free-tier A1 allowance | 4 OCPU / 24 GB in total per tenancy | Oracle Always Free terms |
-| Stack | compose project `rap-prod`: postgres 16, redis, api, worker, scheduler, caddy | `infra/docker/docker-compose.prod.yml` |
-| Resource limits | postgres 16G / 3.0 CPU (shared_buffers 4GB, effective_cache_size 12GB), api 1G / 1.0, worker 1G / 1.0, scheduler 256M / 0.25, redis 256M, caddy 128M. That is about 18.6 GB and 5.25 CPU of caps on a 4 OCPU / 22 GB host | same |
-| Ports 80/443 | Owned by RAP's Caddy (the only published ports) | same, `infra/docker/Caddyfile` |
-| Edge / DNS | Cloudflare proxies the RAP hostnames; Caddy also terminates TLS with its own certificate | `infra/docker/Caddyfile` |
-| Secrets | RAP's Infisical project (envs prod, dev), exported to `/opt/rap/.env` | memory `secrets-handling`, compose header |
-| Backups | systemd timer `rap-backup.timer` daily 02:30 UTC, encrypted dump plus offsite copy | `ops/backup/vm/*` |
-| CI/deploys | GitHub Actions disabled (security incident), manual VM deploys until December; images built for arm64 | memory notes, `publish-api-image.yml` |
-
-**Key conclusion:** RAP's VM already takes the whole Always Free A1 allowance (4 of 4 OCPU, about 22 of 24 GB). Its own limits are already overcommitted (caps add up to more than the host). MDP's limits add about 6.5 GB and 4.25 CPU (social-db 3G, dating-db 1G, app 1.5G, worker 512M, caddy 128M).
+See private ops notes for inventory and resource usage.
 
 ## 2. Options
 
@@ -45,17 +33,13 @@ Owner constraint: **RAP must not be affected at any cost.** Cost must stay at $0
 3. If the owner accepts a small, managed risk in exchange for $0 and no new accounts, use **C (Cloudflare Tunnel on the RAP VM)**, never A or B, and only with these conditions:
    - a read-only check first shows at least 8 GB free RAM ("available" in `free -h`) and at least 30 GB free disk;
    - MDP caps lowered and MDP set to be OOM-killed first;
-   - nothing under `/opt/rap`, no `rap-prod_*` networks, no shared `docker` prune or restart;
+   - nothing under `<other-workload>`, no `<other-project>_*` networks, no shared `docker` prune or restart;
    - MDP backups scheduled away from 02:30 UTC;
    - a one-command teardown ready (`docker compose -p mdp-prod down`).
 4. If the owner wants zero risk, MDP needs compute that is not RAP's: either a new free account with another provider, or a paid instance. Both go against the "$0 and no new accounts" wish, so this is the owner's call (gate G1).
 
-Impact on MDP files if C is chosen: add a `cloudflared` service (token from Infisical `/runtime`, for example `CLOUDFLARE_TUNNEL_TOKEN`), drop the `ports:` of `mdp-prod-caddy` or have the tunnel point straight at `app:3100`, and do not open 80/443 in the VCN. Runbook section 5 then gets option 3 "Cloudflare Tunnel". DNS records become tunnel CNAMEs instead of A records to the VM IP.
+Impact on MDP files if C is chosen: add a `cloudflared` service (token from Infisical, for example `CLOUDFLARE_TUNNEL_TOKEN`), drop the `ports:` of `mdp-prod-caddy` or have the tunnel point straight at `app:3100`, and do not open 80/443 in the VCN. Runbook section 5 then gets option 3 "Cloudflare Tunnel". DNS records become tunnel CNAMEs instead of A records to the VM IP.
 
-## 4. Read-only check the owner runs before deciding (no changes)
+## 4. Capacity check
 
-```sh
-free -h; nproc; df -h /; docker stats --no-stream; docker system df
-```
-
-Decide with this: C is viable only if available RAM is 8 GB or more and free disk is 30 GB or more. Otherwise, do not co-host.
+Use private monitoring to review memory, disk, CPU and peak load before sharing resources.

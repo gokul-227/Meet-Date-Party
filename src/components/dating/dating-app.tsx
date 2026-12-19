@@ -706,8 +706,8 @@ function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
                   (pos) =>
                     setP({
                       ...p,
-                      latitude: pos.coords.latitude,
-                      longitude: pos.coords.longitude,
+                      latitude: Math.round(pos.coords.latitude * 10) / 10,
+                      longitude: Math.round(pos.coords.longitude * 10) / 10,
                     }),
                   () =>
                     setError(
