@@ -1,14 +1,19 @@
+import { pageMeta } from "@/lib/seo";
 import { LegalArticle } from "../legal-article";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 
-export const metadata = { title: "Terms of Service", description: "The terms for using Meet-Date-Party: accounts, listings, community rules, paid features, liability and how disputes are handled.", alternates: { canonical: "/terms" }, openGraph: { title: "Terms of Service", description: "The terms for using Meet-Date-Party: accounts, listings, community rules, paid features, liability and how disputes are handled.", url: "/terms" } };
+export const metadata = pageMeta(
+  "Terms of Service",
+  "The terms for using Meet-Date-Party: accounts, listings, community rules, paid features, liability and how disputes are handled.",
+  "/terms", undefined, "article", "/og/site",
+);
 
 const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 
 export default function TermsPage() {
   return (
-    <LegalArticle>
+    <LegalArticle crumb={["Terms of Service", "/terms"]}>
       <h1>Terms of Service</h1>
       <p className="updated">Last updated: 6 December 2026</p>
       <p>

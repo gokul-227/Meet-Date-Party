@@ -1,12 +1,17 @@
+import { pageMeta } from "@/lib/seo";
 import { LegalArticle } from "../legal-article";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 
-export const metadata = { title: "About", description: "About Meet-Date-Party: a free guide to events, nightlife and venues in cities worldwide, with ways to find people to go out with.", alternates: { canonical: "/about" }, openGraph: { title: "About", description: "About Meet-Date-Party: a free guide to events, nightlife and venues in cities worldwide, with ways to find people to go out with.", url: "/about" } };
+export const metadata = pageMeta(
+  "About",
+  "About Meet-Date-Party: a free guide to events, nightlife and venues in cities worldwide, with ways to find people to go out with.",
+  "/about", undefined, "article", "/og/site",
+);
 
 export default function AboutPage() {
   return (
-    <LegalArticle>
+    <LegalArticle crumb={["About", "/about"]}>
       <h1>About Meet-Date-Party</h1>
       <p>
         Meet-Date-Party helps adults discover what is happening around them and who to enjoy it with: events,

@@ -8,7 +8,7 @@
 // (empty city pages are thin content).
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { absUrl } from "@/lib/seo";
+import { absUrl, cityEventFilter, isThinHub } from "@/lib/seo";
 import { landingSitemapEntries, landingSitemapStats } from "@/lib/sitemap-landing";
 
 export const SITEMAP_CHUNK = 10_000;
@@ -47,21 +47,21 @@ export const upcomingPublicEventWhere = (
   AND: [{ OR: [{ venueId: { not: null } }, { venueName: { not: "" } }, { address: { not: "" } }] }],
 });
 
-const cityWhere = (now: Date): Prisma.CityWhereInput => ({
-  OR: [
-    {
-      events: {
-        some: {
-          visibility: "PUBLIC",
-          status: "PUBLISHED",
-          isAdult: false,
-          startsAt: { gte: now },
-        },
-      },
-    },
-    { venues: { some: { status: "ACTIVE", adultOnly: false } } },
-  ],
-});
+async function cityEntries(now: Date): Promise<Entry[]> {
+  const groups = await db.event.groupBy({
+    by: ["cityId"], where: cityEventFilter(now),
+    _count: { _all: true }, _max: { updatedAt: true },
+  });
+  const updates = new Map(groups.filter(g => !isThinHub(g._count._all)).map(g => [g.cityId, g._max.updatedAt]));
+  const cities = await db.city.findMany({
+    where: { id: { in: [...updates.keys()] } }, orderBy: { id: "asc" },
+    select: { id: true, slug: true, updatedAt: true },
+  });
+  return cities.map(c => {
+    const latest = updates.get(c.id);
+    return { loc: `/cities/${c.slug}`, lastmod: latest && latest > c.updatedAt ? latest : c.updatedAt, changefreq: "daily", priority: 0.7 };
+  });
+}
 // Thin venues (no name, or neither an address nor upcoming events) are noindex: left out (seo.ts isThinVenue).
 const venueWhere = (): Prisma.VenueWhereInput => ({
   status: "ACTIVE",
@@ -97,7 +97,7 @@ const STATIC_PAGES: Entry[] = [
       priority: 0.8,
     }),
   ),
-  ...["about", "creators", "terms", "privacy", "safety"].map((p) => ({
+  ...["about", "contact", "impressum", "creators", "terms", "privacy", "safety"].map((p) => ({
     loc: "/" + p,
     changefreq: "monthly",
     priority: 0.3,
@@ -118,14 +118,11 @@ async function sectionStats(
   switch (section) {
     case "pages":
       return { count: STATIC_PAGES.length, lastmod: null };
-    case "cities":
-      return pick(
-        await db.city.aggregate({
-          where: cityWhere(now),
-          _count: { _all: true },
-          _max: { updatedAt: true },
-        }),
-      );
+    case "cities": {
+      const entries = await cityEntries(now);
+      return { count: entries.length, lastmod: entries.reduce<Date | null>((m, e) =>
+        e.lastmod && (!m || e.lastmod > m) ? e.lastmod : m, null) };
+    }
     case "events":
       return pick(
         await db.event.aggregate({
@@ -214,11 +211,6 @@ export async function sitemapFiles(now = new Date()) {
   const stats = await Promise.all(
     SITEMAP_SECTIONS.map((s) => sectionStats(s, now)),
   );
-  // Finished events are deleted daily, which changes the events and cities files without bumping any
-  // updatedAt, so their lastmod is never older than the start of the current UTC day.
-  const today = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
   const segments = await eventSegments(now);
   return SITEMAP_SECTIONS.flatMap((section, i) => {
     // Empty sections are left out: Search Console flags empty sitemaps.
@@ -227,15 +219,11 @@ export async function sitemapFiles(now = new Date()) {
       return segments.flatMap((s) =>
         Array.from({ length: Math.ceil(s.count / SITEMAP_CHUNK) }, (_, n) => ({
           name: eventSegmentFile(s.city, s.month, n),
-          // Deleting finished events changes the current (and earlier, for long-running events) month's file
-          // without bumping updatedAt, so those files are never dated before today.
-          lastmod: s.month <= monthKey(now) && s.lastmod < today ? today : s.lastmod,
+          lastmod: s.lastmod,
         })),
       );
     const chunks = Math.ceil(stats[i].count / SITEMAP_CHUNK);
-    let lastmod = stats[i].lastmod;
-    if (section === "cities")
-      lastmod = lastmod && lastmod > today ? lastmod : today;
+    const lastmod = stats[i].lastmod;
     return Array.from({ length: chunks }, (_, n) => ({
       name: `${section}-${n}`,
       lastmod,
@@ -268,14 +256,7 @@ async function sectionEntries(
     case "pages":
       return chunk === 0 ? STATIC_PAGES : [];
     case "cities":
-      return (
-        await db.city.findMany({ where: cityWhere(now), ...page, ...sel })
-      ).map((c) => ({
-        loc: `/cities/${c.slug}`,
-        lastmod: c.updatedAt,
-        changefreq: "daily",
-        priority: 0.7,
-      }));
+      return (await cityEntries(now)).slice(page.skip, page.skip + page.take);
     case "events":
       // Legacy id-ordered chunks (events-0 …): no longer listed in the index, still served for crawlers that
       // remember them.

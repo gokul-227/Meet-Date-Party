@@ -1,14 +1,19 @@
+import { pageMeta } from "@/lib/seo";
 import { LegalArticle } from "../legal-article";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 
-export const metadata = { title: "Privacy Policy", description: "How Meet-Date-Party collects, uses and protects personal data, which processors we use, and how to exercise your GDPR rights.", alternates: { canonical: "/privacy" }, openGraph: { title: "Privacy Policy", description: "How Meet-Date-Party collects, uses and protects personal data, which processors we use, and how to exercise your GDPR rights.", url: "/privacy" } };
+export const metadata = pageMeta(
+  "Privacy Policy",
+  "How Meet-Date-Party collects, uses and protects personal data, which processors we use, and how to exercise your GDPR rights.",
+  "/privacy", undefined, "article", "/og/site",
+);
 
 const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 
 export default function PrivacyPage() {
   return (
-    <LegalArticle>
+    <LegalArticle crumb={["Privacy Policy", "/privacy"]}>
       <h1>Privacy Policy</h1>
       <p className="updated">Last updated: 18 December 2026</p>
       <p>

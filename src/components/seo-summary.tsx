@@ -30,6 +30,7 @@ import { tidyName } from "@/lib/seo-descriptions";
 import { archiveCities, archiveHref } from "@/lib/event-archive";
 
 const LISTING_NAMES: Record<string, string> = {
+  videos: "Event videos",
   events: "Events",
   venues: "Venues",
   nightlife: "Nightlife",
@@ -77,6 +78,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       return (
         <>
           <Ld data={organizationJsonLd()} />
+          <Ld data={{ "@context": "https://schema.org", ...breadcrumbJsonLd([]) }} />
           <div className="sr-only ttd-home-summary">
             <h1>{SITE_NAME}</h1>
             <p>{SITE_DESCRIPTION}</p>
@@ -148,6 +150,8 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
         </>
       );
     }
+    if (head === "nightlife" && slug === "clubs" && !extra)
+      return <Ld data={listingJsonLd("/nightlife/clubs", "Nightclubs", [])} />;
     if (!slug || extra) return null;
     if (head === "events") {
       const e = await safe(loadEvent(slug));

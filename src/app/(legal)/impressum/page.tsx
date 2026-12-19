@@ -1,11 +1,16 @@
+import { pageMeta } from "@/lib/seo";
 import { LegalArticle } from "../legal-article";
 import { CONTACT_EMAIL } from "@/lib/legal";
 
-export const metadata = { title: "Legal notice (Impressum)", description: "Legal notice (Impressum) for Meet-Date-Party: the operator, contact address and responsible person under German law.", alternates: { canonical: "/impressum" }, openGraph: { title: "Legal notice (Impressum)", description: "Legal notice (Impressum) for Meet-Date-Party: the operator, contact address and responsible person under German law.", url: "/impressum" } };
+export const metadata = pageMeta(
+  "Legal notice (Impressum)",
+  "Legal notice (Impressum) for Meet-Date-Party: the operator, contact address and responsible person under German law.",
+  "/impressum", undefined, "article", "/og/site",
+);
 
 export default function ImpressumPage() {
   return (
-    <LegalArticle>
+    <LegalArticle crumb={["Legal notice (Impressum)", "/impressum"]}>
       <h1>Legal notice</h1>
       <p className="updated">Impressum</p>
       <h2>Service</h2>
