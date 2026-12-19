@@ -28,7 +28,8 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
     if (await act.run(`outings/${id}/${path}`, data)) reload();
   }
   return (
-    <div className="soc-page mdp-detail">
+    <div className="soc-page mdp-detail people-v3-page">
+      <section className="people-v3-hero people-v3-hero--green"><span className="people-v3-icon">✦</span><div><span className="people-v3-kicker">Community outing</span><h1>{o.title}</h1><p>{when(o.startsAt)} · {o.city.name} · {o.members.length} members</p></div></section>
       <header className="mdp-head">
         <div className="mdp-cover">
           <RemoteImg src={cover.src} alt={coverAlt(cover, o.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />

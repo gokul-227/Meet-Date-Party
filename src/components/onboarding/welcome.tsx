@@ -3,7 +3,7 @@
 // "things to do" topics) and optional dating / go-together opt-ins, then continue to a personalised Home.
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Heart, Handshake, MapPin, Search } from "lucide-react";
+import { Check, Heart, Handshake, MapPin, Search, CalendarDays, UsersRound, Sparkles } from "lucide-react";
 import { api } from "@/lib/client";
 import { TOPICS } from "@/lib/things-to-do";
 import { readCity, writeCity, type CityChoice } from "@/components/discovery/shell-widgets";
@@ -68,7 +68,8 @@ export function Welcome({ name, next }: { name: string; next: string }) {
   const shown = query.trim().length >= 2 ? results : popular;
 
   return (
-    <main className="ob" id="main-content">
+    <main className="ob onboarding-layout" id="main-content">
+      <aside className="onboarding-context"><span className="account-tile"><Sparkles size={22}/></span><h2>Make your city yours</h2><p>Choose the places and interests that shape your Home feed.</p><div className="onboarding-art" aria-hidden="true"><svg viewBox="0 0 220 160"><rect x="8" y="8" width="204" height="144" rx="25" fill="#e6efff"/><path d="M38 115 83 63l33 33 46-59 24 31" fill="none" stroke="#31a24c" strokeWidth="9" strokeLinecap="round"/><circle cx="83" cy="63" r="14" fill="#0866ff"/><circle cx="162" cy="37" r="14" fill="#e4405f"/><path d="m112 34 5 10 11 2-8 7 2 11-10-6-9 6 2-11-8-7 11-2z" fill="#ffb928"/></svg></div></aside>
       <div className="ob-card">
         <p className="ob-step" aria-live="polite">
           Step {step + 1} of {STEPS.length} · {STEPS[step]}
@@ -165,6 +166,7 @@ export function Welcome({ name, next }: { name: string; next: string }) {
           )}
         </div>
       </div>
+      <aside className="onboarding-context onboarding-benefits"><h2>What you can do</h2><p><CalendarDays/> Find local events and venues</p><p><UsersRound/> Meet people who share your plans</p><p><Heart/> Set your preferences any time</p></aside>
     </main>
   );
 }

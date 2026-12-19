@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { siteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
+import "./account-v3.css";
 import "./states.css";
 import "./social.css";
 import "./dating.css";

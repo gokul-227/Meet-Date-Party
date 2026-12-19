@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, Mail } from "lucide-react";
+import { Check, ChevronDown, Mail, CalendarDays, UsersRound, ShieldCheck } from "lucide-react";
 import {
   PLAN_LIMIT_KEYS,
   PLAN_LIMIT_LABELS,
@@ -56,10 +56,12 @@ function PlanPriceBlock({
 export function PricingView({ signedIn }: { signedIn: boolean }) {
   const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
   return (
-    <div className="prc-main">
+    <div className="pricing-layout">
+      <aside className="account-context"><section className="account-context-card account-context-card--blue"><span className="account-tile"><CalendarDays size={20}/></span><h2>Meet your city</h2><p>Find events, venues and people to enjoy them with.</p><Link href="/events">Explore events</Link></section><section className="account-context-card"><span className="account-tile account-tile--green"><ShieldCheck size={20}/></span><h2>Clear pricing</h2><p>Plans are free during launch. We will explain any future charge before it starts.</p></section></aside>
+      <div className="prc-main">
       <header className="prc-head">
         <span className="prc-badge prc-badge--free">Free during launch</span>
-        <h1>Plans &amp; pricing</h1>
+        <div className="pricing-title-row"><span className="pricing-art" aria-hidden="true"><svg viewBox="0 0 120 90"><rect x="5" y="8" width="110" height="74" rx="20" fill="#dce9ff"/><circle cx="42" cy="42" r="17" fill="#0866ff"/><circle cx="79" cy="42" r="17" fill="#e4405f"/><path d="M34 68q8-18 17 0m20 0q8-18 17 0" fill="none" stroke="#31a24c" strokeWidth="7" strokeLinecap="round"/><path d="m61 31 4 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffb928"/></svg></span><div><h1>Plans &amp; pricing</h1><p>Pick the tools that fit the way you meet and plan.</p></div></div>
         <p className="prc-lede">
           Paid plans are free while we launch. Nobody is charged right now, and
           we&apos;ll tell you clearly before any charge starts. All prices are
@@ -231,6 +233,8 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
           ))}
         </div>
       </section>
+      </div>
+      <aside className="account-context"><section className="account-context-card account-context-card--pink"><span className="account-tile account-tile--pink"><UsersRound size={20}/></span><h2>For organizers</h2><p>Reach people looking for something to do in their city.</p><a href="mailto:hello@meet-date-party.com">Talk to our team</a></section><section className="account-context-card"><h2>Questions?</h2>{PRICING_FAQ.slice(0,2).map((item)=><details key={item.q}><summary>{item.q}</summary><p>{item.a}</p></details>)}</section></aside>
     </div>
   );
 }

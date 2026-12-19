@@ -51,7 +51,7 @@ export function ProfileForm({ initial }: { initial: Profile }) {
     }
   }
   return (
-    <section className="mdp-card soc-narrow">
+    <section className="mdp-card soc-narrow people-settings-v3"><div className="people-settings-hero"><span className="people-v3-icon">◎</span><div><span className="people-v3-kicker">Your visibility</span><h1>Social profile & privacy</h1><p>Choose how people can find you in Go Together.</p></div></div>
       <h1>Social profile & privacy</h1>
       <p className="mdp-muted">
         Used for Go Together matches, communities and networking. We only store
