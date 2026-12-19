@@ -6,6 +6,7 @@ import { ExternalLink } from "lucide-react";
 import { api } from "@/lib/client";
 import type { ModuleProps } from "./router";
 import { useCity } from "./shell-widgets";
+import { JoinCard } from "@/components/auth-gate";
 import { Empty, ErrorBox, EventCard, Loading, Status, genreLabel, useApi, type EventCardT } from "./ev-common";
 
 type OrgPage = {
@@ -60,7 +61,7 @@ function EventSections({ upcoming, past, pastCount }: { upcoming: EventCardT[]; 
   );
 }
 
-export function OrganizerPage({ slug }: ModuleProps & { slug: string }) {
+export function OrganizerPage({ slug, me }: ModuleProps & { slug: string }) {
   const { data, error, loading, reload } = useApi<OrgPage>(`organizers/${encodeURIComponent(slug)}`);
   if (loading && !data) return <Loading label="Loading organizer" />;
   if (error || !data) return <ErrorBox error={error || "Organizer not found."} retry={reload} />;
@@ -87,6 +88,7 @@ export function OrganizerPage({ slug }: ModuleProps & { slug: string }) {
           )}
         </p>
       </ProfileHead>
+      {!me && <JoinCard signedIn={false} />}
       <EventSections upcoming={data.upcoming} past={data.past} pastCount={data.pastCount} />
     </div>
   );

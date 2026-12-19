@@ -90,6 +90,83 @@ export type Intent = {
   at: number;
 };
 
+export const EVENT_INTENTS = ["going", "interested", "save"] as const;
+export type EventIntent = (typeof EVENT_INTENTS)[number];
+export const isEventIntent = (v: unknown): v is EventIntent =>
+  typeof v === "string" && (EVENT_INTENTS as readonly string[]).includes(v);
+
+/** Maps a gate request to a URL-safe event intent param (`intent=going|interested|save`) so it survives OAuth / new-tab redirects. */
+export function intentParamFor(req: GateRequest): EventIntent | null {
+  if (req.action === "going") return "going";
+  if (req.action === "interested") return "interested";
+  if (req.action === "save") return "save";
+  if (req.action === "rsvp") {
+    const p = req.payload;
+    if (p?.kind === "api" && /^\/?(api\/)?events\/[^/]+\/rsvp$/.test(p.path)) {
+      const status = (p.body as { status?: unknown } | null)?.status;
+      if (status === "INTERESTED") return "interested";
+      if (status === "GOING" || status === undefined) return "going";
+    }
+    return "going";
+  }
+  return null;
+}
+
+/** Appends or replaces `intent=<going|interested|save>` on a safe same-origin relative path. */
+export function withIntentParam(returnTo: string, intent: EventIntent | null): string {
+  if (!safePath(returnTo) || !intent) return returnTo;
+  const hashIdx = returnTo.indexOf("#");
+  const hash = hashIdx >= 0 ? returnTo.slice(hashIdx) : "";
+  const noHash = hashIdx >= 0 ? returnTo.slice(0, hashIdx) : returnTo;
+  const qIdx = noHash.indexOf("?");
+  const path = qIdx >= 0 ? noHash.slice(0, qIdx) : noHash;
+  const params = new URLSearchParams(qIdx >= 0 ? noHash.slice(qIdx + 1) : "");
+  params.set("intent", intent);
+  const qs = params.toString();
+  return `${path}${qs ? `?${qs}` : ""}${hash}`;
+}
+
+export function readIntentParam(search: string): EventIntent | null {
+  const v = new URLSearchParams(search).get("intent");
+  return isEventIntent(v) ? v : null;
+}
+
+export function stripIntentParam(pathWithSearch: string): string {
+  if (!safePath(pathWithSearch)) return "/";
+  const hashIdx = pathWithSearch.indexOf("#");
+  const hash = hashIdx >= 0 ? pathWithSearch.slice(hashIdx) : "";
+  const noHash = hashIdx >= 0 ? pathWithSearch.slice(0, hashIdx) : pathWithSearch;
+  const qIdx = noHash.indexOf("?");
+  if (qIdx < 0) return pathWithSearch;
+  const path = noHash.slice(0, qIdx);
+  const params = new URLSearchParams(noHash.slice(qIdx + 1));
+  params.delete("intent");
+  const qs = params.toString();
+  return `${path}${qs ? `?${qs}` : ""}${hash}`;
+}
+
+/** Human-friendly toast shown after a pending action is applied when returning signed in. */
+export function toastForReplay(intent: Pick<Intent, "action" | "title" | "payload">, result?: unknown): string {
+  const p = intent.payload;
+  const cleanPath = p.kind === "api" ? p.path.replace(/^\/?(api\/)?/, "").split("?")[0] : "";
+  if (p.kind === "api" && /^events\/[^/]+\/rsvp$/.test(cleanPath)) {
+    const resStatus = (result as { status?: unknown } | null)?.status;
+    const reqStatus = (p.body as { status?: unknown } | null)?.status;
+    const status = typeof resStatus === "string" ? resStatus : typeof reqStatus === "string" ? reqStatus : "";
+    if (status === "GOING") return "You're going";
+    if (status === "INTERESTED") return "You're interested";
+    if (status === "WAITLIST") return "You're on the waitlist";
+    if (status === "PENDING_APPROVAL") return "Request sent";
+    return "You're going";
+  }
+  if (p.kind === "api" && (cleanPath === "saved/toggle" || /^events\/[^/]+\/save$/.test(cleanPath))) {
+    const saved = (result as { saved?: unknown } | null)?.saved;
+    return saved === false ? "Removed from saved" : "Saved";
+  }
+  const done = intent.title.replace(/^Sign up to /, "");
+  return `Welcome! Done: ${done}.`;
+}
+
 export const INTENT_KEY = "mdp-gate-intent";
 export const INTENT_TTL_MS = 30 * 60_000;
 

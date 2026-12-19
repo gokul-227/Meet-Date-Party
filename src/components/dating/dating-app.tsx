@@ -51,6 +51,7 @@ import { DatingShell } from "./shell";
 import { ProfileCardSkeleton } from "./skeleton";
 import { ListSkeleton } from "@/components/ui";
 import { ConfirmDialog, useConfirm } from "@/components/ui/confirm-dialog";
+import { PLANS, PRICING_CONTACT_EMAIL, formatEur, getPlan } from "@/lib/plans";
 import { useRouter as useNextRouter } from "next/navigation";
 function App() {
   const [me, setMe] = useState<Profile | null>(null),
@@ -1095,104 +1096,68 @@ function Notifications() {
 }
 function Plans() {
   const { data, error, reload } = useLoad("/subscriptions");
-  const [err, setErr] = useState(""),
-    [busy, setBusy] = useState(false);
   return (
     <>
       <Heading
-        over="MORE WAYS TO CONNECT"
+        over="FREE DURING LAUNCH"
         title="Make room for more."
-        sub="A little extra possibility. Always your choice."
+        sub="Every paid plan is free while we launch. We'll tell you before any charge."
       />
-      <ErrorNote error={err} />
       <LoadError error={error} onRetry={reload} />
       <div className="plans">
-        {[
-          [
-            "free",
-            "Free",
-            "Your first hello",
-            [
-              "Real profiles & discovery",
-              "Mutual matches",
-              "Private conversations",
-            ],
-          ],
-          [
-            "plus",
-            "Plus",
-            "A little extra spark",
-            [
-              "Everything in Free",
-              "Enhanced interest",
-              "More ways to stand out",
-            ],
-          ],
-          [
-            "premium",
-            "Premium",
-            "See the possibilities",
-            [
-              "Everything in Plus",
-              "See who likes you",
-              "Find your mutual spark sooner",
-            ],
-          ],
-        ].map(([key, name, tag, features]: any) => (
+        {PLANS.map((plan) => (
           <div
-            className={"plan " + (key === "premium" ? "featured" : "")}
-            key={key}
+            className={"plan " + (plan.recommended ? "featured" : "")}
+            key={plan.id}
           >
             <Star size={25} />
-            <h2>Meet-Date-Party {name}</h2>
-            <p>{tag}</p>
+            <h2>
+              Meet-Date-Party {plan.name}
+              {plan.recommended ? " · Recommended" : ""}
+            </h2>
+            <p>{plan.tagline}</p>
             <div className="plan-price">
-              {key === "free" ? "€0" : "Paid plan"}
+              {plan.contactOnly
+                ? "Contact us"
+                : plan.monthlyCents === 0
+                  ? "€0"
+                  : "€0 during launch"}
               <small>
-                {key === "free"
-                  ? "Free to connect"
-                  : "Price shown at secure checkout"}
+                {plan.contactOnly
+                  ? "Custom plan · Free during launch"
+                  : plan.monthlyCents === 0
+                    ? "Free forever"
+                    : `Standard price ${formatEur(plan.monthlyCents!)}/mo (${formatEur(plan.yearlyCents!)}/yr)`}
               </small>
             </div>
             <ul>
-              {features.map((f: string) => (
+              {plan.highlights.map((f) => (
                 <li key={f}>
                   <Check size={16} />
                   {f}
                 </li>
               ))}
             </ul>
-            {data?.plan === key ? (
+            {data?.plan && getPlan(data.plan).id === plan.id ? (
               <span className="pill">Your current plan</span>
+            ) : plan.contactOnly ? (
+              <a
+                className="button"
+                href={`mailto:${PRICING_CONTACT_EMAIL}?subject=${encodeURIComponent("Meet-Date-Party Business plan")}`}
+              >
+                Contact us <ArrowRight size={17} />
+              </a>
             ) : (
-              key !== "free" && (
-                <button
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      const d = await post("/subscriptions/checkout", {
-                        plan: key,
-                      });
-                      location.assign(d.url);
-                    } catch (e: any) {
-                      setErr(e.message);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  Explore {name}
-                  <ArrowRight size={17} />
-                </button>
-              )
+              <a className="button" href="/pricing">
+                Compare plans <ArrowRight size={17} />
+              </a>
             )}
           </div>
         ))}
       </div>
       <p className="muted">
-        Payments are processed securely by Stripe. Your membership activates as
-        soon as Stripe confirms the payment.
+        Paid plans are free while we launch — nobody is charged.{" "}
+        <a href="/pricing">See full comparison and FAQ</a>.
       </p>
       <h2>Your membership history</h2>
       {data?.history.length ? (

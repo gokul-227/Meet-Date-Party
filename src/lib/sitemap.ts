@@ -97,7 +97,7 @@ const STATIC_PAGES: Entry[] = [
       priority: 0.8,
     }),
   ),
-  ...["about", "creators", "terms", "privacy", "safety"].map((p) => ({
+  ...["about", "creators", "pricing", "terms", "privacy", "safety"].map((p) => ({
     loc: "/" + p,
     changefreq: "monthly",
     priority: 0.3,
