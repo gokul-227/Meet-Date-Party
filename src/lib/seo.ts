@@ -1,3 +1,4 @@
+import { plainEventText } from "@/lib/plain-event-text";
 // Server-only SEO helpers: canonical URLs, per-route metadata, JSON-LD and loaders for the server-rendered
 // summaries that crawlers see before the client discovery UI hydrates. No personal data is emitted: only
 // public listing fields (events, venues, cities, communities) and the generic contact address.
@@ -143,7 +144,7 @@ export const isThinVenue = (v: { name: string; address: string; _count: { events
 
 /** Facts-only description used when the listing has none (see seo-descriptions.ts). */
 export async function eventDescription(e: SeoEvent) {
-  if (e.description.trim()) return e.description;
+  if (e.description.trim()) return plainEventText(e.description);
   const topic = topicForCategory(e.category);
   const n = topic ? ((await landingCounts().catch(() => null))?.get(e.city.slug)?.topics[topic.slug] ?? 0) : 0;
   return eventAutoDescription({
@@ -883,7 +884,7 @@ export function eventJsonLd(e: SeoEvent, description?: string) {
       ...geo(e.lat ?? e.venue?.lat, e.lng ?? e.venue?.lng),
     },
     image: images,
-    description: clip(description ?? (e.description || `${humanize(e.category)} in ${e.city.name}`), 500),
+    description: clip(plainEventText(description ?? (e.description || `${humanize(e.category)} in ${e.city.name}`)), 500),
     ...(e.isFree ? { isAccessibleForFree: true } : {}),
     ...(e.organizer
       ? {

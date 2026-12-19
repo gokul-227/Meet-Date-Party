@@ -129,9 +129,9 @@ export const genreLabel = (g: string) => g.replace(/-and-/g, " & ").replace(/-/g
 
 export function fmtDate(iso: string, tz?: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) {
   try {
-    return new Intl.DateTimeFormat(undefined, { ...opts, timeZone: tz || undefined }).format(new Date(iso));
+    return new Intl.DateTimeFormat("en-GB", { hourCycle: "h23", ...opts, timeZone: tz || undefined }).format(new Date(iso));
   } catch {
-    return new Date(iso).toLocaleString();
+    return new Intl.DateTimeFormat("en-GB", { hourCycle: "h23", timeZone: tz || "UTC", ...opts }).format(new Date(iso));
   }
 }
 /** "Today", "Tomorrow" or the weekday for the next 6 days (in the event's time zone), otherwise null. */
@@ -149,6 +149,12 @@ export function whenText(iso: string, tz?: string) {
   const time = fmtDate(iso, tz, { hour: "2-digit", minute: "2-digit" });
   const rel = relativeDay(iso, tz);
   return `${rel ?? fmtDate(iso, tz, { weekday: "short", day: "numeric", month: "short" })} · ${time}`;
+}
+export function eventTime(e: Pick<EventCardT, "startsAt" | "endsAt" | "timezone">) {
+  const midnight = fmtDate(e.startsAt, e.timezone, { hour: "2-digit", minute: "2-digit" });
+  const duration = e.endsAt ? new Date(e.endsAt).getTime() - new Date(e.startsAt).getTime() : 0;
+  if (midnight === "00:00" && (!e.endsAt || duration >= 24 * 60 * 60 * 1000)) return "All day";
+  return midnight;
 }
 export function fmtMoney(cents: number, currency: string) {
   try {

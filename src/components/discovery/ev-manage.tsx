@@ -327,7 +327,7 @@ export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
       <ul className="ev-log" aria-live="polite">
         {log.map((l, i) => (
           <li key={i} className={l.ok ? "ev-ok" : "mdp-error"}>
-            {l.text} <small>{l.at.toLocaleTimeString()}</small>
+            {l.text} <small>{l.at.toLocaleTimeString("en-GB", { timeZone: "UTC", hourCycle: "h23" })}</small>
           </li>
         ))}
       </ul>

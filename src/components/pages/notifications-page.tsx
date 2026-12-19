@@ -126,7 +126,7 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
                           {isDating(n) && <span className="ntf-tag">Dating</span>}
                           {text(n)}
                         </span>
-                        <time dateTime={n.createdAt} title={new Date(n.createdAt).toLocaleString()}>
+                        <time dateTime={n.createdAt} title={new Date(n.createdAt).toLocaleString("en-GB", { timeZone: "UTC" })}>
                           {timeAgo(n.createdAt)}
                         </time>
                       </span>

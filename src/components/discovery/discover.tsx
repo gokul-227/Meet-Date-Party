@@ -12,6 +12,7 @@ import { CalendarDays, Flame, MapPin, Search, Sparkles, Store, UsersRound, UserR
 import { Avatar } from "@/components/avatar";
 import type { ModuleProps } from "./router";
 import { useCity, writeCity, type CityChoice } from "./shell-widgets";
+import { eventTime } from "./ev-common";
 import { ErrorBox, useApi } from "./soc-ui";
 import { RemoteImg } from "@/components/remote-img";
 import { cityCoverPath, coverAlt, eventCover, type ImageCredit } from "@/lib/media/covers";
@@ -48,6 +49,7 @@ type EventItem = {
   category: string;
   categoryLabel: string;
   startsAt: string;
+  endsAt?: string | null;
   timezone: string;
   imageUrl: string;
   isFree: boolean;
@@ -100,11 +102,11 @@ function useAdult(signedIn: boolean) {
   return [on, set] as const;
 }
 
-const fmt = (d: string, tz: string) => {
+const fmt = (d: string, tz: string, endsAt?: string | null) => {
   try {
-    return new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date(d));
+    return `${new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: tz }).format(new Date(d))} · ${eventTime({ startsAt: d, endsAt: endsAt ?? null, timezone: tz })}`;
   } catch {
-    return new Date(d).toLocaleString();
+    return new Intl.DateTimeFormat("en-GB", { hourCycle: "h23", timeZone: tz }).format(new Date(d));
   }
 };
 
@@ -115,7 +117,7 @@ function EventTile({ e }: { e: EventItem }) {
         <RemoteImg src={eventCover(e).src} width={640} height={360} sizes="(max-width: 600px) 100vw, 360px" />
       </div>
       <div className="mdp-tile-body">
-        <span className="mdp-kicker">{fmt(e.startsAt, e.timezone)}</span>
+        <span className="mdp-kicker">{fmt(e.startsAt, e.timezone, e.endsAt)}</span>
         <strong>{e.title}</strong>
         <span className="mdp-muted">
           {[e.venueName, e.city?.name].filter(Boolean).join(" · ")}

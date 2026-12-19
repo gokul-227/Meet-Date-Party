@@ -152,7 +152,7 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
             <label>
               Sort
               <select name="sort" value={f.sort} onChange={(e) => set({ sort: e.target.value })}>
-                <option value="rating">Top rated</option>
+                <option value="rating">{items.length > 0 && items.every((v) => v.ratingCount === 0) ? "Name" : "Top rated"}</option>
                 <option value="distance" disabled={!city}>
                   Nearest to centre
                 </option>

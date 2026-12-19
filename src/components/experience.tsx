@@ -376,7 +376,7 @@ export default function Experience({
             authorHref={"/" + p.author.username}
             meta={
               <>
-                <time dateTime={String(p.createdAt)} title={new Date(p.createdAt).toLocaleString()}>
+                <time dateTime={String(p.createdAt)} title={new Date(p.createdAt).toLocaleString("en-GB", { timeZone: "UTC" })}>
                   {timeAgo(p.createdAt)}
                 </time>
                 <span aria-hidden="true">·</span>

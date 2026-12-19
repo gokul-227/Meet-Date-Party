@@ -363,7 +363,7 @@ export function MessagesPage({
                         {!it.mine && (it.tail ? <Avatar user={it.m.sender} size={28} /> : <span className="msg__spacer" aria-hidden="true" />)}
                         <div className="msg__col">
                           <span className="msg-sr">{it.mine ? "You" : it.m.sender.name}: </span>
-                          <div className="msg__bubble" title={new Date(it.m.createdAt).toLocaleString()}>
+                          <div className="msg__bubble" title={new Date(it.m.createdAt).toLocaleString("en-GB", { timeZone: "UTC" })}>
                             {it.m.deletedAt ? (
                               <p>
                                 <em>Message deleted</em>

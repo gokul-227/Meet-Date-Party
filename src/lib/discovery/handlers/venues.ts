@@ -114,6 +114,8 @@ async function listVenues(ctx: Ctx) {
   const rows = await db.venue.findMany({ where: { AND: where }, select: venueSelect, orderBy, take: 1000 });
   const now = new Date();
   let items = rows.map((v) => venueItem(v, now, distance?.get(v.id)));
+  const hasReviews = items.some((v) => v.ratingCount > 0);
+  if (sort === "rating" && !hasReviews) items.sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
   if (q(ctx, "openNow", 5) === "1") items = items.filter((v) => v.openNow === true);
   if (sort === "distance" && distance) items.sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9));
   const offset = decodeOffset(q(ctx, "cursor", 20));
