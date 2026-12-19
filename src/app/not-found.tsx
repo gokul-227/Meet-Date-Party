@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Compass } from "lucide-react";
 import type { Metadata } from "next";
 import { PublicBar } from "@/components/public-bar";
+import { pendingViewer } from "@/lib/security";
 import { RecoveryLinks } from "./recovery-links";
 import "./public-pages.css";
 
@@ -14,10 +15,11 @@ export const metadata: Metadata = {
   alternates: { canonical: null },
 };
 
-export default function NotFound() {
+export default async function NotFound() {
+  const viewer = await pendingViewer().catch(() => null);
   return (
     <>
-      <PublicBar />
+      <PublicBar signedIn={!!viewer} />
       <main className="recovery" id="main-content">
         <section className="recovery-panel" aria-labelledby="state-title">
           <span className="recovery-icon" aria-hidden="true">

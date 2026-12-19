@@ -21,8 +21,11 @@ const tabs = [
 
 export function PublicBar({
   active,
+  signedIn = false,
 }: {
   active?: "home" | "events" | "legal";
+  /** A signed-in member gets a way back into the app instead of sign-up and log-in links. */
+  signedIn?: boolean;
 }) {
   return (
     <>
@@ -75,22 +78,30 @@ export function PublicBar({
             </Link>
           ))}
         </nav>
-        <div>
-          <Link
-            className="pub-round pub-account"
-            aria-label="Create an account"
-            title="Create an account"
-            href="/register"
-          >
-            <UserRound size={21} aria-hidden />
-          </Link>
-          <Link
-            className="pub-login"
-            href={active === "home" ? "#join" : "/login"}
-          >
-            Log in
-          </Link>
-        </div>
+        {signedIn ? (
+          <div>
+            <Link className="pub-login" href="/home">
+              Open the app
+            </Link>
+          </div>
+        ) : (
+          <div>
+            <Link
+              className="pub-round pub-account"
+              aria-label="Create an account"
+              title="Create an account"
+              href="/register"
+            >
+              <UserRound size={21} aria-hidden />
+            </Link>
+            <Link
+              className="pub-login"
+              href={active === "home" ? "#join" : "/login"}
+            >
+              Log in
+            </Link>
+          </div>
+        )}
       </header>
     </>
   );
