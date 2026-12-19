@@ -18,7 +18,7 @@ export function MyGroups({ me }: { me: ModuleProps["me"] }) {
   return (
     <div className="soc-page">
       <header className="mdp-page-head">
-        <h1>My groups</h1>
+        <div><span className="mdp-kicker">Your communities</span><h1>My groups</h1><p>Keep up with the conversations, events and people in your groups.</p></div>
         <div className="soc-row">
           <Link className="mdp-btn" href="/communities">
             Discover
@@ -33,15 +33,19 @@ export function MyGroups({ me }: { me: ModuleProps["me"] }) {
       ) : error ? (
         <ErrorBox error={error} onRetry={reload} />
       ) : !data?.items.length ? (
-        <Empty title="You haven't joined any groups yet">
+        <Empty title="Your community list is ready to grow">
           <Link href="/communities">Discover communities</Link> in your city.
         </Empty>
       ) : (
-        <div className="mdp-grid">
-          {data.items.map((c) => (
-            <CommunityCard key={c.id} c={c} />
-          ))}
-        </div>
+        <>
+          <section className="groups-stats" aria-label="Your group overview">
+            <div><span className="groups-stat-icon groups-stat-blue" aria-hidden="true">◎</span><span><b>{data.items.length}</b><small>Groups you joined</small></span></div>
+            <div><span className="groups-stat-icon groups-stat-green" aria-hidden="true">♧</span><span><b>{data.items.filter((c) => c.myRole === "OWNER").length}</b><small>Groups you lead</small></span></div>
+            <div><span className="groups-stat-icon groups-stat-pink" aria-hidden="true">♥</span><span><b>{data.items.reduce((sum, c) => sum + c.memberCount, 0)}</b><small>Members across groups</small></span></div>
+          </section>
+          <section className="groups-content"><div className="soc-section-title"><h2>Your groups</h2><span>Open a group to see its latest activity</span></div><div className="mdp-grid">{data.items.map((c) => <CommunityCard key={c.id} c={c} />)}</div></section>
+          <aside className="groups-discover"><span className="mdp-kicker">Find your next circle</span><h2>More good things happen together</h2><p>Browse local communities or start one around an interest you care about.</p><Link className="mdp-btn mdp-primary" href="/communities">Explore communities</Link></aside>
+        </>
       )}
     </div>
   );

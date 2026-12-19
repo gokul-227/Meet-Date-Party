@@ -13,6 +13,7 @@ import { CitySelector, useCity } from "./shell-widgets";
 import { usePrefetchCity } from "./prefetch";
 import { AdultToggle, Empty, ErrorBox, EventCard, Loading, genreLabel, useAdultPref, type EventCardT } from "./ev-common";
 import { DayGroupedList } from "./ev-list";
+import { ExploreRail } from "./explore-rail";
 import { FilterSheet } from "./ev-filter-sheet";
 import { usePrefetched, usePrefetchSearch } from "./prefetch";
 import { buildEventsQuery, parseEventFilters, type EventFilters } from "@/lib/discovery/events-query";
@@ -154,6 +155,8 @@ export function EventsDiscover({ me }: ModuleProps) {
           </Link>
         </nav>
       </header>
+      <div className="ev-columns">
+      <div className="ev-main-col">
 
       <div className="ev-bar" role="toolbar" aria-label="Listing controls">
         <div className="ev-tabs" role="tablist" aria-label="Feeds">
@@ -256,6 +259,9 @@ export function EventsDiscover({ me }: ModuleProps) {
           </button>
         </div>
       )}
+      </div>
+      <ExploreRail />
+      </div>
 
       {sheet === "genre" && (
         <FilterSheet

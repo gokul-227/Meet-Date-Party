@@ -19,12 +19,23 @@
   display: grid;
   gap: var(--space-4);
 }
+.profile-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.profile-overview > div { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 13px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-card); }
+.profile-overview > div > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.profile-overview b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-overview small { color: var(--text-2); }
+.profile-overview-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; color: white; background: #0866ff; }
+.profile-overview-purple { background: #8b5cf6; } .profile-overview-green { background: #31a24c; }
+@media (max-width: 650px) { .profile-overview { grid-template-columns: 1fr; gap: 8px; } }
 
 /* Page heading card */
 .pg-head {
   display: grid;
   gap: var(--space-3);
 }
+.pg-head { padding: clamp(18px, 3vw, 30px); border-radius: 14px; background: linear-gradient(115deg, #0866ff, #5148e5 58%, #8b5cf6); box-shadow: 0 8px 24px rgb(32 76 170 / 18%); }
+.pg-head :is(h1, p) { color: #fff; }
+.pg-head p { opacity: .9; }
 .pg-head__row {
   display: flex;
   align-items: center;
@@ -92,6 +103,7 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: var(--space-4);
 }
+.pg-creator-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 16px; }
 .pg-creator {
   position: relative;
   display: flex;
@@ -182,6 +194,7 @@
   overflow: hidden;
   padding: 0;
 }
+.pg-cover { border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgb(20 50 90 / 10%); }
 .pg-cover__image {
   aspect-ratio: 2.7 / 1;
   max-height: 340px;
@@ -282,6 +295,7 @@
   gap: var(--space-3);
   color: var(--text-1);
 }
+.pg-intro__facts li { border-radius: 10px; background: color-mix(in srgb, #0866ff 5%, var(--surface)); padding: 8px 10px; }
 .pg-intro__facts svg {
   flex: none;
   color: var(--text-2);

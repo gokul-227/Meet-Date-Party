@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, Globe2, Search } from "lucide-react";
 import { SocialShell, type SocialUser } from "@/components/social-shell";
 import { BRAND_BLUR, OPTIMIZED_IMAGE_HOSTS } from "@/components/remote-img";
+import { CitySkylineArt } from "@/components/artwork/illustrations";
 import { EmptyState, ErrorState } from "@/components/ui";
 import {
   cityInitials,
@@ -114,11 +115,14 @@ export function CitiesHub({
   return (
     <SocialShell user={user} activeRoute="/cities">
       <div className="hub-page">
-        <header className="hub-head">
+        <header className="hub-head hub-head--art mdp-grad-animated">
           <div className="hub-head__copy">
             <span className="hub-kicker">Explore</span>
             <h1>Cities</h1>
             <p>Pick a city to see real upcoming events, venues and local communities.</p>
+          </div>
+          <div className="hub-head__art">
+            <CitySkylineArt />
           </div>
         </header>
 

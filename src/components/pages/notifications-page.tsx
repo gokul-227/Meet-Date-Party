@@ -51,12 +51,8 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
     else groups.push({ label, items: [n] });
   }
   return (
-    <div className="account-page-grid ntf-layout">
-      <aside className="account-context">
-        <section className="account-context-card account-context-card--blue"><span className="account-tile"><Bell size={20}/></span><h2>Your updates</h2><p>Replies, follows and event plans in one place.</p><strong>{rows ? unread : "—"} unread</strong></section>
-        <section className="account-context-card"><h2>Quick links</h2><Link href="/events">Explore events</Link><Link href="/communities">Find communities</Link><Link href="/dating/discover">Dating</Link></section>
-      </aside>
-      <div className="ntf-main">
+    <div className="mdp-fill ntf-layout">
+    <div className="ntf-main">
     <Card className={"ntf" + (rows && rows.length < 6 ? "" : " mdp-grow")} aria-labelledby="ntf-title">
       <div className="ntf__head">
         <div>
@@ -150,12 +146,11 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
       )}
     </Card>
     </div>
-    <aside className="account-context account-context--right"><section className="account-context-card account-context-card--purple"><span className="account-tile"><Heart size={20}/></span><h2>Stay connected</h2><p>See what is happening in your communities and city.</p><Link href="/discover">Discover more</Link></section>{rows && rows.length < 6 && (
-      <>
-        <SuggestedEvents limit={3} />
-        <SuggestedCommunities className="mdp-grow" limit={3} />
-      </>
-    )}</aside>
+    <aside className="ntf-context" aria-label="Explore Meet-Date-Party">
+      <div className="ntf-context__intro"><span className="ntf-context__icon" aria-hidden="true"><HeartHandshake size={21} /></span><div><b>Make a plan</b><span>Find events and communities for your next free evening.</span></div></div>
+      <SuggestedEvents limit={3} />
+      <SuggestedCommunities limit={3} />
+    </aside>
     </div>
   );
 }

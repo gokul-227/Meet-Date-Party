@@ -175,6 +175,11 @@ export function CommunityPage({
           ))}
         </div>
       </section>
+      <section className="community-facts" aria-label="Community details">
+        <div><span className="community-fact-icon community-fact-blue" aria-hidden="true">♧</span><span><b>{memberText(c.memberCount)}</b><small>Community members</small></span></div>
+        <div><span className="community-fact-icon community-fact-green" aria-hidden="true">⌖</span><span><b>{c.city?.name ?? "Online community"}</b><small>Community location</small></span></div>
+        <div><span className="community-fact-icon community-fact-purple" aria-hidden="true">✦</span><span><b>{label(c.category)}</b><small>Shared interest</small></span></div>
+      </section>
       <ErrorBox error={act.error} />
       <div className={tab === "about" ? "mdp-stack" : "mdp-columns"}>
         <div role="tabpanel" className="mdp-stack">

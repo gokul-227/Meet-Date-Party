@@ -269,3 +269,11 @@
     scroll-margin-bottom: calc(96px + var(--mdp-bottom-bar-h));
   }
 }
+.mdp-detail { border-radius: 14px; }
+.mdp-detail .mdp-cover { border-radius: 14px 14px 0 0; overflow: hidden; }
+.mdp-detail .mdp-summary, .mdp-detail .mdp-event-body { border-radius: 0 0 14px 14px; }
+.mdp-detail .mdp-event-date { border-radius: 12px; background: linear-gradient(145deg, #0866ff, #704be1); color: #fff; box-shadow: 0 6px 16px rgb(8 102 255 / 24%); }
+.mdp-detail .mdp-event-date b { color: #fff; }
+.mdp-detail :is(.ev-badges .mdp-badge, .mdp-summary .mdp-badge) { border-radius: 999px; }
+.mdp-detail .mdp-actions .mdp-primary { background: linear-gradient(105deg, #0866ff, #5148e5); }
+.mdp-detail .mdp-actions .mdp-btn { min-height: 42px; }

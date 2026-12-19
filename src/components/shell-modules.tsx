@@ -27,6 +27,14 @@ import {
   Moon,
   Music2,
   Plus,
+  Sparkles,
+  Heart,
+  Plane,
+  Trophy,
+  Palette,
+  Utensils,
+  Brain,
+  Code2,
   Search,
   Settings,
   ShieldCheck,
@@ -42,6 +50,7 @@ import { useRequireAuth } from "./auth-gate";
 import { OUTING_KIND_LABELS } from "./discovery/outing-kinds";
 
 type Item = { href: string; label: string; icon: LucideIcon };
+const CATEGORY_GLYPHS: LucideIcon[] = [Sparkles, Heart, Plane, Trophy, Palette, Utensils, Brain, Code2];
 export type ShellModule = {
   id: string;
   title: string;
@@ -235,11 +244,14 @@ export function ModuleNav({ m, route, signedIn }: { m: ShellModule; route: strin
         <nav aria-label={m.categories.title} className="mdp-module__cats">
           <h3>{m.categories.title}</h3>
           <ul>
-            {m.categories.items.map((c) => (
+            {m.categories.items.map((c, index) => {
+              const Icon = CATEGORY_GLYPHS[index % CATEGORY_GLYPHS.length];
+              return (
               <li key={c.href}>
-                <Link href={c.href}>{c.label}</Link>
+                <Link href={c.href}><span className="mdp-category-glyph" aria-hidden="true"><Icon size={16} /></span>{c.label}</Link>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </nav>
       )}

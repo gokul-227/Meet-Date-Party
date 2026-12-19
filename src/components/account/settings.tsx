@@ -248,9 +248,13 @@ function BlockedPeople() {
 export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m: string) => void }) {
   const [resent, setResent] = useState(false);
   return (
-    <div className="settings-layout">
-      <aside className="account-context"><section className="account-context-card account-context-card--blue"><span className="account-tile"><Settings size={20}/></span><h2>Your account</h2><p>Signed in as</p><strong className="settings-email">{me.email}</strong><Link href="#sign-in">Sign-in & email</Link></section><section className="account-context-card"><h2>Manage your space</h2><Link href="#appearance">Appearance</Link><Link href="#billing">Subscriptions</Link><Link href="#account">Account and data</Link></section></aside>
-      <div className="settings-center"><PageHead icon={<Settings size={24} />} title="Settings" sub="Manage your profile, privacy, and account preferences." />
+    <>
+      <PageHead icon={<Settings size={24} />} title="Settings" sub={"Signed in as " + me.email} />
+      <nav className="set-overview" aria-label="Settings sections">
+        <a href="#profile"><span className="set-overview-icon set-overview-blue" aria-hidden="true"><UserX size={18} /></span><span><b>Profile &amp; privacy</b><small>Update how others see you</small></span></a>
+        <a href="#notifications"><span className="set-overview-icon set-overview-pink" aria-hidden="true"><Heart size={18} /></span><span><b>Notifications</b><small>Choose what reaches your inbox</small></span></a>
+        <a href="#privacy"><span className="set-overview-icon set-overview-purple" aria-hidden="true"><ShieldCheck size={18} /></span><span><b>Account &amp; safety</b><small>Manage access and account data</small></span></a>
+      </nav>
       <div className="set-main">
         <PreferencesForm key={JSON.stringify(prefsOf(me))} me={me} act={act} blocked={<BlockedPeople />} />
         <Section
@@ -340,8 +344,7 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
         <Card as="section" className="acc-section" id="account" aria-labelledby="acc-account">
           <AccountSection />
         </Card>
-      </div></div>
-      <aside className="account-context"><section className="account-context-card account-context-card--purple"><span className="account-tile"><ShieldCheck size={20}/></span><h2>Privacy controls</h2><p>Review blocked people and choose how others can find you.</p><Link href="#privacy">Review privacy</Link></section><section className="account-context-card account-context-card--pink"><h2>Email status</h2><p>{me.emailVerified ? "Your email is verified." : "Verify your email to publish, subscribe and send messages."}</p></section></aside>
-    </div>
+      </div>
+    </>
   );
 }
