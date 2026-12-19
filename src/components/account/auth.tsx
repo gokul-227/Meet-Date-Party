@@ -8,6 +8,7 @@ import { Button, Card } from "@/components/ui";
 import { api as request } from "@/lib/client";
 import { oauthNext } from "@/lib/auth-messages";
 import { CodeSignIn } from "./code-sign-in";
+import { PeopleMeetingArt } from "@/components/art/people-meeting";
 import type { Act } from "@/lib/types";
 import "./account.css";
 
@@ -238,6 +239,7 @@ export function AuthPanel({
             <small>Go out. Meet people. Fall for someone.</small>
           </span>
         </Link>
+        <PeopleMeetingArt />
         <p className="acc-auth__headline">
           Meet people near you.
         </p>
