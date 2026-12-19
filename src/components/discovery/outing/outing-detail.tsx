@@ -1,4 +1,8 @@
 "use client";
+import "@/app/detail-pages.css";
+import { CoverCredit } from "@/components/cover-credit";
+import { RemoteImg } from "@/components/remote-img";
+import { coverAlt, outingCover } from "@/lib/media/covers";
 import { GateButton } from "@/components/auth-gate";
 import Link from "next/link";
 import { useState } from "react";
@@ -18,14 +22,19 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
   if (loading) return <Skeleton />;
   if (error || !o)
     return <ErrorBox error={error || "Outing not found."} onRetry={reload} />;
+  const cover = outingCover(o);
   const live = o.status === "OPEN" || o.status === "FULL";
   async function go(path: string, data: unknown = {}) {
     if (await act.run(`outings/${id}/${path}`, data)) reload();
   }
   return (
-    <div className="soc-page soc-detail">
-      <div>
-        <section className="mdp-card">
+    <div className="soc-page mdp-detail">
+      <header className="mdp-head">
+        <div className="mdp-cover">
+          <RemoteImg src={cover.src} alt={coverAlt(cover, o.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+          <CoverCredit ai={cover.ai} />
+        </div>
+        <div className="mdp-summary">
           <span className="mdp-kicker">{OUTING_KIND_LABELS[o.kind]}</span>
           <h1>{o.title}</h1>
           <p className="mdp-muted">
@@ -37,13 +46,6 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
               </>
             )}
           </p>
-          {o.event && (
-            <p>
-              For the event{" "}
-              <Link href={`/events/${o.event.slug}`}>{o.event.title}</Link>
-            </p>
-          )}
-          {o.description && <p className="soc-pre">{o.description}</p>}
           <div className="soc-row">
             <span className="mdp-badge">
               {o.visibility === "PUBLIC" ? "Public" : "Invite only"}
@@ -57,7 +59,7 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
             </span>
           </div>
           <ErrorBox error={act.error} />
-          <div className="soc-actions">
+          <div className="mdp-actions">
             {!me && (
               <GateButton action="go-together" title={`Sign up to join ${o.title}`} className="mdp-btn mdp-primary">
                 Join
@@ -143,118 +145,132 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
             )}
             <SaveButton targetType="OUTING" targetId={o.id} name={o.title} />
           </div>
-        </section>
-
-        <section className="mdp-card" aria-labelledby="members-h">
-          <h2 id="members-h">Who’s going</h2>
-          <div className="soc-row soc-line">
-            <Avatar user={o.host} />
-            <span className="soc-grow">
-              {o.host.name} <span className="mdp-badge">Host</span>
-            </span>
-          </div>
-          {o.members.map((m) => (
-            <div key={m.user.id} className="soc-row soc-line">
-              <Avatar user={m.user} />
-              <span className="soc-grow">{m.user.name}</span>
-              {o.isHost && live && (
-                <button
-                  className="mdp-btn"
-                  disabled={act.busy}
-                  onClick={() => go("remove", { userId: m.user.id })}
-                >
-                  Remove
-                </button>
-              )}
+        </div>
+      </header>
+      <div className="mdp-columns">
+        <div className="mdp-stack">
+          <section className="mdp-card">
+            <h2>About</h2>
+            <p>Hosted by {o.host.name} in {o.city.name}</p>
+            {o.event && (
+              <p>
+                For the event{" "}
+                <Link href={`/events/${o.event.slug}`}>{o.event.title}</Link>
+              </p>
+            )}
+            {o.description && <p className="soc-pre">{o.description}</p>}
+          </section>
+          <section className="mdp-card" aria-labelledby="members-h">
+            <h2 id="members-h">Who’s going</h2>
+            <div className="soc-row soc-line">
+              <Avatar user={o.host} />
+              <span className="soc-grow">
+                {o.host.name} <span className="mdp-badge">Host</span>
+              </span>
             </div>
-          ))}
-          {o.isHost && o.pending.length > 0 && (
-            <>
-              <h3>Requests and invitations</h3>
-              {o.pending.map((m) => (
-                <div key={m.user.id} className="soc-row soc-line">
-                  <Avatar user={m.user} />
-                  <div className="soc-grow">
-                    {m.user.name}{" "}
-                    <span className="mdp-badge">
-                      {m.status === "REQUESTED" ? "wants to join" : "invited"}
-                    </span>
-                    {m.message && (
-                      <div className="mdp-muted">“{m.message}”</div>
+            {o.members.map((m) => (
+              <div key={m.user.id} className="soc-row soc-line">
+                <Avatar user={m.user} />
+                <span className="soc-grow">{m.user.name}</span>
+                {o.isHost && live && (
+                  <button
+                    className="mdp-btn"
+                    disabled={act.busy}
+                    onClick={() => go("remove", { userId: m.user.id })}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            ))}
+            {o.isHost && o.pending.length > 0 && (
+              <>
+                <h3>Requests and invitations</h3>
+                {o.pending.map((m) => (
+                  <div key={m.user.id} className="soc-row soc-line">
+                    <Avatar user={m.user} />
+                    <div className="soc-grow">
+                      {m.user.name}{" "}
+                      <span className="mdp-badge">
+                        {m.status === "REQUESTED" ? "wants to join" : "invited"}
+                      </span>
+                      {m.message && (
+                        <div className="mdp-muted">“{m.message}”</div>
+                      )}
+                    </div>
+                    {m.status === "REQUESTED" && (
+                      <>
+                        <button
+                          className="mdp-btn mdp-primary"
+                          disabled={act.busy || o.status === "FULL"}
+                          onClick={() =>
+                            go("respond", { userId: m.user.id, action: "accept" })
+                          }
+                        >
+                          Accept
+                        </button>
+                        <button
+                          className="mdp-btn"
+                          disabled={act.busy}
+                          onClick={() =>
+                            go("respond", {
+                              userId: m.user.id,
+                              action: "decline",
+                            })
+                          }
+                        >
+                          Decline
+                        </button>
+                      </>
                     )}
                   </div>
-                  {m.status === "REQUESTED" && (
-                    <>
-                      <button
-                        className="mdp-btn mdp-primary"
-                        disabled={act.busy || o.status === "FULL"}
-                        onClick={() =>
-                          go("respond", { userId: m.user.id, action: "accept" })
-                        }
-                      >
-                        Accept
-                      </button>
-                      <button
-                        className="mdp-btn"
-                        disabled={act.busy}
-                        onClick={() =>
-                          go("respond", {
-                            userId: m.user.id,
-                            action: "decline",
-                          })
-                        }
-                      >
-                        Decline
-                      </button>
-                    </>
-                  )}
-                </div>
-              ))}
-            </>
-          )}
-          {o.isHost && live && (
-            <form
-              className="soc-row soc-invite"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (
-                  await act.run(`outings/${id}/invite`, { username: invitee })
-                ) {
-                  setInvitee("");
-                  reload();
-                }
-              }}
-            >
-              <label className="soc-sr" htmlFor="invitee">
-                Invite by username
-              </label>
-              <input
-                id="invitee"
-                className="soc-input soc-grow"
-                value={invitee}
-                onChange={(e) => setInvitee(e.target.value)}
-                placeholder="Invite by username"
-              />
-              <button
-                className="mdp-btn"
-                disabled={act.busy || !invitee.trim()}
+                ))}
+              </>
+            )}
+            {o.isHost && live && (
+              <form
+                className="soc-row soc-invite"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (
+                    await act.run(`outings/${id}/invite`, { username: invitee })
+                  ) {
+                    setInvitee("");
+                    reload();
+                  }
+                }}
               >
-                Invite
-              </button>
-            </form>
+                <label className="soc-sr" htmlFor="invitee">
+                  Invite by username
+                </label>
+                <input
+                  id="invitee"
+                  className="soc-input soc-grow"
+                  value={invitee}
+                  onChange={(e) => setInvitee(e.target.value)}
+                  placeholder="Invite by username"
+                />
+                <button
+                  className="mdp-btn"
+                  disabled={act.busy || !invitee.trim()}
+                >
+                  Invite
+                </button>
+              </form>
+            )}
+          </section>
+        </div>
+        <aside className="mdp-card soc-chat-side" aria-label="Outing chat">
+          <h2>Group chat</h2>
+          {o.conversationId && live ? (
+            <ChatPanel conversationId={o.conversationId} compact />
+          ) : (
+            <p className="mdp-muted">
+              The group chat opens for the host and accepted members only.
+            </p>
           )}
-        </section>
+        </aside>
       </div>
-      <aside className="mdp-card soc-chat-side" aria-label="Outing chat">
-        <h2>Group chat</h2>
-        {o.conversationId && live ? (
-          <ChatPanel conversationId={o.conversationId} compact />
-        ) : (
-          <p className="mdp-muted">
-            The group chat opens for the host and accepted members only.
-          </p>
-        )}
-      </aside>
     </div>
   );
 }

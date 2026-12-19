@@ -1,0 +1,271 @@
+/* Keep detail layouts independent of the width available beside the shell rail. */
+.mdp-detail {
+  container: detail / inline-size;
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  color: var(--text-1);
+  font: var(--fs-body) / var(--lh-body) var(--font);
+  overflow-wrap: anywhere;
+}
+.mdp-detail,
+.mdp-detail :is(.mdp-stack, .mdp-columns) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.mdp-detail
+  :is(.mdp-columns, .mdp-stack, .mdp-actions, .mdp-form, .soc-row)
+  > *,
+.mdp-detail :is(input, textarea, select, fieldset, .vn-info li > div) {
+  min-width: 0;
+  max-width: 100%;
+}
+.mdp-detail .mdp-columns {
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 380px);
+}
+.mdp-detail .mdp-columns.mdp-left {
+  grid-template-columns: clamp(300px, 36%, 410px) minmax(0, 1fr);
+}
+.mdp-detail :is(.mdp-head, .mdp-card) {
+  margin: 0;
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+/* A profile with no uploaded cover keeps the avatar overlap without a tall blank panel. */
+.mdp-detail .mdp-cover:empty {
+  height: 112px;
+  background: var(--brand-soft);
+}
+.mdp-detail .mdp-cover {
+  position: relative;
+  height: clamp(140px, 24cqi, 264px);
+  overflow: hidden;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--surface-3);
+}
+.mdp-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mdp-summary,
+.mdp-event-body {
+  padding: var(--space-4);
+}
+.mdp-detail .mdp-head h1 {
+  margin: 4px 0;
+  font-size: var(--fs-h1);
+  line-height: var(--lh-tight);
+}
+.mdp-detail .mdp-head p {
+  margin: 4px 0 0;
+}
+.mdp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+:is(.mdp-summary, .mdp-event-body) .mdp-actions {
+  margin-top: 12px;
+}
+.mdp-detail .mdp-btn {
+  white-space: normal;
+  text-decoration: none;
+}
+.mdp-detail .mdp-detail-tabs {
+  display: flex;
+  height: auto;
+  flex-wrap: wrap;
+  margin-inline: 16px;
+  border-top: 1px solid var(--divider-soft);
+}
+.mdp-detail .mdp-detail-tabs button {
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 8px 14px;
+  min-height: 48px;
+  color: var(--text-2);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+.mdp-detail .mdp-detail-tabs button:hover {
+  background: var(--surface-hover);
+}
+.mdp-detail
+  .mdp-detail-tabs
+  button:is([aria-selected="true"], [aria-pressed="true"]) {
+  color: var(--brand-text);
+  border-color: var(--brand);
+}
+.mdp-detail :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  scroll-margin-block: calc(var(--topbar-h) + 12px)
+    calc(var(--mdp-bottom-bar-h) + 16px);
+}
+.mdp-detail .mdp-detail-tabs button:focus-visible {
+  outline-offset: -3px;
+}
+.mdp-detail #tickets {
+  scroll-margin-top: calc(var(--topbar-h) + 12px);
+}
+.mdp-detail .mdp-head nav a {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  color: var(--brand-text);
+}
+.mdp-detail .mdp-head nav[aria-label="Breadcrumb"] {
+  font-size: var(--fs-small);
+}
+.mdp-detail .mdp-card > p:last-child {
+  margin-bottom: 0;
+}
+.mdp-detail .mdp-card > h2:first-child {
+  margin-top: 0;
+}
+.mdp-detail .mdp-summary > .soc-row {
+  margin-top: 8px;
+}
+.mdp-detail .mdp-columns a:not(.mdp-btn, .mdp-tile, .mdp-chip) {
+  overflow-wrap: anywhere;
+}
+.mdp-detail .mdp-summary .mdp-actions .soc-grow {
+  flex-basis: 260px;
+}
+.mdp-event-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+.mdp-event-date {
+  display: grid;
+  text-align: center;
+  padding: 8px 12px;
+  border-radius: var(--radius-card);
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+  font-weight: 700;
+}
+.mdp-event-date b {
+  font-size: var(--fs-h1);
+}
+.mdp-identity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 0 16px 12px;
+}
+.mdp-identity .ui-avatar {
+  margin-top: -64px;
+  border: 4px solid var(--surface);
+  align-self: flex-start;
+  position: relative;
+}
+.mdp-identity .pg-cover__who {
+  flex: 1 1 190px;
+  padding-top: 12px;
+}
+.mdp-profile-tabs {
+  margin: 0 12px;
+  border-top: 1px solid var(--divider);
+}
+.mdp-profile-tabs .ui-tabs {
+  border-bottom: 0;
+}
+.mdp-detail
+  .cx
+  :is(label, input, select, form, textarea, .mdp-card, .adm-table-wrap) {
+  min-width: 0;
+  max-width: 100%;
+}
+.mdp-detail .cx .adm-table-wrap {
+  overflow: auto;
+}
+.mdp-detail .cx .mdp-btn {
+  height: auto;
+}
+.mdp-directory .pg-creator__cover {
+  background: var(--surface-3);
+}
+.mdp-directory .ui-pill {
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: var(--surface-3);
+}
+.mdp-directory .ui-pill[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+}
+@container detail (max-width: 760px) {
+  .mdp-detail .mdp-columns,
+  .mdp-detail .mdp-columns.mdp-left {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mdp-detail .mdp-profile-side {
+    display: contents;
+  }
+  .mdp-profile-extras {
+    order: 2;
+  }
+}
+@container detail (max-width: 600px) {
+  .mdp-identity,
+  .mdp-identity .mdp-actions,
+  .mdp-identity h1 {
+    justify-content: center;
+    text-align: center;
+  }
+  .mdp-identity .pg-cover__who {
+    flex-basis: 100%;
+    padding-top: 0;
+  }
+  .mdp-identity .mdp-actions > * {
+    flex: auto;
+  }
+  .mdp-detail .mdp-detail-tabs {
+    margin-inline: 8px;
+    gap: 0;
+  }
+  .mdp-detail .mdp-detail-tabs button {
+    padding-inline: 8px;
+    font-size: var(--fs-small);
+    flex: auto;
+  }
+  .mdp-detail :is(.mdp-btn, .mdp-actions .ui-btn) {
+    min-height: 44px;
+  }
+  .mdp-detail .mdp-actions .ui-btn {
+    white-space: normal;
+    height: auto;
+  }
+  .mdp-detail .mdp-summary form.soc-grow {
+    flex-basis: 100%;
+  }
+  .mdp-detail .mdp-summary form.soc-grow .soc-input {
+    flex-basis: 100%;
+  }
+  .mdp-detail .mdp-summary .mdp-actions > .mdp-btn {
+    flex: auto;
+  }
+  .mdp-detail :is(.mdp-stack, .mdp-columns) {
+    gap: 8px;
+  }
+}
+@media (max-width: 900px) {
+  .mdp-detail.ev-detail:has(.ev-stickybar) :focus-visible {
+    scroll-margin-bottom: calc(96px + var(--mdp-bottom-bar-h));
+  }
+}

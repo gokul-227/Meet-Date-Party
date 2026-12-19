@@ -2,6 +2,7 @@
 // Creator profile extras (phase 12, sandbox only): membership tiers, tips and pay-per-view unlocks for visitors;
 // tier management, post gating, earnings v2, payouts and analytics for the creator viewing their own profile.
 // Mounted by the architect on creator profiles: <CreatorExtras username="..." />. Owned by the creator-admin agent.
+import { Modal } from "../ui";
 import { GateButton } from "@/components/auth-gate";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
@@ -98,16 +99,22 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
   return (
     <>
       {pending && (
-        <div className="mdp-card" role="dialog" aria-modal="false" aria-labelledby="cx-pay">
-          <h3 id="cx-pay">Confirm sandbox payment</h3>
-          <p>{pending.label}. This is a test payment: no card is charged and no money moves.</p>
-          <div className="adm-actions">
-            <button className="mdp-btn mdp-primary" disabled={!!busy} onClick={confirm}>{busy === "confirm" ? "Confirming…" : "Confirm sandbox payment"}</button>
-            <button className="mdp-btn" disabled={!!busy} onClick={() => setPending(null)}>Not now</button>
-          </div>
-        </div>
+        <Modal
+          open
+          title="Confirm sandbox payment"
+          onClose={() => { if (!busy) setPending(null); }}
+          footer={
+            <div className="mdp-actions">
+              <button className="mdp-btn" disabled={!!busy} onClick={() => setPending(null)}>Not now</button>
+              <button className="mdp-btn mdp-primary" disabled={!!busy} onClick={confirm}>{busy === "confirm" ? "Confirming…" : "Confirm sandbox payment"}</button>
+            </div>
+          }
+        >
+          <p>{pending.label}. This is a test payment. No card is charged and no money moves.</p>
+          <Msg text={msg} />
+        </Modal>
       )}
-      <Msg text={msg} />
+      {!pending && <Msg text={msg} />}
       <section className="mdp-card" aria-labelledby="cx-tiers">
         <div className="mdp-page-head"><h2 id="cx-tiers">Membership tiers</h2><span className="cx-sandbox">Sandbox payments</span></div>
         {t.subscription?.active && <p>You are subscribed at {money(t.subscription.priceCents)}/month. Tier changes apply after your current period ends.</p>}
@@ -231,7 +238,9 @@ function OwnerPanel() {
       <section className="mdp-card" aria-labelledby="cx-own-tiers">
         <div className="mdp-page-head"><h2 id="cx-own-tiers">Your membership tiers</h2><span className="cx-sandbox">Sandbox payments</span></div>
         <p className="mdp-muted">Subscribers whose monthly price is at or above a tier&apos;s price can read posts gated to that tier.</p>
-        {own.error && <p className="mdp-error">{own.error}</p>}
+        {own.error ? <p className="mdp-error">{own.error}</p> : !own.data ? (
+          <div className="mdp-skeleton" aria-busy="true" />
+        ) : !active.length && <p className="mdp-empty">No active tiers yet.</p>}
         <div className="cx-tiers">
           {active.map((t) => <TierEditor key={t.id} t={t} busy={busy} act={act} />)}
         </div>
@@ -246,7 +255,7 @@ function OwnerPanel() {
 
       <section className="mdp-card" aria-labelledby="cx-gate">
         <h2 id="cx-gate">Gate your posts</h2>
-        {!own.data ? <div className="mdp-skeleton" aria-busy="true" /> : !own.data.posts.length ? <p className="mdp-empty">No posts yet. Create one at /creator/posts/new.</p> : (
+        {own.error ? <p className="mdp-error">{own.error}</p> : !own.data ? <div className="mdp-skeleton" aria-busy="true" /> : !own.data.posts.length ? <p className="mdp-empty">No posts yet. Create one at /creator/posts/new.</p> : (
           <ul className="cx-locked">
             {own.data.posts.map((p) => <PostGate key={p.id} p={p} tiers={active} busy={busy} act={act} />)}
           </ul>
@@ -263,7 +272,7 @@ function OwnerPanel() {
               <div><span className="mdp-muted">Net</span><strong>{money(earn.data.netCents)}</strong></div>
               <div><span className="mdp-muted">Available</span><strong>{money(earn.data.availableCents)}</strong></div>
             </div>
-            {earn.data.byMonth.length > 0 && (
+            {!earn.data.byMonth.length ? <p className="mdp-muted">No monthly earnings yet.</p> : (
               <div className="adm-table-wrap"><table className="adm-table"><caption className="adm-sr">Earnings by month</caption>
                 <thead><tr><th scope="col">Month</th><th scope="col">Subscriptions</th><th scope="col">Pay-per-view</th><th scope="col">Tips</th><th scope="col">Fee</th><th scope="col">Net</th></tr></thead>
                 <tbody>{earn.data.byMonth.map((m) => <tr key={m.month}><td>{m.month}</td><td>{money(m.subscriptionsCents)}</td><td>{money(m.ppvCents)}</td><td>{money(m.tipsCents)}</td><td>{money(m.feeCents)}</td><td>{money(m.netCents)}</td></tr>)}</tbody>
@@ -273,7 +282,7 @@ function OwnerPanel() {
               <label>Payout amount (€, min 10.00)<input {...euroProps} placeholder="10.00" required value={payout} onChange={(e) => setPayout(e.target.value)} /></label>
               <button className="mdp-btn mdp-primary" disabled={busy || earn.data.availableCents < 1000}>{earn.data.availableCents < 1000 ? "Need at least €10 available" : "Request payout"}</button>
             </form>
-            {earn.data.payouts.length > 0 && <ul>{earn.data.payouts.map((p) => <li key={p.id}>{money(p.amountCents)} · {p.status.replace(/_/g, " ").toLowerCase()} · {new Date(p.createdAt).toLocaleDateString()}</li>)}</ul>}
+            {!earn.data.payouts.length ? <p className="mdp-muted">No payouts yet.</p> : <ul>{earn.data.payouts.map((p) => <li key={p.id}>{money(p.amountCents)} · {p.status.replace(/_/g, " ").toLowerCase()} · {new Date(p.createdAt).toLocaleDateString()}</li>)}</ul>}
           </>
         )}
       </section>

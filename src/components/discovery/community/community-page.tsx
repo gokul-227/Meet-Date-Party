@@ -1,6 +1,11 @@
 "use client";
+import "@/app/detail-pages.css";
 import { RemoteImg } from "@/components/remote-img";
-import { GateButton, SignupTeaser, useGateReplayed } from "@/components/auth-gate";
+import {
+  GateButton,
+  SignupTeaser,
+  useGateReplayed,
+} from "@/components/auth-gate";
 import { CoverCredit } from "@/components/cover-credit";
 import { communityCover } from "@/lib/media/covers";
 import Link from "next/link";
@@ -9,14 +14,28 @@ import { isOfficial, memberText } from "@/lib/official";
 import { thingsToDoHref } from "@/lib/things-to-do";
 import type { ModuleProps } from "../router";
 import { ChatPanel } from "../soc-chat";
-import { Empty, ErrorBox, SaveButton, Skeleton, label, useAction, useApi } from "../soc-ui";
+import {
+  Empty,
+  ErrorBox,
+  SaveButton,
+  Skeleton,
+  label,
+  useAction,
+  useApi,
+} from "../soc-ui";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { type Community } from "./types";
 import { Discussion } from "./discussion";
 import { Members } from "./members";
 import { CommunityEvents } from "./events";
 
-export function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"] }) {
+export function CommunityPage({
+  slug,
+  me,
+}: {
+  slug: string;
+  me: ModuleProps["me"];
+}) {
   const askConfirm = useConfirm();
   const {
     data: c,
@@ -28,8 +47,10 @@ export function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"
   // Honour ?tab= after mount: `window` does not exist during server rendering.
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("tab");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from the URL on mount
-    if (t && ["discussion", "events", "members", "about"].includes(t)) setTab(t);
+    if (t && ["discussion", "events", "members", "about"].includes(t)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from the URL on mount
+      setTab(t);
+    }
   }, []);
   const act = useAction();
   const [chatId, setChatId] = useState<string | null>(null);
@@ -52,22 +73,24 @@ export function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"
   }
   const tabs = [
     "discussion",
-    "events",
     "members",
+    "events",
     "about",
     ...(active ? ["chat"] : []),
   ];
   return (
-    <div className="soc-page">
-      <section className="mdp-card soc-hero">
-        <div className="soc-hero-cover" aria-hidden="true">
-          <RemoteImg src={communityCover(c, isOfficial(c.owner)).src} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+    <div className="soc-page mdp-detail">
+      <section className="mdp-head">
+        <div className="mdp-cover" aria-hidden="true">
+          <RemoteImg
+            src={communityCover(c, isOfficial(c.owner)).src}
+            fill
+            sizes="(max-width: 1180px) 100vw, 1180px"
+            preload
+          />
           <CoverCredit ai />
         </div>
-        <div className="soc-comm-head">
-          <div className="soc-comm-cover" aria-hidden="true">
-            {c.name.slice(0, 1).toUpperCase()}
-          </div>
+        <div className="mdp-summary soc-row">
           <div className="soc-grow">
             <span className="mdp-kicker">
               {label(c.category)} · {label(c.kind)}
@@ -84,12 +107,22 @@ export function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"
             <p className="mdp-muted">
               {c.visibility === "PRIVATE" ? "Private" : "Public"} community ·{" "}
               {memberText(c.memberCount)}
+              {active && " · Joined"}
               {c.city ? ` · ${c.city.name}` : ""}
             </p>
           </div>
-          <div className="soc-actions">
+          <div className="mdp-actions">
             {!me ? (
-              <GateButton action="join" target={c.name} payload={{ kind: "api", path: `communities/${slug}/join`, body: {} }} className="mdp-btn mdp-primary">
+              <GateButton
+                action="join"
+                target={c.name}
+                payload={{
+                  kind: "api",
+                  path: `communities/${slug}/join`,
+                  body: {},
+                }}
+                className="mdp-btn mdp-primary"
+              >
                 {c.visibility === "PRIVATE" ? "Request to join" : "Join"}
               </GateButton>
             ) : !c.myStatus ? (
@@ -123,7 +156,7 @@ export function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"
           </div>
         </div>
         <div
-          className="soc-tabs soc-hero-tabs"
+          className="mdp-detail-tabs"
           role="tablist"
           aria-label="Community sections"
         >
@@ -132,7 +165,6 @@ export function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"
               key={t}
               role="tab"
               aria-selected={tab === t}
-              className="soc-tab"
               onClick={() => (t === "chat" ? openChat() : setTab(t))}
             >
               {label(t)}
@@ -144,72 +176,107 @@ export function CommunityPage({ slug, me }: { slug: string; me: ModuleProps["me"
         </div>
       </section>
       <ErrorBox error={act.error} />
-      <div role="tabpanel">
-        {tab === "about" && (
-          <section className="mdp-card">
+      <div className={tab === "about" ? "mdp-stack" : "mdp-columns"}>
+        <div role="tabpanel" className="mdp-stack">
+          {tab === "about" && (
+            <section className="mdp-card">
+              <h2>About</h2>
+              <p className="soc-pre">
+                {c.description || "No description yet."}
+              </p>
+              {isOfficial(c.owner) && (
+                <p className="mdp-muted">
+                  An official Meet-Date-Party starter community.
+                  {c.city && (
+                    <>
+                      {" "}
+                      <Link href={thingsToDoHref(c.city.slug)}>
+                        See what&apos;s on in {c.city.name}
+                      </Link>{" "}
+                      or{" "}
+                      <Link href={`/events?city=${c.city.slug}`}>
+                        browse events
+                      </Link>
+                      .
+                    </>
+                  )}
+                </p>
+              )}
+              <p className="mdp-muted">
+                Created by {c.owner.name}.{" "}
+                {c.visibility === "PRIVATE"
+                  ? "Only members can see posts, members and chat."
+                  : "Anyone can see posts. Members can post and chat."}
+              </p>
+              {c.canManage && c.myRole === "OWNER" && (
+                <button
+                  className="mdp-btn soc-danger"
+                  onClick={async () => {
+                    if (
+                      (await askConfirm({
+                        title: "Delete this community?",
+                        message:
+                          "Members will lose access. This cannot be undone.",
+                        confirmLabel: "Delete community",
+                        danger: true,
+                      })) &&
+                      (await act.run(`communities/${slug}/delete`))
+                    )
+                      window.location.href = "/communities";
+                  }}
+                >
+                  Delete community
+                </button>
+              )}
+            </section>
+          )}
+          {tab !== "about" &&
+            tab !== "events" &&
+            tab !== "chat" &&
+            !c.canSee && (
+              <Empty title="This is a private community">
+                Request to join to see the discussion and members.
+              </Empty>
+            )}
+          {tab === "discussion" && c.canSee && (
+            <Discussion slug={slug} canPost={active} />
+          )}
+          {tab === "members" && !me && (
+            <section className="mdp-card">
+              <SignupTeaser
+                action="members"
+                title={`Sign up to see who's in ${c.name}`}
+                count={c.memberCount}
+                noun={["member", "members"]}
+                cta="Sign up to see the members"
+              />
+            </section>
+          )}
+          {tab === "members" && me && c.canSee && (
+            <Members
+              slug={slug}
+              canManage={!!c.canManage}
+              isOwner={c.myRole === "OWNER"}
+            />
+          )}
+          {tab === "events" && <CommunityEvents slug={slug} />}
+          {tab === "chat" &&
+            (chatId ? (
+              <ChatPanel conversationId={chatId} />
+            ) : act.busy ? (
+              <Skeleton rows={2} />
+            ) : null)}
+        </div>
+        {tab !== "about" && (
+          <aside className="mdp-card">
             <h2>About</h2>
             <p className="soc-pre">{c.description || "No description yet."}</p>
-            {isOfficial(c.owner) && (
-              <p className="mdp-muted">
-                An official Meet-Date-Party starter community.
-                {c.city && (
-                  <>
-                    {" "}
-                    <Link href={thingsToDoHref(c.city.slug)}>See what&apos;s on in {c.city.name}</Link> or{" "}
-                    <Link href={`/events?city=${c.city.slug}`}>browse events</Link>.
-                  </>
-                )}
-              </p>
-            )}
-            <p className="mdp-muted">
-              Created by {c.owner.name}.{" "}
-              {c.visibility === "PRIVATE"
-                ? "Only members can see posts, members and chat."
-                : "Anyone can see posts. Members can post and chat."}
-            </p>
-            {c.canManage && c.myRole === "OWNER" && (
-              <button
-                className="mdp-btn soc-danger"
-                onClick={async () => {
-                  if (
-                    (await askConfirm({ title: "Delete this community?", message: "Members will lose access. This cannot be undone.", confirmLabel: "Delete community", danger: true })) &&
-                    (await act.run(`communities/${slug}/delete`))
-                  )
-                    window.location.href = "/communities";
-                }}
-              >
-                Delete community
-              </button>
-            )}
-          </section>
+            <p className="mdp-muted">Created by {c.owner.name}</p>
+            <button className="mdp-btn" onClick={() => setTab("about")}>
+              View community details
+            </button>
+          </aside>
         )}
-        {tab !== "about" && tab !== "events" && tab !== "chat" && !c.canSee && (
-          <Empty title="This is a private community">
-            Request to join to see the discussion and members.
-          </Empty>
-        )}
-        {tab === "discussion" && c.canSee && (
-          <Discussion slug={slug} canPost={active} />
-        )}
-        {tab === "members" && !me && (
-          <section className="mdp-card">
-            <SignupTeaser action="members" title={`Sign up to see who's in ${c.name}`} count={c.memberCount} noun={["member", "members"]} cta="Sign up to see the members" />
-          </section>
-        )}
-        {tab === "members" && me && c.canSee && (
-          <Members
-            slug={slug}
-            canManage={!!c.canManage}
-            isOwner={c.myRole === "OWNER"}
-          />
-        )}
-        {tab === "events" && <CommunityEvents slug={slug} />}
-        {tab === "chat" &&
-          (chatId ? (
-            <ChatPanel conversationId={chatId} />
-          ) : act.busy ? (
-            <Skeleton rows={2} />
-          ) : null)}
       </div>
     </div>
   );

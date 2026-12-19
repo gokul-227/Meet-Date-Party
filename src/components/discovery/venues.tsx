@@ -1,4 +1,5 @@
 "use client";
+import "@/app/detail-pages.css";
 // Venues module: /venues (list + map split), /venues/favorites, /venues/new, /venues/:slug (tabbed venue page).
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -302,65 +303,65 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
     } catch {}
   };
   return (
-    <article className={"vn-detail" + (night ? " nl-theme" : "")}>
-      <header className="vn-hero has-img">
-        <RemoteImg className="ev-hero-img" src={venueCover(v).src} alt={coverAlt(venueCover(v), v.name)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
-        <CoverCredit ai={venueCover(v).ai} credit={v.imageCredit} />
-        <nav className="ev-crumb" aria-label="Breadcrumb">
-          <Link href={night ? "/nightlife" : "/venues"}>‹ {night ? "Nightlife" : "Places"}</Link> · {v.city.name}
-        </nav>
-        <h1>{v.name}</h1>
-        <p className="ev-badges">
-          <span className="mdp-badge">{venueCategoryLabel(v.category)}</span>
-          <OpenBadge open={v.openNow} />
-          {v.adultOnly && <span className="mdp-badge mdp-adult">18+</span>}
-          {v.status !== "ACTIVE" && <span className="mdp-badge">Status: {v.status.replace("_", " ").toLowerCase()}</span>}
-          <span className="mdp-badge">{v.source.label}</span>
-        </p>
-        <div className="vn-follow">
-          <button className={"mdp-btn" + (v.favorited ? "" : " mdp-primary")} disabled={busy} aria-pressed={v.favorited} onClick={() => gate({ action: "save", target: v.name, payload: { kind: "api", path: "saved/toggle", body: { targetType: "VENUE", targetId: v.id, saved: true } } }, () => act(async () => ((await api<{ favorited: boolean }>(`venues/${v.id}/favorite`, {})).favorited ? "Saved." : "Removed from saved.")))}>
-            <Heart size={16} aria-hidden /> {v.favorited ? "Saved" : "Save"} · {v.favorites}
-          </button>
-          <small>Never miss an event here.</small>
+    <article className={"mdp-detail vn-detail" + (night ? " nl-theme" : "")}>
+      <header className="mdp-head">
+        <div className="mdp-cover">
+          <RemoteImg src={venueCover(v).src} alt={coverAlt(venueCover(v), v.name)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+          <CoverCredit ai={venueCover(v).ai} credit={v.imageCredit} />
+        </div>
+        <div className="mdp-summary">
+          <nav className="mdp-muted" aria-label="Breadcrumb">
+            <Link href={night ? "/nightlife" : "/venues"}>‹ {night ? "Nightlife" : "Places"}</Link> · {v.city.name}
+          </nav>
+          <h1>{v.name}</h1>
+          <p className="ev-badges">
+            <span className="mdp-badge">{venueCategoryLabel(v.category)}</span>
+            <OpenBadge open={v.openNow} />
+            {v.adultOnly && <span className="mdp-badge mdp-adult">18+</span>}
+            {v.status !== "ACTIVE" && <span className="mdp-badge">Status: {v.status.replace("_", " ").toLowerCase()}</span>}
+            <span className="mdp-badge">{v.source.label}</span>
+          </p>
+          <div className="mdp-actions">
+            <button className={"mdp-btn" + (v.favorited ? "" : " mdp-primary")} disabled={busy} aria-pressed={v.favorited} onClick={() => gate({ action: "save", target: v.name, payload: { kind: "api", path: "saved/toggle", body: { targetType: "VENUE", targetId: v.id, saved: true } } }, () => act(async () => ((await api<{ favorited: boolean }>(`venues/${v.id}/favorite`, {})).favorited ? "Saved." : "Removed from saved.")))}>
+              <Heart size={16} aria-hidden /> {v.favorited ? "Saved" : "Save"} · {v.favorites}
+            </button>
+            <a className="mdp-btn" href={v.directions.osm} target="_blank" rel="noreferrer">
+              <Navigation size={18} aria-hidden /> Directions
+            </a>
+            <a className="mdp-btn" href={v.directions.geo}>
+              <MapPin size={18} aria-hidden /> Maps app
+            </a>
+            <button className="mdp-btn" onClick={share}>
+              <Share2 size={18} aria-hidden /> Share
+            </button>
+            <button className="mdp-btn" onClick={() => setTab("nearby")}>
+              <Star size={18} aria-hidden /> Nearby
+            </button>
+          </div>
+        </div>
+
+        <div className="mdp-detail-tabs" role="tablist" aria-label="Sections">
+          {(
+            [
+              ["overview", "Overview"],
+              ["upcoming", `Upcoming (${v.events.length})`],
+              ["reviews", `Reviews (${v.ratingCount})`],
+              ["nearby", "Nearby"],
+            ] as const
+          ).map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+              {l}
+            </button>
+          ))}
         </div>
       </header>
-
-      <div className="vn-actionrow">
-        <a className="vn-round" href={v.directions.osm} target="_blank" rel="noreferrer">
-          <Navigation size={18} aria-hidden /> Directions
-        </a>
-        <a className="vn-round" href={v.directions.geo}>
-          <MapPin size={18} aria-hidden /> Maps app
-        </a>
-        <button className="vn-round" onClick={share}>
-          <Share2 size={18} aria-hidden /> Share
-        </button>
-        <button className="vn-round" onClick={() => setTab("nearby")}>
-          <Star size={18} aria-hidden /> Nearby
-        </button>
-      </div>
       <Status msg={msg} />
 
-      <div className="ev-tabs ev-tabs-light" role="tablist" aria-label="Sections">
-        {(
-          [
-            ["overview", "Overview"],
-            ["upcoming", `Upcoming (${v.events.length})`],
-            ["reviews", `Reviews (${v.ratingCount})`],
-            ["nearby", "Nearby"],
-          ] as const
-        ).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-            {l}
-          </button>
-        ))}
-      </div>
-
       {tab === "overview" && (
-        <div className="ev-columns">
-          <div className="ev-maincol">
+        <div className="mdp-columns">
+          <div className="mdp-stack">
             <section className="mdp-card vn-info">
-              <h2>Info</h2>
+              <h2>About</h2>
               <ul>
                 <li>
                   <MapPin size={16} aria-hidden />
@@ -427,7 +428,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
               </section>
             )}
           </div>
-          <aside className="ev-side">
+          <aside className="mdp-stack">
             <section className="mdp-card">
               <h2>Location</h2>
               <SlippyMap center={{ lat: v.lat, lng: v.lng }} zoom={16} label={`Map showing ${v.name}`} markers={[{ id: v.id, lat: v.lat, lng: v.lng, label: v.name }]} selectedId={v.id} dark={night} />

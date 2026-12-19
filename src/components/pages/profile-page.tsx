@@ -18,16 +18,27 @@ import {
   UserPlus,
 } from "lucide-react";
 import type { Account, Act, Creator } from "@/lib/types";
-import { Avatar, Button, Card, CardTitle, EmptyState, Tabs, useConfirm } from "../ui";
+import {
+  Avatar,
+  Button,
+  Card,
+  CardTitle,
+  EmptyState,
+  Tabs,
+  useConfirm,
+} from "../ui";
 import { CreatorExtras } from "../discovery/creator-extras";
 import "./pages.css";
+import "@/app/detail-pages.css";
 
-const price = (c: Creator) => (c.monthlyPriceCents ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free");
+const price = (c: Creator) =>
+  c.monthlyPriceCents
+    ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo"
+    : "Free";
 
 /**
  * /:username, /:username/posts, /:username/media. Cover, overlapping avatar, name, stats and actions,
  * then tabs; Posts and Photos are routes (the feed is passed in as children), About and Events are local views.
- * The cover header is local to this page (pg-cover in pages.css) until a shared CoverHeader primitive lands.
  */
 export function ProfilePage({
   creator,
@@ -61,11 +72,19 @@ export function ProfilePage({
       }))
     )
       return;
-    const t = await act("subscriptions/checkout", { creatorId: creator.id, idempotencyKey: crypto.randomUUID() });
-    if (t) await act("subscriptions/confirm", { transactionId: t.transactionId });
+    const t = await act("subscriptions/checkout", {
+      creatorId: creator.id,
+      idempotencyKey: crypto.randomUUID(),
+    });
+    if (t)
+      await act("subscriptions/confirm", { transactionId: t.transactionId });
   };
   const message = async () => {
-    if (!me) return gate({ action: "message", title: `Sign up to message ${creator.name}` });
+    if (!me)
+      return gate({
+        action: "message",
+        title: `Sign up to message ${creator.name}`,
+      });
     const c = await act("conversations", { recipientId: creator.id });
     if (c?.id) router.push("/messages?conversation=" + c.id);
   };
@@ -88,7 +107,11 @@ export function ProfilePage({
       {creator.website && (
         <li>
           <Globe size={20} aria-hidden="true" />
-          <a href={creator.website} target="_blank" rel="noopener noreferrer nofollow">
+          <a
+            href={creator.website}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+          >
             {creator.website.replace(/^https?:\/\//, "")}
           </a>
         </li>
@@ -102,50 +125,87 @@ export function ProfilePage({
     </ul>
   );
   return (
-    <div className="pg-profile">
-      <Card className="pg-cover">
-        <div className="pg-cover__image">
-          {creator.coverId ? <img alt="" src={"/api/media/" + creator.coverId} /> : null}
+    <div className="mdp-detail mdp-stack">
+      <header className="mdp-head">
+        <div className="mdp-cover">
+          {creator.coverId ? (
+            <img alt="" src={"/api/media/" + creator.coverId} />
+          ) : null}
         </div>
-        <div className="pg-cover__bar">
-          <Avatar user={creator} size={168} className="pg-cover__avatar" />
+        <div className="mdp-identity">
+          <Avatar user={creator} size={128} />
           <div className="pg-cover__who">
             <h1>
               {creator.name}
-              {creator.verification === "APPROVED" && <BadgeCheck size={22} aria-label="Verified creator" />}
+              {creator.verification === "APPROVED" && (
+                <BadgeCheck size={22} aria-label="Verified creator" />
+              )}
             </h1>
             <p className="pg-cover__handle">@{creator.username}</p>
             <p className="pg-cover__stats">
-              <b>{creator.followerCount}</b> followers <span aria-hidden="true">·</span> <b>{creator.postCount}</b> posts
+              <b>{creator.followerCount}</b> followers{" "}
+              <span aria-hidden="true">·</span> <b>{creator.postCount}</b> posts
             </p>
           </div>
           {!self && (
-            <div className="pg-cover__actions">
+            <div className="mdp-actions">
               <Button
                 variant={creator.following ? "secondary" : "primary"}
-                icon={creator.following ? <UserCheck size={18} /> : <UserPlus size={18} />}
+                icon={
+                  creator.following ? (
+                    <UserCheck size={18} />
+                  ) : (
+                    <UserPlus size={18} />
+                  )
+                }
                 disabled={busy}
                 aria-pressed={creator.following}
-                onClick={() => (me ? act("follow", { creatorId: creator.id }) : gate({ action: "follow", target: creator.name, payload: { kind: "api", path: "follow", body: { creatorId: creator.id, following: true } } }))}
+                onClick={() =>
+                  me
+                    ? act("follow", { creatorId: creator.id })
+                    : gate({
+                        action: "follow",
+                        target: creator.name,
+                        payload: {
+                          kind: "api",
+                          path: "follow",
+                          body: { creatorId: creator.id, following: true },
+                        },
+                      })
+                }
               >
                 {creator.following ? "Following" : "Follow"}
               </Button>
-              <Button variant="secondary" icon={<MessageCircle size={18} />} disabled={busy} onClick={message}>
+              <Button
+                variant="secondary"
+                icon={<MessageCircle size={18} />}
+                disabled={busy}
+                onClick={message}
+              >
                 Message
               </Button>
               {creator.subscribed ? (
-                <Button variant="soft" icon={<Star size={18} />} href="/subscriptions">
+                <Button
+                  variant="soft"
+                  icon={<Star size={18} />}
+                  href="/subscriptions"
+                >
                   Subscribed
                 </Button>
               ) : (
-                <Button variant="soft" icon={<Star size={18} />} disabled={busy} onClick={subscribe}>
+                <Button
+                  variant="soft"
+                  icon={<Star size={18} />}
+                  disabled={busy}
+                  onClick={subscribe}
+                >
                   Subscribe · {price(creator)}
                 </Button>
               )}
             </div>
           )}
           {self && (
-            <div className="pg-cover__actions">
+            <div className="mdp-actions">
               <Button variant="secondary" href="/creator/settings">
                 Edit profile
               </Button>
@@ -155,14 +215,15 @@ export function ProfilePage({
             </div>
           )}
         </div>
-        <div className="pg-cover__tabs">
+        <div className="mdp-profile-tabs">
           <Tabs
             label="Profile sections"
             value={view}
             onChange={(v) => {
               setView(v);
               if (v === "posts" && routed !== "posts") router.push(base);
-              if (v === "photos" && routed !== "photos") router.push(base + "/media");
+              if (v === "photos" && routed !== "photos")
+                router.push(base + "/media");
             }}
             items={[
               { id: "posts", label: "Posts" },
@@ -172,15 +233,15 @@ export function ProfilePage({
             ]}
           />
         </div>
-      </Card>
+      </header>
       {view === "about" ? (
-        <Card pad className="pg-about">
+        <Card pad className="mdp-card mdp-stack">
           <CardTitle>About</CardTitle>
           {creator.bio && <p className="pg-intro__bio">{creator.bio}</p>}
           {about}
         </Card>
       ) : view === "events" ? (
-        <Card>
+        <Card className="mdp-card">
           <EmptyState
             icon={<CalendarDays size={28} />}
             title="No upcoming events"
@@ -190,21 +251,22 @@ export function ProfilePage({
           </EmptyState>
         </Card>
       ) : (
-        <div className="pg-profile__cols">
-          <aside className="pg-profile__side">
-            <Card pad>
+        <div className="mdp-columns mdp-left">
+          <aside className="mdp-stack mdp-profile-side">
+            <Card pad className="mdp-card">
               <CardTitle>Intro</CardTitle>
               {creator.bio && <p className="pg-intro__bio">{creator.bio}</p>}
               {about}
             </Card>
-            <div className="pg-profile__extras">
+            <div className="mdp-profile-extras">
               <CreatorExtras username={creator.username} />
             </div>
           </aside>
-          <div className="pg-profile__feed">
+          <div className="mdp-stack">
             {view === "photos" && (
               <Card pad className="pg-feed-label">
-                <ImageIcon size={18} aria-hidden="true" /> Posts with photos and videos
+                <ImageIcon size={18} aria-hidden="true" /> Posts with photos and
+                videos
                 <Link href={base}>All posts</Link>
               </Card>
             )}
