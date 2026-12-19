@@ -11,6 +11,7 @@ import { fetchJson, requireArray } from "../http";
 import { cleanRichText, cleanText, httpOrEmpty } from "../text";
 import type { Connector, NormalizedEvent } from "../types";
 import { zonedToUtc } from "./ical-parser";
+import { plainEventText } from "@/lib/plain-event-text";
 
 export const KULTURDATEN_API = "https://api-v2.kulturdaten.berlin/api";
 
@@ -52,7 +53,7 @@ export function normalizeKulturdaten(e: KdEvent, opts: { citySlug: string; now?:
   if (end && end <= start) end = null;
   if ((end ?? start) < (opts.now ?? new Date(Date.now() - 24 * 3600_000))) return null;
   const categories = (a?.tags ?? []).map((t) => cleanText(t.replace(/^attraction\.category\./, "").replace(/([a-z])([A-Z])/g, "$1 $2"), 60)).filter(Boolean);
-  const description = cleanRichText(lang(a?.description), 8000);
+  const description = cleanRichText(plainEventText(lang(a?.description)), 8000);
   const cls = classifyEvent({ title, categories, description });
   const addr = l?.address;
   return {

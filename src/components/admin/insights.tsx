@@ -53,7 +53,7 @@ function GateFunnel({ days }: { days: string }) {
             {([["Gate shown", data.totals.shown], ["Sign-up started", data.totals.started], ["Completed", data.totals.completed], ["Conversion", pct(data.totals.completed, data.totals.shown)], ["Join prompts shown", data.totals.promptShown], ["Join prompt clicks", data.totals.promptClicked]] as const).map(([k, v]) => (
               <div className="mdp-card adm-kpi" key={k}>
                 <span className="mdp-muted">{k}</span>
-                <strong>{typeof v === "number" ? v.toLocaleString() : v}</strong>
+                <strong>{typeof v === "number" ? v.toLocaleString("en-GB") : v}</strong>
               </div>
             ))}
           </div>
@@ -95,7 +95,7 @@ export function AdminAnalytics() {
             {Object.entries(data.totals).map(([k, v]) => (
               <div className="mdp-card adm-kpi" key={k}>
                 <span className="mdp-muted">{k}</span>
-                <strong>{v.toLocaleString()}</strong>
+                <strong>{v.toLocaleString("en-GB")}</strong>
               </div>
             ))}
           </div>

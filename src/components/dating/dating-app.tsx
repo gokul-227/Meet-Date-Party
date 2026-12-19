@@ -1064,7 +1064,7 @@ function Notifications() {
               <Bell size={20} />
               <div>
                 <strong>{n.body}</strong>
-                <p>{new Date(n.created_at).toLocaleString()}</p>
+                <p>{new Date(n.created_at).toLocaleString("en-GB")}</p>
               </div>
               {!n.read_at && (
                 <button
@@ -1164,7 +1164,7 @@ function Plans() {
         data.history.map((s: any) => (
           <p key={s.id}>
             {s.plan} · {s.status} ·{" "}
-            {new Date(s.created_at).toLocaleDateString()}
+            {new Date(s.created_at).toLocaleDateString("en-GB", { timeZone: "UTC" })}
           </p>
         ))
       ) : (
@@ -1626,7 +1626,7 @@ function Admin() {
           {!data.audit.length && <p className="muted">No audit entries.</p>}
           {data.audit.map((a: any) => (
             <p className="audit" key={a.id}>
-              {new Date(a.created_at).toLocaleString()} · {a.action} ·{" "}
+              {new Date(a.created_at).toLocaleString("en-GB")} · {a.action} ·{" "}
               {a.actor_id}
             </p>
           ))}

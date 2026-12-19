@@ -58,14 +58,14 @@ export function AdminDashboard() {
               Not shown: "daily active" (sessions are never touched after sign-in, so it only counted sign-ins),
               dating profiles (separate database) and a combined revenue figure (mixed currencies; see Billing › Revenue). */}
           <div className="adm-kpi-grid adm-totals">
-            <Kpi label="Registered accounts" value={d.users.toLocaleString()} hint="Includes staff and suspended accounts" />
+            <Kpi label="Registered accounts" value={d.users.toLocaleString("en-GB")} hint="Includes staff and suspended accounts" />
             <Kpi label="New accounts today" value={d.signupsToday} hint={`Created since 00:00 UTC · ${d.signups7d} in the last 7 days`} />
             <Kpi label="Sign-ins, last 24 h" value={d.dau} hint="Distinct users with a new session in 24 h" />
-            <Kpi label="Creators" value={d.creators.toLocaleString()} hint="Accounts with the creator role" />
-            <Kpi label="Upcoming public events" value={d.eventsLive.toLocaleString()} hint="Published, public, starting from now" />
-            <Kpi label="Active venues" value={d.venues.toLocaleString()} hint="Venues marked active" />
-            <Kpi label="Communities" value={d.communities.toLocaleString()} hint="Not removed by moderators" />
-            <Kpi label="Posts" value={d.posts.toLocaleString()} hint="Not removed by moderators" />
+            <Kpi label="Creators" value={d.creators.toLocaleString("en-GB")} hint="Accounts with the creator role" />
+            <Kpi label="Upcoming public events" value={d.eventsLive.toLocaleString("en-GB")} hint="Published, public, starting from now" />
+            <Kpi label="Active venues" value={d.venues.toLocaleString("en-GB")} hint="Venues marked active" />
+            <Kpi label="Communities" value={d.communities.toLocaleString("en-GB")} hint="Not removed by moderators" />
+            <Kpi label="Posts" value={d.posts.toLocaleString("en-GB")} hint="Not removed by moderators" />
             <Kpi label="Active creator subscriptions" value={d.activeSubscriptions} hint="Subscriptions marked active" />
           </div>
           <h2 className="adm-h2">Alerts and pending work</h2>

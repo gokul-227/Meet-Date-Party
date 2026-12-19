@@ -14,7 +14,7 @@ import { coverAlt, eventCover, type ImageCredit } from "@/lib/media/covers";
 import type { ModuleProps } from "./router";
 import { thingsToDoHref, topicForCategory } from "@/lib/things-to-do";
 import { setPageCity } from "./shell-widgets";
-import { Avatar, EventCard, Loading, QrCode, Status, categoryLabel, fmtDate, relativeDay, genreLabel, priceText, rsvpLabel, useAdultPref, type EventCardT, type Person } from "./ev-common";
+import { Avatar, EventCard, Loading, QrCode, Status, categoryLabel, eventTime, fmtDate, relativeDay, genreLabel, priceText, rsvpLabel, useAdultPref, type EventCardT, type Person } from "./ev-common";
 
 type Detail = EventCardT & {
   imageCredit?: ImageCredit | null;
@@ -281,7 +281,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
                 {fmtDate(e.startsAt, e.timezone, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
               </time>
               {" "}<span className="mdp-muted ev-when-time">
-                {fmtDate(e.startsAt, e.timezone, { hour: "2-digit", minute: "2-digit" })}
+                {eventTime(e)}
                 {e.endsAt && (
                   <>
                     {" – "}

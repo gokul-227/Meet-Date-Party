@@ -13,7 +13,7 @@ export function OutingCard({ o }: { o: Outing }) {
         <RemoteImg className="soc-outing-img" src={outingCover({ id: o.event?.slug ?? o.id }).src} fill sizes="(max-width: 600px) 100vw, 360px" />
         <span className="soc-date">
           <small>
-            {new Date(o.startsAt).toLocaleString(undefined, { month: "short" })}
+            {new Date(o.startsAt).toLocaleString("en-GB", { timeZone: "UTC", month: "short" })}
           </small>
           {new Date(o.startsAt).getDate()}
         </span>

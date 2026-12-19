@@ -159,7 +159,7 @@ export function SignInPrompt({ what }: { what: string }) {
 }
 
 export const when = (d: string | Date) =>
-  new Date(d).toLocaleString(undefined, {
+  new Date(d).toLocaleString("en-GB", { timeZone: "UTC",
     weekday: "short",
     month: "short",
     day: "numeric",

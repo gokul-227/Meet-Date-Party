@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MUSIC_GENRES, NIGHTLIFE_VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
-import { useCity } from "./shell-widgets";
+import { CitySelector, useCity } from "./shell-widgets";
 import { AdultToggle, Empty, ErrorBox, EventCard, Loading, OpenBadge, genreLabel, useAdultPref, useApi, venueCategoryLabel, type EventCardT } from "./ev-common";
 import { DayGroupedList } from "./ev-list";
 import { VenueDetail, VenueSearch } from "./venues";
@@ -88,7 +88,7 @@ function NightlifeGuide({ me }: ModuleProps) {
       </div>
       {!city ? (
         <Empty title="Pick a city">
-          <p>Use the city selector in the top bar to open its nightlife guide.</p>
+          <p>Choose a city to see its nightlife guide.</p><CitySelector />
         </Empty>
       ) : error ? (
         <ErrorBox error={error} retry={reload} />
