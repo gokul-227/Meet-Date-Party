@@ -1,14 +1,167 @@
 import Link from "next/link";
-import { CalendarDays, Heart, ShieldCheck, Users } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ShieldCheck, Users } from "lucide-react";
 import { viewer, publicUser } from "@/lib/security";
 import { redirect } from "next/navigation";
 import { loginRedirect } from "@/lib/login-redirect";
 import { PublicBar } from "@/components/public-bar";
 import DatingEntry from "@/components/dating/entry";
+import { INTENTION_LABELS, PROMPT_TEXT } from "@/components/dating/options";
+import { DatingDuoArt, FriendsOutArt, SafetyArt } from "@/components/artwork/scenes";
+import { JoinBand, PublicFooter, nextQuery } from "@/components/public/kit";
 export const metadata = { title: "Dating", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const PUBLIC_PREVIEW_SLUGS = new Set(["", "discover", "plans", "safety"]);
+
+const POINTS = [
+  [CalendarDays, "", "Start from a real plan", "Connect around real local events, concerts and nightlife — not just endless swiping."],
+  [ShieldCheck, "pk-ico--green", "Stay in control", "Built-in block, report and privacy controls. Your exact location is never shared."],
+  [Users, "pk-ico--violet", "One account", "One passwordless account for events, communities, outings and dating."],
+] as const;
+
+const STEPS = [
+  ["", "Create your profile", "Add photos, answer a few prompts and say what you are looking for."],
+  ["pk-ico--violet", "Set your filters", "Choose age, distance and who you want to meet. You only see people whose choices fit yours, too."],
+  ["pk-ico--pink", "Like and match", "When you both like each other it is a match, and you can start a chat."],
+  ["pk-ico--orange", "Go somewhere", "Pick something from the event listings and meet in a public place."],
+] as const;
+
+const FAQ = [
+  ["Does dating cost anything?", "No. Every plan is free during launch and we do not ask for card details. We will tell you before any charge."],
+  ["Do I have to use dating?", "No. Dating is optional. You can use events, communities and outings without ever creating a dating profile."],
+  ["What do other people see about my location?", "Only an approximate distance, never your coordinates. You can also hide your distance completely."],
+  ["Who can join?", "Dating is strictly for adults aged 18 or older. Report anyone who seems younger and our team will look into it."],
+] as const;
+
+function DatingPreview({ next }: { next: string }) {
+  const q = nextQuery(next);
+  return (
+    <div className="pk">
+      <PublicBar returnTo={next} />
+      <main id="main-content" className="pk-main">
+        <section className="pk-hero">
+          <div className="pk-hero__copy">
+            <span className="pk-hero__kicker">Dating · 18+ · Free during launch</span>
+            <h1>Date people who go to the same things</h1>
+            <p className="pk-hero__lede">
+              Meet-Date-Party Dating is optional, free during launch, and strictly 18+. Your dating profile stays
+              separate until you choose to create one.
+            </p>
+            <div className="pk-actions">
+              <Link className="pk-btn pk-btn--white" href={`/register${q}`}>
+                Join free
+              </Link>
+              <Link className="pk-btn pk-btn--ghost" href={`/login${q}`}>
+                Log in
+              </Link>
+            </div>
+            <p className="pk-hero__note">
+              You must be 18 or older to use Dating. Browse <Link href="/events">events</Link> or{" "}
+              <Link href="/things-to-do">things to do</Link> without an account.
+            </p>
+          </div>
+          <div className="pk-hero__art">
+            <DatingDuoArt />
+          </div>
+        </section>
+
+        <ul className="pk-cols pk-cols--3">
+          {POINTS.map(([Icon, tone, title, text]) => (
+            <li key={title} className="pk-card">
+              <span className={`pk-ico ${tone}`} aria-hidden="true">
+                <Icon size={24} />
+              </span>
+              <h2 className="pk-card__title">{title}</h2>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ul>
+
+        <section className="pk-section" aria-labelledby="dt-how">
+          <div className="pk-section__head">
+            <h2 id="dt-how">How dating works here</h2>
+            <Link href="/pricing">Compare plans</Link>
+          </div>
+          <ol className="pk-cols pk-cols--4">
+            {STEPS.map(([tone, title, text], i) => (
+              <li key={title} className="pk-card">
+                <span className={`pk-ico ${tone}`} aria-hidden="true">
+                  {i + 1}
+                </span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <div className="pk-cols pk-cols--2">
+          <section className="pk-card" aria-labelledby="dt-intent">
+            <h2 id="dt-intent">Say what you are looking for</h2>
+            <p>Pick an intention for your profile, so nobody has to guess.</p>
+            <ul className="pk-chips pk-chips--brand">
+              {Object.values(INTENTION_LABELS).map((label) => (
+                <li key={label}>{label}</li>
+              ))}
+            </ul>
+            <h3>Prompts that start a conversation</h3>
+            <ul className="pk-chips">
+              {Object.values(PROMPT_TEXT).slice(0, 8).map((label) => (
+                <li key={label}>{label}</li>
+              ))}
+            </ul>
+          </section>
+          <section className="pk-card pk-safety" aria-labelledby="dt-safe">
+            <div>
+              <h2 id="dt-safe">Safety comes first</h2>
+              <ul className="pk-checks">
+                {[
+                  ["Block and report", "Available for every person you see or chat with."],
+                  ["Approximate distance only", "You can hide it, and turn location off at any time."],
+                  ["Photo verification", "Ask our team to check your photo and show a check mark."],
+                ].map(([title, text]) => (
+                  <li key={title}>
+                    <Check size={20} aria-hidden="true" />
+                    <span>
+                      <b>{title}</b>
+                      {text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <Link className="pk-link" href="/safety">
+                Read the safety guide
+              </Link>
+            </div>
+            <SafetyArt />
+          </section>
+        </div>
+
+        <section className="pk-section" aria-labelledby="dt-faq">
+          <div className="pk-section__head">
+            <h2 id="dt-faq">Good to know</h2>
+          </div>
+          <div className="pk-faq">
+            {FAQ.map(([question, answer]) => (
+              <details key={question}>
+                <summary>
+                  {question}
+                  <ChevronDown size={20} aria-hidden="true" />
+                </summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <JoinBand title="Your next date could start with a plan" next={next} art={<FriendsOutArt />}>
+          Join with an email code, no password needed. Look around first and create a dating profile only if you want one.
+        </JoinBand>
+      </main>
+      <PublicFooter />
+    </div>
+  );
+}
 
 export default async function DatingPage({
   params,
@@ -23,50 +176,7 @@ export default async function DatingPage({
     if (slug.length > 1 || !PUBLIC_PREVIEW_SLUGS.has(head)) {
       redirect(loginRedirect(target));
     }
-    const nextQ = `?next=${encodeURIComponent(target === "/dating" ? "/dating/discover" : target)}`;
-    return (
-      <div className="dt-preview-shell">
-        <PublicBar returnTo={target === "/dating" ? "/dating/discover" : target} />
-        <main id="main-content" className="dt-preview">
-          <div className="dt-preview__card">
-            <span className="dt-preview__icon" aria-hidden="true">
-              <Heart size={28} fill="currentColor" />
-            </span>
-            <h1>Date people who go to the same things</h1>
-            <p className="dt-preview__lede">
-              Meet-Date-Party Dating is optional, free during launch, and strictly 18+. Your dating profile stays
-              separate until you choose to create one.
-            </p>
-            <ul className="dt-preview__points">
-              <li>
-                <CalendarDays size={20} aria-hidden="true" />
-                <span>Connect around real local events, concerts and nightlife — not just endless swiping.</span>
-              </li>
-              <li>
-                <ShieldCheck size={20} aria-hidden="true" />
-                <span>Built-in block, report and privacy controls. Your exact location is never shared.</span>
-              </li>
-              <li>
-                <Users size={20} aria-hidden="true" />
-                <span>One passwordless account for events, communities, outings and dating.</span>
-              </li>
-            </ul>
-            <div className="dt-preview__actions">
-              <Link className="ui-btn ui-btn--primary ui-btn--lg" href={`/register${nextQ}`}>
-                Join free
-              </Link>
-              <Link className="ui-btn ui-btn--secondary ui-btn--lg" href={`/login${nextQ}`}>
-                Log in
-              </Link>
-            </div>
-            <p className="dt-preview__note">
-              You must be 18 or older to use Dating. Browse <Link href="/events">events</Link> or{" "}
-              <Link href="/things-to-do">things to do</Link> without an account.
-            </p>
-          </div>
-        </main>
-      </div>
-    );
+    return <DatingPreview next={target === "/dating" ? "/dating/discover" : target} />;
   }
   return <DatingEntry socialUser={publicUser(user)} />;
 }

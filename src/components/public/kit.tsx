@@ -1,0 +1,88 @@
+// Shared building blocks of the signed-out pages: the closing sign-up band and the site footer.
+// Server- and client-safe. Copy stays factual: no user counts, ratings or testimonials.
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Heart } from "lucide-react";
+import { LEGAL_LINKS } from "@/lib/legal";
+import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
+import { ThemeToggle } from "@/components/ui/theme";
+import "@/app/public-kit.css";
+
+/** `?next=` for /register and /login; only same-origin paths are accepted. */
+export const nextQuery = (path?: string) =>
+  path && path.startsWith("/") && !path.startsWith("//") && path !== "/" ? `?next=${encodeURIComponent(path)}` : "";
+
+export function JoinBand({ title, children, next, art }: { title: string; children: ReactNode; next?: string; art: ReactNode }) {
+  const q = nextQuery(next);
+  return (
+    <section className="pk-band" aria-label={title}>
+      <div className="pk-band__copy">
+        <h2>{title}</h2>
+        <p>{children}</p>
+        <div className="pk-actions">
+          <Link className="pk-btn pk-btn--white" href={`/register${q}`}>
+            Join free
+          </Link>
+          <Link className="pk-btn pk-btn--ghost" href={`/login${q}`}>
+            Log in
+          </Link>
+        </div>
+      </div>
+      <div className="pk-band__art">{art}</div>
+    </section>
+  );
+}
+
+const COLUMNS: [title: string, links: readonly (readonly [href: string, label: string])[]][] = [
+  [
+    "Go out",
+    [
+      ["/discover", "Discover"],
+      ["/events", "Events"],
+      ["/things-to-do", "Things to do"],
+      ["/nightlife", "Nightlife"],
+      ["/cities", "Cities"],
+    ],
+  ],
+  [
+    "Meet people",
+    [
+      ["/communities", "Communities"],
+      ["/go-together", "Outings"],
+      ["/dating", "Dating"],
+      ["/creators", "For creators"],
+      ["/pricing", "Pricing"],
+    ],
+  ],
+  ["Popular cities", POPULAR_CITIES.slice(0, 6).map(([slug, name]) => [thingsToDoHref(slug), name] as const)],
+  ["Meet-Date-Party", LEGAL_LINKS.map((l) => [l.href, l.label] as const)],
+];
+
+export function PublicFooter() {
+  return (
+    <footer className="pk-foot">
+      <div className="pk-foot__in">
+        <div className="pk-foot__brand">
+          <span className="pk-foot__logo">
+            <Heart size={20} fill="currentColor" aria-hidden="true" /> Meet-Date-Party
+          </span>
+          <p>Local events, communities, outings and optional dating in one account. Free during launch.</p>
+          <ThemeToggle />
+        </div>
+        {COLUMNS.map(([title, links]) => (
+          <nav key={title} aria-label={title}>
+            <h2>{title}</h2>
+            <ul>
+              {links.map(([href, label]) => (
+                <li key={href}>
+                  <Link href={href}>{label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+      <p className="pk-foot__legal">© {new Date().getFullYear()} Meet-Date-Party</p>
+    </footer>
+  );
+}
