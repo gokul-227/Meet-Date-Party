@@ -1086,3 +1086,89 @@ td.adm-check {
     min-height: 44px;
   }
 }
+
+/* Desktop: the last list or card of a page reaches the bottom of the screen, so short lists leave no bare canvas. */
+@media (min-width: 1001px) {
+  .adm-main {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 20px;
+  }
+  .adm-body,
+  .adm-content,
+  .adm-content > section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .adm-content > section > * {
+    flex: none;
+  }
+  .adm-content > section > .adm-table-wrap:not(:has(~ .adm-table-wrap, ~ .mdp-card, ~ .ui-card)),
+  .adm-content > section > :is(.mdp-card, .ui-card):last-child {
+    flex: 1 0 auto;
+  }
+  /* Paged lists wrap their table; the wrapper grows and the pager stays at the bottom. */
+  .adm-content > section > .adm-list {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .adm-list > .adm-table-wrap {
+    flex: 1 0 auto;
+  }
+}
+.adm-side {
+  display: none;
+}
+@media (min-width: 1360px) {
+  .adm-body--side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 272px;
+    gap: 16px;
+  }
+  .adm-side {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+  .adm-side > section {
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 16px;
+  }
+  .adm-side h2 {
+    font-size: var(--fs-h3);
+    margin: 0 0 8px;
+  }
+  .adm-side ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .adm-side .adm-link {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 8px;
+  }
+  .adm-side__zero {
+    color: var(--text-2);
+    font-weight: 400;
+  }
+  .adm-side__event {
+    display: grid;
+    padding: 6px 0;
+    border-top: 1px solid var(--divider-soft);
+  }
+  .adm-side__event strong {
+    font-weight: 600;
+  }
+  .adm-side__event small {
+    color: var(--text-2);
+    font-size: var(--fs-meta);
+  }
+}

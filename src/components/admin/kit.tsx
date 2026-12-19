@@ -699,7 +699,7 @@ export function ListBody<T>({
   const { data, error, loading, reload, set } = state;
   return (
     <>
-      <div aria-busy={loading}>
+      <div className="adm-list" aria-busy={loading}>
         <Table caption={caption} head={cols} serverPage details={details} search={search}>
           {loading || error || !data?.rows.length ? (
             <tr>

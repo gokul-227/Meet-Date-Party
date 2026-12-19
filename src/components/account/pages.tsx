@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { Avatar, Button, Card, CardTitle, EmptyState, Skeleton, Tabs } from "@/components/ui";
+import { SuggestedCreators } from "@/components/suggestions";
 import { CreatorSettings } from "@/components/workspace-forms";
 export { SettingsPage } from "./settings";
 import type { Act, DashboardDTO, SubscriptionDTO } from "@/lib/types";
@@ -92,7 +93,7 @@ export function AccountSkeleton() {
 
 export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act: Act }) {
   return (
-    <>
+    <div className="mdp-fill">
       <PageHead
         icon={<CreditCard size={24} />}
         title="Subscriptions"
@@ -166,7 +167,8 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
           ))}
         </div>
       )}
-    </>
+      {rows && rows.length < 3 && <SuggestedCreators className="mdp-grow" />}
+    </div>
   );
 }
 

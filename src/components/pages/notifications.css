@@ -9,8 +9,6 @@
 }
 .ntf {
   width: 100%;
-  max-width: var(--feed-w);
-  margin: 0 auto;
   padding: 0 0 var(--space-2);
   overflow: hidden;
 }
