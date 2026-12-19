@@ -16,6 +16,7 @@
   gap: 24px;
   min-width: 0;
 }
+.prc-main { max-width: 1440px; gap: 20px; }
 .prc-head {
   background: var(--surface);
   border-radius: var(--radius-card);
@@ -25,6 +26,21 @@
   gap: 12px;
   justify-items: start;
 }
+.prc-head { border-radius: 14px; padding: clamp(24px, 4vw, 40px); background: linear-gradient(118deg, #0866ff, #5148e5 58%, #8b5cf6); color: #fff; }
+.prc-head :is(h1, p) { color: #fff; }
+.prc-head h1 { font-size: clamp(26px, 3vw, 34px); }
+.prc-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.prc-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0 20px; }
+.prc-overview > div { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 14px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-card); }
+.prc-overview > div > span:last-child { display: grid; gap: 2px; }
+.prc-overview small { color: var(--text-2); }
+.prc-overview__icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; color: #fff; background: #0866ff; font-weight: 800; font-size: 20px; }
+.prc-overview__green { background: #31a24c; } .prc-overview__pink { background: #e4405f; }
+.prc-help { display: flex; align-items: center; gap: 14px; margin: 20px 0; padding: 18px; border-radius: 14px; background: linear-gradient(110deg, #eaf2ff, #f3edff); }
+.prc-help__icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 13px; background: #0866ff; color: white; }
+.prc-help > div { flex: 1; } .prc-help h2 { margin: 0 0 3px; font-size: 18px; } .prc-help p { margin: 0; color: var(--text-2); }
+@media (max-width: 680px) { .prc-overview { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .prc-help { align-items: flex-start; flex-wrap: wrap; } .prc-help > div { flex-basis: calc(100% - 60px); } }
 .prc-badge {
   display: inline-flex;
   align-items: center;
@@ -102,6 +118,12 @@
   gap: 12px;
   min-width: 0;
 }
+.prc-card { border-radius: 12px; border-top: 4px solid #0866ff; transition: transform .18s ease, box-shadow .18s ease; }
+.prc-card:nth-child(4n + 2) { border-top-color: #31a24c; }
+.prc-card:nth-child(4n + 3) { border-top-color: #8b5cf6; }
+.prc-card:nth-child(4n) { border-top-color: #e4405f; }
+.prc-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(20 50 90 / 12%); }
+@media (prefers-reduced-motion: reduce) { .prc-card { transition: none; } }
 .prc-card--rec {
   box-shadow: 0 0 0 2px var(--brand), var(--shadow-card);
 }
@@ -345,3 +367,6 @@
     min-height: 44px;
   }
 }
+
+.prc-main .prc-head h1 { color: #fff; }
+.dark .prc-help, [data-theme="dark"] .prc-help { background: linear-gradient(110deg, #17263b, #28213d); }

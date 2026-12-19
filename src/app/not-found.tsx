@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, Compass, Heart, UsersRound } from "lucide-react";
+import { Compass } from "lucide-react";
 import type { Metadata } from "next";
 import { PublicBar } from "@/components/public-bar";
 import { pendingViewer } from "@/lib/security";
@@ -22,7 +22,14 @@ export default async function NotFound() {
       <PublicBar signedIn={!!viewer} />
       <main className="recovery" id="main-content">
         <section className="recovery-panel" aria-labelledby="state-title">
-          <svg className="recovery-art" viewBox="0 0 280 150" role="img" aria-label="A colorful map with nearby places to explore"><rect x="10" y="10" width="260" height="130" rx="25" fill="#dce9ff"/><path d="M35 105 85 48l45 44 45-58 70 72" fill="none" stroke="#31a24c" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round"/><circle cx="85" cy="48" r="17" fill="#0866ff" stroke="white" strokeWidth="6"/><circle cx="175" cy="34" r="17" fill="#e4405f" stroke="white" strokeWidth="6"/><path d="m135 24 6 11 12 2-9 8 2 12-11-6-10 6 2-12-9-8 12-2z" fill="#ffb928"/></svg>
+          <svg className="recovery-art" viewBox="0 0 240 150" role="img" aria-labelledby="recovery-art-title">
+            <title id="recovery-art-title">Colourful map with a misplaced pin</title>
+            <path d="M18 112 72 77l42 22 48-48 59 20" fill="none" stroke="#8b5cf6" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M25 42h46M143 118h69" stroke="#31a24c" strokeWidth="8" strokeLinecap="round" />
+            <circle cx="72" cy="77" r="13" fill="#ff7a00" /><circle cx="162" cy="51" r="16" fill="#0866ff" />
+            <path d="M162 86c-14-19-22-29-22-41a22 22 0 1 1 44 0c0 12-8 22-22 41Z" fill="#e4405f" />
+            <circle cx="162" cy="45" r="7" fill="white" />
+          </svg>
           <span className="recovery-icon" aria-hidden="true">
             <Compass size={26} />
           </span>
@@ -37,7 +44,7 @@ export default async function NotFound() {
             <Link href="/events">Explore events</Link>
           </div>
         </section>
-        <aside className="recovery-links-panel"><h2>Explore Meet-Date-Party</h2><p>Browse real listings and find your next plan.</p><RecoveryLinks /><nav aria-label="Explore"><Link href="/communities"><UsersRound size={18}/> Communities</Link><Link href="/dating/discover"><Heart size={18}/> Meet people</Link><Link href="/events"><CalendarDays size={18}/> Events</Link></nav></aside>
+        <RecoveryLinks />
       </main>
     </>
   );

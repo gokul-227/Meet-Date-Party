@@ -1,6 +1,7 @@
 "use client";
 // Auth pages: passwordless "Log in or sign up" (/login, /register), verify email, complete profile.
 import Link from "next/link";
+import { HeroCityPartyArt } from "@/components/artwork/illustrations";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, CircleCheck, Heart, MailCheck, MailWarning, PartyPopper, Users } from "lucide-react";
@@ -8,7 +9,6 @@ import { Button, Card } from "@/components/ui";
 import { api as request } from "@/lib/client";
 import { oauthNext } from "@/lib/auth-messages";
 import { CodeSignIn } from "./code-sign-in";
-import { PeopleMeetingArt } from "@/components/art/people-meeting";
 import type { Act } from "@/lib/types";
 import "./account.css";
 
@@ -239,7 +239,7 @@ export function AuthPanel({
             <small>Go out. Meet people. Fall for someone.</small>
           </span>
         </Link>
-        <PeopleMeetingArt />
+        <div className="acc-auth__art"><HeroCityPartyArt /></div>
         <p className="acc-auth__headline">
           Meet people near you.
         </p>

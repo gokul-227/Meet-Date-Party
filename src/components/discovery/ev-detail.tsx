@@ -2,7 +2,7 @@
 import "@/app/detail-pages.css";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarPlus, ExternalLink, Share2, Ticket, Users, Handshake, Settings, ScanLine, Repeat, ShieldAlert } from "lucide-react";
+import { CalendarDays, CalendarPlus, ExternalLink, Share2, Ticket, Users, Handshake, Settings, ScanLine, Repeat, ShieldAlert, MapPin } from "lucide-react";
 import { api } from "@/lib/client";
 import { SaveButton } from "./soc-ui";
 import { AuthGate, GATE_REPLAYED_EVENT, GateButton, JoinCard, SignupTeaser, useGateReplayed, useGateToast } from "@/components/auth-gate";
@@ -372,6 +372,11 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
           <button aria-pressed={discussion} onClick={() => setDiscussion(true)}>Discussion</button>
         </nav>
       </header>
+      <section className="ev-overview ev-detail-overview" aria-label="Event details at a glance">
+        <div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{eventTime(e)}</b><small>Event date and time</small></span></div>
+        <div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><MapPin size={20} /></span><span><b>{e.city?.name ?? e.venueName ?? "Venue details"}</b><small>Location</small></span></div>
+        <div><span className="ev-overview-icon ev-overview-pink" aria-hidden="true"><Ticket size={20} /></span><span><b>{priceText(e)}</b><small>Admission</small></span></div>
+      </section>
 
       <div className="mdp-columns">
         <div className="mdp-stack">

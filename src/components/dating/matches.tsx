@@ -2,7 +2,7 @@
 // Matches page and the pieces it shares with Chats.
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Clock } from "lucide-react";
+import { Clock, HeartHandshake, MessageCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui";
 import { MATCH_PAGE, useLoad, useMatches, type Match } from "./context";
 import { Card, Empty, LinkButton, LoadError, NameLine, PageHead, Pager, Photo, SafetyCard, TileSkeleton, placeLine, shortDate } from "./parts";
@@ -73,6 +73,11 @@ export function Matches() {
   return (
     <>
       <PageHead title="Matches" sub="People who like you back. New matches last 72 hours unless one of you says hello." />
+      <section className="dating-overview" aria-label="Match overview">
+        <div><span className="dating-overview__icon dating-overview__pink" aria-hidden="true"><HeartHandshake size={20} /></span><span><b>{items.filter((m) => m.state === "pending").length}</b><small>New connections</small></span></div>
+        <div><span className="dating-overview__icon dating-overview__blue" aria-hidden="true"><MessageCircle size={20} /></span><span><b>{items.filter((m) => m.state === "active").length}</b><small>Conversations</small></span></div>
+        <div><span className="dating-overview__icon dating-overview__green" aria-hidden="true"><ShieldCheck size={20} /></span><span><b>72 hours</b><small>Time to say hello</small></span></div>
+      </section>
       <div className="dt-cols">
         <div className="dt-stack">
           {loading ? (

@@ -2,7 +2,7 @@
 // /organizers, /organizers/:slug, /artists, /artists/:slug.
 import { useState } from "react";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { CalendarDays, ExternalLink, MapPin, Music2, Users } from "lucide-react";
 import { api } from "@/lib/client";
 import type { ModuleProps } from "./router";
 import { useCity } from "./shell-widgets";
@@ -20,6 +20,7 @@ type OrgPage = {
 function ProfileHead({ name, kicker, children }: { name: string; kicker: string; children?: React.ReactNode }) {
   return (
     <header className="ev-profile">
+      <svg className="ev-profile-art" viewBox="0 0 220 130" aria-hidden="true"><path d="M16 112c24-35 45-35 69 0m47 0c22-35 47-35 72 0" fill="none" stroke="#0866ff" strokeWidth="9" strokeLinecap="round"/><circle cx="50" cy="42" r="24" fill="#31a24c"/><circle cx="170" cy="42" r="24" fill="#e4405f"/><path d="M110 27 133 50 110 73 87 50Z" fill="#8b5cf6"/><circle cx="110" cy="50" r="8" fill="#ff7a00"/></svg>
       <span className="ev-profile-av" aria-hidden>
         {name.slice(0, 1)}
       </span>
@@ -35,6 +36,7 @@ function ProfileHead({ name, kicker, children }: { name: string; kicker: string;
 function EventSections({ upcoming, past, pastCount }: { upcoming: EventCardT[]; past: EventCardT[]; pastCount?: number }) {
   return (
     <>
+      <section className="ev-overview" aria-label="Event partner activity"><div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{upcoming.length}</b><small>Upcoming events shown</small></span></div><div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><Users size={20} /></span><span><b>{pastCount ?? past.length}</b><small>Past events</small></span></div><div><span className="ev-overview-icon ev-overview-purple" aria-hidden="true"><Music2 size={20} /></span><span><b>{upcoming.length + past.length}</b><small>Events in this view</small></span></div></section>
       <section aria-labelledby="up-h">
         <h2 id="up-h">Upcoming</h2>
         {upcoming.length ? (
@@ -126,8 +128,9 @@ export function OrganizersList({ me }: ModuleProps) {
   return (
     <div className="ev-page">
       <header className="mdp-page-head">
-        <h1>Organizers{city ? ` in ${city.name}` : ""}</h1>
+        <div className="ev-directory-title"><span className="ev-directory-icon ev-directory-blue" aria-hidden="true"><CalendarDays size={21} /></span><div><span className="mdp-kicker">Event partners</span><h1>Organizers{city ? ` in ${city.name}` : ""}</h1><p className="mdp-muted">Find the teams behind local events and follow their upcoming plans.</p></div></div>
       </header>
+      <section className="ev-overview" aria-label="Organizer directory summary"><div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><Users size={20} /></span><span><b>{data?.length ?? 0}</b><small>Organizers listed</small></span></div><div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{data?.reduce((sum, o) => sum + o.upcomingEvents, 0) ?? 0}</b><small>Upcoming events</small></span></div><div><span className="ev-overview-icon ev-overview-purple" aria-hidden="true"><MapPin size={20} /></span><span><b>{city?.name ?? "All cities"}</b><small>Directory location</small></span></div></section>
       {me && (
         <section className="mdp-card">
           <h2>Your organizer profiles</h2>
@@ -171,7 +174,7 @@ export function OrganizersList({ me }: ModuleProps) {
           <p>Organizer profiles are created by people who publish events, or imported with attributed event data.</p>
         </Empty>
       ) : (
-        <ul className="ev-dirlist">
+        <ul className="ev-dirlist ev-directory-grid">
           {data.map((o) => (
             <li key={o.slug} className="mdp-card">
               <Link href={`/organizers/${o.slug}`}>
@@ -195,9 +198,10 @@ export function ArtistsList(_: ModuleProps) {
   return (
     <div className="ev-page">
       <header className="mdp-page-head">
-        <h1>Artists{city && !q ? ` playing in ${city.name}` : ""}</h1>
+        <div className="ev-directory-title"><span className="ev-directory-icon ev-directory-pink" aria-hidden="true"><Music2 size={21} /></span><div><span className="mdp-kicker">Discover music</span><h1>Artists{city && !q ? ` playing in ${city.name}` : ""}</h1><p className="mdp-muted">Explore artists from event line-ups and find their upcoming shows.</p></div></div>
         <input className="ev-inline-search" aria-label="Search artists" placeholder="Search all artists" value={q} onChange={(e) => setQ(e.target.value)} />
       </header>
+      <section className="ev-overview" aria-label="Artist directory summary"><div><span className="ev-overview-icon ev-overview-pink" aria-hidden="true"><Music2 size={20} /></span><span><b>{data?.length ?? 0}</b><small>Artists in this result</small></span></div><div><span className="ev-overview-icon ev-overview-orange" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{data?.reduce((sum, a) => sum + a.events, 0) ?? 0}</b><small>Listed event appearances</small></span></div><div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><MapPin size={20} /></span><span><b>{city && !q ? city.name : "All artists"}</b><small>Search area</small></span></div></section>
       {error && <ErrorBox error={error} retry={reload} />}
       {loading ? (
         <Loading />
@@ -206,7 +210,7 @@ export function ArtistsList(_: ModuleProps) {
           <p>Artists are added from event line-ups submitted by organizers or imported from attributed sources.</p>
         </Empty>
       ) : (
-        <ul className="ev-dirlist">
+        <ul className="ev-dirlist ev-directory-grid">
           {data.map((a) => (
             <li key={a.slug} className="mdp-card">
               <Link href={`/artists/${a.slug}`}>

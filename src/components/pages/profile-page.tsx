@@ -234,6 +234,11 @@ export function ProfilePage({
           />
         </div>
       </header>
+      <section className="profile-overview" aria-label={`${creator.name}'s profile overview`}>
+        <div><span className="profile-overview-icon profile-overview-blue" aria-hidden="true"><UserPlus size={19} /></span><span><b>{creator.followerCount}</b><small>Followers</small></span></div>
+        <div><span className="profile-overview-icon profile-overview-purple" aria-hidden="true"><ImageIcon size={19} /></span><span><b>{creator.postCount}</b><small>Posts shared</small></span></div>
+        <div><span className="profile-overview-icon profile-overview-green" aria-hidden="true"><Briefcase size={19} /></span><span><b>{creator.category}</b><small>Creator category</small></span></div>
+      </section>
       {view === "about" ? (
         <Card pad className="mdp-card mdp-stack">
           <CardTitle>About</CardTitle>

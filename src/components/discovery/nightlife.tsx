@@ -10,6 +10,9 @@ import { CitySelector, useCity } from "./shell-widgets";
 import { AdultToggle, Empty, ErrorBox, EventCard, Loading, OpenBadge, genreLabel, useAdultPref, useApi, venueCategoryLabel, type EventCardT } from "./ev-common";
 import { DayGroupedList } from "./ev-list";
 import { VenueDetail, VenueSearch } from "./venues";
+import { MapPin } from "lucide-react";
+import { NightlifeHeroArt } from "@/components/artwork/illustrations";
+import { POPULAR_CITIES } from "@/lib/things-to-do";
 import { isOpenAt } from "@/lib/discovery/venues-hours";
 
 type Guide = {
@@ -56,10 +59,13 @@ function NightlifeGuide({ me }: ModuleProps) {
   const { data, error, loading, reload } = useApi<Guide>(city ? `events/nightlife-guide?city=${city.slug}&preset=${tab}${genre ? `&genre=${genre}` : ""}${adult ? "&adult=1" : ""}` : null);
   return (
     <div className="nl-theme nl-wrap">
-      <header className="nl-head">
-        <p className="nl-kicker">Nightlife guide</p>
-        <h1>{city ? city.name : "Choose a city"}</h1>
-        <p className="nl-sub">Club nights, live music and line-ups. Listings come from organizers and attributed open data imports.</p>
+      <header className="nl-head nl-banner">
+        <div>
+          <p className="nl-kicker">Nightlife guide</p>
+          <h1>{city ? city.name : "Find your night out"}</h1>
+          <p className="nl-sub">Club nights, live music and line-ups from organizers and open city listings.</p>
+        </div>
+        <NightlifeHeroArt />
       </header>
       <div className="ev-bar nl-bar">
         <div className="ev-tabs" role="tablist" aria-label="When">
@@ -88,7 +94,11 @@ function NightlifeGuide({ me }: ModuleProps) {
       </div>
       {!city ? (
         <Empty title="Pick a city">
-          <p>Choose a city to see its nightlife guide.</p><CitySelector />
+          <p>Choose a city to see its nightlife guide.</p>
+          <div className="ev-actions ev-center"><CitySelector /></div>
+          <nav className="nl-cities" aria-label="Nightlife by city">
+            {POPULAR_CITIES.map(([slug, name]) => <a key={slug} href={`/nightlife?city=${slug}`}><MapPin size={16} aria-hidden /> {name}</a>)}
+          </nav>
         </Empty>
       ) : error ? (
         <ErrorBox error={error} retry={reload} />

@@ -12,6 +12,7 @@ import "./discovery-admin.css";
 import "./discovery-data.css";
 import "./admin-console.css";
 import "@/components/ui/ui.css";
+import "@/components/artwork/artwork.css";
 import { THEME_SCRIPT } from "@/components/ui/theme-script";
 import { SiteBanner } from "@/components/site-banner";
 import { ConfirmProvider } from "@/components/ui/confirm-dialog";

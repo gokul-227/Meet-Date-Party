@@ -9,6 +9,7 @@ import { memberText } from "@/lib/official";
 import { useCity } from "./discovery/shell-widgets";
 import { Avatar } from "./ui/avatar";
 import { ListSkeleton } from "./ui/skeleton";
+import { PromoStartCommunityArt } from "./artwork/illustrations";
 import type { SocialUser } from "./social-shell";
 
 type RailEvent = { id: string; slug: string; title: string; startsAt: string; timezone: string; imageUrl: string; venueName: string; venue: { name: string } | null };
@@ -54,6 +55,16 @@ export function ShellRightRail({ user }: { user: SocialUser | null }) {
     : (creators.data ?? []).slice(0, 6).map((c) => ({ ...c, href: "/" + c.username }));
   return (
     <>
+      <div className="mdp-rail-promo mdp-grad-animated">
+        <div className="mdp-rail-promo__art">
+          <PromoStartCommunityArt />
+        </div>
+        <h3>Bring people together</h3>
+        <p>Host an event or launch a free community in your city today.</p>
+        <Link className="mdp-rail-promo__btn" href="/communities/new">
+          Create community
+        </Link>
+      </div>
       <RailSection title={city ? `Events in ${city.name}` : "Upcoming events"} href="/events">
         {events.loading ? (
           <ListSkeleton rows={3} />
