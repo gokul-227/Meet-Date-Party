@@ -51,8 +51,7 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
   }
   const list = cityData.data?.[tab] ?? [];
   return (
-    <div className="soc-page people-v3-page">
-      <section className="people-v3-hero"><span className="people-v3-art" aria-hidden="true"><svg viewBox="0 0 180 100"><rect width="180" height="100" rx="22" fill="#dce9ff"/><circle cx="58" cy="38" r="17" fill="#0866ff"/><circle cx="122" cy="38" r="17" fill="#e4405f"/><path d="M30 90q4-36 28-36t28 36m8 0q4-36 28-36t28 36" fill="#31a24c"/><path d="m89 20 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#ffb928"/></svg></span><div><span className="people-v3-kicker">Go Together</span><h1>Make a plan with people nearby</h1><p>Browse open outings and meet members who have chosen to go out together.</p></div><div className="people-v3-stat"><span>City</span><strong>{city?.name ?? "Choose a city"}</strong></div></section>
+    <div className="soc-page">
       <header className="mdp-page-head">
         <div>
           <span className="mdp-kicker">Go out together</span>

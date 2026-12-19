@@ -34,7 +34,7 @@
   gap: var(--space-3);
 }
 .pg-head { padding: clamp(18px, 3vw, 30px); border-radius: 14px; background: linear-gradient(115deg, #0866ff, #5148e5 58%, #8b5cf6); box-shadow: 0 8px 24px rgb(32 76 170 / 18%); }
-.pg-head :is(h1, p) { color: #fff; }
+.pg-head .pg-head__row > div > :is(h1, p) { color: #fff; }
 .pg-head p { opacity: .9; }
 .pg-head__row {
   display: flex;
