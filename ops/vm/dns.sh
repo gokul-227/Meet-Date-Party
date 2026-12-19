@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 set -a; . "$ROOT/.env.production.local"; set +a
-TUNNEL_ID="${TUNNEL_ID:-a18f9def-ee53-468d-bec8-a7fdd97694f8}"
+TUNNEL_ID="${TUNNEL_ID:?set TUNNEL_ID (the mdp-vm Cloudflare tunnel id) in .env.production.local}"
 case "${1:-}" in
   tunnel) TARGET="$TUNNEL_ID.cfargotunnel.com" ;;
   render) TARGET="meet-date-party.onrender.com" ;;

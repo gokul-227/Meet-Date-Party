@@ -234,11 +234,12 @@ export async function announceDeploy() {
         return false;
       }
     }
-    const repo = "https://github.com/gokul-227/Meet-Date-Party/commit/";
+    // The repository URL comes from the environment so no account name is hard-coded in source.
+    const repo = process.env.GITHUB_REPOSITORY_URL?.replace(/\/+$/, "");
     return await post("deploys", ":rocket: Deployed to production", {
       sha: sha.slice(0, 12),
       previous: prevSha ? prevSha.slice(0, 12) : "first recorded",
-      commit: `${repo}${sha}`,
+      commit: repo ? `${repo}/commit/${sha}` : sha,
       service: process.env.RENDER_SERVICE_NAME,
     });
   } catch (e) {

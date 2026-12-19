@@ -1,4 +1,4 @@
-# Slack app manifest for the existing "MDP Alerts" bot (app A0CPRADRYR2, workspace T0CPJ1102K0). docs/ops/SLACK.md.
+# Slack app manifest for the existing "MDP Alerts" bot. docs/ops/SLACK.md.
 # Apply: api.slack.com/apps -> MDP Alerts -> App Manifest -> paste -> Save, then reinstall to the workspace
 # when Slack asks (new scopes: commands, chat:write.public).
 display_information:

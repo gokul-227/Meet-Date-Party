@@ -26,7 +26,7 @@ Discovery API access works immediately after registration.
 ## 4. Store the key: pick ONE of these
 
 ### Option A: Infisical (recommended)
-Project `237deba5` belongs to RemoteAIPlatform. **Do not** put MDP secrets there.
+RAP's Infisical project belongs to RemoteAIPlatform. **Do not** put MDP secrets there.
 1. In Infisical, create a new project, e.g. `meet-date-party`, with environments `dev` and `prod`.
 2. Add secret **`TICKETMASTER_API_KEY`** to `dev` (and `prod` when ready). Paste the value directly into the Infisical UI.
 3. Also make sure **`DATA_SOURCE_SECRET`** (≥ 16 random chars) exists there if you will use Option B.

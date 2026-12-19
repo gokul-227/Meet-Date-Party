@@ -20,7 +20,7 @@ Only `contact@` addresses are used: `MAIL_FROM="Meet-Date-Party <contact@meet-da
 - **Brevo sender:** `Meet-Date-Party <contact@meet-date-party.com>` was added on 2026-12-05 and verified at once
   (the domain is authenticated). `hello@meet-date-party.com` was deleted. RAP's senders in the same account are
   `contact@remoteaiplatform.com` (added the same day for RAP's 03:00 switch) and the account default
-  `Remote AI Platform <contact@meet-date-party.com>`.
+  `Remote AI Platform <the owner's private inbox>` (not published).
 - **Reply-To:** every transport (Resend `reply_to`, Brevo `replyTo`, SMTP `replyTo`) sets `MAIL_REPLY_TO`, default
   `contact@meet-date-party.com` (`src/lib/mail.ts`). `MAIL_REPLY_TO` is in `/opt/mdp/.env`, `.env.production.local` and
   Infisical prod `/` and `/render`. Only app and worker were recreated (`up -d --no-deps app worker`).
@@ -60,7 +60,7 @@ was removed on 2026-12-05.
 
 ## 3. Slack incoming webhooks (MDP Alerts app, workspace Meet-Date-Party)
 
-Incoming webhooks were activated on app `A0CPRADRYR2`. Webhooks:
+Incoming webhooks were activated on the MDP Alerts app. Webhooks:
 
 | Channel | Secret name | Stored in |
 |---|---|---|
@@ -78,18 +78,18 @@ remote-ai-platform-internal and other personal repos. This looks like "All repos
 
 ## 5. Oracle Cloud cost alerts (Free Tier, Frankfurt; nothing billable enabled)
 
-- **Budget `any-spend-alert`** (root compartment, €1/month). Alert rules, all emailing `contact@meet-date-party.com`:
+- **Budget `any-spend-alert`** (root compartment, €1/month). Alert rules, all emailing the owner's private alert inbox:
   - existing: ACTUAL ≥ 1% of budget (= €0.01). Left unchanged
   - new: ACTUAL > €0.01 absolute
   - new: FORECAST > €0.01 absolute
 - **Notifications topic `cost-alerts`** (root). Subscriptions:
-  - Email `contact@meet-date-party.com`: confirmed
+  - Email the owner's private alert inbox: confirmed
   - Slack (`SLACK_WEBHOOK_COSTS`, MDP `#costs`): confirmed
 - **Events rule `budget-alerts-to-cost-alerts`**: Budgets "TriggeredAlert - Create" → topic `cost-alerts`.
   Budget alert rules cannot target a topic directly.
 - **Cost Anomaly Detection:** all 5 per-service monitors of the free "OCI default monitor" (NETWORK, COMPUTE,
   BLOCK_STORAGE, OBJECTSTORE, TELEMETRY) now have an email alert subscription (> €1 absolute) to
-  `contact@meet-date-party.com`. The console's "existing notification group" picker would not load (its backend call timed out),
+  the owner's private alert inbox. The console's "existing notification group" picker would not load (its backend call timed out),
   so each monitor got its own group: `cost-anomaly-owner` (NETWORK) and `cost-anomaly-<service>`. The unused
   `cost-alerts-owner` group was deleted. Anomaly groups support email only, so they send no Slack.
 

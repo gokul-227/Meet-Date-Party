@@ -266,7 +266,7 @@ function Photo({ p, index = 0 }: { p: Profile; index?: number }) {
       <div className="sun" />
       <div className="head" />
       <div className="body" />
-      <span>PAIRLY · {p.name?.toUpperCase()}</span>
+      <span>MEET-DATE-PARTY · {p.name?.toUpperCase()}</span>
     </div>
   );
 }

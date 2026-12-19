@@ -14,8 +14,8 @@ touches RAP's containers, Caddy, Postgres, firewall or compose files, and its ca
 | Containers | `mdp-app-1` (Next.js plus the private dating Fastify on 127.0.0.1:3089, serves requests only), `mdp-worker-1` (job worker), `mdp-db-1` (Postgres 17 + PostGIS 3.5), `mdp-redis-1` (job queue), `mdp-backup-1` (backups) and `mdp-cloudflared-1` |
 | Network | `mdp_net`, its own bridge. It is not attached to `rap-prod_*` or `rap-ops_*` |
 | Host ports | **none** |
-| Ingress | Cloudflare Tunnel `mdp-vm` (`a18f9def-ee53-468d-bec8-a7fdd97694f8`), remotely managed. Hostnames `meet-date-party.com`, `www`, `admin` and `vm` (test host) map to `http://app:3100` |
-| DNS | apex, www and admin are proxied CNAMEs to `a18f9def-….cfargotunnel.com`. `vm` is a test host on the same target |
+| Ingress | Cloudflare Tunnel `mdp-vm`, remotely managed. Hostnames `meet-date-party.com`, `www`, `admin` and `vm` (test host) map to `http://app:3100` |
+| DNS | apex, www and admin are proxied CNAMEs to `<tunnel-id>.cfargotunnel.com`. `vm` is a test host on the same target |
 | Databases | **On the VM since 2026-12-05**: `mdp-db-1` (`imresamu/postgis:17-3.5`), data in `/opt/mdp/pgdata`, databases `mdp` and `dating`, owned by role `mdp`. Passwords are in `/opt/mdp/db.env` (600) and `.local/mdp-db-*password`. The compose `environment` section overrides the Neon URLs that are still in `.env` |
 | Neon | **Read-only fallback** (`default_transaction_read_only=on` on `neondb` and `dating`). **Delete the Neon project on or after 2026-12-19** if nothing has needed it |
 | Media | B2 / S3 (`MEDIA_DRIVER=s3`), unchanged |
@@ -125,6 +125,6 @@ If RAP ever slows down because of MDP, stop MDP first (`docker compose -p mdp st
 - `opc`'s `authorized_keys` has a second key, `mdp-ci-deploy`, restricted to `command="/opt/mdp/deploy-from-ci.sh",restrict`
   (no shell, pty or forwarding). RAP's `rap-deploy-*` key is untouched; a backup of the file before the change is
   `~/.ssh/authorized_keys.bak-mdp-ci`. To revoke CI deploys, delete the `mdp-ci-deploy` line.
-- The script only pulls `ghcr.io/gokul-227/meet-date-party:<sha12>`, retags it `meet-date-party:<sha12>`, writes `tag.env`,
+- The script only pulls `ghcr.io/<owner>/meet-date-party:<sha12>`, retags it `meet-date-party:<sha12>`, writes `tag.env`,
   restarts app + worker, waits for health and keeps the 3 newest tags. It does not update `docker-compose.yml`; changes to
   `docker-compose.vm.yml` still need `ops/vm/deploy.sh` (or an scp of that file).

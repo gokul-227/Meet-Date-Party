@@ -47,10 +47,10 @@ Canonical local directory is now `~/Developer/GitHub/Meet-Date-Party`. The exist
 
 ## Repository and final release checkpoint
 
-GitHub repository renamed to `gokul-227/Meet-Date-Party`; privacy remains **private** and original Git history is preserved. Local directory renamed to `Meet-Date-Party`; service startup verified after the move. Post-rename unified/browser/accessibility checks: **4/4 passed in15.7s**, in addition to the complete10/10 pre-move suite.
+GitHub repository renamed to the product repository; privacy remains **private** and original Git history is preserved. Local directory renamed to `Meet-Date-Party`; service startup verified after the move. Post-rename unified/browser/accessibility checks: **4/4 passed in15.7s**, in addition to the complete10/10 pre-move suite.
 
 Final production image: `sha256:241896265bd6c0279f50726ff0fc09ce52fcc2acace59194bf92fadd6c8f7d25`. Rebuilt after functional source changes. Non-root `node` runtime, login/publicfont/health200; one social login accesses social and dating endpoints200; logout200 makes old-cookie dating request401. The temporary smoke container was removed. Actual external payments, SMTP, public deployment and remote CI acceptance remain outside these local checks.
 
 ## GitHub publication and CI
 
-Merged source pushed to private `gokul-227/Meet-Date-Party`, `main`; local/remote commit equality verified. GitHub Actions was attempted but its job had no executed steps. GitHub check annotation: "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in your settings". This is an account billing gate, not a passing remote build. Evidence: Actions run46075645805, check140762626283. No billing limits or payment methods were changed. Local verification remains passed.
+Merged source pushed to private the product repository, `main`; local/remote commit equality verified. GitHub Actions was attempted but its job had no executed steps. GitHub check annotation: "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in your settings". This is an account billing gate, not a passing remote build. Evidence: Actions run46075645805, check140762626283. No billing limits or payment methods were changed. Local verification remains passed.

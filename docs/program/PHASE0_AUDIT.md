@@ -8,7 +8,7 @@ Date: 2026-12-04. Read-only inspection. No production system was changed.
 |---|---|
 | https://meet-date-party.com | HTTP 200, a registrar-hosted "Coming soon" page (192.0.79.x). **The application is not deployed.** |
 | https://admin.meet-date-party.com | Does not resolve. |
-| GitHub `gokul-227/Meet-Date-Party` | Private. `main` at `2794998`. Clean tree. GitHub Actions blocked by an account billing gate (recorded in docs/MERGER_VERIFICATION.md). |
+| GitHub the product repository | Private. `main` at `2794998`. Clean tree. GitHub Actions blocked by an account billing gate (recorded in docs/MERGER_VERIFICATION.md). |
 | https://remoteaiplatform.com | Live on an Oracle Cloud VM (docker compose, Caddy, Postgres 16, Redis, Celery). Not touched in this program. |
 
 ## 2. Meet-Date-Party repository inventory
