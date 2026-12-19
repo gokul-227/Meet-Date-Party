@@ -98,18 +98,121 @@ export function AccountForm({
 const COPY: Record<string, { title: string; lede: string }> = {
   "/login": {
     title: "Welcome back",
-    lede: "Continue with one of the accounts below, or sign in with an email code. No password needed.",
+    lede: "Sign in with an email code. No password needed.",
   },
   "/register": {
-    title: "Join Meet-Date-Party",
-    lede: "Create your free account with one of the accounts below, or with an email code. No password needed.",
+    title: "Join Meet-Date-Party free",
+    lede: "Create your account with an email code. No password needed.",
   },
   "/verify-email": { title: "Confirm your email", lede: "One tap and your account is fully active." },
   "/complete-profile": {
-    title: "Finish signing up",
-    lede: "Confirm you are 18 or older, accept the terms and pick your username.",
+    title: "Almost done",
+    lede: "Add your name and confirm you're 18+ to finish.",
   },
 };
+
+function CompleteProfileForm({
+  pendingUsername,
+  pendingName,
+  next,
+  onError,
+  onDone,
+}: {
+  pendingUsername?: string;
+  pendingName?: string;
+  next: string;
+  onError: (m: string) => void;
+  onDone: (to: string) => void;
+}) {
+  const [name, setName] = useState(pendingName ?? "");
+  const [username, setUsername] = useState(pendingUsername ?? "");
+  const [editUsername, setEditUsername] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="acc-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const form = new FormData(e.currentTarget);
+        const accepted = form.get("consent") === "on";
+        const trimmedName = name.trim();
+        if (trimmedName.length < 2) {
+          onError("Please enter your name (at least 2 characters).");
+          return;
+        }
+        if (!accepted) {
+          onError("Please confirm you are 18 or older and accept the Terms and Privacy Policy.");
+          return;
+        }
+        setBusy(true);
+        onError("");
+        try {
+          const payload: Record<string, string | boolean> = {
+            name: trimmedName,
+            ageConfirmed: accepted,
+            termsAccepted: accepted,
+          };
+          if (editUsername && username.trim()) payload.username = username.trim().toLowerCase();
+          await request("auth/oauth/complete", payload);
+          // Resume a specific event/action/page directly; only go through skippable /welcome from default /home.
+          const target = next && next !== "/home" && next !== "/welcome" ? next : `/welcome?next=${encodeURIComponent(next || "/home")}`;
+          onDone(target);
+        } catch (err) {
+          onError((err as Error).message || "Could not finish sign-up. Please try again.");
+          setBusy(false);
+        }
+      }}
+    >
+      <label className="acc-field">
+        <span>Your name</span>
+        <input
+          required
+          minLength={2}
+          maxLength={70}
+          name="name"
+          type="text"
+          autoComplete="name"
+          placeholder="How should people call you?"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </label>
+      {editUsername ? (
+        <label className="acc-field">
+          <span>
+            Username <small>Optional — lowercase letters, digits and underscores</small>
+          </span>
+          <input
+            name="username"
+            type="text"
+            autoComplete="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </label>
+      ) : (
+        pendingUsername && (
+          <p className="acc-optional-row">
+            Handle: <strong>@{pendingUsername}</strong>{" "}
+            <button type="button" className="acc-link" onClick={() => setEditUsername(true)}>
+              Change
+            </button>
+          </p>
+        )
+      )}
+      <label className="acc-check">
+        <input type="checkbox" name="consent" required />
+        <span>
+          I am 18 or older and accept the <Link href="/terms">Terms</Link> and{" "}
+          <Link href="/privacy">Privacy Policy</Link>
+        </span>
+      </label>
+      <Button type="submit" variant="primary" size="lg" block loading={busy}>
+        {busy ? "Finishing…" : next && next !== "/home" ? "Continue" : "Finish sign-up"}
+      </Button>
+    </form>
+  );
+}
 
 /**
  * /verify-email: confirms the email from the ?token link with one tap (an explicit tap, so link scanners in mail
@@ -189,44 +292,51 @@ export function AuthPanel({
   oauthError,
   oauthProviders,
   pendingUsername,
+  pendingName,
+  initialNext,
 }: {
   route: string;
-  act: Act;
+  act?: Act;
   setError: (m: string) => void;
   oauthError: string;
   oauthProviders: { id: string; label: string }[];
   pendingUsername?: string;
+  pendingName?: string;
+  initialNext?: string;
 }) {
   const router = useRouter();
-  const copy = COPY[route] ?? COPY["/login"];
+  const next = initialNext ?? oauthNext();
+  const baseCopy = COPY[route] ?? COPY["/login"];
+  const copy =
+    (route === "/login" || route === "/register") && oauthProviders.length > 0
+      ? {
+          ...baseCopy,
+          lede:
+            route === "/register"
+              ? "Join free with an account below, or with an email code. No password needed."
+              : "Continue with an account below, or with an email code. No password needed.",
+        }
+      : baseCopy;
   const done = (to: string) => {
     router.push(to);
     router.refresh();
   };
   const body =
     route === "/login" || route === "/register" ? (
-      <CodeSignIn next={oauthNext()} oauthProviders={oauthProviders} initialError={oauthError} />
+      <CodeSignIn next={next} oauthProviders={oauthProviders} initialError={oauthError} />
     ) : route === "/complete-profile" ? (
-      <AccountForm
-        fields={["username"]}
-        submitLabel="Finish sign-up"
-        consent
-        defaults={{ username: pendingUsername ?? "" }}
+      <CompleteProfileForm
+        pendingUsername={pendingUsername}
+        pendingName={pendingName}
+        next={next}
         onError={setError}
-        submit={async (v) => {
-          await request("auth/oauth/complete", v);
-          // New accounts get the short onboarding (city, interests, opt-ins) before their first Home.
-          done(`/welcome?next=${encodeURIComponent(oauthNext())}`);
-        }}
+        onDone={done}
       />
     ) : (
       <VerifyEmail />
     );
   const isSignIn = route === "/login" || route === "/register";
-  const nextQ = (() => {
-    const n = oauthNext();
-    return n && n !== "/home" ? "?next=" + encodeURIComponent(n) : "";
-  })();
+  const nextQ = next && next !== "/home" ? "?next=" + encodeURIComponent(next) : "";
   return (
     <div className="acc-auth">
       <div className="acc-auth__intro">

@@ -5,6 +5,7 @@
 import dynamic from "next/dynamic";
 
 export const Experience = dynamic(() => import("./experience"));
+export const AuthScreen = dynamic(() => import("./account/auth-screen"));
 export const Landing = dynamic(() => import("./landing"));
 export const AdminConsole = dynamic(() => import("./admin/console"));
 export const DiscoveryExperience = dynamic(() => import("./discovery/router"));

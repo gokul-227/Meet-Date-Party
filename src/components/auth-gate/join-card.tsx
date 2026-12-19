@@ -42,7 +42,7 @@ export function JoinCard({
             title="Join Meet-Date-Party — it's free"
             className="ui-btn ui-btn--primary"
           >
-            Sign up free
+            Join free
           </GateButton>
           <Link className="ui-btn ui-btn--secondary" href={nextHref}>
             Log in

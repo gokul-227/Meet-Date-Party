@@ -383,12 +383,20 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                 </div>
               )}
             </div>
-          ) : authPending ? null : (
-            <>
-              <Link href="/login">Log in</Link>
-              <Link className="ui-btn ui-btn--primary mdp-signin" href="/register">Sign up</Link>
-            </>
-          )}
+          ) : authPending ? null : (() => {
+            const safeReturn =
+              pathname && pathname.startsWith("/") && !pathname.startsWith("//") && !/^\/(login|register|complete-profile|verify-email)(\/|$)/.test(pathname) && pathname !== "/"
+                ? `?next=${encodeURIComponent(pathname)}`
+                : "";
+            return (
+              <>
+                <Link href={`/login${safeReturn}`}>Log in</Link>
+                <Link className="ui-btn ui-btn--primary mdp-signin" href={`/register${safeReturn}`}>
+                  Join free
+                </Link>
+              </>
+            );
+          })()}
         </div>
       </header>
       {drawer && <div className="mdp-scrim" onClick={() => setDrawer(false)} aria-hidden="true" />}

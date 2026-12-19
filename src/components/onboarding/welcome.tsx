@@ -24,7 +24,8 @@ export function Welcome({ name, next }: { name: string; next: string }) {
     [dating, setDating] = useState(false),
     [companion, setCompanion] = useState(false),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [cityError, setCityError] = useState("");
 
   useEffect(() => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -34,7 +35,9 @@ export function Welcome({ name, next }: { name: string; next: string }) {
         setCity((c) => c ?? r.suggested);
         setPopular(r.popular);
       })
-      .catch(() => {});
+      .catch(() => {
+        setCityError("We couldn't load city suggestions right now. You can search or skip for now.");
+      });
   }, []);
   useEffect(() => {
     if (query.trim().length < 2) return;
@@ -94,6 +97,11 @@ export function Welcome({ name, next }: { name: string; next: string }) {
               <span className="sr-only">Search for a city</span>
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search another city" autoComplete="off" />
             </label>
+            {cityError && (
+              <p role="status" className="ob-muted">
+                {cityError}
+              </p>
+            )}
             <div className="ob-chips" role="group" aria-label={query.trim().length >= 2 ? "Matching cities" : "Popular cities"}>
               {shown.map((c) => (
                 <button key={c.slug} type="button" className="ob-chip" aria-pressed={city?.slug === c.slug} onClick={() => setCity(c)}>
@@ -146,17 +154,18 @@ export function Welcome({ name, next }: { name: string; next: string }) {
           </p>
         )}
         <div className="ob-actions">
-          {step > 0 ? (
-            <Button variant="ghost" onClick={() => setStep(step - 1)}>
-              Back
-            </Button>
-          ) : (
+          <div className="ob-actions__left">
+            {step > 0 && (
+              <Button variant="ghost" onClick={() => setStep(step - 1)}>
+                Back
+              </Button>
+            )}
             <Button variant="ghost" onClick={() => router.push(next)}>
               Skip for now
             </Button>
-          )}
+          </div>
           {step < STEPS.length - 1 ? (
-            <Button variant="primary" size="lg" onClick={() => setStep(step + 1)} disabled={step === 0 && !city}>
+            <Button variant="primary" size="lg" onClick={() => setStep(step + 1)}>
               Continue
             </Button>
           ) : (

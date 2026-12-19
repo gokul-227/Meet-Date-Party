@@ -20,7 +20,8 @@
 .ob-opt input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brand); }
 .ob-opt svg { color: var(--brand-text); }
 .ob-opt span { display: grid; gap: 2px; }
-.ob-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; }
+.ob-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.ob-actions__left { display: flex; align-items: center; gap: 8px; }
 .ob-error { color: var(--danger); margin: 0; }
 @media (max-width: 480px) { .ob-card { padding: 20px; } .ob-card h1 { font-size: 22px; } }
 

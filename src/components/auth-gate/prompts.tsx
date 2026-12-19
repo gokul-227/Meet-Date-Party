@@ -54,7 +54,7 @@ export function SignupPrompts({ onSignup }: { onSignup: () => void }) {
           </span>
           <span className="gate-bar__actions">
             <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={() => join("bar")} aria-haspopup="dialog">
-              Sign up
+              Join free
             </button>
             <button
               type="button"

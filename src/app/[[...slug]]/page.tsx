@@ -1,6 +1,7 @@
 import { RelatedGuides } from "@/components/related-guides";
-import { AdminConsole, DiscoveryExperience, Experience, Landing, StaffLogin, Welcome } from "@/components/lazy-entries";
-import { loginRedirect } from "@/lib/login-redirect";
+import { AdminConsole, AuthScreen, DiscoveryExperience, Experience, Landing, StaffLogin, Welcome } from "@/components/lazy-entries";
+import { loginRedirect, safeNextPath } from "@/lib/login-redirect";
+import { oauthErrorMessage } from "@/lib/auth-messages";
 import { CONSOLE_SCREENS } from "@/lib/admin/routes";
 import { headers } from "next/headers";
 import { hostOnly, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
@@ -208,8 +209,21 @@ export default async function Page({
   if (route === "/complete-profile") {
     const pending = await pendingViewer();
     if (!pending) redirect("/login");
-    if (pending.ageConfirmedAt) redirect("/home");
-    return <Experience route={route} pendingUsername={pending.username} />;
+    const rawNext = (await searchParams).next;
+    const next = typeof rawNext === "string" ? safeNextPath(rawNext) ?? "/home" : "/home";
+    if (pending.ageConfirmedAt) redirect(next);
+    const pendingName = pending.name && pending.name !== pending.username ? pending.name : "";
+    return (
+      <AuthScreen
+        route={route}
+        pendingUsername={pending.username}
+        pendingName={pendingName}
+        initialNext={next}
+      />
+    );
+  }
+  if (route === "/verify-email") {
+    return <AuthScreen route={route} initialNext="/home" />;
   }
   if (route === "/welcome") {
     // First-run onboarding (city, interests, opt-ins) after sign-up; also reachable later from Home.
@@ -220,21 +234,28 @@ export default async function Page({
     return <Welcome name={user.name} next={target} />;
   }
   if (route === "/login" || route === "/register") {
+    const sp = await searchParams;
+    const rawNext = sp.next;
+    const rawErr = sp.error;
     // Admin host: staff-branded code sign-in, and `next` stays inside the console (default "/").
     const h = await headers();
     if (hostOnly(h.get("x-forwarded-host") || h.get("host")) === hostOnly(process.env.ADMIN_HOST || DEFAULT_ADMIN_HOST)) {
-      const raw = (await searchParams).next;
-      const next = typeof raw === "string" && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\") && raw !== "/home" ? raw : "/";
+      const next = typeof rawNext === "string" && rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.startsWith("/\\") && rawNext !== "/home" ? rawNext : "/";
       if (await viewer()) redirect(next);
       return <StaffLogin next={next} />;
     }
+    const safeNext = typeof rawNext === "string" ? safeNextPath(rawNext) ?? "/home" : "/home";
     // Already signed in: skip the sign-in form and continue to the requested page.
-    if (await viewer()) {
-      const next = (await searchParams).next;
-      const target = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/home";
-      redirect(target);
-    }
-    return <Experience route={route} oauthProviders={enabledProviders()} />;
+    if (await viewer()) redirect(safeNext);
+    const initialError = typeof rawErr === "string" ? oauthErrorMessage(`?error=${encodeURIComponent(rawErr)}`) : "";
+    return (
+      <AuthScreen
+        route={route}
+        oauthProviders={enabledProviders()}
+        initialNext={safeNext}
+        initialError={initialError}
+      />
+    );
   }
   const isProtected =
     subscriberRoutes.has(route) ||

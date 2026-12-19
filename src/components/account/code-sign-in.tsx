@@ -31,8 +31,10 @@ export function ProviderIcon({ id }: { id: string }) {
   return null;
 }
 
-type RequestResult = { resendIn: number; expiresIn: number };
+type RequestResult = { resendIn: number; expiresIn: number; alreadySent?: boolean; message?: string };
 type VerifyResult = { next: string | null };
+
+const SIMPLE_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function CodeSignIn({
   next,
@@ -41,6 +43,8 @@ export function CodeSignIn({
   onVerified,
   onCodeRequested,
   emailRef,
+  showLegal = true,
+  dividerLabel = "or use an email code",
 }: {
   next: string;
   oauthProviders?: { id: string; label: string }[];
@@ -50,12 +54,16 @@ export function CodeSignIn({
   /** Called once a code was sent (gate funnel: sign-up started). */
   onCodeRequested?: () => void;
   emailRef?: React.Ref<HTMLInputElement>;
+  /** Shows the concise terms/privacy/18+ line under the email form. */
+  showLegal?: boolean;
+  dividerLabel?: string;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [statusMsg, setStatusMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [resendAt, setResendAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -69,36 +77,56 @@ export function CodeSignIn({
     return () => clearInterval(t);
   }, [step, wait]);
 
-  async function sendCode(address: string) {
+  async function sendCode(rawAddress: string, isResend = false) {
+    const address = rawAddress.trim().toLowerCase();
+    if (!SIMPLE_EMAIL.test(address)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
     setBusy(true);
     setError("");
+    setStatusMsg("");
     try {
       const r = await api<RequestResult>("auth/code/request", { email: address });
+      setEmail(address);
       setResendAt(Date.now() + r.resendIn * 1000);
       setNow(Date.now());
       setStep("code");
+      if (r.alreadySent) {
+        setStatusMsg(
+          r.message ||
+            `We already sent a code to ${address}. Check your inbox and spam folder, or wait ${r.resendIn}s to send another.`,
+        );
+      } else if (isResend) {
+        setStatusMsg("We sent a new 6-digit code. Check your inbox and spam folder.");
+      }
       onCodeRequested?.();
       setCode("");
       setTimeout(() => codeRef.current?.focus(), 0);
     } catch (e) {
-      setError((e as Error).message);
+      setError((e as Error).message || "We couldn't send your code right now. Please try again.");
     } finally {
       setBusy(false);
     }
   }
 
   async function verify(value: string) {
-    if (busy || !/^\d{6}$/.test(value)) return;
+    if (busy) return;
+    if (!/^\d{6}$/.test(value)) {
+      setError("Enter all 6 digits from your email.");
+      return;
+    }
     setBusy(true);
     setError("");
+    setStatusMsg("");
     try {
-      const r = await api<VerifyResult>("auth/code/verify", { email, code: value });
+      const r = await api<VerifyResult>("auth/code/verify", { email: email.trim().toLowerCase(), code: value });
       const target = r.next ? `${r.next}?next=${encodeURIComponent(next)}` : next;
       if (onVerified) return onVerified(target);
       router.push(target);
       router.refresh();
     } catch (e) {
-      setError((e as Error).message);
+      setError((e as Error).message || "That code didn't work. Please check it or request a new one.");
       setCode("");
       setBusy(false);
       setTimeout(() => codeRef.current?.focus(), 0);
@@ -118,6 +146,11 @@ export function CodeSignIn({
           )}
         </p>
       )}
+      {statusMsg && (
+        <p role="status" aria-live="polite" className="acc-status-msg">
+          {statusMsg}
+        </p>
+      )}
       {step === "email" ? (
         <>
           {oauthProviders.length > 0 && (
@@ -135,7 +168,7 @@ export function CodeSignIn({
                 ))}
               </div>
               <p className="acc-divider" role="separator">
-                or use an email code
+                {dividerLabel}
               </p>
             </>
           )}
@@ -143,7 +176,7 @@ export function CodeSignIn({
             className="acc-form"
             onSubmit={(e) => {
               e.preventDefault();
-              void sendCode(email.trim());
+              void sendCode(email);
             }}
           >
             <label className="acc-field">
@@ -163,6 +196,12 @@ export function CodeSignIn({
             <Button type="submit" variant="primary" size="lg" block disabled={busy} icon={<Mail size={18} />}>
               {busy ? "Sending code…" : "Email me a sign-in code"}
             </Button>
+            {showLegal && (
+              <p className="acc-legal-note">
+                By continuing you agree to our <Link href="/terms">Terms</Link> and{" "}
+                <Link href="/privacy">Privacy Policy</Link>. Must be 18+ for dating.
+              </p>
+            )}
           </form>
         </>
       ) : (
@@ -175,6 +214,9 @@ export function CodeSignIn({
         >
           <p className="acc-code__sent">
             Enter the 6-digit code we sent to <strong>{email}</strong>. It expires in 10 minutes.
+          </p>
+          <p className="acc-code__spam">
+            Don&apos;t see it? Check your spam or junk folder (sent by <span>contact@meet-date-party.com</span>).
           </p>
           <label className="acc-field">
             <span className="sr-only">6-digit code</span>
@@ -228,6 +270,7 @@ export function CodeSignIn({
                 setStep("email");
                 setCode("");
                 setError("");
+                setStatusMsg("");
               }}
             >
               <ArrowLeft size={16} aria-hidden="true" /> Use a different email
@@ -236,7 +279,7 @@ export function CodeSignIn({
               type="button"
               className="acc-link"
               disabled={wait > 0 || busy}
-              onClick={() => void sendCode(email)}
+              onClick={() => void sendCode(email, true)}
               aria-live="polite"
             >
               {wait > 0 ? `Resend code in ${wait}s` : "Resend code"}
