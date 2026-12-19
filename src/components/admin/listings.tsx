@@ -1,7 +1,7 @@
 "use client";
 // Admin listing modules: events, venues, organizers, communities, nightlife (creator-admin agent).
 import { useState } from "react";
-import { Empty, Failure, Filter, Head, Loading, RowActions, Search, Status, Table, useAdmin, useConfirm, when, who, type Action, type UserCard } from "./kit";
+import { Empty, Failure, Filter, Head, Kpi, Loading, Monogram, RowActions, Search, Status, Table, useAdmin, useConfirm, when, UserIdentity, type Action, type UserCard } from "./kit";
 
 type EventRow = {
   id: string; slug: string; title: string; status: string; visibility: string; startsAt: string; category: string; tags: string[];
@@ -28,11 +28,19 @@ export function AdminEvents({ nightlife = false, query = "" }: { nightlife?: boo
   return (
     <section aria-label="Events">
       {!nightlife && (
-        <Head title="Events" sub="Review submissions, publish or reject, hide, cancel and feature events.">
+        <Head title="Events" sub="Review submissions, publish or reject, hide, cancel and feature events." accent="teal">
           <Search value={search} onChange={setSearch} label="Search events" />
         </Head>
       )}
       {nightlife && <><h2>Nightlife events</h2><Search value={search} onChange={setSearch} label="Search nightlife events"/></>}
+      {data?.counts && !nightlife && (
+        <div className="adm-kpi-grid">
+          <Kpi accent="orange" label="Review queue" value={data.counts.PENDING_REVIEW ?? 0} tone={data.counts.PENDING_REVIEW ? "warn" : "ok"} />
+          <Kpi accent="green" label="Published events" value={data.counts.PUBLISHED ?? 0} />
+          <Kpi accent="red" label="Canceled events" value={data.counts.CANCELED ?? 0} />
+          <Kpi accent="blue" label="Total events" value={Object.values(data.counts).reduce((sum, n) => sum + n, 0)} />
+        </div>
+      )}
       <Filter label="Event status" value={status} options={EVENT_STATUS.map(([v, l]) => [v, data?.counts[v] !== undefined ? `${l} (${data.counts[v]})` : l] as const)} onChange={setStatus} />
       <Table search={false} caption="Events" head={["Event", "City", "Starts", "Status", "Source", "Actions"]}>
         {loading || error || !data?.rows.length ? (
@@ -44,7 +52,7 @@ export function AdminEvents({ nightlife = false, query = "" }: { nightlife?: boo
         ) : data.rows.map((e) => (
             <tr key={e.id}>
               <td>
-                <a href={`/events/${e.slug}`}>{e.title}</a>
+                <span className="adm-identity"><Monogram label={e.title} shape="square" /><a href={`/events/${e.slug}`}>{e.title}</a></span>
                 <div className="adm-meta">
                   {e.category} · {e._count.rsvps} RSVPs {e.isAdult && <span className="mdp-badge mdp-adult">18+</span>} {e.tags.includes("featured") && <span className="mdp-badge">featured</span>}
                   {e.visibility !== "PUBLIC" && <span className="mdp-badge">{e.visibility.toLowerCase()}</span>}
@@ -53,7 +61,7 @@ export function AdminEvents({ nightlife = false, query = "" }: { nightlife?: boo
               <td>{e.city.name}</td>
               <td data-sort={e.startsAt ?? ""}>{when(e.startsAt)}</td>
               <td><Status value={e.status} /></td>
-              <td>{e.sourceKey ?? who(e.createdBy)}</td>
+              <td>{e.sourceKey ?? <UserIdentity user={e.createdBy} />}</td>
               <td>
                 <RowActions base={`admin-v2/events/${e.id}`} actions={eventActions(e)} onDone={reload} />
                 <button className="mdp-btn adm-sm adm-danger" onClick={() => del.ask({ title: `Delete "${e.title}" permanently?`, text: "Saved items and source links are removed too. Hide it instead to keep it.", path: `console/events/${e.id}/delete`, danger: true, reason: "required", typeToConfirm: "DELETE", label: "Delete event" })}>Delete</button>
@@ -93,11 +101,18 @@ export function AdminVenues({ nightlife = false, query = "" }: { nightlife?: boo
   return (
     <section aria-label="Venues">
       {!nightlife ? (
-        <Head title="Venues" sub="Review submitted venues, manage claims and hide listings.">
+        <Head title="Venues" sub="Review submitted venues, manage claims and hide listings." accent="teal">
           <Search value={search} onChange={setSearch} label="Search venues" />
         </Head>
       ) : (
         <><h2>Nightlife venues</h2><Search value={search} onChange={setSearch} label="Search nightlife venues"/></>
+      )}
+      {data?.counts && !nightlife && (
+        <div className="adm-kpi-grid">
+          <Kpi accent="orange" label="Submissions" value={data.counts.PENDING_REVIEW ?? 0} tone={data.counts.PENDING_REVIEW ? "warn" : "ok"} />
+          <Kpi accent="green" label="Active venues" value={data.counts.ACTIVE ?? 0} />
+          <Kpi accent="purple" label="Hidden venues" value={data.counts.HIDDEN ?? 0} />
+        </div>
       )}
       <Filter label="Venue filter" value={filter} options={VENUE_FILTER.map(([v, l]) => [v, data?.counts[v] !== undefined ? `${l} (${data.counts[v]})` : l] as const)} onChange={setFilter} />
       {filter === "CLAIMED" && <p className="mdp-muted">Claims are granted by the venue owner flow; here you can review who holds a claim and revoke it.</p>}
@@ -111,14 +126,14 @@ export function AdminVenues({ nightlife = false, query = "" }: { nightlife?: boo
         ) : data.rows.map((v) => (
             <tr key={v.id}>
               <td>
-                <a href={`/venues/${v.slug}`}>{v.name}</a>
+                <span className="adm-identity"><Monogram label={v.name} shape="square" /><a href={`/venues/${v.slug}`}>{v.name}</a></span>
                 <div className="adm-meta">
                   {v.category.replace(/_/g, " ").toLowerCase()} {v.adultOnly && <span className="mdp-badge mdp-adult">18+</span>} {v.address}
                 </div>
               </td>
               <td>{v.city.name}</td>
               <td><Status value={v.status} /></td>
-              <td>{v.claimedBy ? `Claimed by ${who(v.claimedBy)}` : v.sourceKey ?? "User submission"}</td>
+              <td>{v.claimedBy ? <span>Claimed by <UserIdentity user={v.claimedBy} /></span> : v.sourceKey ?? "User submission"}</td>
               <td><RowActions base={`admin-v2/venues/${v.id}`} actions={actions(v)} onDone={reload} /></td>
             </tr>
           ))}
@@ -158,10 +173,10 @@ export function AdminOrganizers() {
           </td></tr>
         ) : data.rows.map((o) => (
             <tr key={o.id}>
-              <td><a href={`/organizers/${o.slug}`}>{o.name}</a>{o.website && <div className="adm-meta">{o.website}</div>}</td>
+              <td><span className="adm-identity"><Monogram label={o.name} shape="square" /><a href={`/organizers/${o.slug}`}>{o.name}</a></span>{o.website && <div className="adm-meta">{o.website}</div>}</td>
               <td>{o.city?.name ?? "—"}</td>
               <td>{o._count.events}</td>
-              <td>{o.owner ? who(o.owner) : o.sourceKey ?? "—"}</td>
+              <td>{o.owner ? <UserIdentity user={o.owner} /> : o.sourceKey ?? "—"}</td>
               <td><Status value={o.verified ? "VERIFIED" : "UNVERIFIED"} /></td>
               <td>
                 <RowActions base={`admin-v2/organizers/${o.id}`} actions={[o.verified ? { key: "unverify", label: "Remove verification", tone: "danger" } : { key: "verify", label: "Verify", tone: "primary" }]} onDone={reload} />

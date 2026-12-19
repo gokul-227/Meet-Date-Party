@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { api } from "@/lib/client";
-import { Empty, Failure, Filter, Head, Loading, Table, useAdmin, when } from "./kit";
+import { CompactEmpty, Donut, Empty, Failure, Filter, Head, Kpi, Loading, Table, useAdmin, when } from "./kit";
 
 type Analytics = {
   days: number;
@@ -17,7 +17,7 @@ type Analytics = {
 
 function Bars({ rows, label }: { rows: { key: string; value: number }[]; label: string }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
-  if (!rows.length) return <p className="mdp-muted">No data in this period.</p>;
+  if (!rows.length) return <CompactEmpty>No data in this period.</CompactEmpty>;
   return (
     <ul className="adm-bars" aria-label={label}>
       {rows.map((r) => (
@@ -49,12 +49,9 @@ function GateFunnel({ days }: { days: string }) {
       <p className="mdp-muted">Signed-out visitors who tried an action. Completed = signed in and the action was finished on return.</p>
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
         <>
-          <div className="adm-kpis">
-            {([["Gate shown", data.totals.shown], ["Sign-up started", data.totals.started], ["Completed", data.totals.completed], ["Conversion", pct(data.totals.completed, data.totals.shown)], ["Join prompts shown", data.totals.promptShown], ["Join prompt clicks", data.totals.promptClicked]] as const).map(([k, v]) => (
-              <div className="mdp-card adm-kpi" key={k}>
-                <span className="mdp-muted">{k}</span>
-                <strong>{typeof v === "number" ? v.toLocaleString("en-GB") : v}</strong>
-              </div>
+          <div className="adm-kpi-grid">
+            {([["Gate shown", data.totals.shown, "blue"], ["Sign-up started", data.totals.started, "purple"], ["Completed", data.totals.completed, "green"], ["Conversion", pct(data.totals.completed, data.totals.shown), "teal"], ["Join prompts shown", data.totals.promptShown, "orange"], ["Join prompt clicks", data.totals.promptClicked, "pink"]] as const).map(([k, v, accent]) => (
+              <Kpi key={k} accent={accent} label={k} value={typeof v === "number" ? v.toLocaleString("en-GB") : v} />
             ))}
           </div>
           {!data.byAction.length ? (
@@ -91,22 +88,19 @@ export function AdminAnalytics() {
       <Filter label="Period" value={days} options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const} onChange={setDays} />
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
         <>
-          <div className="adm-kpis">
-            {Object.entries(data.totals).map(([k, v]) => (
-              <div className="mdp-card adm-kpi" key={k}>
-                <span className="mdp-muted">{k}</span>
-                <strong>{v.toLocaleString("en-GB")}</strong>
-              </div>
+          <div className="adm-kpi-grid">
+            {Object.entries(data.totals).map(([k, v], i) => (
+              <Kpi key={k} accent={(["blue", "green", "purple", "orange", "teal", "pink"] as const)[i % 6]} label={k.charAt(0).toUpperCase() + k.slice(1)} value={v.toLocaleString("en-GB")} />
             ))}
           </div>
           <div className="adm-two">
-            <div className="mdp-card"><h2>New users per day</h2><Bars label="New users per day" rows={data.usersPerDay.map((r) => ({ key: r.day, value: r.count }))} /></div>
-            <div className="mdp-card"><h2>Upcoming events by city</h2><Bars label="Upcoming events by city" rows={data.eventsByCity.map((r) => ({ key: r.name, value: r.count }))} /></div>
-            <div className="mdp-card"><h2>RSVPs ({data.days} days)</h2><Bars label="RSVPs by status" rows={Object.entries(data.rsvpsByStatus).map(([key, value]) => ({ key, value }))} /></div>
-            <div className="mdp-card"><h2>Go Together outings ({data.days} days)</h2><Bars label="Outings by status" rows={Object.entries(data.outingsByStatus).map(([key, value]) => ({ key, value }))} /></div>
+            <div className="mdp-card adm-overview-card adm-accent-blue"><h2>New users per day</h2><Bars label="New users per day" rows={data.usersPerDay.map((r) => ({ key: r.day, value: r.count }))} /></div>
+            <div className="mdp-card adm-overview-card adm-accent-teal"><h2>Upcoming events by city</h2><Bars label="Upcoming events by city" rows={data.eventsByCity.map((r) => ({ key: r.name, value: r.count }))} /></div>
+            <Donut accent="purple" title={`RSVPs (${data.days} days)`} items={Object.entries(data.rsvpsByStatus).map(([label, value]) => ({ label, value }))} />
+            <Donut accent="orange" title={`Go Together outings (${data.days} days)`} items={Object.entries(data.outingsByStatus).map(([label, value]) => ({ label, value }))} />
           </div>
           <GateFunnel days={days} />
-          <div className="mdp-card"><h2>Matches</h2><p>{data.matches.note} <a href={data.matches.href}>Open dating admin</a></p></div>
+          <div className="mdp-card adm-overview-card adm-accent-pink"><h2>Matches</h2><p>{data.matches.note} <a href={data.matches.href}>Open dating admin</a></p></div>
         </>
       )}
     </section>

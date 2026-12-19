@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui";
-import { adminPost, download, Drawer, Failure, Head, ListBody, Loading, Masked, Search, Select, Status, Table, Toolbar, useAdmin, useConfirm, useList, usePerms, when, money } from "./kit";
+import { adminPost, download, Drawer, Failure, Head, Kpi, ListBody, Loading, Masked, Monogram, Search, Select, Status, Table, Toolbar, useAdmin, useConfirm, useList, usePerms, when, money } from "./kit";
 
 type U = { id: string; username: string; name: string; email: string; role: string; staffRole: string | null; suspended: boolean; emailVerifiedAt: string | null; createdAt: string; _count?: { sessions: number; posts: number } };
 type Detail = {
@@ -36,6 +36,7 @@ function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
   return (
     <Drawer title={`@${u.username}`} onClose={onClose}>
       <div className="adm-user-head">
+        <Monogram label={u.name || u.username} size="lg" />
         <div>
           <strong className="adm-user-name">{u.name}</strong>
           <div className="adm-badges"><Status value={roleLabel(u)} /> <Status value={u.suspended ? "SUSPENDED" : "ACTIVE"} /></div>
@@ -132,9 +133,15 @@ export function AdminUsers({ query = "" }: { query?: string }) {
   }
   return (
     <section>
-      <Head title="User directory" sub="Search by name, username, email or ID. We log each time you reveal an email.">
+      <Head title="User directory" sub="Search by name, username, email or ID. We log each time you reveal an email." accent="green">
         {perms.can("users.export") && <Button size="sm" icon={<Download size={16} />} onClick={exportCsv}>Export CSV</Button>}
       </Head>
+      {list.data && !list.error && (
+        <div className="adm-kpi-grid">
+          <Kpi accent="green" label="Matching accounts" value={list.data.total.toLocaleString("en-GB")} />
+          <Kpi accent="blue" label="Showing on page" value={rows.length} hint={`Page ${list.data.page} of ${Math.max(1, list.data.pages)}`} />
+        </div>
+      )}
       <Toolbar>
         <Search label="Search users" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
         <Select label="Role" value={list.params.role ?? ""} onChange={(v) => list.set("role", v)} options={[["", "All roles"], ["SUBSCRIBER", "Subscribers"], ["CREATOR", "Creators"], ["ADMIN", "Staff"]]} />
@@ -156,7 +163,7 @@ export function AdminUsers({ query = "" }: { query?: string }) {
         row={(u) => (
           <tr key={u.id} aria-selected={sel.has(u.id)}>
             {perms.can("users.suspend") && <td className="adm-check"><input type="checkbox" aria-label={`Select @${u.username}`} checked={sel.has(u.id)} onChange={() => toggle(u.id)} /></td>}
-            <td><strong>{u.name}</strong><br /><span className="mdp-muted">@{u.username}</span></td>
+            <td><span className="adm-identity"><Monogram label={u.name || u.username} /><span><strong>{u.name}</strong><br /><span className="mdp-muted">@{u.username}</span></span></span></td>
             <td><Masked value={u.email} reveal={perms.can("users.pii") ? `console/users/${u.id}/reveal` : undefined} label={`email of @${u.username}`} /></td>
             <td><Status value={roleLabel(u)} /></td><td><Status value={u.suspended ? "SUSPENDED" : "ACTIVE"} /></td>
             <td data-sort={u.createdAt ?? ""}>{when(u.createdAt)}</td><td>{u._count?.sessions ?? 0}</td>
@@ -187,7 +194,7 @@ export function AdminStaff() {
         <Table details={false} caption="Staff" filterBy="Tier" head={["Staff member", "Email", "Tier", "Status", "Slack", "Admin actions", "Last action", ""]}>
           {data.rows.map((s) => (
             <tr key={s.id}>
-              <td><strong>{s.name}</strong><br /><span className="mdp-muted">@{s.username}</span></td>
+              <td><span className="adm-identity"><Monogram label={s.name || s.username} /><span><strong>{s.name}</strong><br /><span className="mdp-muted">@{s.username}</span></span></span></td>
               <td><Masked value={s.email} reveal={perms.can("users.pii") ? `console/users/${s.id}/reveal` : undefined} label={`email of @${s.username}`} /></td>
               <td><Status value={s.staffRole ?? "ADMIN"} /></td>
               <td><Status value={s.suspended ? "SUSPENDED" : "ACTIVE"} /></td><td>{s.slackLinks ? `${s.slackLinks} linked` : "—"}</td>
