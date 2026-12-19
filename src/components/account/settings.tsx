@@ -6,23 +6,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  BadgeCheck,
-  Bell,
-  Camera,
-  ChevronRight,
-  CreditCard,
-  Database,
-  Heart,
-  KeyRound,
-  Mail,
-  Settings,
-  ShieldCheck,
-  Sparkles,
-  SunMoon,
-  UserRound,
-  UserX,
-} from "lucide-react";
+import { BadgeCheck, Camera, ChevronRight, CreditCard, Heart, KeyRound, Mail, Settings, ShieldCheck, Sparkles, UserX } from "lucide-react";
 import { Avatar, Button, Card, ErrorState, Input, Skeleton, Switch, useConfirm, useToast } from "@/components/ui";
 import { ThemeToggle } from "@/components/ui/theme";
 import { api } from "@/lib/client";
@@ -32,16 +16,6 @@ import { AccountSection } from "./account-deletion";
 import { PageHead } from "./pages";
 import "./account.css";
 import "./settings.css";
-
-const SECTIONS = [
-  { id: "profile", label: "Profile", icon: UserRound },
-  { id: "notifications", label: "Notifications", icon: Bell },
-  { id: "privacy", label: "Privacy & safety", icon: ShieldCheck },
-  { id: "appearance", label: "Appearance", icon: SunMoon },
-  { id: "sign-in", label: "Sign-in & email", icon: KeyRound },
-  { id: "billing", label: "Subscriptions", icon: CreditCard },
-  { id: "account", label: "Your data & account", icon: Database },
-] as const;
 
 function Section({ id, title, hint, children }: { id: string; title: string; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -170,8 +144,7 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
         </div>
         {blocked}
         <p className="set-safety-link">
-          <ShieldCheck size={18} aria-hidden="true" /> Dating has its own safety tools.{" "}
-          <Link href="/dating/safety">Open the safety center</Link>
+          <ShieldCheck size={18} aria-hidden="true" /> Dating has its own safety tools. <Link href="/dating/safety">Open the safety center</Link>
         </p>
       </Section>
       {error && (
@@ -217,8 +190,8 @@ function BlockedPeople() {
         <UserX size={18} aria-hidden="true" /> Blocked people
       </h3>
       <p className="acc-hint">
-        Blocked people can&apos;t message you or see you in Go Together, chats, outings or Dating, and their
-        conversations are hidden from your inbox. Block someone from their profile or chat menu.
+        Blocked people can&apos;t message you or see you in Go Together, chats, outings or Dating, and their conversations are hidden from your inbox. Block
+        someone from their profile or chat menu.
       </p>
       {error ? (
         <ErrorState title="Couldn't load your blocked list" onRetry={() => setTick((t) => t + 1)} headingLevel={4}>
@@ -277,104 +250,96 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
   return (
     <>
       <PageHead icon={<Settings size={24} />} title="Settings" sub={"Signed in as " + me.email} />
-      <div className="acc-settings">
-        <Card as="aside" className="acc-settings__nav" aria-label="Settings sections">
-          {SECTIONS.map(({ id, label, icon: Icon }) => (
-            <a href={"#" + id} key={id}>
-              <Icon size={20} aria-hidden="true" /> {label}
-            </a>
-          ))}
-        </Card>
-        <div className="set-main">
-          <PreferencesForm key={JSON.stringify(prefsOf(me))} me={me} act={act} blocked={<BlockedPeople />} />
-          <Section
-            id="appearance"
-            title="Appearance"
-            hint="Light or Dark, or System to follow your device. Same as Display in the account menu; saved on this device."
-          >
-            <ThemeToggle />
-          </Section>
-          <Section id="sign-in" title="Sign-in & email">
-            <div className="set-rows">
-              <div className="set-row">
-                <KeyRound size={20} aria-hidden="true" />
-                <span>
-                  <b>No password needed</b>
-                  <small>
-                    You sign in with a one-time code sent to your email, or with Google or Microsoft if you used them
-                    before. Signing in on a new device never signs out your other sessions.
-                  </small>
-                </span>
-              </div>
-              <div className="set-row" id="email">
-                <Mail size={20} aria-hidden="true" />
-                <span>
-                  <b>{me.email}</b>
-                  {me.emailVerified ? (
-                    <small className="set-ok">
-                      <BadgeCheck size={14} aria-hidden="true" /> Verified
-                    </small>
-                  ) : (
-                    <small className="set-warn">Not verified yet. Verify to publish, subscribe and send messages.</small>
-                  )}
-                </span>
-                {!me.emailVerified && (
-                  <Button
-                    size="sm"
-                    disabled={resent}
-                    onClick={async () => {
-                      if (await act("auth/resend", {})) setResent(true);
-                    }}
-                  >
-                    {resent ? "Link sent" : "Resend link"}
-                  </Button>
-                )}
-              </div>
+      {/* The section links live in the shell's Settings menu (shell-modules.tsx). */}
+      <div className="set-main">
+        <PreferencesForm key={JSON.stringify(prefsOf(me))} me={me} act={act} blocked={<BlockedPeople />} />
+        <Section
+          id="appearance"
+          title="Appearance"
+          hint="Light or Dark, or System to follow your device. Same as Display in the account menu; saved on this device."
+        >
+          <ThemeToggle />
+        </Section>
+        <Section id="sign-in" title="Sign-in & email">
+          <div className="set-rows">
+            <div className="set-row">
+              <KeyRound size={20} aria-hidden="true" />
+              <span>
+                <b>No password needed</b>
+                <small>
+                  You sign in with a one-time code sent to your email, or with Google or Microsoft if you used them before. Signing in on a new device never
+                  signs out your other sessions.
+                </small>
+              </span>
             </div>
-            {resent && (
-              <p className="acc-hint" role="status">
-                We sent a new verification link to {me.email}. It works once.
-              </p>
-            )}
-          </Section>
-          <Section id="billing" title="Subscriptions" hint="Payments are processed by Stripe. Manage each subscription on its page.">
-            <ul className="set-links">
-              <li>
-                <Link href="/subscriptions">
-                  <CreditCard size={20} aria-hidden="true" />
-                  <span>
-                    <b>Creator subscriptions</b>
-                    <small>Creators you support, renewals and payment history</small>
-                  </span>
-                  <ChevronRight size={18} aria-hidden="true" />
-                </Link>
-              </li>
-              <li>
-                <Link href="/dating/plans">
-                  <Heart size={20} aria-hidden="true" />
-                  <span>
-                    <b>Dating membership</b>
-                    <small>Your dating plan and what it includes</small>
-                  </span>
-                  <ChevronRight size={18} aria-hidden="true" />
-                </Link>
-              </li>
-              <li>
-                <Link href="/creator/settings">
-                  <Sparkles size={20} aria-hidden="true" />
-                  <span>
-                    <b>{me.role === "CREATOR" || me.role === "ADMIN" ? "Creator space" : "Become a creator"}</b>
-                    <small>Your creator profile, price and payouts</small>
-                  </span>
-                  <ChevronRight size={18} aria-hidden="true" />
-                </Link>
-              </li>
-            </ul>
-          </Section>
-          <Card as="section" className="acc-section" id="account" aria-labelledby="acc-account">
-            <AccountSection />
-          </Card>
-        </div>
+            <div className="set-row" id="email">
+              <Mail size={20} aria-hidden="true" />
+              <span>
+                <b>{me.email}</b>
+                {me.emailVerified ? (
+                  <small className="set-ok">
+                    <BadgeCheck size={14} aria-hidden="true" /> Verified
+                  </small>
+                ) : (
+                  <small className="set-warn">Not verified yet. Verify to publish, subscribe and send messages.</small>
+                )}
+              </span>
+              {!me.emailVerified && (
+                <Button
+                  size="sm"
+                  disabled={resent}
+                  onClick={async () => {
+                    if (await act("auth/resend", {})) setResent(true);
+                  }}
+                >
+                  {resent ? "Link sent" : "Resend link"}
+                </Button>
+              )}
+            </div>
+          </div>
+          {resent && (
+            <p className="acc-hint" role="status">
+              We sent a new verification link to {me.email}. It works once.
+            </p>
+          )}
+        </Section>
+        <Section id="billing" title="Subscriptions" hint="Payments are processed by Stripe. Manage each subscription on its page.">
+          <ul className="set-links">
+            <li>
+              <Link href="/subscriptions">
+                <CreditCard size={20} aria-hidden="true" />
+                <span>
+                  <b>Creator subscriptions</b>
+                  <small>Creators you support, renewals and payment history</small>
+                </span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </Link>
+            </li>
+            <li>
+              <Link href="/dating/plans">
+                <Heart size={20} aria-hidden="true" />
+                <span>
+                  <b>Dating membership</b>
+                  <small>Your dating plan and what it includes</small>
+                </span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </Link>
+            </li>
+            <li>
+              <Link href="/creator/settings">
+                <Sparkles size={20} aria-hidden="true" />
+                <span>
+                  <b>{me.role === "CREATOR" || me.role === "ADMIN" ? "Creator space" : "Become a creator"}</b>
+                  <small>Your creator profile, price and payouts</small>
+                </span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </Link>
+            </li>
+          </ul>
+        </Section>
+        <Card as="section" className="acc-section" id="account" aria-labelledby="acc-account">
+          <AccountSection />
+        </Card>
       </div>
     </>
   );
