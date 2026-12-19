@@ -14,7 +14,7 @@ Owner constraint: **RAP must not be affected at any cost.** Cost must stay at $0
 | Resource limits | postgres 16G / 3.0 CPU (shared_buffers 4GB, effective_cache_size 12GB), api 1G / 1.0, worker 1G / 1.0, scheduler 256M / 0.25, redis 256M, caddy 128M. That is about 18.6 GB and 5.25 CPU of caps on a 4 OCPU / 22 GB host | same |
 | Ports 80/443 | Owned by RAP's Caddy (the only published ports) | same, `infra/docker/Caddyfile` |
 | Edge / DNS | Cloudflare proxies the RAP hostnames; Caddy also terminates TLS with its own certificate | `infra/docker/Caddyfile` |
-| Secrets | Infisical project `237deba5...` (envs prod, dev), exported to `/opt/rap/.env` | memory `secrets-handling`, compose header |
+| Secrets | RAP's Infisical project (envs prod, dev), exported to `/opt/rap/.env` | memory `secrets-handling`, compose header |
 | Backups | systemd timer `rap-backup.timer` daily 02:30 UTC, encrypted dump plus offsite copy | `ops/backup/vm/*` |
 | CI/deploys | GitHub Actions disabled (security incident), manual VM deploys until December; images built for arm64 | memory notes, `publish-api-image.yml` |
 

@@ -31,8 +31,8 @@ Each run also posts to Slack on errors ("Refresh job failed"). A run stuck in RU
 
 ## D. Redeploy
 
-- Normal: push to `main`. CI (`Meet-Date-Party checks`) runs, and on success `Deploy (VM)` builds the arm64 image, pushes it to private GHCR, and the forced-command deploy key restarts only app + worker. It polls `/api/version` for the SHA and posts to Slack `#deploys`. Watch: `gh run list -R gokul-227/Meet-Date-Party`.
-- Manual re-run: `gh workflow run "Deploy (VM)" -R gokul-227/Meet-Date-Party` (deploys the tip of main).
+- Normal: push to `main`. CI (`Meet-Date-Party checks`) runs, and on success `Deploy (VM)` builds the arm64 image, pushes it to private GHCR, and the forced-command deploy key restarts only app + worker. It polls `/api/version` for the SHA and posts to Slack `#deploys`. Watch: `gh run list -R <owner>/Meet-Date-Party`.
+- Manual re-run: `gh workflow run "Deploy (VM)" -R <owner>/Meet-Date-Party` (deploys the tip of main).
 - Fallback (Actions down): `ops/vm/deploy.sh` builds locally and ships over SSH.
 - Roll back: `MDP_TAG=<previous tag> ops/vm/deploy.sh --no-build` (the VM keeps the 3 newest image tags; `cat /opt/mdp/deploy-history.log`), or `git revert` and push.
 - Worker code lives in `ops/cloudflare/mdp-job-cron/worker.js`; deploy it with the API call in SECRETS.md §2. Code uploads keep existing secrets, so `JOB_SECRET` stays as it is.

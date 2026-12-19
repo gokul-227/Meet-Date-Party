@@ -2,7 +2,7 @@
 
 Slack is the single point of contact for Meet-Date-Party, as for Remote AI Platform (`/rap`): every alert lands in
 a channel, and what the admin console (admin.meet-date-party.com) can do can also be done with `/mdp`. The bot is
-the existing **MDP Alerts** app (A0CPRADRYR2, workspace T0CPJ1102K0); its manifest is
+the existing **MDP Alerts** app; its manifest is
 [`ops/slack/manifest.yaml`](../../ops/slack/manifest.yaml).
 
 ## How `/mdp` works

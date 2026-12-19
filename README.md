@@ -1,6 +1,6 @@
 # Meet-Date-Party
 
-Private repository: [gokul-227/Meet-Date-Party](https://github.com/gokul-227/Meet-Date-Party). Local integration verified:49 backend/unit checks,10 combined browser journeys, desktop/mobile accessibility scans, clean build/lint/typechecks and dependency audit.
+Contact: contact@meet-date-party.com. Local integration verified:49 backend/unit checks,10 combined browser journeys, desktop/mobile accessibility scans, clean build/lint/typechecks and dependency audit.
 
 One application for the preserved FollowersOnly creator community and Pairly matchmaking features, with a shared account and an original Facebook-inspired frontend. The Next.js public origin serves the social feed, creator subscriptions/studio/administration and dating screens; the dating domain remains a private Fastify/PostgreSQL service behind same-origin APIs.
 

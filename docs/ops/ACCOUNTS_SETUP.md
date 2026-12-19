@@ -33,7 +33,7 @@ What this means:
 | **Oracle Cloud (OCI)** | Production VM: A1 arm64 Ubuntu, 4 OCPU / about 22 GB, runs compose `rap-prod` (Postgres, Redis, API, worker, Caddy) | Yes: the VM for `ops/deploy/docker-compose.prod.yml` (Postgres+PostGIS, dating Postgres, app, worker, Caddy) | Always Free: A1 Flex up to 4 OCPU and 24 GB RAM in total, 200 GB block storage in total, 10 TB/month egress. Card needed for identity check. **One account per person** | New, **only if it is truly someone else's** (see above). Otherwise owner decision |
 | **Porkbun** | Not used by RAP | Yes: registrar of `meet-date-party.com` | Domain is already paid | Already exists (owner) |
 | **Cloudflare** | DNS and proxy for RAP hostnames, Full (strict) TLS; R2 support in storage code | Yes: DNS zone, proxy, TLS edge, optionally Tunnel; R2 for media and backups | Free plan: unlimited zones/DNS, proxy, Tunnel free. R2: 10 GB-month storage, 1M Class A and 10M Class B ops per month, no egress fees. R2 needs a card on file; usage above the free amount is billed | New |
-| **Infisical** | Secrets for RAP (project `237deba5...`, envs prod and dev), exported to `/opt/rap/.env`, synced to Render/GitHub | Yes: all MDP runtime and backup secrets | Free plan: enough for one small project with a few environments and members | New account, new project |
+| **Infisical** | Secrets for RAP(own project, envs prod and dev), exported to `/opt/rap/.env`, synced to Render/GitHub | Yes: all MDP runtime and backup secrets | Free plan: enough for one small project with a few environments and members | New account, new project |
 | **Stripe** | RAP payments (live, sole trader) | Yes: dating plans (`STRIPE_*`) | No monthly fee; per-transaction fees only | **Reuse RAP's account** (owner decision). Use test mode first; later a separate live webhook endpoint and MDP-only products/prices |
 | **Email (Resend)** | RAP sends mail via Resend (`EMAIL_PROVIDER=resend`) | Yes: MDP sends mail via SMTP (`MAIL_MODE`, `SMTP_URL`, `MAIL_FROM`, nodemailer). Resend offers SMTP | Free: 3,000 emails/month, 100/day, 1 domain | New |
 | **Object storage (R2)** | RAP files buckets (`STORAGE_PROVIDER` s3/r2) and offsite encrypted DB backups (`ARCHIVE_S3_*`) | Yes: media (`MEDIA_DRIVER`, `S3_*`) and offsite backups (`/backup` path in Infisical) | See Cloudflare R2 above. Two buckets fit in the free 10 GB at launch | New (inside the new Cloudflare account) |
@@ -151,7 +151,7 @@ Idle-instance note: Oracle may reclaim Always Free instances that stay almost id
 `/alerts`: `SLACK_WEBHOOK_URL` (optional).
 
 4. Create a **machine identity** (Universal Auth) with read-only access to `prod`, for the VM to export `/opt/mdp/.env`. Store its client secret only on the VM.
-5. Never reuse RAP's project `237deba5...` or its machine identity.
+5. Never reuse RAP's Infisical project or its machine identity.
 
 ### Step 6: Email (Resend)
 

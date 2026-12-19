@@ -2,7 +2,7 @@
 # Forced command for the GitHub Actions deploy key (see docs/ops/VM.md "CI deploy key").
 # authorized_keys: command="/opt/mdp/deploy-from-ci.sh",no-pty,no-agent-forwarding,no-port-forwarding,no-X11-forwarding,restrict ssh-ed25519 ... mdp-ci-deploy
 # The client sends only the 12-char image tag as the SSH command and the job's short-lived GITHUB_TOKEN on stdin.
-# Pulls ghcr.io/gokul-227/meet-date-party:<tag> with a throwaway docker config (opc's own config is untouched),
+# Pulls ghcr.io/<owner>/meet-date-party:<tag> with a throwaway docker config (opc's own config is untouched),
 # retags it to meet-date-party:<tag> and restarts only app and worker of compose project mdp. Touches nothing of RAP's.
 set -euo pipefail
 TAG="${SSH_ORIGINAL_COMMAND:-}"
