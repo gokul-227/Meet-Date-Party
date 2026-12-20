@@ -33,7 +33,8 @@ export const clip = (s: string, n = 160) => {
 const httpsImage = (u: string | null | undefined) =>
   u && /^https?:\/\//i.test(u) ? u : undefined;
 
-export const NOINDEX: Metadata = { robots: { index: false, follow: false } };
+// No canonical: the root layout's would name the home page as the original of every private page.
+export const NOINDEX: Metadata = { robots: { index: false, follow: false }, alternates: { canonical: null } };
 /** Thin pages: kept out of the index, but links on them are still followed. */
 export const NOINDEX_FOLLOW: Metadata = { robots: { index: false, follow: true } };
 
@@ -510,18 +511,18 @@ export const LISTINGS: Record<string, [string, string]> = {
   ],
   nightlife: [
     "Nightlife guide: clubs, parties and DJs",
-    "Club nights, parties, DJs and promoters — the nightlife guide for your city.",
+    "Club nights, parties, live music and DJs in your city, tonight and this weekend. See line-ups, clubs, bars and opening hours, and find people to go with.",
   ],
   venues: [
     "Venues, bars, clubs and places to go",
-    "Find bars, clubs, restaurants, galleries and venues, with opening hours and upcoming events.",
+    "Find bars, clubs, cafes, restaurants, galleries and music venues on a map, with addresses, opening hours and the events coming up at each place.",
   ],
   communities: [
     "Communities and groups",
     "Join free public communities for music, startups, sports, food, travel and more. Meet people with the same interests and plan outings together.",
   ],
   cities: [
-    "Cities",
+    "Cities: events, nightlife and venues",
     "Explore events, nightlife and venues in cities around the world. Pick a city to see what is on this week and find people to go out with.",
   ],
   organizers: [
@@ -578,8 +579,9 @@ export const MISSING = Symbol("missing");
 const NON_ENTITY = new Set(["new", "tickets", "calendar", "favorites"]);
 
 /** /<username>: a creator's own title and description, limited to what the public creator directory shows. */
+export const loadCreatorCard = cache(async (username: string) => (await creatorCards(null, "", "", false, username))[0] ?? null);
 export async function creatorMetadata(username: string): Promise<Metadata | null> {
-  const [c] = await creatorCards(null, "", "", false, username);
+  const c = await loadCreatorCard(username);
   if (!c) return null;
   return pageMeta(
     fitTitle(`${c.name} (@${c.username})`, c.name),
@@ -587,7 +589,36 @@ export async function creatorMetadata(username: string): Promise<Metadata | null
     `/${c.username}`,
     undefined,
     "website",
-    "/og/site",
+    `/og/creator/${c.username}`,
+  );
+}
+
+/** Creator page JSON-LD: ProfilePage about the person, with the same public facts as the creator directory. */
+export async function creatorJsonLd(username: string) {
+  const c = await loadCreatorCard(username);
+  if (!c) return null;
+  const path = `/${c.username}`;
+  const url = absUrl(path);
+  return graph(
+    {
+      "@type": "ProfilePage",
+      "@id": url + "#webpage",
+      url,
+      name: c.name,
+      inLanguage: "en",
+      isPartOf: { "@id": siteUrl() + "/#website" },
+      breadcrumb: { "@id": url + "#breadcrumb" },
+      mainEntity: {
+        "@type": "Person",
+        "@id": url + "#person",
+        name: c.name,
+        alternateName: c.username,
+        identifier: c.username,
+        url,
+        ...(c.bio ? { description: clip(c.bio, 500) } : {}),
+      },
+    },
+    { ...breadcrumbJsonLd([["Creators", "/creators"], [c.name, path]]), "@id": url + "#breadcrumb" },
   );
 }
 
@@ -598,7 +629,16 @@ export async function discoveryMetadata(
   const [head, slug, extra] = segments;
   const path = "/" + segments.join("/");
   if (path === "/nightlife/clubs")
-    return pageMeta("Nightclubs and dance venues", "Find clubs, explore their venues and plan your next night out.", path, undefined, "website", "/og/page/nightlife");
+    return pageMeta("Nightclubs and dance venues", "Nightclubs, bars and music venues on a map, with addresses, opening hours and upcoming club nights. Pick a city and plan your next night out.", path, undefined, "website", "/og/page/nightlife");
+  // Search results are not pages to index; the links on them are still followed.
+  if (path === "/discover/search")
+    return {
+      ...pageMeta("Search events, places and people", "Search public events, venues, communities, organizers, artists and cities on Meet-Date-Party.", path, undefined, "website", "/og/page/discover"),
+      ...NOINDEX_FOLLOW,
+    };
+  // Videos play for members only, so there is nothing here for a search engine to show.
+  if (path === "/videos")
+    return { ...pageMeta(LISTINGS.videos[0], LISTINGS.videos[1], path, undefined, "website", "/og/page/videos"), ...NOINDEX_FOLLOW };
   if (!slug && LISTINGS[head])
     return pageMeta(LISTINGS[head][0], LISTINGS[head][1], path, undefined, "website", `/og/page/${head}`);
   if (!slug || extra || NON_ENTITY.has(slug)) return null;
@@ -658,7 +698,7 @@ export async function discoveryMetadata(
     );
     const n = (x: number) => x.toLocaleString("en-GB");
     const desc = clip(
-      `${n(c._count.events)} upcoming events and ${n(c._count.venues)} venues in ${c.name}, ${c.country.name}: parties, concerts, meetups, bars and clubs, with dates, addresses and opening hours.`,
+      `${n(c._count.events)} upcoming event${c._count.events === 1 ? "" : "s"} and ${n(c._count.venues)} venue${c._count.venues === 1 ? "" : "s"} in ${c.name}, ${c.country.name}: parties, concerts, meetups, bars and clubs, with dates, addresses and opening hours.`,
       154,
     );
     const meta = pageMeta(
@@ -1143,5 +1183,25 @@ export function listingJsonLd(path: string, name: string, items: { name: string;
         : {}),
     },
     { ...breadcrumbJsonLd([[name, path]]), "@id": url + "#breadcrumb" },
+  );
+}
+
+/** Public community page JSON-LD: the page, the group it is about and the way back. No member names. */
+export function communityJsonLd(m: { slug: string; name: string; description: string; city: { name: string } | null }) {
+  const path = `/communities/${m.slug}`;
+  const url = absUrl(path);
+  return graph(
+    {
+      "@type": "CollectionPage",
+      "@id": url + "#webpage",
+      url,
+      name: m.name,
+      ...(m.description ? { description: clip(m.description, 500) } : {}),
+      inLanguage: "en",
+      isPartOf: { "@id": siteUrl() + "/#website" },
+      about: { "@type": "Organization", "@id": url + "#group", name: m.name, url, ...(m.city ? { areaServed: m.city.name } : {}) },
+      breadcrumb: { "@id": url + "#breadcrumb" },
+    },
+    { ...breadcrumbJsonLd([["Communities", "/communities"], [m.name, path]]), "@id": url + "#breadcrumb" },
   );
 }

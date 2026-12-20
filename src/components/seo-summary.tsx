@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   breadcrumbJsonLd,
   cityJsonLd,
+  communityJsonLd,
   eventDescription,
   eventJsonLd,
   isIndexableEvent,
@@ -80,7 +81,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
         <>
           <Ld data={organizationJsonLd()} />
           <Ld data={{ "@context": "https://schema.org", ...breadcrumbJsonLd([]) }} />
-          <div className="sr-only ttd-home-summary">
+          <div role="region" aria-label="Page summary" className="sr-only ttd-home-summary">
             {/* The visible page has the one <h1>. */}
             <h2>{SITE_NAME}</h2>
             <p>{SITE_DESCRIPTION}</p>
@@ -94,7 +95,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
               <Link href="/ideas">Date and outing ideas</Link>
             </nav>
             {cities.length ? (
-              <nav aria-label="Popular cities">
+              <nav aria-label="City guides">
                 {cities.map((c) => (
                   <Link key={c.slug} href={thingsToDoHref(c.slug)}>
                     Things to do in {c.name}{" "}
@@ -242,7 +243,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
               Things to do in {c.name}, {c.country.name}
             </h2>
             <p>
-              {c._count.events} upcoming events and {c._count.venues} venues in{" "}
+              {c._count.events} upcoming event{c._count.events === 1 ? "" : "s"} and {c._count.venues} venue{c._count.venues === 1 ? "" : "s"} in{" "}
               {c.name}.{" "}
               <Link href={thingsToDoHref(c.slug)}>Things to do in {c.name} this week</Link>{" "}
               <Link href={archiveHref(c.slug)}>All events in {c.name}</Link>
@@ -294,7 +295,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       if (!m || m.removed || m.visibility !== "PUBLIC") return null;
       return (
         <>
-        <Ld data={{ "@context": "https://schema.org", ...breadcrumbJsonLd([["Communities", "/communities"], [m.name, `/communities/${m.slug}`]]) }} />
+        <Ld data={communityJsonLd(m)} />
         <article role="region" aria-label="Page summary" className="sr-only">
           {/* The visible community page has the one <h1> (LIVE-006). */}
           <h2>{m.name}</h2>

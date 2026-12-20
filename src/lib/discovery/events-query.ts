@@ -8,6 +8,9 @@ export function parseEventFilters(search: string): EventFilters {
   return { q: p.get("q") ?? "", preset: p.get("preset") ?? "upcoming", category: list("category"), genre: list("genre"), free: p.get("free") === "1", priceMax: p.get("priceMax") ?? "", sort: p.get("sort") ?? "date", radiusKm: p.get("radiusKm") ?? "", from: p.get("from") ?? "", to: p.get("to") ?? "" };
 }
 
+/** Club nights in every city: what /nightlife lists until the visitor chooses a city. */
+export const NIGHTLIFE_EVERYWHERE = "events?preset=upcoming&category=techno,dj-night,nightlife&limit=24";
+
 export function buildEventsQuery(x: EventFilters, citySlug: string | null, adult: boolean) {
   const p = new URLSearchParams();
   if (citySlug) p.set("city", citySlug);

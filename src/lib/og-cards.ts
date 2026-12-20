@@ -3,7 +3,7 @@
 import { ideaCityMap } from "@/lib/ideas-server";
 import { memberText, MEMBER_COUNT_MIN } from "@/lib/official";
 import { loadOutingPreview } from "@/lib/outing-preview";
-import { isIndexableEvent, LISTINGS, loadArtist, loadCity, loadCommunity, loadEvent, loadOrganizer, loadVenue, SITE_NAME } from "@/lib/seo";
+import { isIndexableEvent, LISTINGS, loadArtist, loadCity, loadCommunity, loadCreatorCard, loadEvent, loadOrganizer, loadVenue, SITE_NAME } from "@/lib/seo";
 import { MIN_ITEMS, TONIGHT, WEEKEND, isPseudoTopic, topicBySlug, whenPhrase } from "@/lib/things-to-do";
 import { landingCount, landingCounts, loadLandingCity } from "@/lib/things-to-do-server";
 
@@ -42,6 +42,15 @@ export async function ogCard(path: string[]): Promise<Card> {
   const [kind, a, b, d] = path;
   if (kind === "join")
     return { kicker: "You are invited", title: "Find things to do, together", lines: ["Events, outings and communities. Join free."], art: { type: "friends" }, ttl: DAY };
+  if (kind === "go-together")
+    return { kicker: "Go together", title: "Find people to go out with", lines: ["Pick an event, start an outing, go together. Free."], art: { type: "friends" }, ttl: DAY };
+  if (kind === "dating")
+    return { kicker: "Dating, 18+", title: "Date people who go to the same things", lines: ["Optional, separate from your main profile, free during launch"], art: topicArt("DATING"), ttl: DAY };
+  if (kind === "creator" && a) {
+    const c = await loadCreatorCard(a);
+    if (!c) return GENERIC;
+    return { kicker: c.category ? `${c.category} creator` : "Creator", title: c.name, lines: [`@${c.username}`], art: topicArt("ARTS"), ttl: 3600 };
+  }
   if (kind === "page" && a && Object.hasOwn(LISTINGS, a))
     return { kicker: SITE_NAME, title: LISTINGS[a][0], lines: [LISTINGS[a][1]], art: a === "communities" ? topicArt("SOCIAL") : a === "nightlife" ? topicArt("NIGHTLIFE") : { type: "friends" }, ttl: DAY };
   if (kind === "ideas") {

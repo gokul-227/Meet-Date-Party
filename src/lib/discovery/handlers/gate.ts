@@ -3,7 +3,7 @@
 // GET /api/gate-events/stats?days=N is admin only and feeds the console Analytics screen.
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { hash, rateLimit } from "@/lib/security";
+import { HttpError, hash, rateLimit } from "@/lib/security";
 import { clientIp } from "@/lib/login-code";
 import { GATE_ACTIONS } from "@/lib/auth-gate/intent";
 import { admin, body, ok, qInt, type Handler } from "../http";
@@ -62,7 +62,13 @@ export const gateHandler: Handler = async (ctx) => {
     return ok(await gateStats(qInt(ctx, "days", 30, 1, 365)));
   }
   if (ctx.method === "POST" && ctx.path.length === 1) {
-    await rateLimit(`gate-events:${hash(clientIp(ctx.req)).slice(0, 24)}`, 120, 600);
+    // Over the limit (an office or campus behind one address) the count is skipped; a visitor's page never sees an error.
+    try {
+      await rateLimit(`gate-events:${hash(clientIp(ctx.req)).slice(0, 24)}`, 120, 600);
+    } catch (e) {
+      if (e instanceof HttpError && e.status === 429) return ok({ ok: true }, 202);
+      throw e;
+    }
     const v = await body(ctx.req, input);
     await db.gateEvent.create({ data: { type: v.type, action: v.action, path: v.path.split("?")[0], method: v.method } });
     return ok({ ok: true }, 202);

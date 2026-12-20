@@ -6,8 +6,10 @@
 // keyed by API path (city + filters live in the path). Signed-in requests are never cached. unstable_cache is not usable here because the handler reads cookies() for the viewer.
 import { cookies } from "next/headers";
 import { GET } from "@/app/api/[...path]/route";
-import { buildEventsQuery, parseEventFilters } from "./events-query";
+import { NIGHTLIFE_EVERYWHERE, buildEventsQuery, parseEventFilters } from "./events-query";
 import { TtlCache } from "@/lib/ttl-cache";
+import type { Creator } from "@/lib/types";
+import type { ProfileData } from "@/components/experience";
 import { viewerHomeCity } from "@/lib/home-city";
 
 const anonCache = new TtlCache<unknown>(180_000, 300);
@@ -24,6 +26,19 @@ async function callApi(path: string, cookieHeader: string): Promise<unknown> {
 async function load(path: string, cookieHeader: string, anonymous: boolean): Promise<unknown> {
   if (!anonymous) return callApi(path, cookieHeader);
   return anonCache.get(path, () => callApi(path, ""), (d) => d !== undefined);
+}
+
+/**
+ * What /creators and /<username> load on mount, for visitors without a session: the page then arrives with its
+ * content (for search engines and the first paint). Members keep loading in the browser.
+ */
+export async function prefetchCreatorPage(route: string) {
+  if ((await cookies()).has("fo_session")) return undefined;
+  const [username, sub] = route.split("/").filter(Boolean);
+  const path = route === "/creators" ? "creators" : `profile/${encodeURIComponent(username)}${sub === "media" ? "?media=true" : ""}`;
+  const data = await load(path, "", true).catch(() => undefined);
+  if (!data) return undefined;
+  return route === "/creators" ? { creators: data as Creator[] } : { profile: data as ProfileData };
 }
 
 type CityChoice = { slug: string; name: string; countryCode: string; lat: number; lng: number; timezone: string };
@@ -81,7 +96,9 @@ export async function prefetchDiscovery(segments: string[], search: string): Pro
       }),
     );
   } else if (head === "discover" && !a) {
-    jobs.push(get("discover?"));
+    jobs.push(get(`discover?${city ? `city=${city.slug}` : ""}`));
+  } else if (head === "nightlife" && !a) {
+    jobs.push(get(city ? `events/nightlife-guide?city=${city.slug}&preset=tonight` : NIGHTLIFE_EVERYWHERE));
   } else if (head === "venues" && a && !b && a !== "new" && a !== "favorites") {
     jobs.push(get(`venues/${enc(a)}`));
   }

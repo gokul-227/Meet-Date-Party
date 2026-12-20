@@ -68,7 +68,7 @@ import type {
   Conversation,
   ActResult,
 } from "@/lib/types";
-type ProfileData = { creator: Creator; posts: Page<Post> };
+export type ProfileData = { creator: Creator; posts: Page<Post> };
 type RouteData = {
   feed?: Page<Post>;
   profile?: ProfileData;
@@ -101,17 +101,20 @@ export default function Experience({
   route,
   oauthProviders = [],
   pendingUsername,
+  initial,
 }: {
   route: string;
+  /** Public creator pages, signed out: what the server already loaded, so the page arrives complete. */
+  initial?: { creators?: Creator[]; profile?: ProfileData };
   oauthProviders?: { id: string; label: string }[];
   pendingUsername?: string;
 }) {
   const router = useRouter();
   const [me, setMe] = useState<Account | null>(null),
-    [data, setData] = useState<RouteData>({}),
-    [creators, setCreators] = useState<Creator[]>([]),
+    [data, setData] = useState<RouteData>(initial?.profile ? { profile: initial.profile } : {}),
+    [creators, setCreators] = useState<Creator[]>(initial?.creators ?? []),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(true),
+    [busy, setBusy] = useState(!initial),
     [notice, setNotice] = useState(""),
     // A refused action (a taken username, for example) offers no Retry: that would reload the page and drop the form.
     [actionFailed, setActionFailed] = useState(false),
@@ -135,10 +138,11 @@ export default function Experience({
   const [loadedRoute, setLoadedRoute] = useState(route);
   if (loadedRoute !== route) {
     setLoadedRoute(route);
-    setBusy(true);
+    setBusy(!initial);
     setError("");
     setActionFailed(false);
-    setData({});
+    setData(initial?.profile ? { profile: initial.profile } : {});
+    if (initial?.creators) setCreators(initial.creators);
   }
   /** Loads the current route's data once the signed-in account (or null) is known. */
   async function loadFor(u: Account | null) {
@@ -206,9 +210,12 @@ export default function Experience({
   // State is only set in promise callbacks, never synchronously in the effect body.
   const onAccount = useEffectEvent(loadFor);
   const onAccountError = useEffectEvent(loadFailed);
+  const given = !!initial;
   useEffect(() => {
+    // 18+ posts are opted into per tab, which the server cannot see.
+    if (given && !adultOn()) return;
     api<Account | null>("me").then(onAccount, onAccountError);
-  }, [route]);
+  }, [route, given]);
   useEffect(() => {
     if (!["/messages", "/creator/messages", "/notifications"].includes(route))
       return;
@@ -389,7 +396,7 @@ export default function Experience({
             authorHref={"/" + p.author.username}
             meta={
               <>
-                <time dateTime={String(p.createdAt)} title={new Date(p.createdAt).toLocaleString("en-GB", { timeZone: "UTC" })}>
+                <time suppressHydrationWarning dateTime={String(p.createdAt)} title={new Date(p.createdAt).toLocaleString("en-GB", { timeZone: "UTC" })}>
                   {timeAgo(p.createdAt)}
                 </time>
                 <span aria-hidden="true">·</span>
