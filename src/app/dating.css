@@ -1334,7 +1334,7 @@
       340px,
       calc(
         100dvh - var(--topbar-h) - var(--mdp-bottom-bar-h) - 52px - 44px -
-          64px - 24px
+          64px - 64px
       ),
       620px
     );
@@ -2160,8 +2160,8 @@
   font-weight: 650;
 }
 .dating-app .photo-label .pill {
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--ink);
+  background: rgba(255, 255, 255, 0.94);
+  color: #182230;
 }
 .dating-app .card-bio {
   padding: var(--space-4);
@@ -2803,9 +2803,13 @@
 }
 .dating-app .plans {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4);
 }
+@media (max-width: 1100px) { .dating-app .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .dating-app .plans { grid-template-columns: minmax(0, 1fr); } }
+.dating-app .plan h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dating-app .plan-current { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; margin-top: var(--space-3); border-radius: var(--radius-sm); background: var(--brand-soft); color: var(--brand-soft-text); font-weight: 600; }
 .dating-app .plan {
   position: relative;
   display: flex;
@@ -2852,11 +2856,6 @@
   flex: none;
   color: var(--success);
 }
-.dating-app .plan > .pill {
-  position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
-}
 .dating-app .plan button,
 .dating-app .plan .button {
   gap: 6px;
@@ -2867,10 +2866,12 @@
 }
 .dating-app .safety-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: var(--space-4);
   align-items: start;
 }
+.dating-app .safety-stack { display: grid; gap: var(--space-4); min-width: 0; }
+.dating-app .dating-tips li { display: list-item; list-style: disc; }
 
 /* ---------- Modals ---------- */
 .dating-app dialog::backdrop {
@@ -3051,11 +3052,17 @@
 .dating-overview__icon { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 13px; color: white; background: #e4405f; }
 .dating-overview__blue { background: #0866ff; } .dating-overview__green { background: #31a24c; }
 .dt-discover__deck { border-radius: 16px; padding: clamp(12px, 2vw, 22px); background: linear-gradient(145deg, color-mix(in srgb, #e4405f 10%, var(--surface)), color-mix(in srgb, #8b5cf6 8%, var(--surface)) 52%, var(--surface)); }
-.dt-discover .dt-deck { filter: drop-shadow(0 12px 26px rgb(70 20 60 / 16%)); }
+/* On the stack only: a filter on .dt-deck would become the containing block of the fixed answer bar on phones. */
+.dt-discover .dt-deck__stack { filter: drop-shadow(0 12px 26px rgb(70 20 60 / 16%)); }
 .dt-person__photo { border-radius: 16px; overflow: hidden; box-shadow: 0 12px 32px rgb(70 20 60 / 15%); }
 .own-profile .narrow { border-radius: 16px; overflow: hidden; box-shadow: 0 12px 30px rgb(70 20 60 / 12%); }
 .profile-checklist { border-top: 4px solid #e4405f; border-radius: 14px; }
 @media (max-width: 650px) { .dating-overview { grid-template-columns: 1fr; gap: 8px; } .dating-overview > div { min-height: 64px; } }
+.dating-enroll--new { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: var(--space-6); align-items: center; max-width: 820px; }
+.dating-enroll__facts { display: grid; gap: 10px; margin: var(--space-4) 0 0; padding: 0; list-style: none; color: var(--text-1); font-size: var(--fs-meta); }
+.dating-enroll__facts li { display: flex; gap: 10px; align-items: flex-start; }
+.dating-enroll__facts svg { flex: none; color: #e4405f; }
+@media (max-width: 700px) { .dating-enroll--new { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } .dating-enroll--new > .mdp-art { max-width: 180px; margin-inline: auto; } }
 .dating-enroll h1 {
   margin: 0 0 var(--space-2);
   font-size: var(--fs-h1);

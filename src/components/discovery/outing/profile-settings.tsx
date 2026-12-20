@@ -1,11 +1,14 @@
 "use client";
+import { UsersRound } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
-import { INTENTS, MUSIC_GENRES } from "@/lib/discovery/taxonomy";
+import { EVENT_CATEGORIES, EVENT_CATEGORY_SLUGS, INTENTS, MUSIC_GENRES, readable } from "@/lib/discovery/taxonomy";
 import { useCity } from "../shell-widgets";
 import { ErrorBox, Skeleton, type UserCard, useAction, useApi } from "../soc-ui";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { type Profile } from "./types";
+
+const isCategory = (slug: string) => (EVENT_CATEGORY_SLUGS as readonly string[]).includes(slug);
 
 export function ProfileSettings() {
   const { data, error, loading, reload } = useApi<Profile>("profile/me");
@@ -25,7 +28,7 @@ export function ProfileForm({ initial }: { initial: Profile }) {
   const act = useAction();
   const [p, setP] = useState<Profile>(initial);
   const [saved, setSaved] = useState(false);
-  const toggle = (key: "musicGenres" | "intents", v: string) =>
+  const toggle = (key: "musicGenres" | "intents" | "interests", v: string) =>
     setP({
       ...p,
       [key]: p[key].includes(v)
@@ -51,12 +54,16 @@ export function ProfileForm({ initial }: { initial: Profile }) {
     }
   }
   return (
-    <section className="mdp-card soc-narrow people-settings-v3"><div className="people-settings-hero"><span className="people-v3-icon">◎</span><div><span className="people-v3-kicker">Your visibility</span><h1>Social profile & privacy</h1><p>Choose how people can find you in Go Together.</p></div></div>
-      <h1>Social profile & privacy</h1>
-      <p className="mdp-muted">
-        Used for Go Together matches, communities and networking. We only store
-        your home city, never your exact location.
-      </p>
+    <section className="mdp-card soc-narrow people-settings-v3">
+      <div className="people-settings-hero">
+        <span className="people-v3-icon" aria-hidden="true">
+          <UsersRound size={24} />
+        </span>
+        <div>
+          <h1>Social profile &amp; privacy</h1>
+          <p>Used for Go Together matches, communities and networking. We only store your home city, never your exact location.</p>
+        </div>
+      </div>
       <form className="mdp-form" onSubmit={save}>
         <fieldset className="soc-fieldset">
           <legend>Consent and visibility</legend>
@@ -167,16 +174,24 @@ export function ProfileForm({ initial }: { initial: Profile }) {
             ))}
           </div>
         </fieldset>
-        <label>
-          Interests (comma separated)
-          <input
-            defaultValue={p.interests.join(", ")}
-            onBlur={(e) =>
-              setP({ ...p, interests: list(e.target.value).slice(0, 30) })
-            }
-            placeholder="climbing, wine, startups"
-          />
-        </label>
+        <fieldset className="soc-fieldset">
+          <legend>Interests</legend>
+          <div className="mdp-chips">
+            {EVENT_CATEGORIES.filter(([slug]) => slug !== "adult" && slug !== "other").map(([slug, name]) => (
+              <button type="button" key={slug} className="mdp-chip" aria-pressed={p.interests.includes(slug)} onClick={() => toggle("interests", slug)}>
+                {name}
+              </button>
+            ))}
+          </div>
+          <label>
+            Other interests, separated by commas
+            <input
+              defaultValue={p.interests.filter((i) => !isCategory(i)).map(readable).join(", ")}
+              onBlur={(e) => setP({ ...p, interests: [...p.interests.filter(isCategory), ...list(e.target.value).filter((i) => !isCategory(i))].slice(0, 30) })}
+              placeholder="Climbing, wine"
+            />
+          </label>
+        </fieldset>
         <fieldset className="soc-fieldset">
           <legend>Music</legend>
           <div className="mdp-chips">
@@ -188,19 +203,19 @@ export function ProfileForm({ initial }: { initial: Profile }) {
                 aria-pressed={p.musicGenres.includes(g)}
                 onClick={() => toggle("musicGenres", g)}
               >
-                {g}
+                {readable(g)}
               </button>
             ))}
           </div>
         </fieldset>
         <label>
-          Languages (comma separated)
+          Languages, separated by commas
           <input
-            defaultValue={p.languages.join(", ")}
+            defaultValue={p.languages.map(readable).join(", ")}
             onBlur={(e) =>
               setP({ ...p, languages: list(e.target.value).slice(0, 10) })
             }
-            placeholder="english, german"
+            placeholder="English, German"
           />
         </label>
         <ErrorBox error={act.error} />

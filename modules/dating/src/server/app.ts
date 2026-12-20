@@ -352,8 +352,9 @@ export async function buildApp(
       },
     },
   });
+  // Generous on purpose: several people can share one address (an office, a café), and each screen makes a few calls.
   const devLimit = Number(process.env.PAIRLY_TEST_RATE_LIMIT_MAX || 200);
-  await app.register(rateLimit, { max: production ? 200 : Math.max(20, Math.min(2000, Number.isFinite(devLimit) ? devLimit : 200)), timeWindow: "1 minute", keyGenerator: rateLimitKey });
+  await app.register(rateLimit, { max: production ? 400 : Math.max(20, Math.min(2000, Number.isFinite(devLimit) ? devLimit : 200)), timeWindow: "1 minute", keyGenerator: rateLimitKey });
   await app.register(multipart, {
     limits: { fileSize: 8 * 1024 * 1024, files: 1 },
   });

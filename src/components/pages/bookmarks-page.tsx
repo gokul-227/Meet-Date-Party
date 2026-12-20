@@ -24,7 +24,7 @@ export function BookmarksPage({ count, children }: { count?: number; children: R
         </div>
       </Card>
       {children}
-      {count !== undefined && count < 2 && <SuggestedCreators className="mdp-grow" />}
+      {count !== undefined && count < 2 && <SuggestedCreators />}
     </div>
   );
 }

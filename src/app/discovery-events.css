@@ -23,6 +23,14 @@
 .ev-directory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; padding: 0; list-style: none; }
 .ev-directory-grid > li { display: grid; gap: 8px; align-content: start; border-radius: 13px; border-top: 3px solid #0866ff; }
 .ev-directory-grid > li:nth-child(4n + 2) { border-top-color: #31a24c; } .ev-directory-grid > li:nth-child(4n + 3) { border-top-color: #8b5cf6; } .ev-directory-grid > li:nth-child(4n) { border-top-color: #e4405f; }
+.ev-dirlist__who { display: flex; align-items: center; gap: 12px; color: var(--text-1); }
+.ev-dirlist__who > span:nth-child(2) { display: grid; flex: 1; min-width: 0; }
+.ev-dirlist__who small { color: var(--text-2); }
+.ev-dirlist__av { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%; background: linear-gradient(135deg, #0866ff, #704be1); color: #fff; font-size: 20px; font-weight: 800; }
+.ev-directory-grid > li:nth-child(4n + 2) .ev-dirlist__av { background: linear-gradient(135deg, #14532d, #15803d); }
+.ev-directory-grid > li:nth-child(4n + 3) .ev-dirlist__av { background: linear-gradient(135deg, #5b21b6, #a21caf); }
+.ev-directory-grid > li:nth-child(4n) .ev-dirlist__av { background: linear-gradient(135deg, #9f1239, #e11d48); }
+.ev-dirlist__ok { flex: none; color: var(--brand-text); }
 .ev-profile { isolation: isolate; }
 .ev-profile-art { position: absolute; inset-inline-end: 3%; top: 4px; width: min(28vw, 200px); height: 112px; }
 .ticket-title { display: flex; align-items: center; gap: 12px; }
@@ -252,7 +260,7 @@
 .ev-stats b { font-size: var(--fs-h1); color: var(--text-1); }
 .ev-bars { height: 120px; display: flex; align-items: end; gap: 4px; }
 .ev-bars span { flex: 1; min-height: 2px; background: var(--brand); border-radius: 3px 3px 0 0; }
-.ev-stats--dash { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.ev-stats--dash { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ev-stats--dash .mdp-card { display: flex; align-items: center; gap: 12px; margin: 0; min-width: 0; }
 .ev-stats--dash .mdp-card > span:last-child { display: grid; min-width: 0; }
 .ev-stats--dash .mdp-card:nth-child(3n + 2) .ev-overview-icon { background: #31a24c; }

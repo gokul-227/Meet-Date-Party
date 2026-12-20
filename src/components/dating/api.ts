@@ -15,12 +15,13 @@ export class DatingApiError extends Error {
 const UNAVAILABLE = "Dating is temporarily unavailable. Please try again in a moment.";
 
 function friendlyMessage(status: number, serverError?: unknown): string {
+  // The limiter answers with its own technical wording, so it never reaches the server-message rule below.
+  if (status === 429) return "You are going a little fast. Wait a moment and try again.";
   if (typeof serverError === "string" && serverError && status < 500) return serverError;
   if (status === 0 || status >= 500) return UNAVAILABLE;
   if (status === 401) return "Please sign in to continue.";
   if (status === 403) return "You don't have access to this.";
   if (status === 404) return "We couldn't find that.";
-  if (status === 429) return "Too many requests. Please slow down and try again.";
   return "Request failed. Please try again.";
 }
 

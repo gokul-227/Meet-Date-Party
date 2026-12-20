@@ -561,8 +561,8 @@ td.adm-check {
   --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.08), 0 4px 12px rgba(16, 24, 40, 0.04);
   --shadow-bar: 0 1px 3px rgba(16, 24, 40, 0.1);
 }
-html[data-theme="dark"] .adm-shell,
-html[data-theme="dark"] .adm-login {
+html[data-scheme="dark"] .adm-shell,
+html[data-scheme="dark"] .adm-login {
   color-scheme: dark;
   --canvas: #18191a;
   --surface: #242526;
@@ -576,8 +576,8 @@ html[data-theme="dark"] .adm-login {
   --divider: #3e4042;
   --divider-soft: #343536;
   --border-strong: #6b6e73;
-  --brand: #2e89ff;
-  --brand-hover: #4a99ff;
+  --brand: #1f6feb;
+  --brand-hover: #1a63d6;
   --brand-text: #7cb4ff;
   --brand-soft: #1f3354;
   --brand-soft-text: #8ab4ff;
@@ -1291,15 +1291,15 @@ html[data-theme="dark"] .adm-login {
   background: var(--adm-accent, #0866ff);
   box-shadow: 0 3px 10px color-mix(in srgb, var(--adm-accent, #0866ff) 35%, transparent);
 }
-html[data-theme="dark"] .adm-nav a > span {
+html[data-scheme="dark"] .adm-nav a > span {
   background: color-mix(in srgb, var(--adm-accent, #0866ff) 22%, var(--surface));
   color: color-mix(in srgb, var(--adm-accent, #0866ff) 78%, #fff);
 }
-html[data-theme="dark"] .adm-nav a[aria-current] {
+html[data-scheme="dark"] .adm-nav a[aria-current] {
   color: #fff;
   background: color-mix(in srgb, var(--adm-accent, #0866ff) 20%, var(--surface));
 }
-html[data-theme="dark"] .adm-nav a[aria-current] > span {
+html[data-scheme="dark"] .adm-nav a[aria-current] > span {
   color: #fff;
   background: var(--adm-accent, #0866ff);
 }
@@ -1368,12 +1368,12 @@ html[data-theme="dark"] .adm-nav a[aria-current] > span {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-html[data-theme="dark"] .adm-kpi2,
-html[data-theme="dark"] .adm-kpi {
+html[data-scheme="dark"] .adm-kpi2,
+html[data-scheme="dark"] .adm-kpi {
   background: linear-gradient(135deg, color-mix(in srgb, var(--kpi-accent) 16%, var(--surface)), var(--surface) 78%);
 }
-html[data-theme="dark"] .adm-kpi2-value,
-html[data-theme="dark"] .adm-kpi strong {
+html[data-scheme="dark"] .adm-kpi2-value,
+html[data-scheme="dark"] .adm-kpi strong {
   color: color-mix(in srgb, var(--kpi-accent) 76%, #fff);
 }
 .adm-kpi2-icon {
@@ -1451,7 +1451,7 @@ html[data-theme="dark"] .adm-kpi strong {
   color: var(--adm-accent, #0866ff);
   background: color-mix(in srgb, var(--adm-accent, #0866ff) 14%, var(--surface));
 }
-html[data-theme="dark"] .adm-card-tile {
+html[data-scheme="dark"] .adm-card-tile {
   color: color-mix(in srgb, var(--adm-accent, #0866ff) 78%, #fff);
   background: color-mix(in srgb, var(--adm-accent, #0866ff) 22%, var(--surface));
 }
@@ -1646,7 +1646,7 @@ html[data-theme="dark"] .adm-card-tile {
   background: color-mix(in srgb, var(--adm-accent, #0866ff) 12%, var(--surface));
   box-shadow: inset 0 -3px 0 var(--adm-accent, #0866ff);
 }
-html[data-theme="dark"] .adm-shell .adm-subnav a[aria-current] {
+html[data-scheme="dark"] .adm-shell .adm-subnav a[aria-current] {
   color: #fff;
   background: color-mix(in srgb, var(--adm-accent, #0866ff) 22%, var(--surface));
 }
@@ -1852,7 +1852,7 @@ html[data-theme="dark"] .adm-shell .adm-subnav a[aria-current] {
   background: color-mix(in srgb, var(--adm-accent, #0866ff) 14%, var(--surface));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--adm-accent, #0866ff) 20%, transparent);
 }
-html[data-theme="dark"] .adm-title-icon {
+html[data-scheme="dark"] .adm-title-icon {
   color: color-mix(in srgb, var(--adm-accent, #0866ff) 78%, #fff);
   background: color-mix(in srgb, var(--adm-accent, #0866ff) 22%, var(--surface));
 }
@@ -1870,7 +1870,7 @@ html[data-theme="dark"] .adm-title-icon {
   background: color-mix(in srgb, var(--adm-chip, #0866ff) 10%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--adm-chip, #0866ff) 24%, var(--divider));
 }
-html[data-theme="dark"] .adm-shell .mdp-chip:not([aria-pressed="true"]) {
+html[data-scheme="dark"] .adm-shell .mdp-chip:not([aria-pressed="true"]) {
   color: color-mix(in srgb, var(--adm-chip, #0866ff) 76%, #fff);
   background: color-mix(in srgb, var(--adm-chip, #0866ff) 18%, var(--surface));
 }
@@ -1961,7 +1961,7 @@ html[data-theme="dark"] .adm-shell .mdp-chip:not([aria-pressed="true"]) {
 .adm-login {
   background: linear-gradient(135deg, #eef3ff 0%, #f0f2f5 48%, #f3efff 100%);
 }
-html[data-theme="dark"] .adm-login {
+html[data-scheme="dark"] .adm-login {
   background: linear-gradient(135deg, #161b26 0%, #18191a 55%, #201a2a 100%);
 }
 .adm-login-card {

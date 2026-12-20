@@ -39,6 +39,7 @@ import {
   REPORT_CATEGORIES,
 } from "./phase9";
 
+import { DatingDuoArt } from "@/components/artwork/scenes";
 import { SocialShell, type SocialUser } from "../social-shell";
 import { DatingContext, SocialContext, startStep, useApp, useLoad } from "./context";
 import { Chats } from "./chat";
@@ -200,12 +201,10 @@ function Shell() {
   );
 }
 function Heading({
-  over = "A NEW POSSIBILITY",
   title,
   sub,
   children,
 }: {
-  over?: string;
   title: string;
   sub?: string;
   children?: React.ReactNode;
@@ -213,7 +212,6 @@ function Heading({
   return (
     <div className="page-heading">
       <div>
-        <span className="eyebrow">{over}</span>
         <h1>{title}</h1>
         {sub && <p>{sub}</p>}
       </div>
@@ -333,6 +331,7 @@ function Pager({
   setOffset: (n: number) => void;
   more: boolean;
 }) {
+  if (!offset && !more) return null;
   return (
     <div className="pager">
       <button
@@ -389,9 +388,8 @@ function OwnProfile() {
   return (
     <>
       <Heading
-        over="UNAPOLOGETICALLY YOU"
-        title="Your little corner."
-        sub="Let the right people get to know you."
+        title="Your dating profile"
+        sub="This is how people see you in Discover."
       >
         <Link className="button outline" to="/profile/edit">
           Edit profile
@@ -566,8 +564,8 @@ function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
   return (
     <>
       <Heading
-        over={onboarding ? `YOUR STORY · ${step + 1} OF 13` : "MAKE IT YOURS"}
-        title={onboarding ? steps[step] : "A profile that feels like you."}
+        title={onboarding ? steps[step] : "Edit dating profile"}
+        sub={onboarding ? `Step ${step + 1} of ${steps.length}` : "Changes show up in Discover as soon as you save."}
       />
       <div className="editor form-panel">
         {onboarding && (
@@ -950,7 +948,7 @@ function SettingsPage({ onLogout }: { onLogout: () => Promise<void> }) {
   }
   return (
     <>
-      <Heading title="Your experience. Your way." />
+      <Heading title="Dating settings" sub="Who can see you, and what we tell you about." />
       <div className="form-panel">
         <h2>Privacy & discovery</h2>
         <label className="check-row">
@@ -1036,7 +1034,7 @@ function Notifications() {
   );
   return (
     <>
-      <Heading title="A little news for you." />
+      <Heading title="Dating notifications" sub="Likes, matches and messages." />
       <LoadError error={error} onRetry={reload} />
       {loading && !error ? (
         <div className="notification-list">
@@ -1094,8 +1092,7 @@ function Plans() {
   return (
     <>
       <Heading
-        over="FREE DURING LAUNCH"
-        title="Make room for more."
+        title="Membership"
         sub="Every paid plan is free while we launch. We'll tell you before any charge."
       />
       <LoadError error={error} onRetry={reload} />
@@ -1107,8 +1104,8 @@ function Plans() {
           >
             <Star size={25} />
             <h2>
-              Meet-Date-Party {plan.name}
-              {plan.recommended ? " · Recommended" : ""}
+              {plan.name}
+              {plan.recommended && <span className="pill">Recommended</span>}
             </h2>
             <p>{plan.tagline}</p>
             <div className="plan-price">
@@ -1116,7 +1113,7 @@ function Plans() {
                 ? "Contact us"
                 : plan.monthlyCents === 0
                   ? "€0"
-                  : "€0 during launch"}
+                  : "€0 today"}
               <small>
                 {plan.contactOnly
                   ? "Custom plan · Free during launch"
@@ -1134,7 +1131,9 @@ function Plans() {
               ))}
             </ul>
             {data?.plan && getPlan(data.plan).id === plan.id ? (
-              <span className="pill">Your current plan</span>
+              <span className="plan-current">
+                <Check size={17} aria-hidden="true" /> Your current plan
+              </span>
             ) : plan.contactOnly ? (
               <a
                 className="button"
@@ -1151,20 +1150,22 @@ function Plans() {
         ))}
       </div>
       <p className="muted">
-        Paid plans are free while we launch — nobody is charged.{" "}
+        Paid plans are free while we launch. Nobody is charged.{" "}
         <a href="/pricing">See full comparison and FAQ</a>.
       </p>
-      <h2>Your membership history</h2>
-      {data?.history.length ? (
-        data.history.map((s: any) => (
-          <p key={s.id}>
-            {s.plan} · {s.status} ·{" "}
-            {new Date(s.created_at).toLocaleDateString("en-GB", { timeZone: "UTC" })}
-          </p>
-        ))
-      ) : (
-        <p className="muted">No paid membership yet.</p>
-      )}
+      <div className="form-panel">
+        <h2>Your membership history</h2>
+        {data?.history.length ? (
+          data.history.map((s: any) => (
+            <p key={s.id}>
+              {s.plan} · {s.status} ·{" "}
+              {new Date(s.created_at).toLocaleDateString("en-GB", { timeZone: "UTC" })}
+            </p>
+          ))
+        ) : (
+          <p className="muted">No paid membership yet.</p>
+        )}
+      </div>
     </>
   );
 }
@@ -1172,7 +1173,7 @@ function Checkout() {
   const { data, error, loading, reload } = useLoad("/subscriptions");
   return (
     <>
-      <Heading title="Checking your membership." />
+      <Heading title="Your membership" />
       <LoadError error={error} onRetry={reload} />
       {loading && !error && <ListSkeleton rows={2} />}
       <div className="form-panel">
@@ -1205,14 +1206,16 @@ function Safety() {
   return (
     <>
       <Heading
-        over="YOU COME FIRST"
-        title="Connection with confidence."
-        sub="Your boundaries matter. We're here to help you keep them."
+        title="Safety center"
+        sub="Report or block someone, get verified and share your date plans."
       />
+      <ErrorNote error={error} />
+      {message && <div className="success">{message}</div>}
       <div className="safety-grid">
+        <div className="safety-stack">
         <div className="form-panel">
           <Shield size={30} />
-          <h2>Keep your first hello safe.</h2>
+          <h2>Meeting someone new</h2>
           <p>
             Take your time getting to know someone. Keep personal details
             private, meet in a public place and tell someone you trust where
@@ -1230,6 +1233,43 @@ function Safety() {
             <a href="/safety">Read the full Meet-Date-Party safety guide</a>
           </p>
         </div>
+        <SafetyTips />
+      <div className="form-panel">
+      <h2>Blocked people</h2>
+      {data?.items.length ? (
+        data.items.map((p: any) => (
+          <div className="notification" key={p.id}>
+            <strong>{p.name}</strong>
+            <button
+              className="text-button"
+              onClick={async () => {
+                if (
+                  !(await askConfirm({
+                    title: `Unblock ${p.name}?`,
+                    message:
+                      "This also unblocks them in the Meet-Date-Party social app.",
+                    confirmLabel: "Unblock",
+                  }))
+                )
+                  return;
+                try {
+                  await remove("/users/" + p.id + "/block");
+                  await reload();
+                } catch (e: any) {
+                  setError(e.message);
+                }
+              }}
+            >
+              Unblock
+            </button>
+          </div>
+        ))
+      ) : (
+        <p className="muted">You haven&apos;t blocked anyone.</p>
+      )}
+      </div>
+        </div>
+        <div className="safety-stack">
         <div className="form-panel">
           <h2>Report a concern</h2>
           <p>
@@ -1300,46 +1340,10 @@ function Safety() {
             </button>
           )}
         </div>
+          <VerificationPanel me={me!} />
+          <DatePlans matches={matchList?.items || []} />
+        </div>
       </div>
-      <ErrorNote error={error} />
-      {message && <div className="success">{message}</div>}
-      <div className="safety-grid">
-        <VerificationPanel me={me!} />
-        <SafetyTips />
-        <DatePlans matches={matchList?.items || []} />
-      </div>
-      <h2>Blocked people</h2>
-      {data?.items.length ? (
-        data.items.map((p: any) => (
-          <div className="notification" key={p.id}>
-            <strong>{p.name}</strong>
-            <button
-              className="text-button"
-              onClick={async () => {
-                if (
-                  !(await askConfirm({
-                    title: `Unblock ${p.name}?`,
-                    message:
-                      "This also unblocks them in the Meet-Date-Party social app.",
-                    confirmLabel: "Unblock",
-                  }))
-                )
-                  return;
-                try {
-                  await remove("/users/" + p.id + "/block");
-                  await reload();
-                } catch (e: any) {
-                  setError(e.message);
-                }
-              }}
-            >
-              Unblock
-            </button>
-          </div>
-        ))
-      ) : (
-        <p className="muted">You haven&apos;t blocked anyone.</p>
-      )}
       {confirm && (
         <Confirm
           title="Block this member?"
@@ -1369,7 +1373,7 @@ function Account() {
     [pw, setPw] = useState("");
   return (
     <>
-      <Heading title="Your dating account." />
+      <Heading title="Dating account" />
       <div className="form-panel">
         <p>{me!.email}</p>
         <p>Email {me!.email_verified ? "verified" : "awaiting verification"}</p>
@@ -1530,7 +1534,7 @@ function Admin() {
     );
   return (
     <>
-      <Heading over="Dating operations" title="Dating moderation" />
+      <Heading title="Dating moderation" sub="Reports, photos and verification requests from dating." />
       <ErrorNote error={error} />
       <LoadError error={loadError} onRetry={reload} />
       {loading && !loadError && <ListSkeleton rows={5} />}
@@ -1776,20 +1780,34 @@ function SharedAccountRedirect({ signup = false }: { signup?: boolean }) {
         encodeURIComponent("/dating"),
     );
   }, [router, signup]);
-  return <p>Opening your shared account…</p>;
+  return <p>Opening sign-in…</p>;
 }
 function Enrollment({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
-    <div className="dating-enroll">
-      <span className="eyebrow">ONE ACCOUNT. MORE POSSIBILITIES.</span>
-      <h1>Make room for a real connection.</h1>
+    <div className="dating-enroll dating-enroll--new">
+      <DatingDuoArt />
+      <div>
+      <h1>Set up your dating profile</h1>
       <p>
-        Your Meet-Date-Party account is already connected. Confirm your date of
-        birth to set up a private dating profile. Your birthday stays private;
-        only your age is shown.
+        Dating is separate from your social profile, and nobody sees you here
+        until you finish it. Confirm your date of birth to start.
       </p>
+      <ul className="dating-enroll__facts">
+        <li>
+          <Shield size={18} aria-hidden="true" /> Your birthday stays private.
+          Only your age is shown.
+        </li>
+        <li>
+          <MapPin size={18} aria-hidden="true" /> People see a rounded
+          distance, never where you are.
+        </li>
+        <li>
+          <Heart size={18} aria-hidden="true" /> You can chat only when you
+          both like each other.
+        </li>
+      </ul>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -1832,6 +1850,7 @@ function Enrollment({ onDone }: { onDone: () => void }) {
           {error}
         </p>
       )}
+      </div>
     </div>
   );
 }
@@ -1865,15 +1884,14 @@ export default function DatingApp({ socialUser }: { socialUser: SocialUser }) {
                 <ProfileCardSkeleton label="Loading your connections" />
               </div>
             ) : error ? (
-              <div className="dating-error" role="alert">
-                {error}
-                <p>
-                  <a href="/login">Sign in to your shared account</a>
-                </p>
-                <button onClick={() => void bootstrap()}>Retry</button>
+              <div className="dating-enroll" role="alert">
+                <h1>Dating could not open</h1>
+                <p>{error}</p>
+                <button onClick={() => void bootstrap()}>Try again</button>
               </div>
             ) : pending ? (
-              <div className="dating-error" role="status">
+              <div className="dating-enroll" role="status">
+                <h1>Your dating profile is hidden</h1>
                 Your dating profile is scheduled for deletion on{" "}
                 {new Date(pending).toLocaleDateString("en-GB", {
                   day: "numeric",

@@ -171,7 +171,7 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
           ))}
         </div>
       )}
-      {rows && rows.length < 3 && <SuggestedCreators className="mdp-grow" />}
+      {rows && rows.length < 3 && <SuggestedCreators />}
     </div>
   );
 }

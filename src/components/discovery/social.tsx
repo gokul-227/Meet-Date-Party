@@ -95,7 +95,7 @@ function Videos() {
                 Videos show up here when creators you follow or subscribe to post one.
               </EmptyState>
             </Card>
-            <SuggestedCreators className="mdp-grow" />
+            <SuggestedCreators />
           </>
         )}
       </div>

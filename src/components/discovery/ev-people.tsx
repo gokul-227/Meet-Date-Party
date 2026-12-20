@@ -2,7 +2,7 @@
 // /organizers, /organizers/:slug, /artists, /artists/:slug.
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Clock3, ExternalLink, MapPin, Music2, Users } from "lucide-react";
+import { BadgeCheck, CalendarDays, Clock3, ExternalLink, Music2, Users } from "lucide-react";
 import { api } from "@/lib/client";
 import type { ModuleProps } from "./router";
 import { useCity } from "./shell-widgets";
@@ -130,7 +130,6 @@ export function OrganizersList({ me }: ModuleProps) {
       <header className="mdp-page-head">
         <div className="ev-directory-title"><span className="ev-directory-icon ev-directory-blue" aria-hidden="true"><CalendarDays size={21} /></span><div><span className="mdp-kicker">Event partners</span><h1>Organizers{city ? ` in ${city.name}` : ""}</h1><p className="mdp-muted">Find the teams behind local events and follow their upcoming plans.</p></div></div>
       </header>
-      <section className="ev-overview" aria-label="Organizer directory summary"><div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><Users size={20} /></span><span><b>{data?.length ?? 0}</b><small>Organizers listed</small></span></div><div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{data?.reduce((sum, o) => sum + o.upcomingEvents, 0) ?? 0}</b><small>Upcoming events</small></span></div><div><span className="ev-overview-icon ev-overview-purple" aria-hidden="true"><MapPin size={20} /></span><span><b>{city?.name ?? "All cities"}</b><small>Directory location</small></span></div></section>
       {me && (
         <section className="mdp-card">
           <h2>Your organizer profiles</h2>
@@ -177,11 +176,14 @@ export function OrganizersList({ me }: ModuleProps) {
         <ul className="ev-dirlist ev-directory-grid">
           {data.map((o) => (
             <li key={o.slug} className="mdp-card">
-              <Link href={`/organizers/${o.slug}`}>
-                <strong>{o.name}</strong>
+              <Link className="ev-dirlist__who" href={`/organizers/${o.slug}`}>
+                <span className="ev-dirlist__av" aria-hidden="true">{o.name.slice(0, 1).toUpperCase()}</span>
+                <span>
+                  <strong>{o.name}</strong>
+                  <small>{o.upcomingEvents === 1 ? "1 upcoming event" : `${o.upcomingEvents} upcoming events`}</small>
+                </span>
+                {o.verified && <BadgeCheck size={20} className="ev-dirlist__ok" aria-label="Verified" />}
               </Link>
-              {o.verified && <span className="mdp-badge">Verified</span>}
-              <span className="mdp-muted">{o.upcomingEvents} upcoming</span>
               {o.bio && <p className="mdp-muted">{o.bio.slice(0, 140)}</p>}
             </li>
           ))}
@@ -201,7 +203,6 @@ export function ArtistsList(_: ModuleProps) {
         <div className="ev-directory-title"><span className="ev-directory-icon ev-directory-pink" aria-hidden="true"><Music2 size={21} /></span><div><span className="mdp-kicker">Discover music</span><h1>Artists{city && !q ? ` playing in ${city.name}` : ""}</h1><p className="mdp-muted">Explore artists from event line-ups and find their upcoming shows.</p></div></div>
         <input className="ev-inline-search" aria-label="Search artists" placeholder="Search all artists" value={q} onChange={(e) => setQ(e.target.value)} />
       </header>
-      <section className="ev-overview" aria-label="Artist directory summary"><div><span className="ev-overview-icon ev-overview-pink" aria-hidden="true"><Music2 size={20} /></span><span><b>{data?.length ?? 0}</b><small>Artists in this result</small></span></div><div><span className="ev-overview-icon ev-overview-orange" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{data?.reduce((sum, a) => sum + a.events, 0) ?? 0}</b><small>Listed event appearances</small></span></div><div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><MapPin size={20} /></span><span><b>{city && !q ? city.name : "All artists"}</b><small>Search area</small></span></div></section>
       {error && <ErrorBox error={error} retry={reload} />}
       {loading ? (
         <Loading />
@@ -213,12 +214,13 @@ export function ArtistsList(_: ModuleProps) {
         <ul className="ev-dirlist ev-directory-grid">
           {data.map((a) => (
             <li key={a.slug} className="mdp-card">
-              <Link href={`/artists/${a.slug}`}>
-                <strong>{a.name}</strong>
+              <Link className="ev-dirlist__who" href={`/artists/${a.slug}`}>
+                <span className="ev-dirlist__av" aria-hidden="true"><Music2 size={22} /></span>
+                <span>
+                  <strong>{a.name}</strong>
+                  <small>{[a.genres.slice(0, 3).map(genreLabel).join(", "), a.events === 1 ? "1 event" : `${a.events} events`].filter(Boolean).join(" · ")}</small>
+                </span>
               </Link>
-              <span className="mdp-muted">
-                {a.genres.slice(0, 3).map(genreLabel).join(", ")} · {a.events} events
-              </span>
             </li>
           ))}
         </ul>
