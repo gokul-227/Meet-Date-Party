@@ -118,12 +118,12 @@ async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> 
       .filter(c => c.week > 0).sort((a, b) => b.week - a.week);
     const total = cities.reduce((sum, c) => sum + c.week, 0);
     const description = cities.length
-      ? clip(`This week · ${total} event${total === 1 ? "" : "s"}. Explore ${cities.slice(0, 3).map(c => c.name).join(", ")} and find people to go with.`, 154)
+      ? clip(`${total} event${total === 1 ? "" : "s"} this week in ${cities.slice(0, 3).map(c => c.name).join(", ")} and more. Find concerts, nightlife and date ideas, and people to go with. Free.`, 158)
       : SITE_DESCRIPTION;
     return pageMeta({ absolute: `${SITE_NAME} | Local events and nightlife` }, description, "/", undefined, "website", "/og/site");
   }
   if (route === "/creators")
-    return pageMeta("For creators", "Share posts and offer memberships to your community on Meet-Date-Party.", route, undefined, "website", "/og/site");
+    return pageMeta("For creators", "Share posts with your community on Meet-Date-Party, offer memberships with members-only posts, and see who follows you. Joining Meet-Date-Party is free.", route, undefined, "website", "/og/site");
   const shared = await sharedOuting(segments);
   if (shared)
     // Shared by link only: out of the index, but with a proper card for messengers.

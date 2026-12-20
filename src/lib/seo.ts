@@ -499,14 +499,14 @@ export function pageMeta(
 }
 
 export const LISTINGS: Record<string, [string, string]> = {
-  videos: ["Event videos", "Watch videos from events and discover places to go."],
+  videos: ["Event videos", "Watch short videos from concerts, club nights, festivals and meetups, then find the next event and the people to go with in your city."],
   discover: [
     "Discover events, places and people nearby",
-    "Find what is on tonight: events, nightlife, venues and communities in your city.",
+    "Find what is on tonight and this weekend: events, nightlife, venues and communities in your city, with free ways to plan an outing with others.",
   ],
   events: [
     "Events near you",
-    "Browse upcoming concerts, parties, meetups and festivals in cities around the world.",
+    "Browse upcoming concerts, parties, meetups and festivals in cities around the world. See dates, venues and tickets, and find people to go with.",
   ],
   nightlife: [
     "Nightlife guide: clubs, parties and DJs",
@@ -518,19 +518,19 @@ export const LISTINGS: Record<string, [string, string]> = {
   ],
   communities: [
     "Communities and groups",
-    "Join public communities and groups for music, startups, sports, food, travel and more.",
+    "Join free public communities for music, startups, sports, food, travel and more. Meet people with the same interests and plan outings together.",
   ],
   cities: [
     "Cities",
-    "Events, nightlife and venues in cities around the world.",
+    "Explore events, nightlife and venues in cities around the world. Pick a city to see what is on this week and find people to go out with.",
   ],
   organizers: [
     "Event organizers",
-    "Event organizers and promoters and their upcoming events.",
+    "Event organizers and promoters on Meet-Date-Party, with their upcoming events, venues and dates in cities around the world, with links to tickets.",
   ],
   artists: [
     "Artists and DJs",
-    "Artists and DJs and where to see them play next.",
+    "Artists and DJs on Meet-Date-Party and where to see them play next: upcoming shows, club nights and festivals, with dates, venues and tickets.",
   ],
 };
 
