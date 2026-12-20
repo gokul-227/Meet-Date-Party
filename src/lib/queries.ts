@@ -1,5 +1,4 @@
 import { listedPostAccess } from "./discovery/creator-access";
-import { selfConfirmAllowed } from "./payments";
 import { directAccess, unreadByConversation, visiblePeer } from "./discovery/chat-access";
 import { Prisma, type User } from "@prisma/client";
 import { db } from "./db";
