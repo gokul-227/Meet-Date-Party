@@ -123,11 +123,22 @@ const ROUTE_TITLES: Record<string, string> = {
   outings: "Outing",
   invite: "Invite friends",
   admin: "Admin",
+  creator: "Creator studio",
+  networking: "Networking",
+  groups: "Groups",
+  chats: "Chats",
+  saved: "Saved",
+};
+// Creator studio sections get their own tab title, e.g. "Earnings · Creator studio".
+const CREATOR_TITLES: Record<string, string> = {
+  dashboard: "Overview", analytics: "Analytics", earnings: "Earnings", messages: "Messages",
+  posts: "Posts", settings: "Settings", subscribers: "Subscribers",
 };
 export async function generateMetadata(props: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const meta = await routeMetadata(props);
   const segments = (await props.params).slug ?? [];
-  const fallback = ROUTE_TITLES[segments[0] ?? ""];
+  const section = segments[0] === "creator" ? CREATOR_TITLES[segments[1] ?? ""] : undefined;
+  const fallback = section ? `${segments[2] === "new" ? "New post" : section} · Creator studio` : ROUTE_TITLES[segments[0] ?? ""];
   return meta.title || !fallback ? meta : { ...meta, title: fallback };
 }
 async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
