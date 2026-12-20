@@ -15,15 +15,15 @@ export const SETTING_SCHEMAS = {
 export type SettingKey = keyof typeof SETTING_SCHEMAS;
 export const SETTING_KEYS = Object.keys(SETTING_SCHEMAS) as SettingKey[];
 export const SETTING_HELP: Record<SettingKey, string> = {
-  "creator.platformFeePercent": "Platform fee on creator revenue, percent (default 20).",
-  "creator.minPayoutCents": "Minimum payout request in cents.",
-  "creator.requireManualApproval": "Require manual creator approval. Off (default): creators who passed the 18+ check are approved automatically and their posts publish immediately.",
-  "moderation.blockedTerms": "JSON array of blocked words or phrases used by the abuse screen.",
-  "moderation.autoHideReportThreshold": "Open reports before content is flagged for priority review (0 = off).",
-  "events.requireReview": "New user-submitted events go to the review queue.",
-  "venues.requireReview": "New venue submissions go to the review queue.",
-  "seo.indexMinEvents": "Upcoming public events a city needs before its page is indexable.",
-  "site.maintenanceBanner": "Optional banner text.",
+  "creator.platformFeePercent": "Share of creator revenue kept by the platform (20% by default).",
+  "creator.minPayoutCents": "Creators can ask for a payout from this amount. Never less than €10.",
+  "creator.requireManualApproval": "Off by default: creators who passed the 18+ check are approved automatically and can post at once.",
+  "moderation.blockedTerms": "Stopped in membership tiers and payout notes. A report that mentions one is marked in the staff channel.",
+  "moderation.autoHideReportThreshold": "Content with this many open reports moves to the top of the queue, marked as priority. 0 switches it off.",
+  "events.requireReview": "Public events added by members wait in the review queue. Off by default: only 18+ events and public private parties wait.",
+  "venues.requireReview": "Venues added by members wait in the review queue. On by default.",
+  "seo.indexMinEvents": "City pages with fewer upcoming public events stay out of search engines.",
+  "site.maintenanceBanner": "Short text at the top of every page, the same one as in Announcements. Leave it empty for none.",
 };
 
 export function validateSetting(key: string, value: unknown) {

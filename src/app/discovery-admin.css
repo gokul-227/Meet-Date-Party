@@ -117,7 +117,7 @@
 .adm-table tr:last-child td {
   border-bottom: 0;
 }
-.adm-table a {
+.adm-table a:not(.ui-btn, .mdp-btn) {
   color: var(--brand-text);
   font-weight: 600;
 }

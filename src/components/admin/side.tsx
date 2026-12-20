@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Activity, BarChart3, CalendarDays, Compass, Database, ShieldAlert, Users } from "lucide-react";
-import { CompactEmpty, Status, useAdmin, when } from "./kit";
+import { CompactEmpty, Status, useAdmin, when, words } from "./kit";
 
 /** Modules with compact tables. Wide tables keep the full width. */
 export const SIDE_MODULES = new Set([
@@ -27,11 +27,6 @@ export function AdminSide({ work }: { work: Work[] }) {
   const wide = useSyncExternalStore(subscribe, () => window.matchMedia(WIDE).matches, () => false);
   return wide ? <Panel work={work} /> : null;
 }
-
-const words = (action: string) => {
-  const text = action.replace(/^admin\./, "").replace(/[._]/g, " ");
-  return text.charAt(0).toUpperCase() + text.slice(1);
-};
 
 const SHORTCUTS = [
   { href: "/admin/queue", label: "Review reports", Icon: ShieldAlert, accent: "red" },

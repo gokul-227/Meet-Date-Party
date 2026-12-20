@@ -2992,34 +2992,6 @@
   color: var(--text-2);
   font-weight: 600;
 }
-.dating-app .audit {
-  font-size: var(--fs-meta);
-  color: var(--text-2);
-}
-.dating-app .photo-review-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  gap: var(--space-3);
-}
-.dating-app .photo-review {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-}
-.dating-app .photo-review img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-}
-.dating-app .review-preview {
-  max-width: 100%;
-  border-radius: var(--radius-card);
-}
-
 /* ---------- Enrollment and accessibility helpers ---------- */
 .dating-app .auth-page {
   display: contents;

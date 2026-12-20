@@ -1,25 +1,18 @@
 "use client";
 // Moderation queue, age verification, payments, payouts and subscriptions (creator-admin agent).
 import { useState } from "react";
-import { Empty, Failure, Filter, Head, Kpi, Loading, Monogram, RowActions, Status, Table, money, useAdmin, when, who, type UserCard } from "./kit";
+import { Empty, Failure, Filter, Head, Kpi, Loading, Monogram, RowActions, Status, Table, money, useAdmin, when, who, words, type UserCard } from "./kit";
 
 const TYPES = [["", "All"], ["POST", "Posts"], ["EVENT", "Events"], ["VENUE", "Venues"], ["COMMUNITY", "Communities"], ["USER", "Users"], ["OUTING", "Outings"], ["STORY", "Stories"], ["MESSAGE", "Messages"]] as const;
-const targetHref: Record<string, (id: string) => string | null> = {
-  POST: () => null,
-  EVENT: (id) => `/events/${id}`,
-  VENUE: (id) => `/venues/${id}`,
-  COMMUNITY: (id) => `/communities/${id}`,
-  USER: () => "/admin/users",
-  OUTING: (id) => `/go-together/${id}`,
-  STORY: () => null,
-  MESSAGE: () => null,
-};
+const OUTCOME: Record<string, string> = { REMOVE_CONTENT: "Content removed", SUSPEND_USER: "Owner suspended", NONE: "Resolved, no action", DISMISSED: "Dismissed" };
 function Identity({ user }: { user: UserCard | undefined }) {
   return user ? <span className="adm-identity"><Monogram label={user.name || user.username} /><span>{who(user)}</span></span> : "—";
 }
 
 type ReportRow = {
   id: string; targetType: string; targetId: string | null; reason: string; status: string; resolution: string; createdAt: string;
+  priority: boolean;
+  target: { label: string; href: string | null; owner: string | null } | null;
   reporter: UserCard; post: { id: string; preview: string; removed: boolean } | null;
 };
 
@@ -31,7 +24,7 @@ export function AdminModeration() {
   const openTotal = Object.values(data?.openByType ?? {}).reduce((s, n) => s + n, 0);
   return (
     <section>
-      <Head title="Content moderation" sub="One queue for reports on posts, events, venues, communities, users, outings, stories and messages. Oldest first." accent="red" />
+      <Head title="Social reports" sub="One queue for reports on posts, events, venues, communities, users, outings, stories and messages. Oldest first." accent="red" />
       {data && (
         <div className="adm-kpi-grid">
           <Kpi accent="red" label="Open reports" value={openTotal} tone={openTotal ? "warn" : "ok"} />
@@ -48,13 +41,14 @@ export function AdminModeration() {
             )}
           </td></tr>
         ) : data.rows.map((r) => {
-            const href = r.targetId ? targetHref[r.targetType]?.(r.targetId) : null;
             return (
               <tr key={r.id}>
                 <td>
-                  <span className="mdp-badge">{r.targetType}</span>{" "}
-                  {href ? <a href={href}>{r.targetId}</a> : <code>{r.targetId ?? r.post?.id ?? "—"}</code>}
-                  {r.post && <div className="adm-meta">“{r.post.preview.slice(0, 120)}” {r.post.removed && "(removed)"}</div>}
+                  <Status value={r.targetType} /> {r.priority && <Status value="PRIORITY" />}
+                  <div className="adm-report-target">
+                    {!r.target ? "No longer available" : r.target.href ? <a href={r.target.href} target="_blank" rel="noreferrer">{r.target.label}</a> : r.target.label}
+                  </div>
+                  {r.target?.owner && r.targetType !== "USER" && <div className="adm-meta">by @{r.target.owner}{r.post?.removed && " · already removed"}</div>}
                 </td>
                 <td className="adm-wrap">{r.reason}</td>
                 <td><Identity user={r.reporter} /></td>
@@ -72,7 +66,11 @@ export function AdminModeration() {
                       ]}
                     />
                   ) : (
-                    <span>{r.resolution || r.status}</span>
+                    (() => {
+                      // "REMOVE_CONTENT: note from staff"
+                      const [, action, note] = /^([A-Z_]+)(?:: ([\s\S]*))?$/.exec(r.resolution) ?? [];
+                      return <>{action ? OUTCOME[action] ?? words(action) : r.resolution || words(r.status)}{note && <div className="adm-meta">{note}</div>}</>;
+                    })()
                   )}
                 </td>
               </tr>

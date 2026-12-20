@@ -55,8 +55,10 @@ export function canRsvp(e: AccessEvent, v: AccessViewer, f: AccessFacts = {}) {
 }
 
 /** Submission status for a user-created event. */
-export function submissionStatus(input: { isAdult: boolean; category: string; visibility: Visibility }, viewerIsAdmin: boolean): EventStatusT {
+export function submissionStatus(input: { isAdult: boolean; category: string; visibility: Visibility }, viewerIsAdmin: boolean, reviewAll = false): EventStatusT {
   if (viewerIsAdmin) return "PUBLISHED";
+  // Configuration "Review new events first": invitation-only events reach nobody but the guests, so they are not held back.
+  if (reviewAll && input.visibility === "PUBLIC") return "PENDING_REVIEW";
   if (input.isAdult) return "PENDING_REVIEW";
   if (input.category === "private-party" && input.visibility === "PUBLIC") return "PENDING_REVIEW";
   return "PUBLISHED";

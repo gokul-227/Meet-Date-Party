@@ -1,7 +1,8 @@
 "use client";
 // Unified moderation queue: one read-only list over the three report stores (src/lib/admin/queue.ts).
 // Each row links to the screen that acts on it; this view never changes a report.
-import { Head, Empty, Failure, Kpi, Loading, Monogram, Select, Status, Table, Toolbar, useAdmin, when } from "./kit";
+import { Head, Empty, Failure, Kpi, Loading, Monogram, Select, Status, Table, Toolbar, useAdmin, when, words } from "./kit";
+import { Button } from "@/components/ui";
 import { useState } from "react";
 import type { QueueRow } from "@/lib/admin/queue";
 
@@ -69,10 +70,10 @@ export function AdminQueue() {
           </div>
           {!data.datingAvailable && (!source || source === "dating") && (
             <p className="adm-note" role="status">
-              Dating reports are not available here (dating database not configured or unreachable). Use the dating admin directly.
+              Dating reports are not available here (dating database not configured or unreachable). Open Dating safety once the service is back.
             </p>
           )}
-          <Table caption="Reports from all stores" head={["Received", "Source", "Target", "Reason", "Reporter", "Status", ""]}>
+          <Table caption="Reports from all stores" head={["Received", "Source", "Target", "Reason", "Reporter", "Status", "Actions"]}>
             {!data.rows.length ? (
               <tr>
                 <td colSpan={7} className="adm-empty-cell">
@@ -89,17 +90,12 @@ export function AdminQueue() {
                   <td data-sort={r.createdAt ?? ""}>{when(r.createdAt)}</td>
                   <td>{SOURCE_LABEL[r.source]}</td>
                   <td>
-                    <Status value={r.targetType} />
-                    {r.targetId && (
-                      <>
-                        <br />
-                        <code className="mdp-muted">{r.targetId.slice(0, 14)}</code>
-                      </>
-                    )}
+                    <Status value={r.targetType} /> {r.priority && <Status value="PRIORITY" />}
+                    <div className="adm-meta">{r.targetLabel}</div>
                   </td>
                   <td>
                     <span className="adm-clip">
-                      {r.category ? `[${r.category}] ` : ""}
+                      {r.category ? `${words(r.category)}: ` : ""}
                       {r.reason}
                     </span>
                   </td>
@@ -108,9 +104,9 @@ export function AdminQueue() {
                     <Status value={r.status} />
                   </td>
                   <td>
-                    <a className="ui-btn ui-btn--sm" href={r.actionHref}>
+                    <Button size="sm" variant="primary" href={r.actionHref} aria-label={`Review: ${r.targetLabel}`}>
                       Review
-                    </a>
+                    </Button>
                   </td>
                 </tr>
               ))

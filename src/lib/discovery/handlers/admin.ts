@@ -11,6 +11,8 @@ import { type Ctx, type Handler, ok, body, admin, signedIn, idSchema, q, qInt } 
 import { EVENT_CATEGORIES, VENUE_CATEGORIES, COMMUNITY_CATEGORIES, MUSIC_GENRES, NIGHTLIFE_VENUE_CATEGORIES, NIGHTLIFE_CATEGORIES } from "../taxonomy";
 import { SETTING_KEYS, SETTING_HELP, validateSetting } from "../admin-config";
 import { limitFor, screen } from "../admin-moderation";
+import { priorityTargets, reportTargets } from "@/lib/admin/report-targets";
+import { cityMinEvents } from "@/lib/seo";
 import { adminV2Permission, requirePermission } from "@/lib/admin/permissions";
 
 export const REPORT_TARGETS = ["POST", "EVENT", "VENUE", "COMMUNITY", "USER", "OUTING", "STORY", "MESSAGE"] as const;
@@ -220,7 +222,9 @@ async function reports(ctx: Ctx, me: User, id?: string, action?: string) {
       }),
       db.report.groupBy({ by: ["targetType"], where: { status: "OPEN" }, _count: true }),
     ]);
-    return ok({ rows, openByType: Object.fromEntries(counts.map((c) => [c.targetType, c._count])) });
+    const priority = await priorityTargets();
+    const targets = await reportTargets(rows.map((r) => ({ type: r.targetType, id: r.targetId ?? r.postId })));
+    return ok({ rows: rows.map((r) => ({ ...r, target: targets.get(`${r.targetType}:${r.targetId ?? r.postId}`) ?? null, priority: r.status === "OPEN" && priority.has(`${r.targetType}:${r.targetId ?? r.postId}`) })).sort((a, b) => Number(b.priority) - Number(a.priority)), openByType: Object.fromEntries(counts.map((c) => [c.targetType, c._count])) });
   }
   if (ctx.method !== "POST" || !id || !["resolve", "dismiss"].includes(action ?? "")) return null;
   const r = await db.report.findUnique({ where: { id } });
@@ -336,7 +340,7 @@ async function analytics(ctx: Ctx) {
     rsvpsByStatus: Object.fromEntries(rsvps.map((r) => [r.status, r._count])),
     outingsByStatus: Object.fromEntries(outings.map((r) => [r.status, r._count])),
     totals: { users: totals[0], events: totals[1], venues: totals[2], communities: totals[3], outings: totals[4] },
-    matches: { note: "Dating matches live in the separate dating database. See /dating/admin.", href: "/dating/admin" },
+    matches: { note: "Dating keeps its own database, so its matches are counted there.", href: "/admin/dating" },
   });
 }
 
@@ -358,8 +362,7 @@ export async function seoCities(minEvents = 1) {
 
 async function seo(ctx: Ctx) {
   if (ctx.method !== "GET") return null;
-  const s = await db.platformSetting.findUnique({ where: { key: "seo.indexMinEvents" } });
-  const min = typeof s?.value === "number" ? s.value : 1;
+  const min = await cityMinEvents();
   const cities = await seoCities(min);
   return ok({ minEvents: min, cities, sitemap: "/sitemap.xml", robots: "/robots.txt" });
 }

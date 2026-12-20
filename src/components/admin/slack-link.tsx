@@ -65,7 +65,7 @@ export function AdminIntegrations() {
         {msg && <p role="alert">{msg}</p>}
       </Card>
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
-        <Table caption="My linked Slack users" head={["Slack user", "Workspace", "Linked", "Last used", ""]}>
+        <Table caption="My linked Slack users" head={["Slack user", "Workspace", "Linked", "Last used", "Actions"]}>
           {data?.identities.length ? data.identities.map((i) => (
             <tr key={i.id}>
               <td><span className="adm-identity"><Monogram label={i.slackUsername ?? i.slackUserId} /><span>{i.slackUsername ? `@${i.slackUsername}` : i.slackUserId}</span></span></td>

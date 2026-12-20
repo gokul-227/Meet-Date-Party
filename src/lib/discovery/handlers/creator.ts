@@ -9,7 +9,7 @@ import { assertSelfConfirmAllowed, sandboxEvent } from "@/lib/payments";
 import { type Ctx, type Handler, ok, body, signedIn, idSchema, q } from "../http";
 import { canReadPpvOrTier, tierGrants } from "../creator-access";
 import { sandboxCreatorEvent } from "../creator-payments";
-import { creatorEarnings, availableForPayout } from "../creator-earnings";
+import { creatorEarnings, availableForPayout, minPayoutCents, MIN_PAYOUT_CENTS } from "../creator-earnings";
 import { screenText, blockedTerms } from "../admin-moderation";
 import { adultOptIn, assertNotMonetizable, displayPreview, explicitPostWhere, explicitVisible, isExplicit } from "../adult-content";
 
@@ -300,7 +300,9 @@ async function creatorRoutes(ctx: Ctx) {
     const u = creatorUser(ctx);
     if (ctx.method === "GET" && !b) return ok(await creatorEarnings(u.id));
     if (ctx.method === "POST" && b === "payout") {
-      const { amountCents } = await body(ctx.req, z.object({ amountCents: z.number().int().min(1000).max(10_000_000) }));
+      const { amountCents } = await body(ctx.req, z.object({ amountCents: z.number().int().min(MIN_PAYOUT_CENTS).max(10_000_000) }));
+      const least = await minPayoutCents();
+      assert(amountCents >= least, 400, `The smallest payout is €${(least / 100).toFixed(2)}.`);
       await rateLimit(`payout:${u.id}`, 5, 3600);
       const result = await db.$transaction(
         async (tx) => {

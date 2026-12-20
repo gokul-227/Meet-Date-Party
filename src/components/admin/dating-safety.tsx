@@ -1,0 +1,143 @@
+"use client";
+// Dating moderation inside the staff console. The data lives in the dating service (its own database); staff act with
+// their normal staff account, and every decision is written to the main audit log too.
+import { useState } from "react";
+import { Button, Card } from "@/components/ui";
+import { Empty, Failure, Head, Kpi, Loading, Monogram, Search, Status, Table, Toolbar, useAdmin, useConfirm, usePerms, when, words } from "./kit";
+
+type Member = { id: string; email: string; status: string; role: string; created_at: string; name: string };
+type Report = { id: string; target_id: string | null; target_name: string | null; target_status: string | null; reporter_name: string | null; reason: string; category: string | null; status: string; created_at: string };
+type Photo = { id: string; user_id: string; name: string };
+type Verification = { id: string; photo_id: string | null; name: string; created_at: string };
+type Overview = {
+  users: Member[]; reports: Report[]; pendingPhotos: Photo[]; pendingVerifications: Verification[];
+  stats: { users: number; matches: number; messages: number; reports: number };
+};
+const API = "dating/v1/admin/";
+const photo = (id: string) => `/api/dating/v1/media/${id}`;
+/** Accounts linked to a main account carry a generated address that tells staff nothing. */
+const realEmail = (email: string) => (email.endsWith("@identity.meet-date-party.local") ? null : email);
+
+export function AdminDatingSafety() {
+  const [search, setSearch] = useState("");
+  const { data, error, loading, reload } = useAdmin<Overview>(`${API}overview?search=${encodeURIComponent(search)}`);
+  const { ask, dialog } = useConfirm(reload);
+  const perms = usePerms();
+  const canAct = perms.can("reports.manage");
+  const suspend = (id: string, name: string, active: boolean) =>
+    ask({
+      title: active ? `Suspend ${name} from dating?` : `Restore ${name} in dating?`,
+      consequences: active
+        ? ["Their dating profile is hidden and they can no longer open dating.", "Their Meet-Date-Party account keeps working."]
+        : ["Their dating profile can be seen again."],
+      path: `${API}users/${id}/status`,
+      body: { status: active ? "suspended" : "active" },
+      danger: active,
+      reason: "required",
+      label: active ? "Suspend" : "Restore",
+    });
+  return (
+    <section>
+      <Head title="Dating safety" sub="Reports, photos and verification requests from dating." accent="purple" />
+      {error ? (
+        <Failure error={error} retry={reload} />
+      ) : !data ? (
+        <Loading />
+      ) : (
+        <>
+          <div className="adm-kpi-grid">
+            <Kpi accent="red" label="Open reports" value={data.stats.reports} tone={data.stats.reports ? "warn" : "ok"} />
+            <Kpi accent="blue" label="Dating members" value={data.stats.users.toLocaleString("en-GB")} />
+            <Kpi accent="pink" label="Active matches" value={data.stats.matches.toLocaleString("en-GB")} />
+            <Kpi accent="purple" label="Messages sent" value={data.stats.messages.toLocaleString("en-GB")} />
+          </div>
+          <h2 className="adm-h2">Reports</h2>
+          <Table caption="Dating reports" filterBy="Status" head={["Reported member", "Reason", "Reported by", "Received", "Status", "Actions"]}>
+            {!data.reports.length ? (
+              <tr><td colSpan={6} className="adm-empty-cell"><Empty title="No dating reports">Reports made in dating profiles and chats show up here.</Empty></td></tr>
+            ) : data.reports.map((r) => (
+              <tr key={r.id}>
+                <td><span className="adm-identity"><Monogram label={r.target_name ?? "?"} /><strong>{r.target_name ?? "Deleted profile"}</strong></span></td>
+                <td className="adm-wrap">{r.category ? `${words(r.category)}: ` : ""}{r.reason}</td>
+                <td>{r.reporter_name ?? "Deleted profile"}</td>
+                <td data-sort={r.created_at}>{when(r.created_at)}</td>
+                <td><Status value={r.status} /></td>
+                <td>
+                  {r.status !== "open" ? "Decided" : !canAct ? "Needs a moderator" : (
+                    <div className="adm-actions">
+                      <Button size="sm" variant="primary" onClick={() => ask({ title: "Mark this report as reviewed?", text: "Use this when you have dealt with it.", path: `${API}reports/${r.id}`, method: "PATCH", body: { status: "reviewed" }, reason: "none", label: "Mark reviewed" })}>Mark reviewed</Button>
+                      <Button size="sm" onClick={() => ask({ title: "Dismiss this report?", text: "Use this when nothing is wrong.", path: `${API}reports/${r.id}`, method: "PATCH", body: { status: "dismissed" }, reason: "none", label: "Dismiss" })}>Dismiss</Button>
+                      {r.target_id && r.target_status === "active" && <Button size="sm" className="adm-danger" onClick={() => suspend(r.target_id!, r.target_name ?? "this member", true)}>Suspend</Button>}
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </Table>
+          <div className="adm-two">
+            <Card pad className="adm-overview-card adm-accent-orange">
+              <h2>Photos to review</h2>
+              {data.pendingPhotos.length ? (
+                <ul className="adm-photos">
+                  {data.pendingPhotos.map((p) => (
+                    <li key={p.id}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session */}
+                      <img src={photo(p.id)} alt={`Photo added by ${p.name}`} loading="lazy" />
+                      <strong>{p.name}</strong>
+                      {canAct && (
+                        <span className="adm-actions">
+                          <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve ${p.name}’s photo?`, path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "approved" }, label: "Approve" })}>Approve</Button>
+                          <Button size="sm" onClick={() => ask({ title: `Reject ${p.name}’s photo?`, text: "Other members will not see it.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "rejected" }, danger: true, label: "Reject" })}>Reject</Button>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mdp-muted">No photos are waiting.</p>}
+            </Card>
+            <Card pad className="adm-overview-card adm-accent-teal">
+              <h2>Verification requests</h2>
+              {data.pendingVerifications.length ? (
+                <ul className="adm-photos">
+                  {data.pendingVerifications.map((v) => (
+                    <li key={v.id}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session */}
+                      {v.photo_id && <img src={photo(v.photo_id)} alt={`Verification photo of ${v.name}`} loading="lazy" />}
+                      <strong>{v.name}</strong>
+                      <small className="mdp-muted">{when(v.created_at)}</small>
+                      {canAct && (
+                        <span className="adm-actions">
+                          <Button size="sm" variant="primary" onClick={() => ask({ title: `Verify ${v.name}?`, text: "Their profile gets the verified badge.", path: `${API}verifications/${v.id}`, method: "PATCH", body: { status: "verified" }, label: "Verify" })}>Verify</Button>
+                          <Button size="sm" onClick={() => ask({ title: `Reject ${v.name}’s request?`, text: "They are told and can try again.", path: `${API}verifications/${v.id}`, method: "PATCH", body: { status: "rejected" }, danger: true, label: "Reject" })}>Reject</Button>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mdp-muted">No requests are waiting. Members ask for verification on the dating safety page.</p>}
+            </Card>
+          </div>
+        </>
+      )}
+      {!error && (
+        <>
+          <h2 className="adm-h2">Dating members</h2>
+          <Toolbar><Search value={search} onChange={setSearch} label="Search dating members by name" /></Toolbar>
+          <Table search={false} caption="Dating members" head={["Member", "Joined dating", "Status", "Actions"]}>
+            {loading || !data?.users.length ? (
+              <tr><td colSpan={4} className="adm-empty-cell">{loading ? <Loading /> : <Empty title="No dating members found">{search ? "Try another name." : "Members appear here once they set up a dating profile."}</Empty>}</td></tr>
+            ) : data.users.map((u) => (
+              <tr key={u.id}>
+                <td><span className="adm-identity"><Monogram label={u.name} /><span><strong>{u.name}</strong>{realEmail(u.email) && <><br /><span className="mdp-muted">{realEmail(u.email)}</span></>}</span></span></td>
+                <td data-sort={u.created_at}>{when(u.created_at)}</td>
+                <td><Status value={u.status} /></td>
+                <td>{u.role === "admin" ? "Staff" : u.status === "deleted" || !canAct ? "—" : <Button size="sm" onClick={() => suspend(u.id, u.name, u.status === "active")}>{u.status === "active" ? "Suspend" : "Restore"}</Button>}</td>
+              </tr>
+            ))}
+          </Table>
+        </>
+      )}
+      {dialog}
+    </section>
+  );
+}

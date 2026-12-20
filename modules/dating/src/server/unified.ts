@@ -29,6 +29,7 @@ export type UnifiedIdentity = {
   name: string;
   role: string;
   emailVerifiedAt: Date | null;
+  staffRole?: string | null;
 };
 export async function sharedIdentity(
   r: FastifyRequest,
@@ -37,7 +38,7 @@ export async function sharedIdentity(
   if (!sid) reject(401, "Please sign in to Meet-Date-Party");
   const user = (
     await social().query(
-      `SELECT u.id,u.email,u.name,u.role,u."emailVerifiedAt" FROM "Session" s JOIN "User" u ON u.id=s."userId" WHERE s."tokenHash"=$1 AND s."expiresAt">now() AND NOT u.suspended AND u."ageConfirmedAt" IS NOT NULL`,
+      `SELECT u.id,u.email,u.name,u.role,u."emailVerifiedAt",to_jsonb(u)->>'staffRole' AS "staffRole" FROM "Session" s JOIN "User" u ON u.id=s."userId" WHERE s."tokenHash"=$1 AND s."expiresAt">now() AND NOT u.suspended AND u."ageConfirmedAt" IS NOT NULL`,
       [hash(sid)],
     )
   ).rows[0];
@@ -104,6 +105,49 @@ export async function unifiedUser(r: FastifyRequest) {
     reject(409, "Complete your dating profile setup first");
   }
   return user;
+}
+const STAFF_TIERS = ["SUPPORT", "MODERATOR", "ADMIN", "OWNER"] as const;
+export type StaffTier = (typeof STAFF_TIERS)[number];
+/**
+ * Staff of the main app act here with their main account: moderating must not depend on having a personal dating
+ * profile. `id` is the dating user when there is one, else null (the moderation tables allow that; staffLog() records
+ * the main account). Tiers follow src/lib/admin/permissions.ts, where staff without a tier count as ADMIN.
+ */
+export async function staffUser(r: FastifyRequest, need: StaffTier) {
+  const identity = await sharedIdentity(r);
+  if (identity.role !== "ADMIN") reject(403, "Administrator access required");
+  const tier = (identity.staffRole ?? "ADMIN") as StaffTier;
+  if (STAFF_TIERS.indexOf(tier) < STAFF_TIERS.indexOf(need)) reject(403, "Your staff role does not allow this.");
+  return {
+    ...((await mapped(identity)) ?? { id: null as string | null }),
+    role: "admin",
+    unified: true,
+    unified_user_id: identity.id,
+  };
+}
+/** Member of the dating area, or staff without a dating profile. Only for reading photos that wait for review. */
+export async function memberOrStaff(r: FastifyRequest) {
+  try {
+    return await unifiedUser(r);
+  } catch (e) {
+    if (![403, 409, 410].includes((e as { statusCode?: number }).statusCode ?? 0)) throw e;
+    return staffUser(r, "SUPPORT").catch(() => {
+      throw e;
+    });
+  }
+}
+/** Dating moderation shows in the main audit log too, under the name of the staff member who did it. */
+export async function staffLog(u: { unified_user_id?: string }, action: string, target: string, detail = "") {
+  if (!unifiedEnabled() || !u.unified_user_id) return;
+  await social()
+    .query(`INSERT INTO "AuditLog"(id,"actorId",action,"targetId",detail,"createdAt","updatedAt") VALUES($1,$2,$3,$4,$5,now(),now())`, [
+      "dlog_" + randomUUID().replaceAll("-", ""),
+      u.unified_user_id,
+      "admin.dating." + action,
+      target,
+      detail.slice(0, 500),
+    ])
+    .catch((e: Error) => console.error("dating staff log failed", e.message));
 }
 export async function unifiedBootstrap(r: FastifyRequest) {
   const identity = await sharedIdentity(r),

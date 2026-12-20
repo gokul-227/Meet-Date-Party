@@ -26,6 +26,7 @@ import { body, httpUrl, idSchema, ok, q, qFloat, qInt, signedIn, admin, slugify,
 import { idsNear, validNear } from "../geo";
 import { EVENT_CATEGORY_SLUGS, MUSIC_GENRES, NIGHTLIFE_CATEGORIES, NIGHTLIFE_VENUE_CATEGORIES, qualifiesForNightlife } from "../taxonomy";
 import { asPreset, decodeDateCursor, decodeOffset, encodeDateCursor, encodeOffset, monthRange, presetRange, safeTimezone } from "../events-dates";
+import { setting } from "@/lib/platform-settings";
 import { ACTIVE_STATUSES, approvalStatus, canManage, canRsvp, canViewEvent, decideRsvp, describeRrule, normalizeTicketCode, pickPromotions, submissionStatus, ticketCode, validRrule, type AccessFacts } from "../events-rules";
 import { buildIcs } from "../events-ics";
 import { blockedIds, eventCard, eventCardInclude, isAdminUser, isBlockedPair, notify, notifyAdmins, personSelect, rsvpCounts, sourceBadge } from "../events-data";
@@ -476,7 +477,7 @@ async function createEvent(ctx: Ctx) {
   assert(input.startsAt.getTime() > Date.now() - 86400000, 400, "The start time cannot be in the past.");
   const refs = await resolveRefs(u, input);
   const data = eventData(input, refs);
-  const status = submissionStatus({ isAdult: data.isAdult, category: data.category, visibility: data.visibility }, isAdminUser(u));
+  const status = submissionStatus({ isAdult: data.isAdult, category: data.category, visibility: data.visibility }, isAdminUser(u), await setting("events.requireReview", false));
   const inviteRaw = data.visibility === "PUBLIC" ? null : token();
   const e = await db.event.create({
     data: {

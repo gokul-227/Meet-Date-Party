@@ -14,7 +14,7 @@ export function AdminCreators() {
         <Search label="Search creators" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
         <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["PENDING", "Pending"], ["APPROVED", "Approved"], ["REJECTED", "Rejected"], ["NOT_SUBMITTED", "Not submitted"], ["", "All"]]} />
       </Toolbar>
-      <ListBody state={list} caption="Creators" cols={["Creator", "Category", "Bio", "Status", "Updated", ""]} empty="No creators in this state."
+      <ListBody state={list} caption="Creators" cols={["Creator", "Category", "Bio", "Status", "Updated", "Actions"]} empty="No creators in this state."
         row={(c) => (
           <tr key={c.id}>
             <td><span className="adm-identity"><Monogram label={c.user.name || c.user.username} /><span><strong>{c.user.name}</strong><br /><span className="mdp-muted">@{c.user.username} · {c.user.email}</span></span></span></td>
@@ -38,7 +38,7 @@ export function AdminBlocks() {
     <section>
       <Head title="Blocks" sub="Member-to-member blocks. Remove one only when it was made in error or by abuse." />
       <Toolbar><Search label="Search by username" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} /></Toolbar>
-      <ListBody state={list} caption="Blocks" cols={["Blocker", "Blocked", "Since", ""]} empty="No blocks."
+      <ListBody state={list} caption="Blocks" cols={["Blocker", "Blocked", "Since", "Actions"]} empty="No blocks."
         row={(b) => (
           <tr key={b.id}><td><UserIdentity user={b.blocker} /></td><td><UserIdentity user={b.blocked} /></td><td data-sort={b.createdAt ?? ""}>{when(b.createdAt)}</td>
             <td><Button size="sm" onClick={() => ask({ title: "Remove this block?", path: `console/blocks/${b.id}/remove`, danger: true, reason: "required", label: "Remove block" })}>Remove</Button></td></tr>
@@ -59,7 +59,7 @@ export function AdminPosts({ query = "" }: { query?: string }) {
         <Search label="Search posts" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
         <Select label="State" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["", "All"], ["live", "Live"], ["removed", "Removed"]]} />
       </Toolbar>
-      <ListBody state={list} caption="Posts" cols={["Post", "Author", "Where", "Engagement", "Posted", "State", ""]} empty="No posts."
+      <ListBody state={list} caption="Posts" cols={["Post", "Author", "Where", "Engagement", "Posted", "State", "Actions"]} empty="No posts."
         row={(p) => (
           <tr key={p.id}>
             <td className="adm-clip">{p.body || <span className="mdp-muted">(media only)</span>}</td><td><UserIdentity user={p.author} /></td><td>{p.community?.name ?? p.visibility.toLowerCase()}</td>
@@ -83,7 +83,7 @@ export function AdminComments() {
     <section>
       <Head title="Comments" />
       <Toolbar><Search label="Search comments" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} /></Toolbar>
-      <ListBody state={list} caption="Comments" cols={["Comment", "Author", "Post", "Posted", ""]} empty="No comments."
+      <ListBody state={list} caption="Comments" cols={["Comment", "Author", "Post", "Posted", "Actions"]} empty="No comments."
         row={(c) => (
           <tr key={c.id}><td className="adm-clip">{c.body}</td><td><UserIdentity user={c.author} /></td><td><code>{c.postId.slice(0, 10)}</code></td><td data-sort={c.createdAt ?? ""}>{when(c.createdAt)}</td>
             <td><Button size="sm" onClick={() => ask({ title: "Delete this comment?", text: "Comments are deleted permanently.", path: `console/comments/${c.id}/delete`, danger: true, reason: "required", label: "Delete" })}>Delete</Button></td></tr>
@@ -104,7 +104,7 @@ export function AdminOutings() {
         <Search label="Search outings" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
         <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["", "All"], ["OPEN", "Open"], ["FULL", "Full"], ["CLOSED", "Closed"], ["CANCELED", "Canceled"]]} />
       </Toolbar>
-      <ListBody state={list} caption="Outings" cols={["Outing", "Host", "City", "When", "Members", "Status", ""]} empty="No outings."
+      <ListBody state={list} caption="Outings" cols={["Outing", "Host", "City", "When", "Members", "Status", "Actions"]} empty="No outings."
         row={(o) => (
           <tr key={o.id}><td><span className="adm-identity"><Monogram label={o.title} shape="square" /><span><strong>{o.title}</strong><br /><span className="mdp-muted">{o.kind.replace(/_/g, " ").toLowerCase()}</span></span></span></td><td><UserIdentity user={o.host} /></td><td>{o.city.name}</td><td data-sort={o.startsAt ?? ""}>{when(o.startsAt)}</td>
             <td>{o._count.members}/{o.maxSize}</td><td><Status value={o.status} /></td>
@@ -127,7 +127,7 @@ export function AdminCommunitiesV3() {
         <Search label="Search communities" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
         <Select label="State" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["", "All"], ["live", "Live"], ["hidden", "Hidden"]]} />
       </Toolbar>
-      <ListBody state={list} caption="Communities" cols={["Community", "Owner", "City", "Members", "Badges", ""]} empty="No communities."
+      <ListBody state={list} caption="Communities" cols={["Community", "Owner", "City", "Members", "Badges", "Actions"]} empty="No communities."
         row={(c) => (
           <tr key={c.id}>
             <td><span className="adm-identity"><Monogram label={c.name} shape="square" /><span><a href={`/communities/${c.slug}`} target="_blank" rel="noreferrer"><strong>{c.name}</strong></a><br /><span className="mdp-muted">{c.category}</span></span></span></td>

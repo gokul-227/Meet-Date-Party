@@ -1,3 +1,4 @@
+import { setting } from "@/lib/platform-settings";
 import { plainEventText } from "@/lib/plain-event-text";
 // Server-only SEO helpers: canonical URLs, per-route metadata, JSON-LD and loaders for the server-rendered
 // summaries that crawlers see before the client discovery UI hydrates. No personal data is emitted: only
@@ -254,7 +255,9 @@ export const loadVenue = cache(memoPublic(async (slug: string) =>
   120_000,
 ));
 
-export const isThinHub = (count: number) => count < MIN_ITEMS;
+export const isThinHub = (count: number, least = MIN_ITEMS) => count < least;
+/** Upcoming events a city page needs to be indexed (Configuration in the staff console). */
+export const cityMinEvents = () => setting("seo.indexMinEvents", MIN_ITEMS);
 
 export const cityEventFilter = (now: Date) => ({
   visibility: "PUBLIC" as const,
@@ -666,7 +669,7 @@ export async function discoveryMetadata(
       "website",
       `/og/city/${c.slug}`,
     );
-    return isThinHub(c._count.events) ? { ...meta, ...NOINDEX_FOLLOW } : meta;
+    return isThinHub(c._count.events, await cityMinEvents()) ? { ...meta, ...NOINDEX_FOLLOW } : meta;
   }
   if (head === "communities") {
     const m = await loadCommunity(slug);

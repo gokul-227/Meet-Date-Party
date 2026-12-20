@@ -17,10 +17,10 @@ export function AdminPlans() {
       <div className="adm-plan-grid">
         {PLANS.map((plan) => (
           <div className="adm-plan-card" key={plan.id}>
-            <h3>
+            <h2>
               {plan.name}
               {plan.recommended && <Status value="FEATURED" />}
-            </h3>
+            </h2>
             <div className="adm-plan-card__price">
               {plan.contactOnly ? "Contact us" : formatEur(plan.monthlyCents!)}
               {!plan.contactOnly && <span className="mdp-muted" style={{ fontSize: 13, fontWeight: 600 }}> / mo</span>}
@@ -123,7 +123,7 @@ export function AdminRefunds() {
       <Head title="Refunds" sub="Latest Stripe charges (live). A refund moves real money: it needs a reason and confirmation." />
       {data.error && <p className="mdp-error">{data.error}</p>}
       {done && <p role="status" className="adm-note">{done}</p>}
-      <Table caption="Stripe charges" filterBy="Status" head={["When", "Charge", "Customer", "Amount", "Refunded", "Status", ""]}>
+      <Table caption="Stripe charges" filterBy="Status" head={["When", "Charge", "Customer", "Amount", "Refunded", "Status", "Actions"]}>
         {data.rows.length ? data.rows.map((c) => (
           <tr key={c.id}><td data-sort={c.created ?? ""}>{when(c.created)}</td><td><code>{c.id}</code><div className="mdp-muted">{c.description}</div></td><td>{c.email ? <span className="adm-identity"><Monogram label={c.email} /><span>{c.email}</span></span> : "—"}</td>
             <td>{money(c.amount, c.currency.toUpperCase())}</td><td>{c.refunded ? money(c.refunded, c.currency.toUpperCase()) : "—"}</td><td><Status value={c.status} /></td>

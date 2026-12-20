@@ -1,4 +1,4 @@
-import {unifiedEnabled,unifiedUser,unifiedBootstrap,enrollUnified,sharedEligibleIds,unifiedRestore,shareBlock,shareUnblock,mirrorToBell,type BellContext} from "./unified.ts";
+import {unifiedEnabled,unifiedUser,unifiedBootstrap,enrollUnified,sharedEligibleIds,unifiedRestore,shareBlock,shareUnblock,mirrorToBell,staffUser,memberOrStaff,staffLog,type BellContext} from "./unified.ts";
 import Fastify, { type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import helmet from "@fastify/helmet";
@@ -47,6 +47,12 @@ import {
   distance,
 } from "./security.ts";
 const origin = process.env.APP_ORIGIN || "http://127.0.0.1:5179";
+/** The staff console runs on its own host, so its requests carry that origin. Accepted for /admin/ routes only. */
+const staffOrigin = (() => {
+  const u = new URL(origin);
+  u.hostname = process.env.ADMIN_HOST || "admin.meet-date-party.com";
+  return u.origin;
+})();
 const production = process.env.NODE_ENV === "production";
 const uuid = z.string().uuid();
 const email = z
@@ -365,7 +371,8 @@ export async function buildApp(
       !r.url.startsWith("/api/v1/webhooks/")
     ) {
       const o = r.headers.origin;
-      if ((o && o !== origin) || (production && !o))
+      const fromConsole = o === staffOrigin && unifiedEnabled() && r.url.startsWith("/api/v1/admin/");
+      if ((o && o !== origin && !fromConsole) || (production && !o))
         fail(403, "Request origin rejected");
     }
   });
@@ -405,7 +412,13 @@ export async function buildApp(
         : undefined,
       handler: async (r, reply) => {
         if(unifiedEnabled()&&url.startsWith('/auth/'))fail(409,'Use the shared Meet-Date-Party account settings');
-        const u = auth ? await getUser(r) : null;
+        const u = !auth
+          ? null
+          : unifiedEnabled() && url.startsWith("/admin/")
+            ? await staffUser(r, method === "GET" ? "SUPPORT" : "MODERATOR")
+            : unifiedEnabled() && url === "/media/:id"
+              ? await memberOrStaff(r)
+              : await getUser(r);
         return handler(r, reply, u);
       },
     });
@@ -1294,6 +1307,7 @@ export async function buildApp(
           reason: z.string().trim().min(5).max(500),
         })
         .parse(body(r));
+      let logged = "";
       await transaction(async (q) => {
         const rec = (
           await q(
@@ -1311,6 +1325,7 @@ export async function buildApp(
           [u.id, rec.user_id, "verification." + d.status, d.reason],
         );
         await audit(q, u.id, "verification." + d.status, id(r));
+        logged = rec.user_id;
         await notify(
           q,
           rec.user_id,
@@ -1320,6 +1335,7 @@ export async function buildApp(
             : "Your photo verification was not approved. You can try again.",
         );
       });
+      await staffLog(u, "verification." + d.status, logged, d.reason);
       return { ok: true };
     },
   );
@@ -1497,7 +1513,9 @@ export async function buildApp(
           )
         ).rows,
         reports: (
-          await query("SELECT * FROM reports ORDER BY created_at DESC LIMIT 50")
+          await query(
+            "SELECT r.*,t.name AS target_name,tu.status AS target_status,w.name AS reporter_name FROM reports r LEFT JOIN profiles t ON t.user_id=r.target_id LEFT JOIN users tu ON tu.id=r.target_id LEFT JOIN profiles w ON w.user_id=r.reporter_id ORDER BY (r.status='open') DESC,r.created_at DESC LIMIT 50",
+          )
         ).rows,
         pendingVerifications: (
           await query(
@@ -1548,6 +1566,7 @@ export async function buildApp(
           await q("DELETE FROM user_sessions WHERE user_id=$1", [target]);
       });
       for (const s of sockets.get(target) || []) s.close();
+      await staffLog(u, "member." + d.status, target, d.reason);
       return { ok: true };
     },
   );
@@ -1587,6 +1606,7 @@ export async function buildApp(
           "Your photo review has been updated",
         );
       });
+      await staffLog(u, "photo." + d.status, id(r), d.reason);
       return { ok: true };
     },
   );
@@ -1599,9 +1619,11 @@ export async function buildApp(
         .object({ status: z.enum(["reviewed", "dismissed"]) })
         .parse(body(r));
       await transaction(async (q) => {
-        await q("UPDATE reports SET status=$1 WHERE id=$2", [d.status, id(r)]);
+        const done = await q("UPDATE reports SET status=$1 WHERE id=$2", [d.status, id(r)]);
+        if (!done.rowCount) fail(404, "Report unavailable");
         await audit(q, u.id, "report." + d.status, id(r));
       });
+      await staffLog(u, "report." + d.status, id(r));
       return { ok: true };
     },
   );

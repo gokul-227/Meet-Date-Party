@@ -13,7 +13,7 @@ describe("admin host routing (proxy)", () => {
     for (const p of ["/dating/admin", "/dating/admin/photos"]) expect(adminHostDecision("meet-date-party.com", p, H)).toEqual({ kind: "hidden" });
     expect(adminHostDecision("meet-date-party.com", "/dating/plans", H)).toEqual({ kind: "next" });
     expect(adminHostDecision(H, "/admin/users", H)).toEqual({ kind: "next" });
-    expect(adminHostDecision(H, "/dating/admin", H)).toEqual({ kind: "next" });
+    expect(adminHostDecision(H, "/dating/admin", H)).toEqual({ kind: "rewrite", pathname: "/admin/dating" });
   });
   it("rewrites the admin host root and bare module paths into /admin", () => {
     expect(adminHostDecision(H, "/", H)).toEqual({ kind: "rewrite", pathname: "/admin" });
@@ -24,6 +24,12 @@ describe("admin host routing (proxy)", () => {
   it("serves admin, api, login, next assets, media and static files on the admin host", () => {
     for (const p of ["/admin", "/admin/audit", "/api/admin-v2/overview", "/login", "/_next/static/x.js", "/media/abc", "/favicon.ico", "/logo.svg"])
       expect(adminHostDecision(H, p, H)).toEqual({ kind: "next" });
+  });
+  it("sends public pages linked from the console to the public site", () => {
+    for (const p of ["/events/summer-party", "/venues/club_1", "/communities/film", "/organizers/x", "/cities/berlin-de", "/go-together/abc", "/about", "/terms", "/contact"])
+      expect(adminHostDecision(H, p, H)).toEqual({ kind: "redirect", pathname: p });
+    expect(adminHostDecision(H, "/site", H)).toEqual({ kind: "redirect", pathname: "/" });
+    expect(adminHostDecision(H, "/users/u1", H)).toEqual({ kind: "rewrite", pathname: "/admin/users/u1" });
   });
   it("404s odd paths on the admin host", () => {
     expect(adminHostDecision(H, "/a/b/c/d", H).kind).toBe("notFound");

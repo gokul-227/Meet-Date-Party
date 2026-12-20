@@ -2,7 +2,7 @@
 // Admin data-aggregation panels (PART 6.5): /admin/sources, /admin/imports, /admin/duplicates, /admin/geo.
 // Rendered by ./console.tsx. All data comes from the admin-sources API; nothing here is invented.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Donut, Drawer, Empty, Failure, Head, Kpi, Loading, Monogram, Table } from "./kit";
+import { Donut, Drawer, Empty, Failure, Head, Kpi, Loading, Monogram, Table, when } from "./kit";
 import { api } from "@/lib/client";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 
@@ -19,7 +19,7 @@ type Source = {
 type ConnectorInfo = { id: string; name: string; entity: string; description: string; defaultConfig: Record<string, unknown>; license: string; attribution: string; commercialUse: string; needsApiKey: boolean };
 type Paged<T> = { items: T[]; total: number; page: number; pages: number };
 
-const fmt = (d: string | null | undefined) => (d ? new Date(d).toLocaleString("en-GB") : "—");
+const fmt = when;
 const ACTIVE = new Set(["QUEUED", "RUNNING"]);
 const statusClass = (s: string) => `mdp-badge mdp-data-status mdp-data-${s.toLowerCase()}`;
 
@@ -441,7 +441,7 @@ function ImportsPanel() {
         {error && <Failure error={error} retry={reload}/>}
 
         {data && (
-          <Table caption="Import runs" head={["Started", "Source", "Status", "Fetched", "New", "Updated", "Unchanged", "Dupes", "Failed", ""]} serverPage search details={false}>
+          <Table caption="Import runs" head={["Started", "Source", "Status", "Fetched", "New", "Updated", "Unchanged", "Dupes", "Failed", "Actions"]} serverPage search details={false}>
                 {!data.items.length ? <tr><td colSpan={10} className="adm-empty-cell"><Empty title="No import jobs match">Try another status or choose Run now in Data sources. <button className="adm-link" onClick={reload}>Refresh</button></Empty></td></tr> : data.items.map((j) => (
                   <tr key={j.id}>
                     <td>{fmt(j.startedAt ?? j.createdAt)}</td>
@@ -508,7 +508,7 @@ function DuplicatesPanel() {
           {[["", "All"], ["VENUE", "Venues"], ["EVENT", "Events"]].map(([k, l]) => <button key={k} className={`mdp-chip${entityType === k ? " mdp-on" : ""}`} aria-pressed={entityType === k} onClick={() => { setEntityType(k); setPage(1); }}>{l}</button>)}
         </div>
       </div>
-      <Table caption="Possible duplicates" serverPage search details={false} head={["Type","Keep","Duplicate","Score","Reason","Found",""]}>
+      <Table caption="Possible duplicates" serverPage search details={false} head={["Type","Keep","Duplicate","Score","Reason","Found", "Actions"]}>
         {loading || error || !data?.items.length ? <tr><td colSpan={7} className="adm-empty-cell">
           {loading ? <Loading /> : error ? <Failure error={error} retry={reload}/> : (
             <Empty title={`No ${status.toLowerCase()} duplicate candidates`}>

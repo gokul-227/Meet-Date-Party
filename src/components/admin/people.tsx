@@ -85,7 +85,7 @@ function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
       </div>)}
       <h3>Entitlements</h3>
       <p className="mdp-muted">{data.entitlements.activeSubscribers} active subscribers · {data.entitlements.tips} tips sent · {data.entitlements.purchases.length} pay-per-view purchases</p>
-      <Table caption="Subscriptions held" filterBy="Status" head={["Creator", "Status", "Price", "Renews", ""]}>
+      <Table caption="Subscriptions held" filterBy="Status" head={["Creator", "Status", "Price", "Renews", "Actions"]}>
         {data.entitlements.subscriptions.length ? data.entitlements.subscriptions.map((s) => (
           <tr key={s.id}>
             <td>@{s.creator.username}</td><td><Status value={s.status} /></td><td>{money(s.priceCents, s.currency)}</td><td data-sort={s.currentPeriodEnd ?? ""}>{when(s.currentPeriodEnd)}</td>
@@ -159,7 +159,7 @@ export function AdminUsers({ query = "" }: { query?: string }) {
         </div>
       )}
       <ListBody details={false} state={list} caption="Users" empty="No users match these filters."
-        cols={[...(perms.can("users.suspend") ? [""] : []), "User", "Email", "Role", "Status", "Joined", "Sessions", ""]}
+        cols={[...(perms.can("users.suspend") ? ["Select"] : []), "User", "Email", "Role", "Status", "Joined", "Sessions", "Actions"]}
         row={(u) => (
           <tr key={u.id} aria-selected={sel.has(u.id)}>
             {perms.can("users.suspend") && <td className="adm-check"><input type="checkbox" aria-label={`Select @${u.username}`} checked={sel.has(u.id)} onChange={() => toggle(u.id)} /></td>}
@@ -191,7 +191,7 @@ export function AdminStaff() {
         {TIERS.map(([t, l]) => <div key={t}><dt><Status value={t} /></dt><dd>{l.replace(/^[^(]+\(|\)$/g, "")}</dd></div>)}
       </dl>
       {error ? <Failure error={error} retry={reload} /> : !data ? <Loading /> : (
-        <Table details={false} caption="Staff" filterBy="Tier" head={["Staff member", "Email", "Tier", "Status", "Slack", "Admin actions", "Last action", ""]}>
+        <Table details={false} caption="Staff" filterBy="Tier" head={["Staff member", "Email", "Tier", "Status", "Slack", "Admin actions", "Last action", "Actions"]}>
           {data.rows.map((s) => (
             <tr key={s.id}>
               <td><span className="adm-identity"><Monogram label={s.name || s.username} /><span><strong>{s.name}</strong><br /><span className="mdp-muted">@{s.username}</span></span></span></td>

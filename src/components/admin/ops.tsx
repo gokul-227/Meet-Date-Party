@@ -9,7 +9,7 @@ import { Button, Card } from "@/components/ui";
 import { api } from "@/lib/client";
 import { Activity, Database, Megaphone, Server, ShieldAlert, Users } from "lucide-react";
 import { AdminIntegrations as SlackLinkPanel } from "./slack-link";
-import { Columns, CompactEmpty, Donut, Drawer, Empty, Failure, Head, Kpi, ListBody, Loading, Masked, Meter, Monogram, Search, Select, Status, Table, Toolbar, adminPost, useAdmin, useConfirm, useList, when } from "./kit";
+import { Columns, CompactEmpty, Donut, Drawer, Empty, Failure, Head, Kpi, ListBody, Loading, Masked, Meter, Monogram, Search, Select, Status, Table, Toolbar, adminPost, useAdmin, useConfirm, useList, when, words, signupHint } from "./kit";
 
 // ───────────── Dashboard ─────────────
 type Kpis = { users: number; signupsToday: number; signups7d: number; dau: number; eventsLive: number; venues: number; communities: number; posts: number; creators: number; datingProfiles: number | null; activeSubscriptions: number; revenue30dCents: number; queues: { openReports: number; pendingCreators: number; openTickets: number; openIncidents: number } };
@@ -29,12 +29,11 @@ export function AdminDashboard() {
   const signupTrend = c.data ? (() => {
     const recent = c.data.signups.slice(-7).reduce((sum, day) => sum + day.n, 0);
     const previous = c.data.signups.slice(-14, -7).reduce((sum, day) => sum + day.n, 0);
-    if (!previous) return { label: `${recent} in 7d`, direction: recent > 0 ? "up" as const : "flat" as const, text: `Last 7 days: ${recent} sign-ups · previous 7 days: ${previous}` };
+    if (!previous) return { label: `${recent} in 7d`, direction: recent > 0 ? "up" as const : "flat" as const };
     const change = Math.round(((recent - previous) / previous) * 100);
     return {
       label: `${change >= 0 ? "+" : ""}${change}%`,
       direction: change > 0 ? "up" as const : change < 0 ? "down" as const : "flat" as const,
-      text: `Last 7 days: ${recent} sign-ups · ${change >= 0 ? "+" : ""}${change}% vs previous 7 days`,
     };
   })() : null;
   return (
@@ -141,7 +140,7 @@ export function AdminDashboard() {
               dating profiles (separate database) and a combined revenue figure (mixed currencies; see Billing › Revenue). */}
           <div className="adm-kpi-grid adm-totals">
             <Kpi accent="blue" label="Registered accounts" value={d.users.toLocaleString("en-GB")} hint="Includes staff and suspended accounts" />
-            <Kpi accent="green" label="New accounts today" value={d.signupsToday} trend={signupTrend ? { label: signupTrend.label, direction: signupTrend.direction } : undefined} hint={`Created since 00:00 UTC · ${d.signupsToday >= d.signups7d / 7 ? "above" : "below"} the 7-day daily average${signupTrend ? ` · ${signupTrend.text}` : ""}`} />
+            <Kpi accent="green" label="New accounts today" value={d.signupsToday} trend={signupTrend ? { label: signupTrend.label, direction: signupTrend.direction } : undefined} hint={signupHint(d.signupsToday, d.signups7d)} />
             <Kpi accent="purple" label="Sign-ins, last 24 h" value={d.dau} hint="Distinct users with a new session in 24 h" />
             <Kpi accent="pink" label="Creators" value={d.creators.toLocaleString("en-GB")} hint="Accounts with the creator role" />
             <Kpi accent="teal" label="Upcoming public events" value={d.eventsLive.toLocaleString("en-GB")} hint="Published, public, starting from now" />
@@ -152,7 +151,7 @@ export function AdminDashboard() {
           </div>
           <h2 className="adm-h2">Alerts and pending work</h2>
           <div className="adm-kpi-grid">
-            <Link href="/admin/queue"><Kpi label="Open reports (social + legacy)" hint="Report status OPEN · dating: see queue" value={d.queues.openReports} tone={d.queues.openReports ? "warn" : "ok"} /></Link>
+            <Link href="/admin/queue"><Kpi label="Open reports" hint="Social reports; dating reports are in the queue" value={d.queues.openReports} tone={d.queues.openReports ? "warn" : "ok"} /></Link>
             <Link href="/admin/creators"><Kpi label="Creators awaiting approval" value={d.queues.pendingCreators} tone={d.queues.pendingCreators ? "warn" : "ok"} /></Link>
             <Link href="/admin/support"><Kpi label="Open tickets" value={d.queues.openTickets} tone={d.queues.openTickets ? "warn" : "ok"} /></Link>
             <Link href="/admin/incidents"><Kpi label="Open incidents" value={d.queues.openIncidents} tone={d.queues.openIncidents ? "bad" : "ok"} /></Link>
@@ -204,8 +203,8 @@ export function AdminDashboard() {
             </div>
             <dl className="adm-dl">
               <dt>Database</dt><dd><Status value={h.data.db.ok ? "OK" : "DOWN"} /> {h.data.db.ms} ms</dd>
-              <dt>/api/health</dt><dd>{api_ || <button className="mdp-btn adm-sm" onClick={() => fetch("/api/health").then((r) => setApi(`${r.status} ${r.ok ? "OK" : "DOWN"}`)).catch(() => setApi("unreachable"))}>Check</button>}</dd>
-              <dt>Running SHA</dt><dd><code>{h.data.deploy.runningSha?.slice(0, 12) ?? "unknown"}</code></dd>
+              <dt>Public health check</dt><dd>{api_ || <button className="mdp-btn adm-sm" onClick={() => fetch("/api/health").then((r) => setApi(`${r.status} ${r.ok ? "OK" : "DOWN"}`)).catch(() => setApi("unreachable"))}>Check</button>}</dd>
+              <dt>Running version</dt><dd><code>{h.data.deploy.runningSha?.slice(0, 12) ?? "unknown"}</code></dd>
               <dt>Last deploy</dt><dd>{h.data.deploy.at ? `${when(h.data.deploy.at)} (${h.data.deploy.recordedSha?.slice(0, 7)})` : "—"}</dd>
               <dt>Refresh job</dt><dd>{h.data.refresh ? <><Status value={h.data.refresh.status} /> {when(h.data.refresh.startedAt)}</> : "never ran"}</dd>
               <dt>Process uptime</dt><dd>{Math.round(h.data.uptimeSeconds / 60)} min</dd>
@@ -240,7 +239,7 @@ export function AdminJobs() {
         <Button variant="primary" size="sm" onClick={() => ask({ title: "Run the refresh job now?", text: "Starts cleanup and an import slice in the background (up to 20 minutes).", path: "console/jobs/run", label: "Run now" })}>Run now</Button>
       </Head>
       <Toolbar><Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["", "All runs"], ["RUNNING", "Running"], ["SUCCEEDED", "Succeeded"], ["PARTIAL", "Partial"], ["FAILED", "Failed"]]} /></Toolbar>
-      <ListBody details={false} search state={list} caption="Refresh job runs" cols={["Started", "Trigger", "Status", "Deleted", "Units", "Fetched", "Created", "Updated", "Failed", ""]} empty="No runs yet."
+      <ListBody details={false} search state={list} caption="Refresh job runs" cols={["Started", "Trigger", "Status", "Deleted", "Units", "Fetched", "Created", "Updated", "Failed", "Actions"]} empty="No runs yet."
         row={(r) => <tr key={r.id}><td data-sort={r.startedAt ?? ""}>{when(r.startedAt)}</td><td>{r.trigger || "—"}</td><td><Status value={r.status} /></td><td>{r.eventsDeleted}</td><td>{r.units}</td><td>{r.fetched}</td><td>{r.created}</td><td>{r.updated}</td><td>{r.failed}</td><td><Button size="sm" onClick={() => setOpen(r)}>Details</Button></td></tr>} />
       <h2 className="adm-h2">SerpApi monthly usage</h2>
       {serp.error ? <Failure error={serp.error} retry={serp.reload} /> : serp.data ? serp.data.length ? (
@@ -307,7 +306,7 @@ export function AdminSupport() {
         <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["OPEN", `Open (${counts.OPEN ?? 0})`], ["PENDING", `Pending (${counts.PENDING ?? 0})`], ["CLOSED", `Closed (${counts.CLOSED ?? 0})`], ["", "All"]]} />
         <Search label="Search tickets" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
       </Toolbar>
-      <ListBody details={false} state={list} caption="Tickets" cols={["Received", "From", "Subject", "Status", ""]} empty="No tickets match these filters."
+      <ListBody details={false} state={list} caption="Tickets" cols={["Received", "From", "Subject", "Status", "Actions"]} empty="No tickets match these filters."
         row={(t) => (
           <tr key={t.id}>
             <td data-sort={t.createdAt ?? ""}>{when(t.createdAt)}</td>
@@ -355,14 +354,14 @@ export function AdminFlags() {
         </form>
       </Card>
       {error ? <Failure error={error} retry={reload} /> : !data ? <Loading /> : (
-        <Table caption="Flags" filterBy="State" head={["Flag", "Description", "State", "Updated", ""]}>
+        <Table caption="Flags" filterBy="State" head={["Flag", "Description", "State", "Updated", "Actions"]}>
           {data.rows.length ? data.rows.map((f) => (
             <tr key={f.key}><td><code>{f.key}</code></td><td>{f.description || "—"}</td><td><Status value={f.enabled ? "ON" : "OFF"} /></td><td data-sort={f.updatedAt ?? ""}>{when(f.updatedAt)}</td>
               <td className="adm-actions">
                 <Button size="sm" variant={f.enabled ? "secondary" : "primary"} onClick={() => ask({ title: `Turn ${f.key} ${f.enabled ? "off" : "on"}?`, text: "Takes effect on the next request.", path: "console/flags/set", body: { key: f.key, enabled: !f.enabled }, reason: "none", danger: f.enabled, label: f.enabled ? "Turn off" : "Turn on" })}>{f.enabled ? "Turn off" : "Turn on"}</Button>
                 <Button size="sm" onClick={() => ask({ title: `Delete flag ${f.key}?`, text: "Code reading it falls back to its default.", path: `console/flags/${f.key}/delete`, danger: true, reason: "none", label: "Delete" })}>Delete</Button>
               </td></tr>
-          )) : <tr><td colSpan={5} className="mdp-muted">No flags yet.</td></tr>}
+          )) : <tr><td colSpan={5} className="adm-empty-cell"><Empty title="No feature flags yet">Add one above. A new flag starts switched off.</Empty></td></tr>}
         </Table>
       )}
       {dialog}
@@ -401,7 +400,7 @@ export function AdminAnnouncements() {
         <Button variant="primary" size="sm" disabled={text.trim().length < 3} onClick={() => ask({ title: "Publish this banner site-wide?", text: text, path: "console/announcements/create", body: { text }, reason: "none", label: "Publish" })}>Publish</Button>
       </Card>
       <h2 className="adm-h2">History</h2>
-      <Table caption="Announcement history" filterBy="Action" head={["When","Action","Staff","Details"]}>{data.history.map(h=><tr key={h.id}><td data-sort={h.createdAt ?? ""}>{when(h.createdAt)}</td><td>{h.action}</td><td>@{h.actor?.username ?? "system"}</td><td>{h.detail}</td></tr>)}</Table>
+      <Table caption="Announcement history" filterBy="Action" head={["When","Action","Staff","Details"]}>{data.history.map(h=><tr key={h.id}><td data-sort={h.createdAt ?? ""}>{when(h.createdAt)}</td><td>{words(h.action)}</td><td>@{h.actor?.username ?? "system"}</td><td>{h.detail}</td></tr>)}</Table>
       {dialog}
     </section>
   );
@@ -426,7 +425,7 @@ export function AdminIncidents() {
         </form>
       </Card>
       <Toolbar><Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["open", "Open"], ["RESOLVED", "Resolved"], ["", "All"]]} /></Toolbar>
-      <ListBody details={false} search state={list} caption="Incidents" cols={["Opened", "Severity", "Title", "Status", "Resolved", ""]} empty="No incidents match these filters."
+      <ListBody details={false} search state={list} caption="Incidents" cols={["Opened", "Severity", "Title", "Status", "Resolved", "Actions"]} empty="No incidents match these filters."
         row={(i) => <tr key={i.id}><td data-sort={i.createdAt ?? ""}>{when(i.createdAt)}</td><td><Status value={i.severity} /></td><td>{i.title}</td><td><Status value={i.status} /></td><td data-sort={i.resolvedAt ?? ""}>{when(i.resolvedAt)}</td><td><Button size="sm" onClick={() => setOpen(i)}>Open</Button></td></tr>} />
       {open && (
         <Drawer title={`${open.severity}: ${open.title}`} onClose={() => setOpen(null)}>
@@ -496,17 +495,28 @@ export function AdminSeoV3() {
             <CompactEmpty>No search data. <button className="adm-link" onClick={reload}>Refresh</button></CompactEmpty>
           ) : (
             <div className="adm-stat-tiles">
-              {Object.entries(data.report).map(([k, v]) => (
+              {Object.entries(data.report).filter(([k]) => k !== "sections").map(([k, v]) => (
                 <div className="adm-stat-tile" key={k}>
-                  <span>{k}</span>
-                  <strong>{String(v)}</strong>
+                  <span>{k.charAt(0).toUpperCase() + k.slice(1)}</span>
+                  <strong>{typeof v === "number" ? v.toLocaleString("en-GB") : v.charAt(0).toUpperCase() + v.slice(1)}</strong>
                 </div>
               ))}
             </div>
           )}
+          {data.report.sections && (
+            <>
+              <h2 className="adm-h2">Sitemap files by section</h2>
+              <ul className="adm-tags">
+                {String(data.report.sections).split(", ").map((x) => {
+                  const [, name, n] = /^(.*) (\d+)$/.exec(x) ?? [, x, ""];
+                  return <li key={x}>{words(name ?? x)} <strong>{n}</strong></li>;
+                })}
+              </ul>
+            </>
+          )}
           <div className="adm-actions">
-            <a className="mdp-btn adm-sm" href="/sitemap.xml" target="_blank" rel="noreferrer">sitemap.xml</a>
-            <a className="mdp-btn adm-sm" href="/robots.txt" target="_blank" rel="noreferrer">robots.txt</a>
+            <a className="mdp-btn adm-sm" href="/sitemap.xml" target="_blank" rel="noreferrer">Open the sitemap</a>
+            <a className="mdp-btn adm-sm" href="/robots.txt" target="_blank" rel="noreferrer">Open robots.txt</a>
           </div>
         </Card>
       )}
@@ -527,7 +537,7 @@ export function AdminAuditV3({ security = false }: { security?: boolean }) {
         {!security && <Select label="Area" value={list.params.action ?? ""} onChange={(v) => list.set("action", v)} options={[["", "All areas"], ["admin.user", "Users"], ["admin.creator", "Creators"], ["admin.report", "Reports"], ["admin.event", "Events"], ["admin.community", "Communities"], ["admin.post", "Posts"], ["admin.billing", "Billing"], ["admin.flag", "Flags"], ["admin.incident", "Incidents"], ["admin.ticket", "Support"], ["admin.source", "Sources"], ["admin.job", "Jobs"], ["slack.", "Slack"]]} />}
       </Toolbar>
       <ListBody state={list} caption={security ? "Security events" : "Audit log"} cols={["When", "Actor", "Action", "Target", "Detail"]} empty="Nothing recorded."
-        row={(r) => <tr key={r.id}><td data-sort={r.createdAt ?? ""}>{when(r.createdAt)}</td><td><span className="adm-identity"><Monogram label={r.actor?.username ?? "system"} /><span>{r.actor ? `@${r.actor.username}` : "system"}</span></span></td><td><code>{r.action}</code></td><td><code className="adm-clip">{r.targetId}</code></td><td className="adm-clip">{r.detail}</td></tr>} />
+        row={(r) => <tr key={r.id}><td data-sort={r.createdAt ?? ""}>{when(r.createdAt)}</td><td><span className="adm-identity"><Monogram label={r.actor?.username ?? "system"} /><span>{r.actor ? `@${r.actor.username}` : "system"}</span></span></td><td><span title={r.action}>{words(r.action)}</span></td><td><code className="adm-clip">{r.targetId}</code></td><td className="adm-clip">{r.detail}</td></tr>} />
     </section>
   );
 }

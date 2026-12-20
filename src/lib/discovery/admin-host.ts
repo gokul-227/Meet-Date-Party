@@ -1,7 +1,12 @@
+import { CONSOLE_SCREENS } from "@/lib/admin/routes";
+
 // Pure host-routing decision for src/proxy.ts (PART 9: admin.meet-date-party.com). Unit-tested.
 export const DEFAULT_ADMIN_HOST = "admin.meet-date-party.com";
 
-export type HostDecision = { kind: "next" } | { kind: "rewrite"; pathname: string } | { kind: "notFound" } | { kind: "hidden" };
+export type HostDecision = { kind: "next" } | { kind: "rewrite"; pathname: string } | { kind: "notFound" } | { kind: "hidden" } | { kind: "redirect"; pathname: string };
+
+/** Console screens whose name is also a public section: /events is the console list, /events/<slug> is the public page. */
+const PUBLIC_DETAIL = new Set(["events", "venues", "communities", "organizers", "outings"]);
 
 const STATIC_FILE = /\.(?:css|js|mjs|map|png|jpe?g|gif|webp|avif|svg|ico|woff2?|ttf|otf|txt|xml|json|webmanifest)$/i;
 
@@ -22,12 +27,18 @@ export function adminHostDecision(host: string | null | undefined, pathname: str
   }
   // "/" and the public post-login default "/home" both open the console.
   if (pathname === "/" || pathname === "" || pathname === "/home") return { kind: "rewrite", pathname: "/admin" };
-  const allowedPrefixes = ["/admin", "/dating/admin", "/api", "/_next", "/login", "/media", "/fonts"];
+  const allowedPrefixes = ["/admin", "/api", "/_next", "/login", "/media", "/fonts"];
+  // Dating moderation is a console screen now; old links and bookmarks keep working.
+  if (/^\/dating\/admin(?:\/|$)/i.test(pathname)) return { kind: "rewrite", pathname: "/admin/dating" };
   if (allowedPrefixes.some((p) => pathname === p || pathname.startsWith(p + "/"))) return { kind: "next" };
   if (pathname === "/favicon.ico" || pathname === "/robots.txt") return { kind: "next" };
   if (STATIC_FILE.test(pathname) && !pathname.includes("..")) return { kind: "next" };
-  // Any other path on the admin host maps into the admin namespace (e.g. /events -> /admin/events).
+  // A console screen without its /admin prefix (e.g. /users -> /admin/users). Every other page belongs to the public
+  // site: a listing opened from a console table or a link in the footer goes there instead of ending in a 404.
   const seg = pathname.split("/").filter(Boolean);
-  if (seg.length > 0 && seg.length <= 3 && seg.every((s) => /^[a-z0-9-]+$/i.test(s))) return { kind: "rewrite", pathname: "/admin/" + seg.join("/") };
+  if (seg.length > 0 && seg.length <= 3 && seg.every((s) => /^[a-z0-9_-]+$/i.test(s))) {
+    if (CONSOLE_SCREENS.has(seg[0]) && !(seg.length > 1 && PUBLIC_DETAIL.has(seg[0]))) return { kind: "rewrite", pathname: "/admin/" + seg.join("/") };
+    return { kind: "redirect", pathname: seg[0] === "site" && seg.length === 1 ? "/" : "/" + seg.join("/") };
+  }
   return { kind: "notFound" };
 }

@@ -434,3 +434,44 @@ test("shared bell: anonymous likes, named matches, one grouped item per dating c
   const unread = (await social.query(`SELECT text FROM "Notification" WHERE "userId"=$1 AND "readAt" IS NULL`, [p.a.id])).rows;
   assert.deepEqual(unread, [{ text: "Dating: 1 new message from Alex" }]);
 });
+
+test("staff moderate dating from the console host without a dating profile, within their tier", async () => {
+  const { buildApp } = await import("../src/server/app.ts");
+  const app = await buildApp();
+  await social.query(
+    `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "staffRole" text;CREATE TABLE IF NOT EXISTS "AuditLog"(id text PRIMARY KEY,"actorId" text,action text NOT NULL,"targetId" text NOT NULL,detail text NOT NULL,"createdAt" timestamptz NOT NULL,"updatedAt" timestamptz NOT NULL)`,
+  );
+  const [moderator, support, member, reported] = await Promise.all([person(), person(), person(), person()]);
+  await social.query(`UPDATE "User" SET role='ADMIN',"staffRole"='MODERATOR' WHERE id=$1`, [moderator.id]);
+  await social.query(`UPDATE "User" SET role='ADMIN',"staffRole"='SUPPORT' WHERE id=$1`, [support.id]);
+  const target = await enrollUnified(reported.req, "1995-01-01");
+  const report = (
+    await query("INSERT INTO reports(target_id,reason) VALUES($1,'Photos look fake') RETURNING id", [target.id])
+  ).rows[0].id;
+  const site = new URL(process.env.APP_ORIGIN || "http://127.0.0.1:5179");
+  const consoleOrigin = `${site.protocol}//${process.env.ADMIN_HOST || "admin.meet-date-party.com"}${site.port ? ":" + site.port : ""}`;
+  const call = (who: { sid: string }, method: "GET" | "PATCH" | "POST", url: string, payload?: object, origin = consoleOrigin) =>
+    app.inject({ method, url: "/api/v1" + url, headers: { origin, cookie: "fo_session=" + who.sid }, payload });
+  try {
+    const seen = await call(support, "GET", "/admin/overview");
+    assert.equal(seen.statusCode, 200, seen.body);
+    assert.equal(seen.json().reports.find((r: any) => r.id === report).target_name, "Social person");
+    assert.equal((await call(member, "GET", "/admin/overview")).statusCode, 403);
+    // Support may look but not decide.
+    assert.equal((await call(support, "PATCH", "/admin/reports/" + report, { status: "reviewed" })).statusCode, 403);
+    // The console host is trusted for moderation only, and other sites never.
+    assert.equal((await call(moderator, "PATCH", "/admin/reports/" + report, { status: "reviewed" }, "https://evil.test")).statusCode, 403);
+    assert.equal((await call(reported, "PATCH", "/profile/preferences", {})).statusCode, 403);
+    assert.equal((await call(moderator, "PATCH", "/admin/reports/" + report, { status: "reviewed" })).statusCode, 200);
+    const done = await call(moderator, "POST", `/admin/users/${target.id}/status`, { status: "suspended", reason: "Repeated fake photos" });
+    assert.equal(done.statusCode, 200, done.body);
+    await rejected(() => unifiedUser(reported.req), 403);
+    const log = (await social.query(`SELECT action,"targetId",detail FROM "AuditLog" WHERE "actorId"=$1 ORDER BY "createdAt"`, [moderator.id])).rows;
+    assert.deepEqual(log.map((l) => l.action), ["admin.dating.report.reviewed", "admin.dating.member.suspended"]);
+    assert.equal(log[1].detail, "Repeated fake photos");
+    // Moderating did not create a dating profile for the staff member.
+    await rejected(() => unifiedUser(moderator.req), 409);
+  } finally {
+    await app.close();
+  }
+});

@@ -4,7 +4,7 @@
 // Option lists mirror modules/dating/src/server/features.ts (server validates).
 import React, { useEffect, useState } from "react";
 import { Clock, Copy, MessageSquareHeart, ShieldCheck } from "lucide-react";
-import { api, post, patch, type Profile } from "./api";
+import { api, post, type Profile } from "./api";
 
 export const INTENTION_LABELS: Record<string, string> = {
   long_term: "Long-term partner",
@@ -497,47 +497,3 @@ export function DatePlans({ matches }: { matches: any[] }) {
   );
 }
 
-export function VerificationReview({ items, onChange }: { items: any[]; onChange: () => Promise<void> | void }) {
-  const [reason, setReason] = useState(""),
-    [error, setError] = useState("");
-  return (
-    <>
-      <h2>Photo verification requests</h2>
-      {!items.length && <p className="muted">No pending verification requests. Members request them from the Safety page.</p>}
-      {items.length > 0 && (
-        <label>
-          Review note (required, 5+ characters)
-          <input value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
-        </label>
-      )}
-      {items.map((v) => (
-        <div className="notification" key={v.id}>
-          {v.photo_id && <img src={"/api/dating/v1/media/" + v.photo_id} alt={"Verification photo for " + v.name} width={64} height={64} />}
-          <div>
-            <strong>{v.name}</strong>
-            <p>Requested {new Date(v.created_at).toLocaleString("en-GB")}</p>
-          </div>
-          {(["verified", "rejected"] as const).map((status) => (
-            <button
-              key={status}
-              className="text-button"
-              disabled={reason.trim().length < 5}
-              onClick={async () => {
-                try {
-                  await patch("/admin/verifications/" + v.id, { status, reason });
-                  setError("");
-                  await onChange();
-                } catch (e: any) {
-                  setError(e.message);
-                }
-              }}
-            >
-              {status === "verified" ? "Approve" : "Reject"}
-            </button>
-          ))}
-        </div>
-      ))}
-      {error && <p className="error">{error}</p>}
-    </>
-  );
-}

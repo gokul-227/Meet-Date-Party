@@ -15,7 +15,8 @@ export function monogramTone(seed: string): number {
 }
 
 export function Monogram({ label, shape = "round", size = "md" }: { label: string; shape?: "round" | "square"; size?: "md" | "lg" }) {
-  const clean = (label || "?").trim();
+  // "@anna" and "(no name)" start with a sign, not with a letter people recognise.
+  const clean = (label || "").replace(/^[^\p{L}\p{N}]+/u, "") || "?";
   const initial = clean.charAt(0).toUpperCase() || "?";
   const tone = monogramTone(clean);
   return (
@@ -77,6 +78,24 @@ export const money = (cents: number, currency = "EUR") => new Intl.NumberFormat(
 export const when = (d: string | Date | null | undefined) =>
   d ? new Date(d).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" }) : "—";
 
+/** "admin.report.resolve" -> "Report resolve": stored action and category names, readable for people. */
+export const words = (key: string) => {
+  const text = key.replace(/^admin\./, "").replace(/[._-]+/g, " ").trim().toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+/** How today's sign-ups compare with the daily average of the past week. Says nothing about an average of zero. */
+export function signupHint(today: number, lastWeek: number) {
+  const avg = lastWeek / 7;
+  if (!lastWeek) return today ? "First sign-ups in 7 days" : "None in the past 7 days";
+  const rounded = avg < 10 ? Math.round(avg * 10) / 10 : Math.round(avg);
+  return `Since 00:00 UTC · ${today > avg ? "above" : today < avg ? "below" : "same as"} the 7-day average of ${rounded} a day`;
+}
+
+/** "2026-12-20" -> "20 Dec" */
+export const shortDay = (day: string | undefined) =>
+  day ? new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }) : "";
+
 export function Loading({ rows = 5 }: { rows?: number }) {
   return (
     <div className="adm-loading" role="status" aria-busy="true" aria-label="Loading">
@@ -88,14 +107,14 @@ export function Loading({ rows = 5 }: { rows?: number }) {
 }
 export function Failure({ error, retry }: { error: string; retry: () => void }) {
   return (
-    <ErrorState title="Could not load this view" onRetry={retry} headingLevel={3}>
+    <ErrorState title="Could not load this view" onRetry={retry} headingLevel={2}>
       {error}
     </ErrorState>
   );
 }
 export function Empty({ children, title = "Nothing here" }: { children?: React.ReactNode; title?: string }) {
   return (
-    <EmptyState icon={<EmptyIllustration />} title={title} headingLevel={3}>
+    <EmptyState icon={<EmptyIllustration />} title={title} headingLevel={2}>
       {children}
     </EmptyState>
   );
@@ -170,6 +189,7 @@ export function Search({ value, onChange, label = "Search" }: { value: string; o
     <form
       className="adm-search"
       role="search"
+      aria-label={label}
       onSubmit={(e) => {
         e.preventDefault();
         onChange(draft.trim());
@@ -291,7 +311,7 @@ export function Table({ head, children, caption, filterBy, serverPage = false, s
       return { row, cells, values: cells.map((cell) => cell.props["data-text"] ?? displayed(cell.props.children)) };
     });
   const special = rows.some((r) => r.cells[0]?.props.colSpan);
-  const columns = head.map((label, i) => ({ label, i })).filter(({ label }) => label && label !== "Actions" && label !== "Decide");
+  const columns = head.map((label, i) => ({ label, i })).filter(({ label }) => label && !["Actions", "Decide", "Outcome", "Select"].includes(label));
   const field = filterBy ? head.indexOf(filterBy) : -1;
   const options = field < 0 || special ? [] : [...new Set(rows.map((r) => r.values[field]).filter(Boolean))];
   const selectedOption = options.includes(choice) ? choice : "";
@@ -335,10 +355,10 @@ export function Table({ head, children, caption, filterBy, serverPage = false, s
               }}
             />
           )}
-          {!special && <span className="mdp-muted">{matches.length} loaded results</span>}
+          {!special && <span className="mdp-muted">{matches.length === 1 ? "1 result" : `${matches.length} results`}</span>}
         </div>
       )}
-      <div className="adm-table-wrap" role="region" aria-label={caption} tabIndex={0}>
+      <div className="adm-table-wrap" role="region" aria-label={`${caption} table`} tabIndex={0}>
         <table className="adm-table">
           <caption className="adm-sr">{caption}</caption>
           <thead>
@@ -470,6 +490,7 @@ export type ConfirmSpec = {
   /** Spelled-out consequences (spec 9.2), shown as a list above the reason field. */
   consequences?: string[];
   path: string;
+  method?: "POST" | "PATCH";
   body?: Record<string, unknown>;
   danger?: boolean;
   reason?: "optional" | "required" | "none";
@@ -480,9 +501,9 @@ export type ConfirmSpec = {
 };
 
 /** POST to /api/<path>, optionally with a step-up code header. Errors carry the HTTP status. */
-export async function adminPost<T = unknown>(path: string, data: unknown, stepUpCode?: string): Promise<T> {
+export async function adminPost<T = unknown>(path: string, data: unknown, stepUpCode?: string, method: "POST" | "PATCH" = "POST"): Promise<T> {
   const r = await fetch("/api/" + path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json", ...(stepUpCode ? { "x-step-up-code": stepUpCode } : {}) },
     body: JSON.stringify(data ?? {}),
   });
@@ -522,6 +543,7 @@ export function ConfirmDialog({ spec, onClose, onDone }: { spec: ConfirmSpec; on
         spec.path,
         { ...(spec.body ?? {}), ...(need !== "none" ? { reason } : {}), ...(spec.typeToConfirm ? { confirm: typed } : {}) },
         needCode ? code : undefined,
+        spec.method,
       );
       onDone(r);
     } catch (e) {
@@ -742,9 +764,9 @@ export function Columns({ title, data, accent }: { title: string; data: { day: s
             })}
           </svg>
           <div className="adm-chart-axis">
-            <span>{data[0]?.day.slice(5)}</span>
+            <span>{shortDay(data[0]?.day)}</span>
             <span>Peak {max.toLocaleString("en-GB")} · Avg {avg}/day</span>
-            <span>{data[data.length - 1]?.day.slice(5)}</span>
+            <span>{shortDay(data[data.length - 1]?.day)}</span>
           </div>
         </>
       )}

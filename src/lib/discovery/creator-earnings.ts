@@ -1,4 +1,5 @@
 // Creator earnings math (sandbox, ADR-009). Pure functions are unit-tested in tests/creator-earnings.test.ts.
+import { setting } from "@/lib/platform-settings";
 import { db } from "@/lib/db";
 
 export const DEFAULT_PLATFORM_FEE_PERCENT = 20;
@@ -49,6 +50,10 @@ export async function platformFeePercent() {
   return s ? clampFeePercent(s.value) : DEFAULT_PLATFORM_FEE_PERCENT;
 }
 
+/** Smallest payout: never under €10, and higher when the staff console says so. */
+export const MIN_PAYOUT_CENTS = 1000;
+export const minPayoutCents = async () => Math.max(MIN_PAYOUT_CENTS, await setting("creator.minPayoutCents", MIN_PAYOUT_CENTS));
+
 export async function creatorLedger(creatorId: string): Promise<Ledger[]> {
   const [subs, ppv, tips] = await Promise.all([
     db.paymentTransaction.findMany({
@@ -75,5 +80,5 @@ export async function creatorEarnings(creatorId: string) {
     db.payout.findMany({ where: { userId: creatorId }, orderBy: { createdAt: "desc" }, take: 50 }),
   ]);
   const summary = summarize(ledger, fee);
-  return { ...summary, availableCents: availableForPayout(summary.netCents, payouts), payouts, mode: "sandbox" as const };
+  return { ...summary, minPayoutCents: await minPayoutCents(), availableCents: availableForPayout(summary.netCents, payouts), payouts, mode: "sandbox" as const };
 }

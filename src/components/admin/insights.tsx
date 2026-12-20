@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { api } from "@/lib/client";
-import { CompactEmpty, Donut, Empty, Failure, Filter, Head, Kpi, Loading, Table, useAdmin, when } from "./kit";
+import { CompactEmpty, Donut, Empty, Failure, Filter, Head, Kpi, Loading, Table, shortDay, useAdmin, when, words } from "./kit";
 
 type Analytics = {
   days: number;
@@ -60,7 +60,7 @@ function GateFunnel({ days }: { days: string }) {
             <Table caption="Gate funnel by action" head={["Action", "Shown", "Started", "Completed", "Conversion"]}>
               {data.byAction.map((r) => (
                 <tr key={r.action}>
-                  <td>{r.action}</td>
+                  <td>{words(r.action)}</td>
                   <td>{r.shown}</td>
                   <td>{r.started} <span className="mdp-muted">({pct(r.started, r.shown)})</span></td>
                   <td>{r.completed}</td>
@@ -70,8 +70,8 @@ function GateFunnel({ days }: { days: string }) {
             </Table>
           )}
           <div className="adm-two">
-            <div><h3>Sign-up method</h3><Bars label="Sign-up starts by method" rows={data.byMethod.map((m) => ({ key: m.method, value: m.count }))} /></div>
-            <div><h3>Completed per day</h3><Bars label="Completed per day" rows={data.perDay.map((d) => ({ key: d.day, value: d.completed }))} /></div>
+            <div><h3>Sign-up method</h3><Bars label="Sign-up starts by method" rows={data.byMethod.map((m) => ({ key: words(m.method), value: m.count }))} /></div>
+            <div><h3>Completed per day</h3><Bars label="Completed per day" rows={data.perDay.map((d) => ({ key: shortDay(d.day), value: d.completed }))} /></div>
           </div>
         </>
       )}
@@ -94,13 +94,13 @@ export function AdminAnalytics() {
             ))}
           </div>
           <div className="adm-two">
-            <div className="mdp-card adm-overview-card adm-accent-blue"><h2>New users per day</h2><Bars label="New users per day" rows={data.usersPerDay.map((r) => ({ key: r.day, value: r.count }))} /></div>
+            <div className="mdp-card adm-overview-card adm-accent-blue"><h2>New users per day</h2><Bars label="New users per day" rows={data.usersPerDay.map((r) => ({ key: shortDay(r.day), value: r.count }))} /></div>
             <div className="mdp-card adm-overview-card adm-accent-teal"><h2>Upcoming events by city</h2><Bars label="Upcoming events by city" rows={data.eventsByCity.map((r) => ({ key: r.name, value: r.count }))} /></div>
-            <Donut accent="purple" title={`RSVPs (${data.days} days)`} items={Object.entries(data.rsvpsByStatus).map(([label, value]) => ({ label, value }))} />
-            <Donut accent="orange" title={`Go Together outings (${data.days} days)`} items={Object.entries(data.outingsByStatus).map(([label, value]) => ({ label, value }))} />
+            <Donut accent="purple" title={`RSVPs (${data.days} days)`} items={Object.entries(data.rsvpsByStatus).map(([label, value]) => ({ label: words(label), value }))} />
+            <Donut accent="orange" title={`Go Together outings (${data.days} days)`} items={Object.entries(data.outingsByStatus).map(([label, value]) => ({ label: words(label), value }))} />
           </div>
           <GateFunnel days={days} />
-          <div className="mdp-card adm-overview-card adm-accent-pink"><h2>Matches</h2><p>{data.matches.note} <a href={data.matches.href}>Open dating admin</a></p></div>
+          <div className="mdp-card adm-overview-card adm-accent-pink"><h2>Dating matches</h2><p>{data.matches.note} <a href={data.matches.href}>Open dating safety</a></p></div>
         </>
       )}
     </section>
@@ -181,83 +181,89 @@ export function AdminConfig() {
   const { data, error, loading, reload } = useAdmin<{ keys: Setting[] }>("admin-v2/config");
   return (
     <section>
-      <Head title="Platform configuration" sub="Allow-listed settings stored as JSON. Values are validated on the server." />
+      <Head title="Platform configuration" sub="Rules that apply to the whole site. Each change is checked, saved at once and recorded in the audit log." />
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
         <div className="adm-settings">{!data?.keys.length && <Empty>No settings available. <button className="adm-link" onClick={reload}>Refresh</button></Empty>}{data?.keys.map((s) => <SettingEditor key={s.key} s={s} onSaved={reload} />)}</div>
       )}
     </section>
   );
 }
-/** Boolean settings get a plain switch; the label is what admins see in Platform › Configuration. */
-const TOGGLES: Record<string, string> = { "creator.requireManualApproval": "Require manual creator approval" };
-function SettingToggle({ s, onSaved }: { s: Setting; onSaved: () => void }) {
-  const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-  const on = s.value === true;
-  const id = "cfg-" + s.key.replace(/\W/g, "-");
-  const confirm=useConfirm();
-  async function toggle(value: boolean) {
-    if (!(await confirm({title:`Save changes to ${s.key}?`,confirmLabel:"Save"}))) return;
-    setBusy(true);
-    try {
-      await api("admin-v2/config", { key: s.key, value });
-      setMsg("Saved.");
-      onSaved();
-    } catch (err) {
-      setMsg((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="mdp-card mdp-form">
-      <label htmlFor={id} className="adm-check"><input id={id} type="checkbox" checked={on} disabled={busy} onChange={(e) => toggle(e.target.checked)} /> <strong>{TOGGLES[s.key]}</strong> <code>{s.key}</code></label>
-      <p className="mdp-muted adm-sub">{s.help} {s.updatedAt ? `Last changed ${when(s.updatedAt)}.` : "Not set (default off)."}</p>
-      {msg && <span role="status">{msg}</span>}
-    </div>
-  );
-}
+type Field = { label: string; input: "switch" | "number" | "euros" | "lines" | "text"; unit?: string; fallback: string };
+/** How each setting is named and entered. Its type and limits are enforced by src/lib/discovery/admin-config.ts. */
+const FIELDS: Record<string, Field> = {
+  "creator.platformFeePercent": { label: "Platform fee", input: "number", unit: "%", fallback: "20" },
+  "creator.minPayoutCents": { label: "Smallest payout", input: "euros", unit: "€", fallback: "10" },
+  "creator.requireManualApproval": { label: "Approve creators by hand", input: "switch", fallback: "" },
+  "moderation.blockedTerms": { label: "Blocked words and phrases", input: "lines", fallback: "" },
+  "moderation.autoHideReportThreshold": { label: "Reports before priority review", input: "number", unit: "reports", fallback: "0" },
+  "events.requireReview": { label: "Review new events first", input: "switch", fallback: "" },
+  "venues.requireReview": { label: "Review new venues first", input: "switch", fallback: "on" },
+  "seo.indexMinEvents": { label: "Events a city page needs for Google", input: "number", unit: "events", fallback: "" },
+  "site.maintenanceBanner": { label: "Site banner", input: "text", fallback: "" },
+};
 function SettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
-  if (s.key in TOGGLES) return <SettingToggle s={s} onSaved={onSaved} />;
-  return <JsonSettingEditor s={s} onSaved={onSaved} />;
-}
-function JsonSettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
-  const [text, setText] = useState(s.value === null ? "" : JSON.stringify(s.value, null, 2));
-  const [msg, setMsg] = useState("");
+  const f = FIELDS[s.key] ?? { label: s.key, input: "text" as const, fallback: "" };
+  const show = (v: unknown) => (v == null ? "" : f.input === "lines" ? (v as string[]).join("\n") : f.input === "euros" ? String(Number(v) / 100) : String(v));
+  const [text, setText] = useState(show(s.value));
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const id = "cfg-" + s.key.replace(/\W/g, "-");
-  const confirm=useConfirm();
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    let value: unknown;
-    try {
-      value = JSON.parse(text);
-    } catch {
-      setMsg("Not valid JSON (strings need quotes, lists use [ ]).");
-      return;
-    }
-    if (!(await confirm({title:`Save changes to ${s.key}?`,confirmLabel:"Save"}))) return;
+  const confirm = useConfirm();
+  async function save(value: unknown) {
+    if (!(await confirm({ title: `Change “${f.label}”?`, confirmLabel: "Save" }))) return;
     setBusy(true);
+    setMsg(null);
     try {
       await api("admin-v2/config", { key: s.key, value });
-      setMsg("Saved.");
+      setMsg({ ok: true, text: "Saved." });
       onSaved();
     } catch (err) {
-      setMsg((err as Error).message);
+      setMsg({ ok: false, text: (err as Error).message });
     } finally {
       setBusy(false);
     }
   }
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (f.input === "lines") return void save([...new Set(text.split("\n").map((x) => x.trim()).filter(Boolean))]);
+    if (f.input === "text") return void save(text.trim());
+    void save(f.input === "euros" ? Math.round(Number(text) * 100) : Number(text));
+  }
+  const status = msg && <span role="status" className={msg.ok ? "adm-saved" : "mdp-error"}>{msg.text}</span>;
+  const about = (
+    <p className="mdp-muted adm-sub" id={id + "-help"}>
+      {s.help} {s.updatedAt ? `Last changed ${when(s.updatedAt)}.` : "Not changed yet, so the default applies."}
+    </p>
+  );
+  if (f.input === "switch")
+    return (
+      <div className="mdp-card mdp-form adm-setting">
+        <label htmlFor={id} className="adm-setting__switch">
+          <strong>{f.label}</strong>
+          <input id={id} type="checkbox" role="switch" className="adm-switch" aria-describedby={id + "-help"} checked={s.value == null ? f.fallback === "on" : s.value === true} disabled={busy} onChange={(e) => save(e.target.checked)} />
+        </label>
+        {about}
+        {status}
+      </div>
+    );
+  const numeric = f.input === "number" || f.input === "euros";
   return (
-    <form className="mdp-card mdp-form" onSubmit={save}>
-      <label htmlFor={id}><code>{s.key}</code></label>
-      <p className="mdp-muted adm-sub">{s.help} {s.updatedAt ? `Last changed ${when(s.updatedAt)}.` : "Not set (default applies)."}</p>
-      <textarea id={id} rows={Math.min(8, Math.max(1, text.split("\n").length))} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} className="adm-code" />
+    <form className="mdp-card mdp-form adm-setting" onSubmit={submit}>
+      <label htmlFor={id}><strong>{f.label}</strong></label>
+      {about}
+      {f.input === "lines" ? (
+        <textarea id={id} rows={4} value={text} onChange={(e) => setText(e.target.value)} aria-describedby={id + "-help"} placeholder="One word or phrase per line" />
+      ) : (
+        <span className="adm-setting__value">
+          {f.unit === "€" && <span aria-hidden="true">€</span>}
+          <input id={id} type={numeric ? "number" : "text"} min={numeric ? 0 : undefined} step={f.input === "euros" ? "0.01" : numeric ? 1 : undefined} maxLength={f.input === "text" ? 300 : undefined} required={numeric} value={text} placeholder={f.fallback} onChange={(e) => setText(e.target.value)} aria-describedby={id + "-help"} />
+          {f.unit && f.unit !== "€" && <span>{f.unit}</span>}
+        </span>
+      )}
       <div className="adm-actions">
-        <button className="mdp-btn mdp-primary" disabled={busy || !text.trim()}>{busy ? "Saving…" : "Save"}</button>
-        {msg && <span role="status">{msg}</span>}
+        <button className="mdp-btn mdp-primary" disabled={busy || text === show(s.value)}>{busy ? "Saving…" : "Save"}</button>
+        {status}
       </div>
     </form>
   );
 }
-

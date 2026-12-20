@@ -26,7 +26,7 @@ export function AdminEvents({ nightlife = false, query = "" }: { nightlife?: boo
   const { data, error, loading, reload } = useAdmin<{ rows: EventRow[]; counts: Record<string, number> }>(`admin-v2/events?${qs}`);
   const del = useConfirm(reload);
   return (
-    <section aria-label="Events">
+    <section aria-label={nightlife ? "Nightlife events" : "Events"}>
       {!nightlife && (
         <Head title="Events" sub="Review submissions, publish or reject, hide, cancel and feature events." accent="teal">
           <Search value={search} onChange={setSearch} label="Search events" />
@@ -41,8 +41,8 @@ export function AdminEvents({ nightlife = false, query = "" }: { nightlife?: boo
           <Kpi accent="blue" label="Total events" value={Object.values(data.counts).reduce((sum, n) => sum + n, 0)} />
         </div>
       )}
-      <Filter label="Event status" value={status} options={EVENT_STATUS.map(([v, l]) => [v, data?.counts[v] !== undefined ? `${l} (${data.counts[v]})` : l] as const)} onChange={setStatus} />
-      <Table search={false} caption="Events" head={["Event", "City", "Starts", "Status", "Source", "Actions"]}>
+      <Filter label={nightlife ? "Nightlife event status" : "Event status"} value={status} options={EVENT_STATUS.map(([v, l]) => [v, data?.counts[v] !== undefined ? `${l} (${data.counts[v]})` : l] as const)} onChange={setStatus} />
+      <Table search={false} caption={nightlife ? "Nightlife event list" : "Event list"} head={["Event", "City", "Starts", "Status", "Source", "Actions"]}>
         {loading || error || !data?.rows.length ? (
           <tr><td className="adm-empty-cell" colSpan={6}>
             {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
@@ -99,7 +99,7 @@ export function AdminVenues({ nightlife = false, query = "" }: { nightlife?: boo
     return a;
   };
   return (
-    <section aria-label="Venues">
+    <section aria-label={nightlife ? "Nightlife venues" : "Venues"}>
       {!nightlife ? (
         <Head title="Venues" sub="Review submitted venues, manage claims and hide listings." accent="teal">
           <Search value={search} onChange={setSearch} label="Search venues" />
@@ -116,7 +116,7 @@ export function AdminVenues({ nightlife = false, query = "" }: { nightlife?: boo
       )}
       <Filter label="Venue filter" value={filter} options={VENUE_FILTER.map(([v, l]) => [v, data?.counts[v] !== undefined ? `${l} (${data.counts[v]})` : l] as const)} onChange={setFilter} />
       {filter === "CLAIMED" && <p className="mdp-muted">Claims are granted by the venue owner flow; here you can review who holds a claim and revoke it.</p>}
-      <Table search={false} caption="Venues" head={["Venue", "City", "Status", "Source / claim", "Actions"]}>
+      <Table search={false} caption={nightlife ? "Nightlife venue list" : "Venue list"} head={["Venue", "City", "Status", "Source / claim", "Actions"]}>
         {loading || error || !data?.rows.length ? (
           <tr><td className="adm-empty-cell" colSpan={5}>
             {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (

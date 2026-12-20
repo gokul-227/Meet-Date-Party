@@ -206,7 +206,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
 }
 
 type OwnerData = { tiers: Tier[]; posts: { id: string; preview: string; tierId: string | null; ppvPriceCents: number | null }[] };
-type Earnings = { feePercent: number; grossCents: number; feeCents: number; netCents: number; availableCents: number; byMonth: { month: string; subscriptionsCents: number; ppvCents: number; tipsCents: number; grossCents: number; feeCents: number; netCents: number }[]; payouts: { id: string; amountCents: number; status: string; createdAt: string }[] };
+type Earnings = { feePercent: number; grossCents: number; feeCents: number; netCents: number; availableCents: number; minPayoutCents: number; byMonth: { month: string; subscriptionsCents: number; ppvCents: number; tipsCents: number; grossCents: number; feeCents: number; netCents: number }[]; payouts: { id: string; amountCents: number; status: string; createdAt: string }[] };
 type Analytics = { newSubscribersByMonth: { month: string; count: number }[]; activeSubscribers: number; revenueBySource: { subscriptionsCents: number; ppvCents: number; tipsCents: number }; topPosts: { id: string; preview: string; reactions: number; comments: number }[] };
 
 function OwnerPanel() {
@@ -279,9 +279,9 @@ function OwnerPanel() {
                 <tbody>{earn.data.byMonth.map((m) => <tr key={m.month}><td>{m.month}</td><td>{money(m.subscriptionsCents)}</td><td>{money(m.ppvCents)}</td><td>{money(m.tipsCents)}</td><td>{money(m.feeCents)}</td><td>{money(m.netCents)}</td></tr>)}</tbody>
               </table></div>
             )}
-            <form className="cx-tip" onSubmit={(e) => { e.preventDefault(); const err = euroError(payout, { min: 1000, max: earn.data!.availableCents }); if (err) return setMsg(err); act("creator/earnings-v2/payout", { amountCents: toCents(payout) }, "Payout requested. An administrator will review it.").then(() => setPayout("")); }}>
-              <label>Payout amount (€, min 10.00)<input {...euroProps} placeholder="10.00" required value={payout} onChange={(e) => setPayout(e.target.value)} /></label>
-              <button className="mdp-btn mdp-primary" disabled={busy || earn.data.availableCents < 1000}>{earn.data.availableCents < 1000 ? "Need at least €10 available" : "Request payout"}</button>
+            <form className="cx-tip" onSubmit={(e) => { e.preventDefault(); const err = euroError(payout, { min: earn.data!.minPayoutCents, max: earn.data!.availableCents }); if (err) return setMsg(err); act("creator/earnings-v2/payout", { amountCents: toCents(payout) }, "Payout requested. An administrator will review it.").then(() => setPayout("")); }}>
+              <label>Payout amount (€, at least {(earn.data.minPayoutCents / 100).toFixed(2)})<input {...euroProps} placeholder={(earn.data.minPayoutCents / 100).toFixed(2)} required value={payout} onChange={(e) => setPayout(e.target.value)} /></label>
+              <button className="mdp-btn mdp-primary" disabled={busy || earn.data.availableCents < earn.data.minPayoutCents}>{earn.data.availableCents < earn.data.minPayoutCents ? `You need at least ${money(earn.data.minPayoutCents)} available` : "Request payout"}</button>
             </form>
             {!earn.data.payouts.length ? <p className="mdp-muted">No payouts yet.</p> : <ul>{earn.data.payouts.map((p) => <li key={p.id}>{money(p.amountCents)} · {p.status.replace(/_/g, " ").toLowerCase()} · {new Date(p.createdAt).toLocaleDateString("en-GB", { timeZone: "UTC" })}</li>)}</ul>}
           </>

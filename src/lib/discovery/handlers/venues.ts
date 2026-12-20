@@ -12,6 +12,7 @@
 //   POST venues/:id/claim             request ownership (audit + admin notification)
 //   POST venues/:id/claim/approve|reject  admin
 //   POST venues/:id/status            admin moderation (ACTIVE | HIDDEN | REJECTED)
+import { setting } from "@/lib/platform-settings";
 import { readCredit } from "@/lib/media/covers";
 import { venueAutoDescription } from "@/lib/seo-descriptions";
 import { Prisma, type User, type VenueCategory } from "@prisma/client";
@@ -294,7 +295,7 @@ export const venuesHandler: Handler = async (ctx) => {
     const u = signedIn(ctx);
     await rateLimit(`venue-submit:${u.id}`, 10, 3600);
     const data = await venueData(await body(ctx.req, venueInput));
-    const status = isAdminUser(u) ? "ACTIVE" : "PENDING_REVIEW";
+    const status = isAdminUser(u) || !(await setting("venues.requireReview", true)) ? "ACTIVE" : "PENDING_REVIEW";
     const v = await db.venue.create({ data: { ...data, slug: slugify(data.name), status } });
     await audit(u.id, "venue.submit", v.id, status);
     if (status === "PENDING_REVIEW") await notifyAdmins("venue.review", `New venue awaiting review: ${v.name}`, `/admin/moderation?venue=${v.id}`);

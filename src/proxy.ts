@@ -48,6 +48,8 @@ export function proxy(request: NextRequest) {
     return request.nextUrl.pathname.startsWith("/api/")
       ? NextResponse.json({ error: "Endpoint not found." }, { status: 404 })
       : new NextResponse("Not found", { status: 404 });
+  if (decision.kind === "redirect")
+    return NextResponse.redirect((process.env.APP_URL || "https://meet-date-party.com").replace(/\/+$/, "") + decision.pathname + request.nextUrl.search, 307);
   const url = request.nextUrl.clone();
   url.pathname = decision.pathname;
   const res = NextResponse.rewrite(url);

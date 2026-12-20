@@ -23,12 +23,13 @@ import {
 import { AdminSide, SIDE_MODULES } from "./side";
 import { Avatar, Button, Card, Modal, ThemeToggle } from "@/components/ui";
 import { api } from "@/lib/client";
-import { Filter, Head, Empty } from "./kit";
+import { Filter, Empty } from "./kit";
 import { AdminSources } from "./sources";
 import { AdminEvents, AdminNightlife, AdminOrganizers, AdminVenues } from "./listings";
 import { AdminAge, AdminModeration, AdminPayouts } from "./trust";
 import { AdminAnalytics, AdminCategories, AdminConfig } from "./insights";
 import { AdminStaff, AdminUsers } from "./people";
+import { AdminDatingSafety } from "./dating-safety";
 import { AdminQueue } from "./queue";
 import { AdminBlocks, AdminComments, AdminCommunitiesV3, AdminCreators, AdminOutings, AdminPosts } from "./content";
 import { AdminPlans, AdminPurchases, AdminRefunds, AdminRevenue, AdminSubscriptionsV3 } from "./billing";
@@ -151,33 +152,8 @@ export const SECTIONS: Section[] = [
 ];
 
 const href = (slug: string) => (slug ? "/admin/" + slug : "/admin");
+const TAB_LABELS = ["Home", "Queue", "People", "Content"];
 const tabs = SECTIONS.filter((s) => ["", "queue", "users", "posts"].includes(s.items[0][0]));
-
-function Dating() {
-  return (
-    <section>
-      <Head title="Dating safety reports" sub="Separate dating database and moderation workspace." accent="purple" />
-      <Card pad className="adm-overview-card adm-accent-purple">
-        <div className="adm-card-head">
-          <div className="adm-card-head__title">
-            <span className="adm-card-tile" aria-hidden="true"><ShieldCheck size={18} /></span>
-            <h2>Dating moderation service</h2>
-          </div>
-        </div>
-        <p>
-          Dating profiles, matches and safety reports (unmatch, block, harassment) live in the dating service, which has its own database and admin.
-        </p>
-        <p className="mdp-muted">Find reports about posts, comments, profiles, events and communities in the moderation queue.</p>
-        <div className="adm-actions">
-          <Button variant="primary" href="/dating/admin">
-            Open dating admin
-          </Button>
-          <Button href="/admin/queue">Back to moderation queue</Button>
-        </div>
-      </Card>
-    </section>
-  );
-}
 
 function Screen({ mod }: { mod: string }) {
   switch (mod) {
@@ -200,7 +176,7 @@ function Screen({ mod }: { mod: string }) {
       return <AdminAge />;
     case "dating":
     case "matches":
-      return <Dating />;
+      return <AdminDatingSafety />;
     case "events":
       return <AdminEvents />;
     case "venues":
@@ -336,16 +312,16 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
           <Link className="adm-brand" href="/admin">
             <span className="adm-brand__mark">MDP</span> Admin
           </Link>
-          <button className="adm-round adm-find" aria-label="Search people, posts, events and venues" onClick={() => setPanel("Search")}>
+          <button className="adm-round adm-find" aria-label="Search admin: people, posts, events and venues" onClick={() => setPanel("Search")}>
             <Search size={20} />
             <span>Search admin</span>
           </button>
         </div>
         <nav className="adm-tabs" aria-label="Shortcuts">
           {tabs.map((s, i) => (
-            <a key={s.name} className={`adm-accent-${s.accent}`} href={href(s.items[0][0])} aria-label={s.name} title={s.name} aria-current={s === section ? "location" : undefined}>
+            <a key={s.name} className={`adm-accent-${s.accent}`} href={href(s.items[0][0])} aria-label={TAB_LABELS[i]} title={s.name} aria-current={s === section ? "location" : undefined}>
               <s.icon size={24} />
-              <span>{["Home", "Queue", "People", "Content"][i]}</span>
+              <span>{TAB_LABELS[i]}</span>
             </a>
           ))}
           <button onClick={() => setPanel("More")} aria-current={!tabs.includes(section) ? "location" : undefined}>
@@ -396,13 +372,13 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
           )}
         </div>
         <footer className="adm-footer">
-          <Link className="adm-footer__brand" href="/">Meet-Date-Party</Link>
+          <Link className="adm-footer__brand" href="/site" prefetch={false}>Meet-Date-Party</Link>
           <nav aria-label="Admin help and legal">
-            <Link href="/about">About</Link>
-            <Link href="/safety">Safety</Link>
-            <Link href="/terms">Terms</Link>
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/contact">Help and contact</Link>
+            <Link href="/about" prefetch={false}>About</Link>
+            <Link href="/safety" prefetch={false}>Safety</Link>
+            <Link href="/terms" prefetch={false}>Terms</Link>
+            <Link href="/privacy" prefetch={false}>Privacy</Link>
+            <Link href="/contact" prefetch={false}>Help and contact</Link>
           </nav>
         </footer>
       </main>
@@ -414,7 +390,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
             <div className="adm-actions">
               <strong>{staff.name}</strong>
               <ThemeToggle />
-              <Button href="/">Site</Button>
+              <Button href="/site">Open the public site</Button>
             </div>
           ) : (
             <div className="adm-results">

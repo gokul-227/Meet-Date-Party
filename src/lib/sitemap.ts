@@ -8,7 +8,7 @@
 // (empty city pages are thin content).
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { absUrl, cityEventFilter, isThinHub } from "@/lib/seo";
+import { absUrl, cityEventFilter, cityMinEvents, isThinHub } from "@/lib/seo";
 import { landingSitemapEntries, landingSitemapStats } from "@/lib/sitemap-landing";
 
 export const SITEMAP_CHUNK = 10_000;
@@ -52,7 +52,8 @@ async function cityEntries(now: Date): Promise<Entry[]> {
     by: ["cityId"], where: cityEventFilter(now),
     _count: { _all: true }, _max: { updatedAt: true },
   });
-  const updates = new Map(groups.filter(g => !isThinHub(g._count._all)).map(g => [g.cityId, g._max.updatedAt]));
+  const least = await cityMinEvents();
+  const updates = new Map(groups.filter(g => !isThinHub(g._count._all, least)).map(g => [g.cityId, g._max.updatedAt]));
   const cities = await db.city.findMany({
     where: { id: { in: [...updates.keys()] } }, orderBy: { id: "asc" },
     select: { id: true, slug: true, updatedAt: true },
