@@ -112,12 +112,13 @@ export function AdminUsers({ query = "" }: { query?: string }) {
   const rows = list.loading || list.error ? [] : list.data?.rows ?? [];
   const allOn = rows.length > 0 && rows.every((r) => sel.has(r.id));
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const accounts = sel.size === 1 ? "1 account" : `${sel.size} accounts`;
   const bulk = (action: "suspend" | "unsuspend" | "signout") => ask({
-    title: `${action === "signout" ? "Sign out" : action === "suspend" ? "Suspend" : "Unsuspend"} ${sel.size} account(s)?`,
+    title: `${action === "signout" ? "Sign out" : action === "suspend" ? "Suspend" : "Unsuspend"} ${accounts}?`,
     consequences: action === "suspend"
-      ? [`${sel.size} accounts are suspended and signed out everywhere.`, "Staff accounts in the selection are skipped unless you are an owner.", "Each account gets its own audit row."]
-      : action === "unsuspend" ? [`${sel.size} accounts can sign in again.`, "Each account gets its own audit row."]
-      : [`Every session of ${sel.size} accounts ends.`, "Each account gets its own audit row."],
+      ? [`${accounts} will be suspended and signed out everywhere.`, "Staff accounts in the selection are skipped unless you are an owner.", "Each account gets its own audit row."]
+      : action === "unsuspend" ? [`${accounts} can sign in again.`, "Each account gets its own audit row."]
+      : [`Every session of ${accounts} ends.`, "Each account gets its own audit row."],
     path: "console/users/bulk", body: { ids: [...sel], action }, danger: action === "suspend", reason: "required", label: "Apply to selection", stepUp: true,
   });
   async function exportCsv() {
@@ -186,7 +187,7 @@ export function AdminStaff() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section>
-      <Head title="Staff & roles" sub={`Staff tiers: Support < Moderator < Admin < Owner. Only owners grant or change staff access.${perms.tier ? ` You are ${perms.tier}.` : ""}`} />
+      <Head title="Staff & roles" sub={`Staff tiers: Support < Moderator < Admin < Owner. Only owners grant or change staff access.${perms.tier ? ` Your role is ${TIERS.find(([t]) => t === perms.tier)?.[1].split(" (")[0] ?? perms.tier}.` : ""}`} />
       <dl className="adm-tiers">
         {TIERS.map(([t, l]) => <div key={t}><dt><Status value={t} /></dt><dd>{l.replace(/^[^(]+\(|\)$/g, "")}</dd></div>)}
       </dl>
