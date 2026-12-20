@@ -2,9 +2,10 @@
 import "@/app/detail-pages.css";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, CalendarPlus, ExternalLink, Share2, Ticket, Users, Handshake, Settings, ScanLine, Repeat, ShieldAlert, MapPin } from "lucide-react";
+import { CalendarDays, CalendarPlus, ExternalLink, Ticket, Users, Handshake, Settings, ScanLine, Repeat, ShieldAlert, MapPin } from "lucide-react";
 import { api } from "@/lib/client";
 import { SaveButton } from "./soc-ui";
+import { ShareButton } from "@/components/share/share-button";
 import { AuthGate, GATE_REPLAYED_EVENT, GateButton, JoinCard, SignupTeaser, useGateReplayed, useGateToast } from "@/components/auth-gate";
 import { peekIntent, readIntentParam, stripIntentParam, toastForReplay } from "@/lib/auth-gate/intent";
 import { usePrefetched, usePrefetchSearch } from "./prefetch";
@@ -212,19 +213,6 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
   const rsvpPayload = (status: "GOING" | "INTERESTED") => ({ kind: "api" as const, path: `events/${e.id}/rsvp`, body: { status, ...(invite ? { invite } : {}) } });
   const showTicketFirst = Boolean(my || e.ticketUrl);
   const icsHref = `/api/events/${e.id}/ics${invite ? `?invite=${encodeURIComponent(invite)}` : ""}`;
-  const share = async () => {
-    const url = window.location.origin + `/events/${e.slug}`;
-    try {
-      if (navigator.share) await navigator.share({ title: e.title, url });
-      else {
-        await navigator.clipboard.writeText(url);
-        setMsg({ ok: "Link copied." });
-      }
-    } catch {
-      /* share dismissed */
-    }
-  };
-
   return (
     <article className="mdp-detail ev-detail">
       <header className="mdp-head">
@@ -351,9 +339,18 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
             <a className="mdp-btn" href={icsHref} download>
               <CalendarPlus size={16} aria-hidden /> Add to calendar (.ics)
             </a>
-            <button className="mdp-btn" onClick={share}>
-              <Share2 size={16} aria-hidden /> Share
-            </button>
+            <ShareButton
+              className="mdp-btn"
+              path={`/events/${e.slug}`}
+              title={e.title}
+              text={`Want to go to ${e.title} with me? ${fmtDate(e.startsAt, e.timezone)}`}
+              label={me ? "Invite friends" : "Share"}
+              note={
+                e.visibility === "PRIVATE"
+                  ? `This event is private: only invited guests can open this link.${e.canManage ? " Use the invite link under Manage to let people in." : ""}`
+                  : undefined
+              }
+            />
             <SaveButton targetType="EVENT" targetId={e.id} name={target} />
             {e.canManage && (
               <>

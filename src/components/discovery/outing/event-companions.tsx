@@ -14,7 +14,7 @@ export function EventCompanions({
   me: ModuleProps["me"];
 }) {
   const { data, error, loading, reload } = useApi<{
-    event: { id: string; title: string; slug: string; startsAt: string };
+    event: { id: string; title: string; slug: string; startsAt: string; timezone: string };
     lookingCount: number;
     people: Person[];
     outings: Outing[];
@@ -37,13 +37,13 @@ export function EventCompanions({
   }
   return (
     <div className="soc-page people-v3-page">
-      <section className="people-v3-hero people-v3-hero--pink"><span className="people-v3-art" aria-hidden="true"><svg viewBox="0 0 180 100"><rect width="180" height="100" rx="22" fill="#ffe8ef"/><circle cx="54" cy="42" r="16" fill="#8b5cf6"/><circle cx="126" cy="42" r="16" fill="#ff7a00"/><path d="M27 92q4-35 27-35t27 35m18 0q4-35 27-35t27 35" fill="#0866ff"/><path d="M90 53c-18-15-29 5 0 22 29-17 18-37 0-22" fill="#e4405f"/></svg></span><div><span className="people-v3-kicker">People going together</span><h1>{data.event.title}</h1><p>{when(data.event.startsAt)} · {data.lookingCount} looking for company · {data.outings.length} open groups</p></div></section>
+      <section className="people-v3-hero people-v3-hero--pink"><span className="people-v3-art" aria-hidden="true"><svg viewBox="0 0 180 100"><rect width="180" height="100" rx="22" fill="#ffe8ef"/><circle cx="54" cy="42" r="16" fill="#8b5cf6"/><circle cx="126" cy="42" r="16" fill="#ff7a00"/><path d="M27 92q4-35 27-35t27 35m18 0q4-35 27-35t27 35" fill="#0866ff"/><path d="M90 53c-18-15-29 5 0 22 29-17 18-37 0-22" fill="#e4405f"/></svg></span><div><span className="people-v3-kicker">People going together</span><h1>{data.event.title}</h1><p>{when(data.event.startsAt, data.event.timezone)} · {data.lookingCount} looking for company · {data.outings.length} open groups</p></div></section>
       <header className="mdp-page-head">
         <div>
           <span className="mdp-kicker">Find someone to go with</span>
           <h1>{data.event.title}</h1>
           <p className="mdp-muted">
-            {when(data.event.startsAt)} · {data.lookingCount}{" "}
+            {when(data.event.startsAt, data.event.timezone)} · {data.lookingCount}{" "}
             {data.lookingCount === 1 ? "person is" : "people are"} looking for
             company · {data.outings.length} open group
             {data.outings.length === 1 ? "" : "s"}

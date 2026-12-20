@@ -14,6 +14,7 @@ const ICONS: Record<string, { icon: typeof Bell; tone: string }> = {
   comment: { icon: MessageCircle, tone: "success" },
   message: { icon: MessageCircle, tone: "info" },
   subscriber: { icon: Star, tone: "warning" },
+  invite: { icon: UserPlus, tone: "success" },
   welcome: { icon: Sparkles, tone: "brand" },
   // Mirrored from dating (modules/dating/src/server/unified.ts mirrorToBell); links go to /dating routes.
   // Unread dating messages from one person are already collapsed server-side into "N new messages from X".

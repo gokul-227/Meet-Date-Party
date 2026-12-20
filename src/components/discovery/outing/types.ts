@@ -10,7 +10,7 @@ export type Outing = {
   status: string;
   visibility: string;
   host: UserCard;
-  city: { slug: string; name: string };
+  city: { slug: string; name: string; timezone: string };
   event: { id: string; slug: string; title: string; startsAt: string } | null;
   venue: { id: string; slug: string; name: string } | null;
   size: number;

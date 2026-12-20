@@ -19,7 +19,7 @@ import {
 
 const outingInclude = {
   host: { select: userCardSelect },
-  city: { select: { slug: true, name: true } },
+  city: { select: { slug: true, name: true, timezone: true } },
   event: { select: { id: true, slug: true, title: true, startsAt: true } },
   venue: { select: { id: true, slug: true, name: true } },
   members: { include: { user: { select: userCardSelect } }, orderBy: { createdAt: "asc" as const } },

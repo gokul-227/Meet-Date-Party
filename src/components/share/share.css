@@ -17,4 +17,6 @@
 .share-ico--mail { background: #0756d6; }
 .share-panel__note { min-height: 20px; margin: 0; font-size: 14px; color: var(--text-2); }
 .share-body__invite { font-size: 14px; color: var(--text-2); }
+.share-body__invite label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--text-1); font-weight: 600; }
+.share-body__invite input { width: 18px; height: 18px; accent-color: var(--brand); }
 .share-body__invite a { color: var(--brand-text); font-weight: 600; }

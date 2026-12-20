@@ -108,7 +108,7 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
                 <div className="soc-grow">
                   <strong>{o.host.name}</strong> invited you to{" "}
                   <Link href={`/outings/${o.id}`}>{o.title}</Link> ·{" "}
-                  {when(o.startsAt)}
+                  {when(o.startsAt, o.city.timezone)}
                 </div>
                 <button
                   className="mdp-btn mdp-primary"

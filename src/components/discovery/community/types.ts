@@ -22,7 +22,7 @@ export type EventLite = {
   id: string;
   slug: string;
   title: string;
-  startsAt: string;
+  startsAt: string; timezone: string;
   venueName?: string;
   city?: { name: string };
 };

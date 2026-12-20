@@ -8,6 +8,7 @@ import { CalendarDays, CircleCheck, Compass, Heart, MailCheck, MailWarning, Part
 import { Button, Card } from "@/components/ui";
 import { api as request } from "@/lib/client";
 import { oauthNext } from "@/lib/auth-messages";
+import { forgetRef, splitRef } from "@/lib/invites";
 import { CodeSignIn } from "./code-sign-in";
 import type { Act } from "@/lib/types";
 import "./account.css";
@@ -114,16 +115,21 @@ const COPY: Record<string, { title: string; lede: string }> = {
 function CompleteProfileForm({
   pendingUsername,
   pendingName,
-  next,
+  next: nextWithRef,
+  inviter,
   onError,
   onDone,
 }: {
   pendingUsername?: string;
   pendingName?: string;
   next: string;
+  /** First name of the member whose invite link was used, when the link is active. */
+  inviter?: string;
   onError: (m: string) => void;
   onDone: (to: string) => void;
 }) {
+  const { path: next, ref } = splitRef(nextWithRef);
+  const [useInvite, setUseInvite] = useState(true);
   const [name, setName] = useState(pendingName ?? "");
   const [username, setUsername] = useState(pendingUsername ?? "");
   const [editUsername, setEditUsername] = useState(false);
@@ -153,7 +159,9 @@ function CompleteProfileForm({
             termsAccepted: accepted,
           };
           if (editUsername && username.trim()) payload.username = username.trim().toLowerCase();
+          if (ref && inviter && useInvite) payload.ref = ref;
           await request("auth/oauth/complete", payload);
+          forgetRef();
           // Resume a specific event/action/page directly; only go through skippable /welcome from default /home.
           const target = next && next !== "/home" && next !== "/welcome" ? next : `/welcome?next=${encodeURIComponent(next || "/home")}`;
           onDone(target);
@@ -163,6 +171,14 @@ function CompleteProfileForm({
         }
       }}
     >
+      {inviter && ref && (
+        <label className="acc-check acc-invited">
+          <input type="checkbox" checked={useInvite} onChange={(e) => setUseInvite(e.target.checked)} />
+          <span>
+            Tell {inviter} that I joined. {inviter} invited you and will see your name, username and photo.
+          </span>
+        </label>
+      )}
       <label className="acc-field">
         <span>Your name</span>
         <input
@@ -294,6 +310,7 @@ export function AuthPanel({
   pendingUsername,
   pendingName,
   initialNext,
+  inviter,
 }: {
   route: string;
   act?: Act;
@@ -303,6 +320,7 @@ export function AuthPanel({
   pendingUsername?: string;
   pendingName?: string;
   initialNext?: string;
+  inviter?: string;
 }) {
   const router = useRouter();
   const next = initialNext ?? oauthNext();
@@ -329,6 +347,7 @@ export function AuthPanel({
         pendingUsername={pendingUsername}
         pendingName={pendingName}
         next={next}
+        inviter={inviter}
         onError={setError}
         onDone={done}
       />

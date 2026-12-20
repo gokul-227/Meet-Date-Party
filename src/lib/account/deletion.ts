@@ -108,6 +108,8 @@ export async function purgeUser(userId: string, opts: { actorId?: string | null;
     db.savedItem.deleteMany({ where: { userId } }),
     db.eventRsvp.deleteMany({ where: { userId } }),
     db.eventInvite.deleteMany({ where: { userId } }),
+    db.inviteCode.deleteMany({ where: { userId } }),
+    db.referral.deleteMany({ where: { OR: [{ referrerId: userId }, { referredId: userId }] } }),
     db.outingMember.deleteMany({ where: { userId } }),
     db.outing.deleteMany({ where: { hostId: userId } }),
     db.communityMember.deleteMany({ where: { userId } }),
@@ -193,7 +195,7 @@ export async function exportUser(userId: string) {
     },
   });
   if (!user) throw new HttpError(404, "Account not found.");
-  const [posts, comments, messages, events, rsvps, invites, outings, outingMemberships, communities, communityMemberships, follows, followers, likes, bookmarks, savedItems, stories, reviews, blocks, reports, subscriptions, audience, payments, payouts, purchases, tipsSent, tipsReceived, tiers, media, notifications] = await Promise.all([
+  const [posts, comments, messages, events, rsvps, invites, outings, outingMemberships, communities, communityMemberships, follows, followers, likes, bookmarks, savedItems, stories, reviews, blocks, reports, subscriptions, audience, payments, payouts, purchases, tipsSent, tipsReceived, tiers, media, notifications, inviteCode, joinedViaInvite, joinedThrough] = await Promise.all([
     db.post.findMany({ where: { authorId: userId }, include: { media: { select: { mediaId: true, position: true } } }, orderBy: { createdAt: "asc" } }),
     db.comment.findMany({ where: { authorId: userId }, orderBy: { createdAt: "asc" } }),
     db.message.findMany({ where: { senderId: userId }, select: { id: true, conversationId: true, body: true, mediaId: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
@@ -223,6 +225,9 @@ export async function exportUser(userId: string) {
     db.membershipTier.findMany({ where: { creatorId: userId } }),
     db.media.findMany({ where: { ownerId: userId }, select: { id: true, mime: true, size: true, purpose: true, createdAt: true } }),
     db.notification.findMany({ where, orderBy: { createdAt: "desc" }, take: 500 }),
+    db.inviteCode.findUnique({ where, select: { code: true, createdAt: true } }),
+    db.referral.findMany({ where: { referrerId: userId }, select: { referredId: true, createdAt: true } }),
+    db.referral.findUnique({ where: { referredId: userId }, select: { referrerId: true, createdAt: true } }),
   ]);
   const base = process.env.APP_URL ?? "";
   return {
@@ -237,6 +242,7 @@ export async function exportUser(userId: string) {
     membershipTiers: tiers,
     media: media.map((m) => ({ ...m, url: `${base}/api/media/${m.id}` })),
     notifications,
+    inviteLink: { own: inviteCode, joined: joinedViaInvite, invitedBy: joinedThrough },
     dating: await exportDating(userId).catch(() => ({ error: "Dating data is temporarily unavailable; try again later." })),
   };
 }

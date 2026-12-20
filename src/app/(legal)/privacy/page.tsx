@@ -15,7 +15,7 @@ export default function PrivacyPage() {
   return (
     <LegalArticle crumb={["Privacy Policy", "/privacy"]}>
       <h1>Privacy Policy</h1>
-      <p className="updated">Last updated: 18 December 2026</p>
+      <p className="updated">Last updated: 20 December 2026</p>
       <p>
         This policy explains which personal data Meet-Date-Party (&quot;we&quot;) processes when you use
         meet-date-party.com, why, on which legal basis under the EU General Data Protection Regulation (GDPR), who
@@ -31,11 +31,12 @@ export default function PrivacyPage() {
           <tr><th>Data</th><th>Purpose</th><th>Legal basis (GDPR)</th></tr>
         </thead>
         <tbody>
-          <tr><td>Account data: email, username, display name, password (stored only as a secure hash), confirmation that you are 18+</td><td>Create and secure your account, sign-in, email verification and password reset</td><td>Art. 6(1)(b) contract</td></tr>
-          <tr><td>Sign-in with Google: your Google account email and name</td><td>Sign in without a password, only if you choose it</td><td>Art. 6(1)(b) contract</td></tr>
+          <tr><td>Account data: email, username, display name, one-time sign-in codes (stored only as a hash), confirmation that you are 18+</td><td>Create and secure your account, sign-in and email verification</td><td>Art. 6(1)(b) contract</td></tr>
+          <tr><td>Sign-in with Google or Microsoft: the email and name of that account</td><td>Sign in without a password, only if you choose it</td><td>Art. 6(1)(b) contract</td></tr>
           <tr><td>Profile and content: photos, bio, posts, comments, messages, events, communities, RSVPs</td><td>Provide the features you use and show your content to the audience you choose</td><td>Art. 6(1)(b) contract</td></tr>
           <tr><td>Dating profile details you choose to share (for example gender, interests, preferences, which may reveal your sexual orientation)</td><td>Suggest matches and show your dating profile to other members</td><td>Art. 9(2)(a) explicit consent, which you give by filling in these fields and can withdraw by deleting them or your dating profile</td></tr>
           <tr><td>Location: the city you select and, only if you allow it in your browser, your approximate device location</td><td>Show nearby events, venues and people; your exact location is never shown to other members</td><td>Art. 6(1)(b) contract; device location only with your consent, Art. 6(1)(a)</td></tr>
+          <tr><td>Invite links: your personal code and, if you joined through a member&apos;s link and kept the invite on, who invited you and when you joined</td><td>Show members who joined through their link (they see your name, username and photo). People who open your link see your first name. No rewards, no advertising, not shared with anyone else</td><td>Art. 6(1)(f) legitimate interest in letting members invite friends; you can switch it off before you join</td></tr>
           <tr><td>Payment data: purchases, subscriptions, tips and payouts (card data is handled by Stripe, we never see full card numbers)</td><td>Process payments, refunds, creator payouts, accounting</td><td>Art. 6(1)(b) contract; Art. 6(1)(c) legal obligations (tax and bookkeeping)</td></tr>
           <tr><td>Creator verification data</td><td>Confirm that creators are adults and own the rights to their content</td><td>Art. 6(1)(c) legal obligation and Art. 6(1)(f) legitimate interest in a safe platform</td></tr>
           <tr><td>Safety data: reports, blocks, moderation decisions, audit logs</td><td>Prevent abuse, fraud and illegal content, enforce our Terms</td><td>Art. 6(1)(f) legitimate interest; Art. 6(1)(c) legal obligations (for example the EU Digital Services Act)</td></tr>
@@ -90,7 +91,8 @@ export default function PrivacyPage() {
           when you delete only your dating profile; you can restore it from the dating page.
         </li>
         <li>Messages and content: until you or the other party delete them, or your account is deleted (when you delete your account, the text of messages you sent is erased and the other person sees &quot;Message deleted&quot;).</li>
-        <li>Verification and password reset links: expire after 24 hours and 1 hour.</li>
+        <li>Invite links and who joined through them: until one of the two accounts is deleted. You can replace your link at any time under Invite friends.</li>
+        <li>Sign-in codes: expire after 10 minutes. Email verification links: after 24 hours.</li>
         <li>Server and security logs: up to 30 days, longer only to investigate a specific incident.</li>
         <li>Reports and moderation records: up to 12 months after the case is closed, longer if needed for legal claims.</li>
         <li>Payment and invoice records (payments, payouts, tips, purchases, subscriptions): as required by tax and commercial law (up to 10 years), linked only to the anonymous placeholder after your account is deleted.</li>
@@ -112,7 +114,7 @@ export default function PrivacyPage() {
       <p>Meet-Date-Party is only for people aged 18 or over. We delete accounts that we find belong to minors.</p>
 
       <h2>8. Security</h2>
-      <p>Connections are encrypted (HTTPS), passwords are stored as salted hashes, and access to personal data is limited to what is needed to run the service.</p>
+      <p>Connections are encrypted (HTTPS), accounts have no password that could leak (you sign in with a one-time code or Google or Microsoft), and access to personal data is limited to what is needed to run the service.</p>
 
       <h2>9. Changes</h2>
       <p>We will update this policy when our service changes and tell you about important changes by email or in the app.</p>

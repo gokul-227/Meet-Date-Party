@@ -97,7 +97,7 @@ export const emptyProfile = { interests: [] as string[], musicGenres: [] as stri
 export async function visibleEvent(eventId: string, user: User | null) {
   const ev = await db.event.findUnique({
     where: { id: eventId },
-    select: { id: true, title: true, slug: true, startsAt: true, cityId: true, visibility: true, status: true, createdById: true, isAdult: true, venueName: true, city: { select: { slug: true, name: true } } },
+    select: { id: true, title: true, slug: true, startsAt: true, cityId: true, visibility: true, status: true, createdById: true, isAdult: true, venueName: true, timezone: true, city: { select: { slug: true, name: true } } },
   });
   if (!ev) return null;
   if (user?.role === "ADMIN" || (user && ev.createdById === user.id)) return ev;

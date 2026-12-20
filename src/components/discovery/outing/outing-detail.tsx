@@ -10,6 +10,7 @@ import { Avatar } from "@/components/avatar";
 import type { ModuleProps } from "../router";
 import { ChatPanel } from "../soc-chat";
 import { ErrorBox, OUTING_KIND_LABELS, SaveButton, Skeleton, useAction, useApi, when } from "../soc-ui";
+import { ShareButton } from "@/components/share/share-button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { type Outing } from "./types";
 
@@ -29,7 +30,7 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
   }
   return (
     <div className="soc-page mdp-detail people-v3-page">
-      <section className="people-v3-hero people-v3-hero--green"><span className="people-v3-icon">✦</span><div><span className="people-v3-kicker">Community outing</span><h1>{o.title}</h1><p>{when(o.startsAt)} · {o.city.name} · {o.members.length} members</p></div></section>
+      <section className="people-v3-hero people-v3-hero--green"><span className="people-v3-icon">✦</span><div><span className="people-v3-kicker">Community outing</span><h1>{o.title}</h1><p>{when(o.startsAt, o.city.timezone)} · {o.city.name} · {o.size} going</p></div></section>
       <header className="mdp-head">
         <div className="mdp-cover">
           <RemoteImg src={cover.src} alt={coverAlt(cover, o.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
@@ -37,9 +38,9 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
         </div>
         <div className="mdp-summary">
           <span className="mdp-kicker">{OUTING_KIND_LABELS[o.kind]}</span>
-          <h1>{o.title}</h1>
+          <h2 className="soc-detail-title">{o.title}</h2>
           <p className="mdp-muted">
-            {when(o.startsAt)} · {o.city.name}
+            {when(o.startsAt, o.city.timezone)} · {o.city.name}
             {o.venue && (
               <>
                 {" "}
@@ -144,6 +145,26 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
                 Cancel outing
               </button>
             )}
+            {live &&
+              (o.visibility === "PUBLIC" ? (
+                <ShareButton
+                  className="mdp-btn"
+                  path={`/outings/${o.id}`}
+                  title={o.title}
+                  text={`Want to come along? ${o.title}, ${when(o.startsAt, o.city.timezone)} in ${o.city.name}`}
+                  label={me ? "Invite friends" : "Share"}
+                  note={o.isHost ? "Friends sign up free and ask to join. You approve each request." : "Friends sign up free and ask the host to join."}
+                />
+              ) : o.isHost ? (
+                <ShareButton
+                  className="mdp-btn"
+                  path="/join"
+                  title="Join me on Meet-Date-Party"
+                  text={`Join me on Meet-Date-Party and send me your username, so I can invite you to "${o.title}".`}
+                  label="Invite friends"
+                  note="This outing is invite only, so the link does not open it. Once friends have an account, invite them below by username."
+                />
+              ) : null)}
             <SaveButton targetType="OUTING" targetId={o.id} name={o.title} />
           </div>
         </div>

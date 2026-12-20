@@ -24,7 +24,13 @@ const NON_ENTITY_EVENT = new Set(["new", "tickets", "calendar", "favorites"]);
 import { prefetchDiscovery } from "@/lib/discovery/prefetch-server";
 import { isKnownDiscoveryPath } from "@/lib/discovery/known-paths";
 import { LandingLive } from "@/components/onboarding/landing-live";
+import { OutingPreviewPage } from "@/components/outing-preview/outing-preview";
+import { loadOutingPreview, outingWhen } from "@/lib/outing-preview";
+import { splitRef } from "@/lib/invites";
+import { inviterByCode } from "@/lib/invites-server";
 export const dynamic = "force-dynamic";
+const sharedOuting = (segments: string[]) =>
+  segments[0] === "outings" && segments.length === 2 && segments[1] !== "new" ? loadOutingPreview(segments[1]).catch(() => null) : null;
 const publicRoutes = new Set([
   "/",
   "/about",
@@ -57,7 +63,7 @@ const creatorRoutes = new Set([
 ]);
 // Discovery platform routes (ADR-004). Browsing is public (SEO); acting requires sign-in.
 const discoveryPublic = new Set(["discover", "events", "nightlife", "venues", "communities", "organizers", "artists", "cities", "videos"]);
-const discoveryPrivate = new Set(["go-together", "outings", "saved", "groups", "chats", "networking"]);
+const discoveryPrivate = new Set(["go-together", "outings", "saved", "groups", "chats", "networking", "invite"]);
 const privateLeaf = new Set(["new", "manage", "edit", "check-in"]);
 // New administration modules (PART 9). Existing /admin, /admin/users ... stay on the legacy console.
 const adminModules = new Set([
@@ -90,6 +96,8 @@ const ROUTE_TITLES: Record<string, string> = {
   communities: "Communities",
   cities: "Cities",
   "go-together": "Go together",
+  outings: "Outing",
+  invite: "Invite friends",
   admin: "Admin",
 };
 export async function generateMetadata(props: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
@@ -116,6 +124,13 @@ async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> 
   }
   if (route === "/creators")
     return pageMeta("For creators", "Share posts and offer memberships to your community on Meet-Date-Party.", route, undefined, "website", "/og/site");
+  const shared = await sharedOuting(segments);
+  if (shared)
+    // Shared by link only: out of the index, but with a proper card for messengers.
+    return {
+      ...pageMeta(shared.title, clip(`${outingWhen(shared)} in ${shared.city.name}${shared.event ? `, for ${shared.event.title}` : ""}. Join free and ask to come along.`, 154), route, undefined, "website", `/og/outing/${shared.id}`),
+      ...NOINDEX_FOLLOW,
+    };
   if (
     segments[0] === "admin" ||
     noindexRoutes.has(route) ||
@@ -189,10 +204,16 @@ export default async function Page({
       );
     }
     const needsUser = discoveryPrivate.has(segments[0]) || segments.some((s) => privateLeaf.has(s));
-    if (needsUser && !(await viewer())) redirect("/login?next=" + encodeURIComponent(route));
     const sp = new URLSearchParams();
     for (const [k, v] of Object.entries(await searchParams)) for (const x of Array.isArray(v) ? v : v == null ? [] : [v]) sp.append(k, x);
     const search = sp.toString();
+    if (needsUser && !(await viewer())) {
+      // A shared outing link opens a preview without people; everything else needs an account. The query is kept:
+      // it can hold a prefilled plan (/go-together/new?event=) or an invite code.
+      const shared = await sharedOuting(segments);
+      if (shared) return <OutingPreviewPage outing={shared} />;
+      redirect(loginRedirect(route + (search ? `?${search}` : "")));
+    }
     // Public pages render their first page of listings on the server (no post-hydration fetch before LCP).
     const initial = needsUser ? undefined : await prefetchDiscovery(segments, search);
     return (
@@ -212,6 +233,7 @@ export default async function Page({
     const rawNext = (await searchParams).next;
     const next = typeof rawNext === "string" ? safeNextPath(rawNext) ?? "/home" : "/home";
     if (pending.ageConfirmedAt) redirect(next);
+    const inviter = await inviterByCode(splitRef(next).ref).catch(() => null);
     const pendingName = pending.name && pending.name !== pending.username ? pending.name : "";
     return (
       <AuthScreen
@@ -219,6 +241,7 @@ export default async function Page({
         pendingUsername={pending.username}
         pendingName={pendingName}
         initialNext={next}
+        inviter={inviter && inviter.id !== pending.id ? inviter.name : undefined}
       />
     );
   }

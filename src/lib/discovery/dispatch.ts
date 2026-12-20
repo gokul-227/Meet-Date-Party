@@ -14,6 +14,7 @@ import { adminHandler, reportsHandler } from "./handlers/admin";
 import { sourcesHandler } from "./handlers/sources";
 import { unreadHandler } from "./handlers/unread";
 import { gateHandler } from "./handlers/gate";
+import { invitesHandler } from "./handlers/invites";
 import { consoleHandler, contactHandler } from "@/lib/admin/handler";
 
 // First path segment -> handler. Segments not listed fall through to the legacy dispatcher.
@@ -47,6 +48,7 @@ const owners: Record<string, Handler> = {
   "admin-sources": sourcesHandler,
   "unread-counts": unreadHandler,
   "gate-events": gateHandler, // sign-up gate funnel telemetry (anonymous POST by design)
+  invites: invitesHandler, // invite links: own code and who joined; invites/by/<code> is public
   console: consoleHandler, // admin console (src/lib/admin)
   contact: contactHandler, // public /contact form -> support inbox
 };

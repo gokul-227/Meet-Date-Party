@@ -24,7 +24,7 @@ const ROUTES = [
   "saved/toggle", "chats/c1/messages", "chats/c1/read", "chats/event/e1/join", "creator/tiers", "tiers/t1/checkout", "tiers/confirm", "tips",
   "ppv/p1/purchase", "admin-v2/events/e1/publish", "reports-v2", "admin-sources", "console/support/t1/update", "uploads", "settings",
   "creator/profile", "posts", "posts/p1/like", "posts/p1/bookmark", "posts/p1/comments", "follow", "subscriptions/checkout", "conversations",
-  "notifications/read", "reports", "admin/action", "auth/resend", "something/unknown",
+  "notifications/read", "invites/link", "invites/reset", "reports", "admin/action", "auth/resend", "something/unknown",
 ];
 
 describe("anonymous mutations", () => {

@@ -33,6 +33,7 @@ import {
   Moon,
   Tag,
   type LucideIcon,
+  UserPlus,
 } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { api } from "@/lib/client";
@@ -218,6 +219,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
     setSearchOpen(false);
   };
   const shortcuts: Dest[] = [
+    { label: "Invite friends", href: "/invite", icon: UserPlus },
     { label: isCreator ? "Creator studio" : "Become a creator", href: isCreator ? "/creator/dashboard" : "/creator/settings", icon: PanelTop },
     { label: "Dating membership", href: "/dating/plans", icon: Sparkles },
     { label: "Safety center", href: "/dating/safety", icon: ShieldCheck },
@@ -331,6 +333,12 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                       <Settings size={20} />
                     </span>
                     Settings &amp; privacy
+                  </Link>
+                  <Link className="ui-menu__item" role="menuitem" href="/invite">
+                    <span className="ui-menu__icon">
+                      <UserPlus size={20} />
+                    </span>
+                    Invite friends
                   </Link>
                   <Link className="ui-menu__item" role="menuitem" href="/dating/profile">
                     <span className="ui-menu__icon">

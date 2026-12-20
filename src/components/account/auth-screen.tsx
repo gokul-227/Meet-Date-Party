@@ -13,6 +13,7 @@ export default function AuthScreen({
   pendingName,
   initialNext = "/home",
   initialError = "",
+  inviter,
 }: {
   route: string;
   oauthProviders?: { id: string; label: string }[];
@@ -20,6 +21,7 @@ export default function AuthScreen({
   pendingName?: string;
   initialNext?: string;
   initialError?: string;
+  inviter?: string;
 }) {
   const [error, setError] = useState("");
   return (
@@ -41,6 +43,7 @@ export default function AuthScreen({
           pendingUsername={pendingUsername}
           pendingName={pendingName}
           initialNext={initialNext}
+          inviter={inviter}
         />
       </main>
     </div>

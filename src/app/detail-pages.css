@@ -58,7 +58,7 @@
 .mdp-event-body {
   padding: var(--space-4);
 }
-.mdp-detail .mdp-head h1 {
+.mdp-detail .mdp-head :is(h1, .soc-detail-title) {
   margin: 4px 0;
   font-size: var(--fs-h1);
   line-height: var(--lh-tight);

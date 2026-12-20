@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Mail } from "lucide-react";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/client";
+import { captureRef, carryRef } from "@/lib/invites";
 import "./account.css";
 
 export function ProviderIcon({ id }: { id: string }) {
@@ -37,7 +38,7 @@ type VerifyResult = { next: string | null };
 const SIMPLE_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function CodeSignIn({
-  next,
+  next: nextPath,
   oauthProviders = [],
   initialError = "",
   onVerified,
@@ -59,6 +60,13 @@ export function CodeSignIn({
   dividerLabel?: string;
 }) {
   const router = useRouter();
+  // An invite code from the link this visit started with travels in `next` (see lib/invites.ts).
+  const [next, setNext] = useState(nextPath);
+  useEffect(() => {
+    captureRef();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the code is only known in the browser
+    setNext(carryRef(nextPath));
+  }, [nextPath]);
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");

@@ -158,8 +158,9 @@ export function SignInPrompt({ what }: { what: string }) {
   );
 }
 
-export const when = (d: string | Date) =>
-  new Date(d).toLocaleString("en-GB", { timeZone: "UTC",
+/** Date and time in the place's own time zone; callers that know the city must pass it. */
+export const when = (d: string | Date, timeZone = "UTC") =>
+  new Date(d).toLocaleString("en-GB", { timeZone,
     weekday: "short",
     month: "short",
     day: "numeric",

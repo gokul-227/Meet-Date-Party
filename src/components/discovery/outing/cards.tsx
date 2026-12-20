@@ -13,9 +13,9 @@ export function OutingCard({ o }: { o: Outing }) {
         <RemoteImg className="soc-outing-img" src={outingCover({ id: o.event?.slug ?? o.id }).src} fill sizes="(max-width: 600px) 100vw, 360px" />
         <span className="soc-date">
           <small>
-            {new Date(o.startsAt).toLocaleString("en-GB", { timeZone: "UTC", month: "short" })}
+            {new Date(o.startsAt).toLocaleString("en-GB", { timeZone: o.city.timezone, month: "short" })}
           </small>
-          {new Date(o.startsAt).getDate()}
+          {new Date(o.startsAt).toLocaleString("en-GB", { timeZone: o.city.timezone, day: "numeric" })}
         </span>
       </div>
       <div className="mdp-tile-body">
@@ -24,7 +24,7 @@ export function OutingCard({ o }: { o: Outing }) {
         </span>
         <strong>{o.title}</strong>
         <span className="mdp-muted">
-          {when(o.startsAt)} · {o.city.name}
+          {when(o.startsAt, o.city.timezone)} · {o.city.name}
         </span>
         {o.event && <span className="mdp-muted">For: {o.event.title}</span>}
         <div className="soc-row">

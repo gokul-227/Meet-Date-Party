@@ -9,7 +9,7 @@ export function EventList({ items }: { items: EventLite[] }) {
       {items.map((e) => (
         <Link key={e.id} className="mdp-tile" href={`/events/${e.slug}`}>
           <div className="mdp-tile-body">
-            <span className="mdp-kicker">{when(e.startsAt)}</span>
+            <span className="mdp-kicker">{when(e.startsAt, e.timezone)}</span>
             <strong>{e.title}</strong>
             <span className="mdp-muted">
               {[e.venueName, e.city?.name].filter(Boolean).join(" · ")}

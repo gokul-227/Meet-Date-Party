@@ -229,10 +229,10 @@ function Comments({ postId }: { postId: string }) {
 
 // ── Saved ──
 type SavedData = {
-  events: { id: string; slug: string; title: string; startsAt: string; venueName: string; imageUrl: string; city: { name: string } | null }[];
+  events: { id: string; slug: string; title: string; startsAt: string; timezone: string; venueName: string; imageUrl: string; city: { name: string } | null }[];
   venues: { id: string; slug: string; name: string; category: string; imageUrl: string; city: { name: string } }[];
   communities: { id: string; slug: string; name: string; category: string; memberCount: number }[];
-  outings: { id: string; title: string; startsAt: string; status: string; kind: string; city: { name: string } }[];
+  outings: { id: string; title: string; startsAt: string; status: string; kind: string; city: { name: string; timezone: string } }[];
   bookmarks: number;
 };
 const SAVED_TABS = [
@@ -258,10 +258,10 @@ function Saved() {
   const all: { type: string; id: string; href: string; title: string; sub: string; cover: string }[] = !data
     ? []
     : [
-        ...data.events.map((e) => ({ type: "EVENT", id: e.id, href: `/events/${e.slug}`, title: e.title, sub: `${when(e.startsAt)} · ${[e.venueName, e.city?.name].filter(Boolean).join(", ")}`, cover: eventCover(e).src })),
+        ...data.events.map((e) => ({ type: "EVENT", id: e.id, href: `/events/${e.slug}`, title: e.title, sub: `${when(e.startsAt, e.timezone)} · ${[e.venueName, e.city?.name].filter(Boolean).join(", ")}`, cover: eventCover(e).src })),
         ...data.venues.map((v) => ({ type: "VENUE", id: v.id, href: `/venues/${v.slug}`, title: v.name, sub: [label(v.category), v.city?.name].filter(Boolean).join(" · "), cover: venueCover(v).src })),
         ...data.communities.map((c) => ({ type: "COMMUNITY", id: c.id, href: `/communities/${c.slug}`, title: c.name, sub: `${label(c.category)} · ${memberText(c.memberCount)}`, cover: communityCover(c).src })),
-        ...data.outings.map((o) => ({ type: "OUTING", id: o.id, href: `/outings/${o.id}`, title: o.title, sub: `${when(o.startsAt)} · ${o.city.name} · ${o.status.toLowerCase()}`, cover: outingCover(o).src })),
+        ...data.outings.map((o) => ({ type: "OUTING", id: o.id, href: `/outings/${o.id}`, title: o.title, sub: `${when(o.startsAt, o.city.timezone)} · ${o.city.name} · ${o.status.toLowerCase()}`, cover: outingCover(o).src })),
       ].filter((r) => !removed.includes(r.type + r.id));
   const rows = all.filter((r) => tab === "all" || r.type === tab);
   return (

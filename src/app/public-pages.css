@@ -1211,6 +1211,17 @@ html:has(.pub-bar) {
     display: none;
   }
 }
+/* Arrived through a member's invite link: a banner in the page flow, also where the bar above is hidden. */
+body .gate-bar.gate-bar--invite {
+  position: static;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  box-shadow: none;
+}
 /* Teaser for gated lists */
 .gate-teaser {
   display: grid;

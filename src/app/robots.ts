@@ -9,10 +9,11 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: "/",
+      // A shared outing link (/outings/<id>) stays fetchable so messengers can show its card; the page itself is noindex.
+      allow: ["/", "/outings/"],
       disallow: [
         "/api/", "/dating", "/creator/", "/home", "/feed", "/explore", "/search", "/messages", "/notifications",
-        "/subscriptions", "/bookmarks", "/settings", "/saved", "/chats", "/go-together", "/outings", "/groups", "/networking",
+        "/subscriptions", "/bookmarks", "/settings", "/saved", "/chats", "/go-together", "/outings", "/groups", "/networking", "/invite", "/outings/new",
         "/login", "/register", "/verify-email", "/*/manage", "/*/edit", "/*/new",
         "/*/check-in",
       ],

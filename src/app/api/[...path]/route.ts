@@ -1,3 +1,4 @@
+import { recordReferral } from "@/lib/invites-server";
 import { legacyActionPermission, requirePermission } from "@/lib/admin/permissions";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
@@ -490,6 +491,8 @@ async function handler(
             username: username.optional(),
             ageConfirmed: z.literal(true),
             termsAccepted: z.literal(true),
+            // Invite code from the link the visitor came with; anything malformed or unknown is ignored.
+            ref: z.string().max(40).optional().catch(undefined),
           })
           .safeParse(rawBody);
         if (!data.success) {
@@ -516,6 +519,8 @@ async function handler(
           },
         });
         await audit(updated.id, "account.oauth_complete", updated.id);
+        // A failed referral must never block a sign-up.
+        if (data.data.ref) await recordReferral(updated, data.data.ref).catch((e) => console.error("referral not recorded", (e as Error).name));
         let emailDelivery: "sent" | "pending" | "verified" = "verified";
         if (!updated.emailVerifiedAt) {
           try {

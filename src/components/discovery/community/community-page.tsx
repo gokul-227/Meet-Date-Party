@@ -23,6 +23,7 @@ import {
   useAction,
   useApi,
 } from "../soc-ui";
+import { ShareButton } from "@/components/share/share-button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { type Community } from "./types";
 import { Discussion } from "./discussion";
@@ -152,6 +153,14 @@ export function CommunityPage({
             ) : (
               <span className="mdp-badge">You own this community</span>
             )}
+            <ShareButton
+              className="mdp-btn"
+              path={`/communities/${slug}`}
+              title={c.name}
+              text={`Join me in ${c.name} on Meet-Date-Party`}
+              label={me ? "Invite friends" : "Share"}
+              note={c.visibility === "PRIVATE" ? "This community is private. People with the link can ask to join." : undefined}
+            />
             <SaveButton targetType="COMMUNITY" targetId={c.id} name={c.name} />
           </div>
         </div>

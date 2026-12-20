@@ -4,11 +4,13 @@
 //  (The "Enjoying the tour?" slide-in card was removed by owner decision; action-triggered prompts stay.)
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Sparkles, X } from "lucide-react";
+import { Sparkles, UserPlus, X } from "lucide-react";
 import { BAR_DISMISS_KEY, dismiss, dismissedRecently } from "@/lib/auth-gate/intent";
 import { trackGate } from "@/lib/auth-gate/track";
+import { api } from "@/lib/client";
+import { captureRef, forgetRef } from "@/lib/invites";
 
-const HIDDEN_ON = /^\/(login|register|verify-email|complete-profile|welcome)(\/|$)/;
+const HIDDEN_ON = /^\/(login|register|verify-email|complete-profile|welcome|join)(\/|$)/;
 const local = () => {
   try {
     return window.localStorage;
@@ -20,6 +22,21 @@ const local = () => {
 export function SignupPrompts({ onSignup }: { onSignup: () => void }) {
   const pathname = usePathname() ?? "/";
   const [bar, setBar] = useState(false);
+  const [inviter, setInviter] = useState<string | null>(null);
+
+  // Arrived through a member's link (?ref=): say who invited them and what that member will see.
+  useEffect(() => {
+    if (HIDDEN_ON.test(pathname)) return;
+    const code = captureRef();
+    if (!code) return;
+    let live = true;
+    api<{ name: string }>(`invites/by/${code}`)
+      .then((r) => live && setInviter(r.name))
+      .catch(() => live && forgetRef());
+    return () => {
+      live = false;
+    };
+  }, [pathname]);
 
   useEffect(() => {
     if (HIDDEN_ON.test(pathname)) return;
@@ -41,6 +58,35 @@ export function SignupPrompts({ onSignup }: { onSignup: () => void }) {
     trackGate("prompt_clicked", "prompt", { method });
     onSignup();
   };
+  if (inviter)
+    return (
+      <aside className="gate-bar gate-bar--invite" aria-label="Your invite">
+        <span className="gate-bar__text">
+          <UserPlus size={18} aria-hidden="true" />
+          <span>
+            <strong>{inviter} invited you.</strong>
+            <span> If you join, {inviter} sees your name.</span>
+          </span>
+        </span>
+        <span className="gate-bar__actions">
+          <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={() => join("bar")} aria-haspopup="dialog">
+            Join free
+          </button>
+          <button
+            type="button"
+            className="gate-x"
+            aria-label="Continue without the invite"
+            title="Continue without the invite"
+            onClick={() => {
+              forgetRef();
+              setInviter(null);
+            }}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </span>
+      </aside>
+    );
   return (
     <>
       {bar && (

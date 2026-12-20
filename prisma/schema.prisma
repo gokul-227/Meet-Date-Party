@@ -113,6 +113,9 @@ model User {
   blocksMade       UserBlock[]               @relation("Blocker")
   blocksReceived   UserBlock[]               @relation("Blocked")
   eventInvites     EventInvite[]
+  inviteCode       InviteCode?
+  referralsMade    Referral[]                @relation("Referrer")
+  referredBy       Referral?                 @relation("Referred")
   // Self-service deletion (SEC-003): requested -> hidden + signed out; purged by the worker after the grace period.
   deletionRequestedAt  DateTime?
   deletionScheduledFor DateTime?
@@ -1300,4 +1303,24 @@ model EventTombstone {
   deletedAt DateTime @default(now())
 
   @@index([deletedAt])
+}
+
+// Personal invite link (/join?ref=CODE, or ?ref=CODE on shared pages). Created on first use; can be replaced.
+model InviteCode {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code      String   @unique
+  createdAt DateTime @default(now())
+}
+
+// Who joined through whose link. Written once, at the end of sign-up. First-party only; no rewards depend on it.
+model Referral {
+  id         String   @id @default(cuid())
+  referrerId String
+  referrer   User     @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referredId String   @unique
+  referred   User     @relation("Referred", fields: [referredId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([referrerId, createdAt])
 }
