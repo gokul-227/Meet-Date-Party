@@ -1,6 +1,8 @@
 // Pure social logic (no database access) so it can be unit-tested directly.
 // Compatibility scoring, the outing membership state machine and story expiry rules.
 
+import { intentLabel, interestLabel, readable } from "./taxonomy";
+
 export const REACTION_KINDS = ["LIKE", "LOVE", "HAHA", "WOW", "SAD", "ANGRY"] as const;
 export type ReactionKind = (typeof REACTION_KINDS)[number];
 export const STORY_TTL_MS = 24 * 60 * 60 * 1000;
@@ -31,17 +33,17 @@ export function compatibility(me: CompatProfile, other: CompatProfile): Compat {
   const interests = overlap(me.interests, other.interests);
   if (interests.length) {
     score += Math.min(40, interests.length * 10);
-    reasons.push(`Shared interests: ${interests.slice(0, 4).join(", ")}`);
+    reasons.push(`Shared interests: ${interests.slice(0, 4).map(interestLabel).join(", ")}`);
   }
   const genres = overlap(me.musicGenres, other.musicGenres);
   if (genres.length) {
     score += Math.min(24, genres.length * 8);
-    reasons.push(`Shared music: ${genres.slice(0, 4).join(", ")}`);
+    reasons.push(`Shared music: ${genres.slice(0, 4).map(readable).join(", ")}`);
   }
   const intents = overlap(me.intents, other.intents);
   if (intents.length) {
     score += Math.min(16, intents.length * 8);
-    reasons.push(`Both looking for: ${intents.map((i) => i.toLowerCase().replace(/_/g, " ")).join(", ")}`);
+    reasons.push(`Both looking for: ${intents.map((i) => intentLabel(i).toLowerCase()).join(", ")}`);
   }
   if (me.homeCityId && me.homeCityId === other.homeCityId) {
     score += 20;

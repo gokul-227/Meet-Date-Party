@@ -90,7 +90,7 @@ const COLOURS: Record<CoverCategory, string[][]> = {
 };
 
 /** Background shapes at the edges, different per item, so two covers of one category do not look identical. */
-function backdrop(n: number): string {
+function backdrop(n: number, wide: boolean): string {
   const side = n % 2 ? 1 : -1;
   const x = (dx: number) => 80 + side * dx;
   const shapes = [
@@ -102,19 +102,23 @@ function backdrop(n: number): string {
   const dots = ["#fde047", "#67e8f9", "#f9a8d4", "#86efac", "#fff", "#fdba74"]
     .map((c, i) => `<circle cx="${i % 2 ? 8 + ((n >>> (i + 5)) % 28) : 124 + ((n >>> (i + 5)) % 28)}" cy="${12 + ((n >>> (i + 11)) % 5) * 5 + Math.floor(i / 2) * 18}" r="${1.4 + (i % 3) * 0.5}" fill="${c}" opacity=".85"/>`)
     .join("");
+  // Wide banners: the soft shapes stretch over the whole width and the dots move out to both ends.
+  if (wide) return `<g transform="translate(-120) scale(2.5 1)">${shapes}</g><g transform="translate(-70)">${dots}</g><g transform="translate(70)">${dots}</g>`;
   return shapes + dots;
 }
 
-/** @param key "<category>/<slot>" or "city/<slug>/<slot>" */
-export function fallbackCover(key: string): string {
+/** @param key "<category>/<slot>" or "city/<slug>/<slot>"
+ *  @param wide banner shape (40:9): the scene stays whole in a low, wide frame */
+export function fallbackCover(key: string, wide = false): string {
   const named = key.split("/")[0] as CoverCategory;
   const category = MOTIFS[named] ? named : "city";
   const n = hash32(key);
   const pairs = COLOURS[category];
   const [from, to] = pairs[n % pairs.length];
+  const [x, width] = wide ? [-120, 400] : [0, 160];
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90" width="640" height="360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>` +
-    `<rect width="160" height="90" fill="url(#g)"/>${backdrop(n)}${MOTIFS[category]}</svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} 0 ${width} 90" width="${width * 4}" height="360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>` +
+    `<rect x="${x}" width="${width}" height="90" fill="url(#g)"/>${backdrop(n, wide)}${MOTIFS[category]}</svg>`
   );
 }
 

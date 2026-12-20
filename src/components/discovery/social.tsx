@@ -229,7 +229,7 @@ function Comments({ postId }: { postId: string }) {
 
 // ── Saved ──
 type SavedData = {
-  events: { id: string; slug: string; title: string; startsAt: string; timezone: string; venueName: string; imageUrl: string; city: { name: string } | null }[];
+  events: { id: string; slug: string; title: string; startsAt: string; timezone: string; venueName: string; imageUrl: string; category: string; city: { name: string } | null }[];
   venues: { id: string; slug: string; name: string; category: string; imageUrl: string; city: { name: string } }[];
   communities: { id: string; slug: string; name: string; category: string; memberCount: number }[];
   outings: { id: string; title: string; startsAt: string; status: string; kind: string; city: { name: string; timezone: string } }[];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COVER_CATEGORIES, COVER_SLOTS, aiCoverPath, communityCover, coverFor, eventCover, eventCoverCategory, hash32, readCredit, venueCover, venueCoverCategory } from "@/lib/media/covers";
+import { COVER_CATEGORIES, COVER_SLOTS, aiCoverPath, communityCover, coverFor, eventCover, eventCoverCategory, hash32, readCredit, venueCover, venueCoverCategory, wideCover } from "@/lib/media/covers";
 import { COVER_COLOURS, fallbackCover } from "@/lib/media/fallback-cover";
 import { freeLicence } from "@/lib/media/commons";
 import { categoryPrompt, cityPrompt } from "@/lib/media/ai-cover-gen";
@@ -53,6 +53,13 @@ describe("drawn stand-in covers", () => {
       expect((svg.match(/<(path|circle|rect|ellipse)/g) ?? []).length).toBeGreaterThan(8);
     }
     expect(fallbackCover("city/berlin-de/1")).toBe(fallbackCover("city/berlin-de/1"));
+  });
+  it("keeps the whole scene in a wide banner", () => {
+    const wide = fallbackCover("sports/2", true);
+    expect(wide).toContain('viewBox="-120 0 400 90"');
+    expect(wide).not.toMatch(/undefined|NaN/);
+    expect(wideCover("/covers/sports/2.webp")).toBe("/covers/sports/2.webp?wide=1");
+    expect(wideCover("https://example.com/a.jpg")).toBe("https://example.com/a.jpg");
   });
   it("varies between items of one category", () => {
     expect(new Set(Array.from({ length: 12 }, (_, i) => fallbackCover(`concerts/${i}`))).size).toBeGreaterThan(8);

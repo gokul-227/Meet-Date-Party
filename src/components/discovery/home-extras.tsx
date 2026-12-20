@@ -9,6 +9,7 @@ import { Avatar } from "@/components/avatar";
 import { api } from "@/lib/client";
 import { memberText } from "@/lib/official";
 import { useCity } from "./shell-widgets";
+import { CityPrompt } from "./city-prompt";
 import { StoriesBar } from "./soc-stories";
 import { ReactionBar } from "./communities";
 import { OutingCard, type Outing, type Person } from "./go-together";
@@ -48,7 +49,7 @@ export function HomeExtras({ stories = true, communities = true }: { stories?: b
           </Link>
         </div>
         {!city ? (
-          <p className="mdp-muted">Choose your city at the top to see who’s going out.</p>
+          <CityPrompt path="/go-together">Pick a city to see who’s going out tonight.</CityPrompt>
         ) : gt.loading ? (
           <Skeleton rows={1} />
         ) : gt.error ? (

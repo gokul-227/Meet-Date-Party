@@ -92,6 +92,7 @@ export function Discover({ me }: { me: ModuleProps["me"] }) {
       <form
         className="soc-row soc-search"
         role="search"
+        aria-label="Communities"
         onSubmit={(e) => {
           e.preventDefault();
           setQ(search.trim());

@@ -115,7 +115,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       return (
         <>
           <Ld data={listingJsonLd(`/${head}`, LISTING_NAMES[head], items)} />
-          <div className="sr-only">
+          <div role="region" aria-label="Page summary" className="sr-only">
             {items.length ? (
               <nav aria-label="City guides">
                 {items.map((x) => (
@@ -136,7 +136,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       return (
         <>
           <Ld data={profileJsonLd(head, o)} />
-          <article className="sr-only">
+          <article role="region" aria-label="Page summary" className="sr-only">
             <h2>{tidyName(o.name)}</h2>
             {o.bio ? <p>{o.bio.slice(0, 2000)}</p> : null}
             {o.events.length ? (
@@ -165,7 +165,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       return (
         <>
           <Ld data={eventJsonLd(e, description)} />
-          <article className="sr-only">
+          <article role="region" aria-label="Page summary" className="sr-only">
             <h2>{e.title}</h2>
             <p>
               {e.status === "CANCELED" ? "Cancelled. " : ""}
@@ -202,7 +202,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       return (
         <>
           <Ld data={venueJsonLd(v)} />
-          <article className="sr-only">
+          <article role="region" aria-label="Page summary" className="sr-only">
             <h2>{tidyName(v.name)}</h2>
             <p>
               {v.address ? `${v.address}, ` : ""}
@@ -237,7 +237,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       return (
         <>
           <Ld data={cityJsonLd(c)} />
-          <section className="sr-only">
+          <section aria-label="Page summary" className="sr-only">
             <h2>
               Things to do in {c.name}, {c.country.name}
             </h2>
@@ -295,7 +295,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       return (
         <>
         <Ld data={{ "@context": "https://schema.org", ...breadcrumbJsonLd([["Communities", "/communities"], [m.name, `/communities/${m.slug}`]]) }} />
-        <article className="sr-only">
+        <article role="region" aria-label="Page summary" className="sr-only">
           {/* The visible community page has the one <h1> (LIVE-006). */}
           <h2>{m.name}</h2>
           <p>

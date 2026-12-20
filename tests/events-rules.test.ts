@@ -141,7 +141,7 @@ describe("recurrence, tickets and ics", () => {
     expect(validRrule("FREQ=WEEKLY;BYDAY=FR")).toBe(true);
     expect(validRrule("FREQ=HOURLY")).toBe(false);
     expect(validRrule("FREQ=WEEKLY;FOO=1")).toBe(false);
-    expect(describeRrule("FREQ=MONTHLY;BYDAY=-1SA")).toBe("Every month on last Saturday");
+    expect(describeRrule("FREQ=MONTHLY;BYDAY=-1SA")).toBe("Every month on the last Saturday");
     expect(describeRrule("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=5")).toBe("Every 2 weeks on Monday, Wednesday, 5 times");
   });
   it("generates and normalizes ticket codes", () => {

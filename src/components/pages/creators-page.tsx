@@ -97,7 +97,7 @@ export function CreatorsPage({ creators, loading, explore = false }: { creators:
                 </small>
                 <p>{c.bio}</p>
                 <div className="pg-creator__foot">
-                  <span>{c.followerCount} followers</span>
+                  <span>{c.followerCount} {c.followerCount === 1 ? "follower" : "followers"}</span>
                   <b>{c.monthlyPriceCents ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free"}</b>
                 </div>
               </div>

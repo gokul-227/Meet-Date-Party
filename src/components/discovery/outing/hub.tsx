@@ -87,6 +87,7 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
                   <Link href={`/outings/${r.outing.id}`}>{r.outing.title}</Link>
                   {r.message && <div className="mdp-muted">“{r.message}”</div>}
                 </div>
+                <div className="soc-answer">
                 <button
                   className="mdp-btn mdp-primary"
                   disabled={act.busy}
@@ -101,6 +102,7 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
                 >
                   Decline
                 </button>
+                </div>
               </div>
             ))}
             {mine.data.invites.map((o) => (
@@ -111,6 +113,7 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
                   <Link href={`/outings/${o.id}`}>{o.title}</Link> ·{" "}
                   {when(o.startsAt, o.city.timezone)}
                 </div>
+                <div className="soc-answer">
                 <button
                   className="mdp-btn mdp-primary"
                   disabled={act.busy}
@@ -125,6 +128,7 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
                 >
                   Decline
                 </button>
+                </div>
               </div>
             ))}
           </section>
@@ -178,12 +182,15 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
         <h2 id="gt-people">
           People looking for company in {city.name}
         </h2>
+        <p className="mdp-muted">
+          To go with someone, open an <Link href={`/events?city=${city.slug}`}>event you both like</Link> and choose “Find people to go with”.
+        </p>
         {!me ? (
           <SignInPrompt what="see people who opted in to go out together" />
         ) : cityData.loading ? (
           <Skeleton rows={2} />
         ) : (cityData.data?.people.length ?? 0) === 0 ? (
-          <div className="ui-card"><Empty title="Nobody has opted in here yet">
+          <div className="ui-card"><Empty art="people" title="Nobody has opted in here yet">
             People appear here only after turning on “Show me in Go Together”
             and choosing “Someone to go out with”.{" "}
             <Link href="/go-together/settings">Opt in yourself</Link>.
@@ -194,12 +201,6 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
               <PersonCard
                 key={p.user.id}
                 p={p}
-                action={
-                  <p className="mdp-muted soc-small">
-                    Find an event you both like, then use “Find someone to go
-                    with” on the event.
-                  </p>
-                }
               />
             ))}
           </div>
@@ -215,7 +216,7 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
           ) : (hosting.data?.items.length ?? 0) +
               (mine.data?.requests.length ?? 0) ===
             0 ? (
-            <div className="ui-card"><Empty title="You have no outings yet">
+            <div className="ui-card"><Empty art="calendar" title="You have no outings yet">
               Create one, or ask to join an open outing above.
             </Empty></div>
           ) : (

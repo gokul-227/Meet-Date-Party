@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MUSIC_GENRES, NIGHTLIFE_VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
+import { RemoteImg } from "@/components/remote-img";
+import { venueCover } from "@/lib/media/covers";
 import { CityPrompt } from "./city-prompt";
 import { useCity } from "./shell-widgets";
 import { AdultToggle, Empty, ErrorBox, EventCard, Loading, OpenBadge, genreLabel, useAdultPref, useApi, venueCategoryLabel, type EventCardT } from "./ev-common";
@@ -137,7 +139,9 @@ function NightlifeGuide({ me }: ModuleProps) {
                 <ul className="nl-list">
                   {data.clubs.map((c) => (
                     <li key={c.slug}>
-                      <span className="nl-dot" aria-hidden />
+                      <span className="nl-dot" aria-hidden>
+                        <RemoteImg src={venueCover(c).src} width={48} height={48} sizes="48px" />
+                      </span>
                       <div>
                         <Link href={`/nightlife/clubs/${c.slug}`}>{c.name}</Link>
                         <small>

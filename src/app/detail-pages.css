@@ -217,8 +217,13 @@
   .mdp-detail .mdp-profile-side {
     display: contents;
   }
-  .mdp-profile-extras {
+  .mdp-profile-extras,
+  .ev-detail-more {
     order: 2;
+  }
+  /* One column: host, directions and guests come before the lists of other events. */
+  .mdp-detail .ev-detail-main {
+    display: contents;
   }
 }
 @container detail (max-width: 600px) {
@@ -277,3 +282,5 @@
 .mdp-detail :is(.ev-badges .mdp-badge, .mdp-summary .mdp-badge) { border-radius: 999px; }
 .mdp-detail .mdp-actions .mdp-primary { background: linear-gradient(105deg, #0866ff, #5148e5); }
 .mdp-detail .mdp-actions .mdp-btn { min-height: 42px; }
+.mdp-detail address { font-style: normal; color: var(--text-2); }
+.mdp-detail address + .mdp-actions { margin-top: 12px; }

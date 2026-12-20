@@ -1523,17 +1523,12 @@ body.mdp-noscroll {
   font-size: var(--fs-small);
 }
 @media (max-width: 600px) {
-  .pg-saved__list li {
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-3);
-  }
   .pg-saved__img {
     width: 84px;
     height: 64px;
   }
   .pg-saved__list .ui-btn {
     min-height: 44px;
-    width: 100%;
   }
 }
 @media (max-width: 360px) {

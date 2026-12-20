@@ -63,7 +63,7 @@ export function AdminPosts({ query = "" }: { query?: string }) {
         row={(p) => (
           <tr key={p.id}>
             <td className="adm-clip">{p.body || <span className="mdp-muted">(media only)</span>}</td><td><UserIdentity user={p.author} /></td><td>{p.community?.name ?? p.visibility.toLowerCase()}</td>
-            <td>{p._count.likes} likes · {p._count.comments} comments{p._count.reports ? ` · ${p._count.reports} reports` : ""}</td><td data-sort={p.createdAt ?? ""}>{when(p.createdAt)}</td>
+            <td>{p._count.likes} likes · {p._count.comments} comments{p._count.reports ? ` · ${p._count.reports} report${p._count.reports === 1 ? "" : "s"}` : ""}</td><td data-sort={p.createdAt ?? ""}>{when(p.createdAt)}</td>
             <td><Status value={p.removed ? "REMOVED" : "LIVE"} /></td>
             <td>{p.removed
               ? <Button size="sm" onClick={() => ask({ title: "Restore this post?", path: `console/posts/${p.id}/restore` })}>Restore</Button>

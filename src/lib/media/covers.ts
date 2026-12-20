@@ -93,6 +93,9 @@ export function cityCoverPath(citySlug: string, seed = citySlug): string {
 
 export const isAiCover = (src: string | null | undefined) => !!src && src.startsWith("/covers/");
 
+/** The same illustration for a wide banner: the drawn fallback gets more room at the sides instead of being cropped. */
+export const wideCover = (src: string) => (isAiCover(src) ? `${src}?wide=1` : src);
+
 export type Cover = { src: string; ai: boolean };
 
 /** The image to show for an item: its own photo when present, otherwise a library illustration. */

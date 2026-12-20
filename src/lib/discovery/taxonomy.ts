@@ -86,3 +86,11 @@ export const INTENTS = [
   ["NETWORKING", "Professional networking"],
   ["TRAVEL", "Travel companions"],
 ] as const;
+
+/** "drum-and-bass" -> "Drum and bass". */
+export const readable = (slug: string) => slug.replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
+const INTEREST_LABELS = new Map<string, string>(EVENT_CATEGORIES.map(([slug, name]) => [slug, name]));
+/** Readable name of an interest: the category name when it is one, otherwise the member's own words. */
+export const interestLabel = (slug: string) => INTEREST_LABELS.get(slug) ?? readable(slug);
+const INTENT_LABELS = new Map<string, string>(INTENTS);
+export const intentLabel = (key: string) => INTENT_LABELS.get(key.toUpperCase()) ?? readable(key.toLowerCase());

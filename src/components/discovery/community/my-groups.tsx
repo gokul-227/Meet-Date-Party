@@ -1,13 +1,15 @@
 "use client";
+import { Briefcase, Crown, MapPin, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
-import { PROFESSIONAL_CATEGORIES } from "@/lib/discovery/taxonomy";
+import { PROFESSIONAL_CATEGORIES, interestLabel } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "../router";
+import { MessageButton } from "../message-button";
 import { useCity } from "../shell-widgets";
 import { Empty, ErrorBox, SignInPrompt, Skeleton, type UserCard, label, useApi } from "../soc-ui";
 import { type Community, type EventLite } from "./types";
-import { CommunityCard} from "./discover";
+import { CommunityCard } from "./discover";
 import { EventList } from "./events";
 
 export function MyGroups({ me }: { me: ModuleProps["me"] }) {
@@ -33,15 +35,15 @@ export function MyGroups({ me }: { me: ModuleProps["me"] }) {
       ) : error ? (
         <ErrorBox error={error} onRetry={reload} />
       ) : !data?.items.length ? (
-        <Empty title="You have not joined a community yet">
+        <Empty art="people" title="You have not joined a community yet">
           <Link href="/communities">Discover communities</Link> in your city.
         </Empty>
       ) : (
         <>
           <section className="groups-stats" aria-label="Your group overview">
-            <div><span className="groups-stat-icon groups-stat-blue" aria-hidden="true">◎</span><span><b>{data.items.length}</b><small>Groups you joined</small></span></div>
-            <div><span className="groups-stat-icon groups-stat-green" aria-hidden="true">♧</span><span><b>{data.items.filter((c) => c.myRole === "OWNER").length}</b><small>Groups you lead</small></span></div>
-            <div><span className="groups-stat-icon groups-stat-pink" aria-hidden="true">♥</span><span><b>{data.items.reduce((sum, c) => sum + c.memberCount, 0)}</b><small>Members across groups</small></span></div>
+            <div><span className="groups-stat-icon groups-stat-blue" aria-hidden="true"><UsersRound size={20} /></span><span><b>{data.items.length}</b><small>Groups you joined</small></span></div>
+            <div><span className="groups-stat-icon groups-stat-green" aria-hidden="true"><Crown size={20} /></span><span><b>{data.items.filter((c) => c.myRole === "OWNER").length}</b><small>Groups you lead</small></span></div>
+            <div><span className="groups-stat-icon groups-stat-pink" aria-hidden="true"><MapPin size={20} /></span><span><b>{new Set(data.items.map((c) => c.city?.slug ?? "online")).size}</b><small>Cities and online</small></span></div>
           </section>
           <section className="groups-content"><div className="soc-section-title"><h2>Your groups</h2><span>Open a group to see its latest activity</span></div><div className="mdp-grid">{data.items.map((c) => <CommunityCard key={c.id} c={c} />)}</div></section>
           <aside className="groups-discover"><span className="mdp-kicker">Find your next circle</span><h2>More good things happen together</h2><p>Browse local communities or start one around an interest you care about.</p><Link className="mdp-btn mdp-primary" href="/communities">Explore communities</Link></aside>
@@ -50,6 +52,8 @@ export function MyGroups({ me }: { me: ModuleProps["me"] }) {
     </div>
   );
 }
+
+const FILTER_HINT = { profession: "e.g. Designer", company: "e.g. a company name", interest: "e.g. climbing" };
 
 export function Networking({ me }: { me: ModuleProps["me"] }) {
   const city = useCity();
@@ -107,18 +111,18 @@ export function Networking({ me }: { me: ModuleProps["me"] }) {
         ) : (
           <>
             <form
-              className="soc-row soc-search"
+              className="soc-dir-filter mdp-card"
               onSubmit={(e) => {
                 e.preventDefault();
                 setApplied(f);
               }}
             >
               {(["profession", "company", "interest"] as const).map((k) => (
-                <label key={k} className="soc-inline">
-                  <span className="soc-sr">{label(k)}</span>
+                <label key={k} className="soc-field">
+                  {label(k)}
                   <input
                     className="soc-input"
-                    placeholder={label(k)}
+                    placeholder={FILTER_HINT[k]}
                     value={f[k]}
                     onChange={(e) => setF({ ...f, [k]: e.target.value })}
                   />
@@ -139,7 +143,7 @@ export function Networking({ me }: { me: ModuleProps["me"] }) {
             ) : people.error ? (
               <ErrorBox error={people.error} onRetry={people.reload} />
             ) : !people.data?.items.length ? (
-              <Empty title="No one matches yet">
+              <Empty art="search" title="No one matches yet">
                 People appear after opting in from their profile settings.
               </Empty>
             ) : (
@@ -151,27 +155,24 @@ export function Networking({ me }: { me: ModuleProps["me"] }) {
                       <div>
                         <strong>{x.user.name}</strong>
                         <div className="mdp-muted">
-                          {x.headline ||
-                            [x.profession, x.company]
-                              .filter(Boolean)
-                              .join(" at ")}
+                          {x.headline || `@${x.user.username}`}
                         </div>
                       </div>
                     </div>
-                    <div className="mdp-muted soc-small">
-                      {[x.profession, x.company, x.city?.name]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
+                    <ul className="soc-facts">
+                      {x.profession && <li><Briefcase size={16} aria-hidden="true" /> {[x.profession, x.company].filter(Boolean).join(" at ")}</li>}
+                      {x.city && <li><MapPin size={16} aria-hidden="true" /> {x.city.name}</li>}
+                    </ul>
                     {x.interests.length > 0 && (
                       <div className="mdp-chips">
                         {x.interests.map((i) => (
                           <span key={i} className="mdp-badge">
-                            {i}
+                            {interestLabel(i)}
                           </span>
                         ))}
                       </div>
                     )}
+                    <MessageButton userId={x.user.id} name={x.user.name} />
                   </article>
                 ))}
               </div>
@@ -184,7 +185,7 @@ export function Networking({ me }: { me: ModuleProps["me"] }) {
         {comms.loading ? (
           <Skeleton rows={1} />
         ) : !comms.data?.items.length ? (
-          <Empty title="No professional communities yet">
+          <Empty art="people" title="No professional communities yet">
             <Link href="/communities/new">Create one</Link> and choose
             “Professional network”.
           </Empty>

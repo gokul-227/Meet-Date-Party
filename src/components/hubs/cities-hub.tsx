@@ -183,7 +183,7 @@ export function CitiesHub({
               title="No featured cities yet"
               action={{ label: "Explore events", href: "/events" }}
             >
-              Use the city search in the top bar to jump straight to any city.
+              Events from every city are listed on the Events page.
             </EmptyState>
           </div>
         ) : visible.length === 0 ? (
@@ -193,7 +193,7 @@ export function CitiesHub({
               title={`No cities match "${query.trim()}"`}
               action={{ label: "Clear filter", onClick: () => setQuery("") }}
             >
-              Try a different city or country name, or use the city search in the top bar.
+              Try a different spelling, or the name of the country.
             </EmptyState>
           </div>
         ) : (

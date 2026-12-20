@@ -24,5 +24,7 @@ export type EventLite = {
   title: string;
   startsAt: string; timezone: string;
   venueName?: string;
+  category?: string;
+  imageUrl?: string;
   city?: { name: string };
 };

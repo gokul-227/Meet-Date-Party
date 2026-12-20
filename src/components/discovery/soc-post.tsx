@@ -63,7 +63,7 @@ export function PostSocial({ postId, commentCount }: { postId: string; commentCo
         <button type="button" className="soc-react" aria-pressed={!!s?.mine} disabled={act.busy} onClick={() => react(s?.mine ? null : "LIKE")}>
           {s?.mine ? `${EMOJI[s.mine]} ${label(s.mine)}` : "👍 Like"}
         </button>
-        <button type="button" className="soc-react" aria-expanded={picker} aria-label="Choose a reaction" onClick={() => setPicker(!picker)}>
+        <button type="button" className="soc-react" aria-expanded={picker} aria-haspopup="true" onClick={() => setPicker(!picker)}>
           😊 React
         </button>
         <button type="button" className="soc-react" aria-expanded={comments} onClick={() => setComments(!comments)}>

@@ -47,7 +47,7 @@ async function read(key: string): Promise<Buffer | null> {
   }
 }
 
-export async function GET(_req: Request, ctx: { params: Promise<{ key: string[] }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ key: string[] }> }) {
   const parts = (await ctx.params).key.map((p) => decodeURIComponent(p));
   const last = parts.at(-1) ?? "";
   const m = /^(\d{1,3})\.webp$/.exec(last);
@@ -65,7 +65,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ key: string[] 
   }
   const buf = key ? await read(key) : null;
   if (!buf) {
-    return new Response(fallbackCover(want), { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=600, s-maxage=600" } });
+    return new Response(fallbackCover(want, new URL(req.url).searchParams.has("wide")), { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=600, s-maxage=600" } });
   }
   return new Response(new Uint8Array(buf), {
     headers: {

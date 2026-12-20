@@ -7,7 +7,8 @@ import {
   useGateReplayed,
 } from "@/components/auth-gate";
 import { CoverCredit } from "@/components/cover-credit";
-import { communityCover } from "@/lib/media/covers";
+import { communityCover, wideCover } from "@/lib/media/covers";
+import { Crown, Globe2, Lock, MapPin, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { isOfficial, memberText } from "@/lib/official";
@@ -28,7 +29,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { type Community } from "./types";
 import { Discussion } from "./discussion";
 import { Members } from "./members";
-import { CommunityEvents } from "./events";
+import { CommunityEvents, NextCommunityEvents } from "./events";
 
 export function CommunityPage({
   slug,
@@ -84,7 +85,7 @@ export function CommunityPage({
       <section className="mdp-head">
         <div className="mdp-cover" aria-hidden="true">
           <RemoteImg
-            src={communityCover(c, isOfficial(c.owner)).src}
+            src={wideCover(communityCover(c, isOfficial(c.owner)).src)}
             fill
             sizes="(max-width: 1180px) 100vw, 1180px"
             preload
@@ -184,11 +185,6 @@ export function CommunityPage({
           ))}
         </div>
       </section>
-      <section className="community-facts" aria-label="Community details">
-        <div><span className="community-fact-icon community-fact-blue" aria-hidden="true">♧</span><span><b>{memberText(c.memberCount)}</b><small>Community members</small></span></div>
-        <div><span className="community-fact-icon community-fact-green" aria-hidden="true">⌖</span><span><b>{c.city?.name ?? "Online community"}</b><small>Community location</small></span></div>
-        <div><span className="community-fact-icon community-fact-purple" aria-hidden="true">✦</span><span><b>{label(c.category)}</b><small>Shared interest</small></span></div>
-      </section>
       <ErrorBox error={act.error} />
       <div className={tab === "about" ? "mdp-stack" : "mdp-columns"}>
         <div role="tabpanel" className="mdp-stack">
@@ -282,13 +278,30 @@ export function CommunityPage({
             ) : null)}
         </div>
         {tab !== "about" && (
-          <aside className="mdp-card">
-            <h2>About</h2>
-            <p className="soc-pre">{c.description || "No description yet."}</p>
-            <p className="mdp-muted">Created by {c.owner.name}</p>
-            <button className="mdp-btn" onClick={() => setTab("about")}>
-              View community details
-            </button>
+          <aside className="mdp-stack">
+            <section className="mdp-card" aria-labelledby="side-about">
+              <h2 id="side-about">About</h2>
+              <p className="soc-pre">{c.description || "No description yet."}</p>
+              <ul className="soc-facts">
+                <li>
+                  {c.visibility === "PRIVATE" ? <Lock size={18} aria-hidden="true" /> : <Globe2 size={18} aria-hidden="true" />}
+                  {c.visibility === "PRIVATE" ? "Private: only members see posts, members and chat" : "Public: anyone can see posts, members can post and chat"}
+                </li>
+                <li>
+                  <MapPin size={18} aria-hidden="true" /> {c.city ? <Link href={`/cities/${c.city.slug}`}>{c.city.name}</Link> : "Online"}
+                </li>
+                <li>
+                  <UsersRound size={18} aria-hidden="true" /> {memberText(c.memberCount)}
+                </li>
+                <li>
+                  <Crown size={18} aria-hidden="true" /> Created by {c.owner.name}
+                </li>
+              </ul>
+              <button className="mdp-btn" onClick={() => setTab("about")}>
+                View community details
+              </button>
+            </section>
+            {tab !== "events" && <NextCommunityEvents slug={slug} onAll={() => setTab("events")} />}
           </aside>
         )}
       </div>

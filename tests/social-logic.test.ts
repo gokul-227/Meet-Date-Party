@@ -21,7 +21,7 @@ describe("compatibility scoring", () => {
     const other = { interests: ["climbing", "WINE"], musicGenres: ["techno"], intents: ["EVENT_COMPANION"], homeCityId: "c1" };
     const c = compatibility(me, other);
     expect(c.score).toBe(20 + 8 + 8 + 20);
-    expect(c.reasons).toEqual(["Shared interests: climbing, wine", "Shared music: techno", "Both looking for: event companion", "Same home city"]);
+    expect(c.reasons).toEqual(["Shared interests: Climbing, Wine", "Shared music: Techno", "Both looking for: someone to go out with", "Same home city"]);
     const many = Array.from({ length: 10 }, (_, i) => `i${i}`);
     const g = ["a", "b", "c", "d"];
     const full = compatibility({ interests: many, musicGenres: g, intents: ["X", "Y", "Z"], homeCityId: "c" }, { interests: many, musicGenres: g, intents: ["X", "Y", "Z"], homeCityId: "c" });

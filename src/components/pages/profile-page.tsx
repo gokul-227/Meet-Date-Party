@@ -142,7 +142,7 @@ export function ProfilePage({
             </h1>
             <p className="pg-cover__handle">@{creator.username}</p>
             <p className="pg-cover__stats">
-              <b>{creator.followerCount}</b> followers{" "}
+              <b>{creator.followerCount}</b> {creator.followerCount === 1 ? "follower" : "followers"}{" "}
               <span aria-hidden="true">·</span> <b>{creator.postCount}</b> posts
             </p>
           </div>

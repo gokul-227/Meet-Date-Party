@@ -255,7 +255,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
               <span className="mdp-brand__word">Meet-Date-Party</span>
             </Link>
           )}
-          <form className="mdp-search" action="/discover/search" role="search">
+          <form className="mdp-search" action="/discover/search" role="search" aria-label="Whole site">
             <Search size={16} aria-hidden="true" />
             <input ref={searchRef} aria-label="Search Meet-Date-Party" name="q" placeholder="Search" />
           </form>

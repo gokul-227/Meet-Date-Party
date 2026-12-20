@@ -11,7 +11,7 @@ import { peekIntent, readIntentParam, stripIntentParam, toastForReplay } from "@
 import { usePrefetched, usePrefetchSearch } from "./prefetch";
 import { RemoteImg } from "@/components/remote-img";
 import { CoverCredit } from "@/components/cover-credit";
-import { coverAlt, eventCover, type ImageCredit } from "@/lib/media/covers";
+import { coverAlt, eventCover, wideCover, type ImageCredit } from "@/lib/media/covers";
 import type { ModuleProps } from "./router";
 import { thingsToDoHref, topicForCategory } from "@/lib/things-to-do";
 import { setPageCity } from "./shell-widgets";
@@ -217,7 +217,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
     <article className="mdp-detail ev-detail">
       <header className="mdp-head">
         <div className="mdp-cover">
-          <RemoteImg src={eventCover(e).src} alt={coverAlt(eventCover(e), e.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+          <RemoteImg src={wideCover(eventCover(e).src)} alt={coverAlt(eventCover(e), e.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
           <CoverCredit ai={eventCover(e).ai} credit={e.imageCredit} />
         </div>
         <div className="mdp-event-body">
@@ -370,13 +370,13 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
         </nav>
       </header>
       <section className="ev-overview ev-detail-overview" aria-label="Event details at a glance">
-        <div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{eventTime(e)}</b><small>Event date and time</small></span></div>
-        <div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><MapPin size={20} /></span><span><b>{e.city?.name ?? e.venueName ?? "Venue details"}</b><small>Location</small></span></div>
+        <div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{fmtDate(e.startsAt, e.timezone)}</b><small>Starts</small></span></div>
+        <div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><MapPin size={20} /></span><span><b>{e.venue?.name || e.venueName || e.city?.name || "To be announced"}</b><small>{e.city?.name ?? "Location"}</small></span></div>
         <div><span className="ev-overview-icon ev-overview-pink" aria-hidden="true"><Ticket size={20} /></span><span><b>{priceText(e)}</b><small>Admission</small></span></div>
       </section>
 
       <div className="mdp-columns">
-        <div className="mdp-stack">
+        <div className="mdp-stack ev-detail-main">
           {discussion && (
             <section className="mdp-card" aria-labelledby="gt-h">
               <h2 id="gt-h">
@@ -499,6 +499,33 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               )}
             </>
           )}
+          {e.venue && (
+            <section className="ev-detail-more" aria-labelledby="rel-h">
+              <h2 id="rel-h">More at {e.venue.name}</h2>
+              {relatedState === "loading" ? <Loading label="Loading events" />
+                : relatedState === "error" ? <p role="alert">Could not load other events at this venue.</p>
+                : related.length === 0 ? <p className="mdp-muted">No other events listed here.</p>
+                : <div className="mdp-grid">
+                    {related.map((r) => <EventCard key={r.id} e={r} />)}
+                  </div>}
+            </section>
+          )}
+
+          {e.similarInCity && e.similarInCity.length > 0 && e.city && (
+            <section className="ev-detail-more" aria-labelledby="sim-h">
+              <h2 id="sim-h">
+                More {categoryLabel(e.category).toLowerCase()} in {e.city.name}
+              </h2>
+              <div className="mdp-grid">
+                {e.similarInCity.map((r) => (
+                  <EventCard key={r.id} e={r} />
+                ))}
+              </div>
+              <p>
+                <Link className="mdp-btn" href={`/events?city=${e.city.slug}`}>All events in {e.city.name}</Link>
+              </p>
+            </section>
+          )}
         </div>
 
         <aside className="mdp-stack">
@@ -578,34 +605,6 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
         </aside>
       </div>
 
-      {e.venue && (
-        <section aria-labelledby="rel-h">
-          <h2 id="rel-h">More at {e.venue.name}</h2>
-          {relatedState === "loading" ? <Loading label="Loading events" />
-            : relatedState === "error" ? <p role="alert">Could not load other events at this venue.</p>
-            : related.length === 0 ? <p className="mdp-muted">No other events listed here.</p>
-            : <div className="mdp-grid">
-                {related.map((r) => <EventCard key={r.id} e={r} />)}
-              </div>}
-        </section>
-      )}
-
-      {e.similarInCity && e.similarInCity.length > 0 && e.city && (
-        <section aria-labelledby="sim-h">
-          <h2 id="sim-h">
-            More {categoryLabel(e.category).toLowerCase()} in {e.city.name}
-          </h2>
-          <div className="mdp-grid">
-            {e.similarInCity.map((r) => (
-              <EventCard key={r.id} e={r} />
-            ))}
-          </div>
-          <p>
-            <Link href={`/cities/${e.city.slug}`}>All events in {e.city.name}</Link>
-          </p>
-        </section>
-      )}
-
       {!past && e.status !== "CANCELED" && (
         <div className="ev-stickybar" aria-label="Quick actions">
           <span>
@@ -630,7 +629,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               disabled={busy || my?.status === "GOING" || my?.status === "PENDING_APPROVAL" || my?.status === "WAITLIST"}
               onClick={() => rsvp("GOING")}
             >
-              {my?.status === "GOING" ? "You're going" : my?.status === "WAITLIST" ? "On the waitlist" : my?.status === "PENDING_APPROVAL" ? "Request sent" : e.requireApproval ? "Request to join" : full ? (e.waitlistEnabled ? "Join waitlist" : "Sold out") : "RSVP"}
+              {my?.status === "GOING" ? "You're going" : my?.status === "WAITLIST" ? "On the waitlist" : my?.status === "PENDING_APPROVAL" ? "Request sent" : e.requireApproval ? "Request to join" : full ? (e.waitlistEnabled ? "Join waitlist" : "Sold out") : my?.status === "INTERESTED" ? "I'm going" : "RSVP"}
             </button>
           )}
         </div>

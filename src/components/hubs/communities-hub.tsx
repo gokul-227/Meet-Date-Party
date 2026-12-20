@@ -276,6 +276,7 @@ export function CommunitiesHub({
             <form
               className="hub-search-row"
               role="search"
+              aria-label="Communities"
               onSubmit={(e) => {
                 e.preventDefault();
                 applyFilters({ q: searchInput.trim() });

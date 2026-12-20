@@ -16,7 +16,8 @@ import { useCity, writeCity, type CityChoice } from "./shell-widgets";
 import { eventTime } from "./ev-common";
 import { ErrorBox, label, useApi } from "./soc-ui";
 import { RemoteImg } from "@/components/remote-img";
-import { cityCoverPath, coverAlt, eventCover, type ImageCredit } from "@/lib/media/covers";
+import { CityPrompt } from "./city-prompt";
+import { cityCoverPath, coverAlt, eventCover, wideCover, type ImageCredit } from "@/lib/media/covers";
 import { CoverCredit } from "@/components/cover-credit";
 import type { EmptyArtName } from "@/components/artwork/empty-art";
 import { EmptyState, Skeleton as Skel } from "@/components/ui";
@@ -149,6 +150,7 @@ function SearchBox({ initial, citySlug }: { initial: string; citySlug?: string }
     <form
       className="dsc-search"
       role="search"
+      aria-label="Events, places and people"
       onSubmit={(ev) => {
         ev.preventDefault();
         if (v.trim().length < 2) return;
@@ -209,7 +211,8 @@ function CategoryBrowser({ categories }: { categories: Hub["categories"] }) {
   );
 }
 
-function HubView({ me, city }: { me: ModuleProps["me"]; city: { slug: string; name: string } | null }) {
+/** @param embedded inside a city page, which already has its own banner and title */
+function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: { slug: string; name: string } | null; embedded?: boolean }) {
   const [adult, setAdult] = useAdult(!!me);
   const qs = `${city ? `city=${city.slug}` : ""}${adult ? "&adult=1" : ""}`;
   const hub = useApi<Hub>(`discover?${qs}`);
@@ -217,16 +220,24 @@ function HubView({ me, city }: { me: ModuleProps["me"]; city: { slug: string; na
   const d = hub.data;
   return (
     <div className="dsc">
+      {embedded ? (
+        <section className="dsc-pagehead" aria-label={`Search in ${city?.name}`}>
+          <SearchBox initial="" citySlug={city?.slug} />
+          <AdultToggle me={me} on={adult} set={setAdult} />
+        </section>
+      ) : (
       <header className="dsc-hero">
         <div className="dsc-hero__art"><CitySkylineArt /></div>
         <div className="dsc-hero__copy">
           <span className="mdp-kicker">Discover</span>
           <h1>{city ? `What's on in ${city.name}` : "Discover what's happening"}</h1>
-          <p className="mdp-muted">{city ? "Events, places and people near you, updated as organizers publish and imports run." : "Choose a city in the top bar to see what's on near you."}</p>
+          <p className="mdp-muted">{city ? "Events, places and people near you, updated as organizers publish and imports run." : "Events, places and people in every city."}</p>
         </div>
         <SearchBox initial="" citySlug={city?.slug} />
         <AdultToggle me={me} on={adult} set={setAdult} />
       </header>
+      )}
+      {!city && <CityPrompt path="/discover">See what&apos;s on near you, or browse everything below.</CityPrompt>}
 
       <ErrorBox error={hub.error} onRetry={hub.reload} />
       {hub.loading && <Skeleton rows={3} />}
@@ -549,11 +560,12 @@ type CityDetail = CityChoice & { imageUrl?: string; imageCredit?: ImageCredit | 
 function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
   const router = useRouter();
   const c = useApi<CityDetail>(`cities/${encodeURIComponent(slug)}`);
+  const mine = useCity()?.slug === slug;
   const redirect = c.data?.redirectTo;
   useEffect(() => {
     if (redirect) router.replace(redirect);
   }, [redirect, router]);
-  if (c.error) return <ErrorBox error={c.error === "City not found." ? "We could not find that city. Try the city search in the top bar." : c.error} onRetry={c.reload} />;
+  if (c.error) return <ErrorBox error={c.error === "City not found." ? "We could not find that city. Search for it with the city button." : c.error} onRetry={c.reload} />;
   if (!c.data || redirect) return <Skeleton rows={3} />;
   const city = c.data;
   const photo = city.imageUrl && city.imageCredit ? city.imageUrl : "";
@@ -561,11 +573,11 @@ function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
   return (
     <div className="dsc">
       <header className="dsc-city-hero">
-        <RemoteImg className="dsc-city-hero__img" src={hero.src} alt={coverAlt(hero, city.name)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+        <RemoteImg className="dsc-city-hero__img" src={wideCover(hero.src)} alt={coverAlt(hero, city.name)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
         <CoverCredit ai={hero.ai} credit={city.imageCredit} />
         <div>
           <span className="mdp-kicker">{city.country.name}</span>
-          <p className="dsc-city-hero__name">{city.name}</p>
+          <h1 className="dsc-city-hero__name">{city.name}</h1>
         </div>
       </header>
       <div className="dsc-city-bar">
@@ -576,6 +588,9 @@ function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
             <Link href={thingsToDoHref(city.slug)}>Things to do this week</Link>
           </span>
         </span>
+        {mine ? (
+          <span className="mdp-badge">Your city</span>
+        ) : (
         <button
           type="button"
           className="mdp-btn"
@@ -583,9 +598,10 @@ function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
         >
           Make this my city
         </button>
+        )}
       </div>
       {!me && <JoinCard signedIn={false} />}
-      <HubView me={me} city={{ slug: city.slug, name: city.name }} />
+      <HubView embedded me={me} city={{ slug: city.slug, name: city.name }} />
     </div>
   );
 }
@@ -601,7 +617,7 @@ function CitiesIndex() {
       </header>
       <ErrorBox error={list.error} onRetry={list.reload} />
       {list.loading && <Skeleton rows={2} />}
-      {list.data && list.data.length === 0 && <Empty art="place" title="No featured cities yet">Cities are imported by administrators from GeoNames. Use the city search in the top bar.</Empty>}
+      {list.data && list.data.length === 0 && <Empty art="place" title="No featured cities yet">Cities are imported by administrators from GeoNames. You can still search for any city.</Empty>}
       {list.data && list.data.length > 0 && (
         <div className="dsc-tiles">
           {list.data.map((c) => (

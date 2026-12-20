@@ -2,12 +2,12 @@
 // /organizers, /organizers/:slug, /artists, /artists/:slug.
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarDays, ExternalLink, MapPin, Music2, Users } from "lucide-react";
+import { CalendarDays, Clock3, ExternalLink, MapPin, Music2, Users } from "lucide-react";
 import { api } from "@/lib/client";
 import type { ModuleProps } from "./router";
 import { useCity } from "./shell-widgets";
 import { JoinCard } from "@/components/auth-gate";
-import { Empty, ErrorBox, EventCard, Loading, Status, genreLabel, useApi, type EventCardT } from "./ev-common";
+import { Empty, ErrorBox, EventCard, Loading, Status, fmtDate, genreLabel, useApi, type EventCardT } from "./ev-common";
 
 type OrgPage = {
   organizer: { slug: string; name: string; bio: string; website: string; verified: boolean; city: { slug: string; name: string } | null; source: string };
@@ -36,7 +36,7 @@ function ProfileHead({ name, kicker, children }: { name: string; kicker: string;
 function EventSections({ upcoming, past, pastCount }: { upcoming: EventCardT[]; past: EventCardT[]; pastCount?: number }) {
   return (
     <>
-      <section className="ev-overview" aria-label="Event partner activity"><div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{upcoming.length}</b><small>Upcoming events shown</small></span></div><div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><Users size={20} /></span><span><b>{pastCount ?? past.length}</b><small>Past events</small></span></div><div><span className="ev-overview-icon ev-overview-purple" aria-hidden="true"><Music2 size={20} /></span><span><b>{upcoming.length + past.length}</b><small>Events in this view</small></span></div></section>
+      <section className="ev-overview" aria-label="Event partner activity"><div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{upcoming.length}</b><small>Upcoming events</small></span></div><div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><Users size={20} /></span><span><b>{pastCount ?? past.length}</b><small>Past events</small></span></div>{upcoming[0] && <div><span className="ev-overview-icon ev-overview-purple" aria-hidden="true"><Clock3 size={20} /></span><span><b>{fmtDate(upcoming[0].startsAt, upcoming[0].timezone)}</b><small>Next event</small></span></div>}</section>
       <section aria-labelledby="up-h">
         <h2 id="up-h">Upcoming</h2>
         {upcoming.length ? (
@@ -46,7 +46,7 @@ function EventSections({ upcoming, past, pastCount }: { upcoming: EventCardT[]; 
             ))}
           </div>
         ) : (
-          <Empty title="No upcoming events" />
+          <Empty art="calendar" title="No upcoming events"><p>New dates appear here as soon as they are published.</p></Empty>
         )}
       </section>
       {past.length > 0 && (

@@ -35,7 +35,10 @@ export function useCity() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCity((cur) => (!stored || cur?.slug === stored.slug ? cur : stored));
     const on = (e: Event) => setCity((e as CustomEvent<CityChoice>).detail);
+    // Another tab changed the city: follow it, so the selector and the page never name two different cities.
+    const onStorage = (e: StorageEvent) => e.key === KEY && setCity(readCity() ?? seed);
     window.addEventListener("mdp:city", on);
+    window.addEventListener("storage", onStorage);
     // A ?city=<slug> link (shared URLs, SEO) overrides the stored choice.
     const want = new URLSearchParams(window.location.search).get("city");
     if (want && want !== readCity()?.slug) {
@@ -44,8 +47,11 @@ export function useCity() {
         .then((c) => c && writeCity({ slug: c.slug, name: c.name, countryCode: c.countryCode, lat: c.lat, lng: c.lng, timezone: c.timezone }))
         .catch(() => {});
     }
-    return () => window.removeEventListener("mdp:city", on);
-  }, []);
+    return () => {
+      window.removeEventListener("mdp:city", on);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [seed]);
   return city;
 }
 

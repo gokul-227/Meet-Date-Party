@@ -2,7 +2,7 @@
 import "@/app/detail-pages.css";
 import { CoverCredit } from "@/components/cover-credit";
 import { RemoteImg } from "@/components/remote-img";
-import { coverAlt, outingCover } from "@/lib/media/covers";
+import { coverAlt, outingCover, wideCover } from "@/lib/media/covers";
 import { GateButton } from "@/components/auth-gate";
 import Link from "next/link";
 import { useState } from "react";
@@ -29,16 +29,15 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
     if (await act.run(`outings/${id}/${path}`, data)) reload();
   }
   return (
-    <div className="soc-page mdp-detail people-v3-page">
-      <section className="people-v3-hero people-v3-hero--green"><span className="people-v3-icon">✦</span><div><span className="people-v3-kicker">Community outing</span><h1>{o.title}</h1><p>{when(o.startsAt, o.city.timezone)} · {o.city.name} · {o.size} going</p></div></section>
+    <div className="soc-page mdp-detail">
       <header className="mdp-head">
         <div className="mdp-cover">
-          <RemoteImg src={cover.src} alt={coverAlt(cover, o.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+          <RemoteImg src={wideCover(cover.src)} alt={coverAlt(cover, o.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
           <CoverCredit ai={cover.ai} />
         </div>
         <div className="mdp-summary">
           <span className="mdp-kicker">{OUTING_KIND_LABELS[o.kind]}</span>
-          <h2 className="soc-detail-title">{o.title}</h2>
+          <h1>{o.title}</h1>
           <p className="mdp-muted">
             {when(o.startsAt, o.city.timezone)} · {o.city.name}
             {o.venue && (
@@ -221,7 +220,7 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
                       )}
                     </div>
                     {m.status === "REQUESTED" && (
-                      <>
+                      <div className="soc-answer">
                         <button
                           className="mdp-btn mdp-primary"
                           disabled={act.busy || o.status === "FULL"}
@@ -243,7 +242,7 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
                         >
                           Decline
                         </button>
-                      </>
+                      </div>
                     )}
                   </div>
                 ))}
@@ -288,7 +287,7 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
             <ChatPanel conversationId={o.conversationId} compact />
           ) : (
             <p className="mdp-muted">
-              The group chat opens for the host and accepted members only.
+              {live ? "The group chat opens for the host and accepted members only." : "This outing is over, so its group chat is closed."}
             </p>
           )}
         </aside>

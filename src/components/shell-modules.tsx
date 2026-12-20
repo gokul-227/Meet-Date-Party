@@ -216,7 +216,7 @@ export function ModuleNav({ m, route, signedIn }: { m: ShellModule; route: strin
     <div className="mdp-module">
       <h2>{m.title}</h2>
       {m.search && (
-        <form className="mdp-module__search" role="search" action={m.search.action}>
+        <form className="mdp-module__search" role="search" aria-label={m.search.placeholder} action={m.search.action}>
           <Search size={16} aria-hidden="true" />
           <input name="q" type="search" aria-label={m.search.placeholder} placeholder={m.search.placeholder} maxLength={80} />
         </form>

@@ -186,6 +186,7 @@ export function EventsDiscover({ me }: ModuleProps) {
         <form
           className="ev-search"
           role="search"
+          aria-label="Events"
           onSubmit={(e) => {
             e.preventDefault();
             set({ q: qInput.trim() });

@@ -11,12 +11,13 @@ export function Avatar({
   return (
     <span
       className={"avatar" + (large ? " large" : "")}
+      role="img"
       aria-label={user?.name ?? "Meet-Date-Party"}
     >
       {user?.avatarId ? (
         <img alt="" src={"/api/media/" + user.avatarId} />
       ) : (
-        (user?.name?.[0] ?? "F")
+        (user?.name?.[0] ?? "M")
       )}
     </span>
   );

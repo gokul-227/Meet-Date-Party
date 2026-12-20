@@ -1,6 +1,7 @@
 "use client";
 import { RemoteImg } from "@/components/remote-img";
 import { outingCover } from "@/lib/media/covers";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { OUTING_KIND_LABELS, when } from "../soc-ui";
@@ -74,7 +75,7 @@ export function PersonCard({
       {p.reasons.length > 0 ? (
         <ul className="soc-reasons" aria-label="Why you match">
           {p.reasons.map((r) => (
-            <li key={r}>{r}</li>
+            <li key={r}><Check size={14} aria-hidden="true" /> {r}</li>
           ))}
         </ul>
       ) : (

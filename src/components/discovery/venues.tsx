@@ -104,6 +104,7 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
           <form
             className="ev-search"
             role="search"
+            aria-label="Places"
             onSubmit={(e) => {
               e.preventDefault();
               set({ q: qInput.trim() });
