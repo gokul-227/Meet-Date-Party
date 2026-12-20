@@ -411,7 +411,10 @@
   flex-direction: column;
 }
 .acc-sub__cover {
+  display: block;
+  width: 100%;
   height: 84px;
+  object-fit: cover;
   background: var(--brand-soft);
 }
 .acc-sub__who {

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Avatar, Button, Card, CardTitle, EmptyState, Skeleton } from "@/components/ui";
 import { SuggestedCreators } from "@/components/suggestions";
+import { creatorCoverPath, wideCover } from "@/lib/media/covers";
 import { CreatorSettings } from "@/components/workspace-forms";
 export { SettingsPage } from "./settings";
 import type { Act, DashboardDTO, SubscriptionDTO } from "@/lib/types";
@@ -117,7 +118,9 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
         <div className="acc-subs">
           {rows.map((s) => (
             <Card as="article" className="acc-sub" key={s.id} aria-label={s.creator.name}>
-              <div className="acc-sub__cover" aria-hidden="true" />
+              {/* Covers come from an authenticated no-store route, so next/image caching does not apply. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="acc-sub__cover" alt="" src={s.creator.coverId ? "/api/media/" + s.creator.coverId : wideCover(creatorCoverPath(s.creator))} />
               <div className="acc-sub__who">
                 <Avatar user={s.creator} size={64} />
                 <div>
@@ -131,7 +134,7 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
               <dl className="acc-sub__facts">
                 <div>
                   <dt>Price</dt>
-                  <dd>{money(s.priceCents)}/mo</dd>
+                  <dd>{s.priceCents ? `${money(s.priceCents)}/mo` : "Free"}</dd>
                 </div>
                 <div>
                   <dt>{s.renew ? "Renews" : "Ends"}</dt>
@@ -155,13 +158,15 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
                     {s.transactions.map((p) => (
                       <li key={p.id}>
                         <div className="acc-list__main">
-                          <span className="acc-amount">{money(p.amountCents)}</span>{" "}
-                          <small>Test payment · {day(p.createdAt)}</small>
+                          <span className="acc-amount">{p.amountCents ? money(p.amountCents) : "Free"}</span>{" "}
+                          <small>{p.amountCents ? "Test payment · " : ""}{day(p.createdAt)}</small>
                         </div>
                         <StatusPill status={p.status} />
-                        {s.sandboxCheckout && p.status === "SUCCEEDED" && <Button size="sm" variant="ghost" onClick={() => act("subscriptions/refund", { transactionId: p.id })}>
-                          Refund
-                        </Button>}
+                        {s.sandboxCheckout && p.status === "SUCCEEDED" && p.amountCents > 0 && (
+                          <Button size="sm" variant="ghost" onClick={() => act("subscriptions/refund", { transactionId: p.id })}>
+                            Refund
+                          </Button>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -171,7 +176,7 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
           ))}
         </div>
       )}
-      {rows && rows.length < 3 && <SuggestedCreators />}
+      {rows && rows.length < 3 && <SuggestedCreators exclude={rows.map((s) => s.creator.username)} />}
     </div>
   );
 }

@@ -69,8 +69,9 @@ export function SuggestedEvents({ limit = 6, className = "" }: { limit?: number;
 }
 
 /** Creators to follow. */
-export function SuggestedCreators({ limit = 6, className = "" }: { limit?: number; className?: string }) {
-  const rows = useList<Creator>("creators", (r: Creator[]) => r.slice(0, limit));
+export function SuggestedCreators({ limit = 6, className = "", exclude }: { limit?: number; className?: string; exclude?: string[] }) {
+  const all = useList<Creator>("creators", (r: Creator[]) => r);
+  const rows = all?.filter((c) => !exclude?.includes(c.username)).slice(0, limit);
   if (rows && !rows.length) return null;
   return (
     <Card pad className={className} aria-label="Suggested creators">

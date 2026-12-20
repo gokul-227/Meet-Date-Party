@@ -124,4 +124,4 @@ export type PaymentDTO = Serialized<
 >;
 export type SubscriptionDTO = Serialized<
   import("@prisma/client").Subscription
-> & { sandboxCheckout?: boolean; creator: Identity; transactions: PaymentDTO[]; entitled: boolean };
+> & { sandboxCheckout?: boolean; creator: Identity & { category: string | null; coverId: string | null }; transactions: PaymentDTO[]; entitled: boolean };

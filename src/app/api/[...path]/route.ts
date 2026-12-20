@@ -190,15 +190,16 @@ async function handler(
           where: { subscriberId: u.id },
           include: {
             creator: {
-              select: { id: true, name: true, username: true, avatarId: true },
+              select: { id: true, name: true, username: true, avatarId: true, creator: { select: { category: true, coverId: true } } },
             },
             transactions: { orderBy: { createdAt: "desc" } },
           },
           orderBy: { createdAt: "desc" },
         });
         return NextResponse.json(
-          rows.map((s) => ({
+          rows.map(({ creator: { creator: page, ...creator }, ...s }) => ({
             ...s,
+            creator: { ...creator, category: page?.category ?? null, coverId: page?.coverId ?? null },
             status:
               s.currentPeriodEnd && s.currentPeriodEnd < new Date()
                 ? "EXPIRED"

@@ -7,9 +7,12 @@ import type { User } from "@prisma/client";
 const TOKEN = "cko-" + Math.random().toString(36).slice(2);
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "fo_session" ? { value: TOKEN } : undefined), set: () => {}, delete: () => {} }), headers: async () => new Headers() }));
 vi.mock("@/lib/security", async (orig) => ({ ...(await orig<typeof import("@/lib/security")>()), checkOrigin: () => {} }));
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { SubscriptionsPage } from "@/components/account/pages";
 import { db } from "@/lib/db";
 import { hash } from "@/lib/security";
-import { POST } from "@/app/api/[...path]/route";
+import { GET, POST } from "@/app/api/[...path]/route";
 import nextConfig from "../next.config";
 import { filterSummary } from "@/components/dating/options";
 
@@ -66,6 +69,13 @@ describe("creator subscriptions in production", () => {
     const done = await post("subscriptions/confirm", { transactionId: (await r.json()).transactionId });
     expect(done.status).toBe(200);
     expect((await db.subscription.findFirstOrThrow({ where: { subscriberId: fan.id, creatorId: free.id } })).status).toBe("ACTIVE");
+    const list = await GET(new Request("http://localhost/api/subscriptions"), { params: Promise.resolve({ path: ["subscriptions"] }) });
+    const [sub] = await list.json();
+    expect(sub).toMatchObject({ priceCents: 0, status: "ACTIVE", entitled: true });
+    expect(sub.creator).toEqual({ id: free.id, name: free.name, username: free.username, avatarId: null, category: "Music", coverId: null });
+    const html = renderToStaticMarkup(createElement(SubscriptionsPage, { rows: [sub], act: async () => undefined }));
+    expect(html).toContain("<dd>Free</dd>");
+    expect(html).not.toContain("Refund");
   });
   it("does not confirm a free checkout once the creator asks for money", async () => {
     await db.paymentTransaction.deleteMany({ where: { userId: fan.id } });
