@@ -13,7 +13,7 @@ const P = `arp${Date.now().toString(36)}`;
 const KEYS = ["moderation.autoHideReportThreshold", "creator.minPayoutCents", "events.requireReview"];
 let ready = false;
 let before: { key: string; value: Prisma.JsonValue }[] = [];
-let users: string[] = [];
+const users: string[] = [];
 let postId = "";
 const put = (key: string, value: Prisma.InputJsonValue) =>
   db.platformSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
