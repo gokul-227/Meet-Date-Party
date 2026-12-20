@@ -5,6 +5,7 @@ import { plainEventText } from "@/lib/plain-event-text";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
+import { creatorCards } from "@/lib/queries";
 import { memoPublic } from "@/lib/ttl-cache";
 import { resolveCitySlug } from "@/lib/discovery/handlers/geo";
 import { eventAutoDescription, tidyName, venueAutoDescription } from "@/lib/seo-descriptions";
@@ -573,6 +574,20 @@ export const MISSING = Symbol("missing");
 // Second segments that are app pages, not entity slugs (/events/tickets, /venues/favorites ...).
 const NON_ENTITY = new Set(["new", "tickets", "calendar", "favorites"]);
 
+/** /<username>: a creator's own title and description, limited to what the public creator directory shows. */
+export async function creatorMetadata(username: string): Promise<Metadata | null> {
+  const [c] = await creatorCards(null, "", "", false, username);
+  if (!c) return null;
+  return pageMeta(
+    fitTitle(`${c.name} (@${c.username})`, c.name),
+    clip(`${c.name}${c.category ? `, ${c.category.toLowerCase()} creator` : ""} on ${SITE_NAME}. ${c.bio}`, 154),
+    `/${c.username}`,
+    undefined,
+    "website",
+    "/og/site",
+  );
+}
+
 /** Metadata for a public discovery route, or null when the route is not one of ours. */
 export async function discoveryMetadata(
   segments: string[],
@@ -588,7 +603,11 @@ export async function discoveryMetadata(
     const e = await loadEvent(slug);
     if (!e) return MISSING;
     if (!isIndexableEvent(e))
-      return { title: e.isAdult ? "Event" : e.title, ...NOINDEX };
+      // The page title is readable by anyone with the address: name only what a visitor may open.
+      return {
+        title: e.isAdult || e.visibility === "PRIVATE" || (e.status !== "PUBLISHED" && e.status !== "CANCELED") ? "Event" : e.title,
+        ...NOINDEX,
+      };
     const title = { absolute: eventTitle(e) };
     const ended = (e.endsAt ?? e.startsAt) < new Date();
     const desc = clip((ended ? "Ended · " : "") + eventMetaDescription(e, await eventDescription(e)), 154);
@@ -654,11 +673,10 @@ export async function discoveryMetadata(
     if (!m) return MISSING;
     if (m.removed || m.visibility !== "PUBLIC")
       return { title: "Community", ...NOINDEX };
-    const desc = clip(
-      m.description ||
-        `${m.name}: a ${humanize(m.category).toLowerCase()} community${m.city ? ` in ${m.city.name}` : ""} on ${SITE_NAME}.`,
-      154,
-    );
+    const facts = `${m.name}: a ${humanize(m.category).toLowerCase()} community${m.city ? ` in ${m.city.name}` : ""} on ${SITE_NAME}.`;
+    const own = m.description.replace(/\s+/g, " ").trim();
+    // A one-line description says too little in a search result: add the plain facts.
+    const desc = clip(own.length >= 70 ? own : own ? `${own.replace(/[.!?]?$/, (end) => end || ".")} ${facts}` : facts, 154);
     return pageMeta(
       fitTitle(
         m.city && !m.name.includes(m.city.name) ? `${m.name} — ${m.city.name} community` : `${m.name} community`,

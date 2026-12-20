@@ -17,7 +17,7 @@ export function NewCommunity({ me }: { me: ModuleProps["me"] }) {
     visibility: "PUBLIC",
     local: true,
   });
-  if (!me) return <SignInPrompt what="create a community" />;
+  if (!me) return <SignInPrompt what="create a community" headingLevel={1} />;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const { local, ...rest } = f;

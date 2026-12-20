@@ -197,3 +197,17 @@ describe("sign-up funnel architecture invariants", () => {
     expect(dating).toContain("18+");
   });
 });
+
+describe("api() answers", () => {
+  const reply = (body: string) => vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status: 200 })));
+  it("accepts a JSON null: /api/me says that to every signed-out visitor", async () => {
+    reply("null");
+    await expect(api("me")).resolves.toBeNull();
+  });
+  it("still reports an empty or broken body", async () => {
+    reply("");
+    await expect(api("me")).rejects.toThrow("Unexpected empty response");
+    reply("<html>");
+    await expect(api("me")).rejects.toThrow("Unexpected empty response");
+  });
+});

@@ -19,7 +19,7 @@ import { breadcrumbJsonLd, clip, jsonLd, loadCity, NOINDEX_FOLLOW, pageMeta } fr
 import { landingCounts } from "@/lib/things-to-do-server";
 import { archiveHref } from "@/lib/event-archive";
 import { SeoSummary } from "@/components/seo-summary";
-import { discoveryMetadata, loadEvent, MISSING, NOINDEX, removedEventTarget, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { creatorMetadata, discoveryMetadata, loadEvent, MISSING, NOINDEX, removedEventTarget, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 const NON_ENTITY_EVENT = new Set(["new", "tickets", "calendar", "favorites"]);
 import { prefetchDiscovery } from "@/lib/discovery/prefetch-server";
 import { isKnownDiscoveryPath } from "@/lib/discovery/known-paths";
@@ -159,7 +159,7 @@ async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> 
     }
     return meta ?? { alternates: { canonical: route } };
   }
-  return { alternates: { canonical: route } };
+  return (await creatorMetadata(segments[0]).catch(() => null)) ?? { alternates: { canonical: route } };
 }
 export default async function Page({
   params,

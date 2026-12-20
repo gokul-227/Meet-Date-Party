@@ -26,6 +26,8 @@ const outingInclude = {
 } satisfies Prisma.OutingInclude;
 type OutingFull = Prisma.OutingGetPayload<{ include: typeof outingInclude }>;
 
+const ANONYMOUS_HOST = { id: "", name: "A member", username: "", avatarId: null };
+
 function present(o: OutingFull, viewer: User | null, blocked: Set<string>) {
   const isHost = viewer?.id === o.hostId;
   const mine = viewer ? o.members.find((m) => m.userId === viewer.id) : undefined;
@@ -39,12 +41,13 @@ function present(o: OutingFull, viewer: User | null, blocked: Set<string>) {
     maxSize: o.maxSize,
     status: o.status,
     visibility: o.visibility,
-    host: o.host,
+    // Names and photos are for members. Visitors without an account see how many are going, not who.
+    host: viewer ? o.host : ANONYMOUS_HOST,
     city: o.city,
     event: o.event,
     venue: o.venue,
     size: 1 + o.members.filter((m) => m.status === "ACCEPTED").length,
-    members: accepted.map((m) => ({ user: m.user, status: m.status })),
+    members: viewer ? accepted.map((m) => ({ user: m.user, status: m.status })) : [],
     // Pending requests and invitations are only visible to the host.
     pending: isHost
       ? o.members.filter((m) => ["REQUESTED", "INVITED"].includes(m.status)).map((m) => ({ user: m.user, status: m.status, message: m.message, at: m.updatedAt }))

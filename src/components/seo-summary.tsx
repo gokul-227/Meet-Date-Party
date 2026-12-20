@@ -81,7 +81,8 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
           <Ld data={organizationJsonLd()} />
           <Ld data={{ "@context": "https://schema.org", ...breadcrumbJsonLd([]) }} />
           <div className="sr-only ttd-home-summary">
-            <h1>{SITE_NAME}</h1>
+            {/* The visible page has the one <h1>. */}
+            <h2>{SITE_NAME}</h2>
             <p>{SITE_DESCRIPTION}</p>
             <nav aria-label="Explore">
               <Link href="/events">Events</Link>{" "}

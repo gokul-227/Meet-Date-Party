@@ -98,8 +98,8 @@ export function AccountForm({
 
 const COPY: Record<string, { title: string; lede: string }> = {
   "/login": {
-    title: "Welcome back",
-    lede: "Sign in with an email code. No password needed.",
+    title: "Log in or join free",
+    lede: "Enter your email and we send you a code. New here? The same code creates your account.",
   },
   "/register": {
     title: "Join Meet-Date-Party free",
@@ -332,7 +332,7 @@ export function AuthPanel({
           lede:
             route === "/register"
               ? "Join free with an account below, or with an email code. No password needed."
-              : "Continue with an account below, or with an email code. No password needed.",
+              : "Continue with an account below, or with an email code. New here? This creates your account.",
         }
       : baseCopy;
   const done = (to: string) => {

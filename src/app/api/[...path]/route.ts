@@ -55,57 +55,15 @@ import {
   isExplicit,
   markPreview,
 } from "@/lib/discovery/adult-content";
+import { isReservedUsername } from "@/lib/usernames";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const username = z
+const usernameFormat = z
   .string()
   .min(3)
   .max(30)
-  .regex(/^[a-z][a-z0-9_]+$/, "Use lowercase letters, digits and underscores.")
-  .refine(
-    (v) =>
-      ![
-        "home",
-        "feed",
-        "explore",
-        "search",
-        "notifications",
-        "messages",
-        "subscriptions",
-        "bookmarks",
-        "settings",
-        "creator",
-        "admin",
-        "api",
-        "about",
-        "creators",
-        "terms",
-        "privacy",
-        "login",
-        "register",
-        "forgot-password",
-        "reset-password",
-        "verify-email",
-        "dating",
-        "discover",
-        "events",
-        "nightlife",
-        "venues",
-        "communities",
-        "organizers",
-        "artists",
-        "cities",
-        "videos",
-        "go-together",
-        "outings",
-        "saved",
-        "groups",
-        "chats",
-        "networking",
-        "health",
-      ].includes(v),
-    "That username is reserved.",
-  );
+  .regex(/^[a-z][a-z0-9_]+$/, "Use lowercase letters, digits and underscores.");
+const username = usernameFormat.refine((v) => !isReservedUsername(v), "That username is reserved.");
 const id = z.string().min(1).max(100);
 async function json(req: Request) {
   const body = new TextDecoder().decode(await readBoundedBody(req, 65536));
@@ -543,13 +501,15 @@ async function handler(
         const data = z
           .object({
             name: z.string().min(2).max(70),
-            username,
+            username: usernameFormat,
             emailNotifications: z.boolean(),
             allowMessages: z.boolean(),
             privateProfile: z.boolean(),
             avatarId: id.nullable().optional(),
           })
           .parse(await json(req));
+        // Someone who already has a name that was reserved later keeps it and can still save other settings.
+        assert(data.username === user.username || !isReservedUsername(data.username), 400, "That username is reserved.");
         if (data.avatarId)
           assert(
             await db.media.findFirst({

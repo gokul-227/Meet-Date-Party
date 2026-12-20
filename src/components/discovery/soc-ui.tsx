@@ -2,7 +2,7 @@
 // Shared UI helpers for the social, Go Together and communities modules.
 import { LogIn, Sparkles } from "lucide-react";
 import { Button, Card, EmptyState, ListSkeleton } from "@/components/ui";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/client";
 import { usePrefetched } from "./prefetch";
 import { GateButton, useAuthState, useGateReplayed, useRequireAuth } from "@/components/auth-gate";
@@ -132,12 +132,17 @@ export function Empty({
     </EmptyState>
   );
 }
-export function SignInPrompt({ what }: { what: string }) {
+const noSubscription = () => () => {};
+
+export function SignInPrompt({ what, headingLevel }: { what: string; headingLevel?: 1 | 2 }) {
+  // Read after hydration: the server does not know the query string, and the two must render the same link.
+  const here = useSyncExternalStore(noSubscription, () => location.pathname + location.search, () => "/home");
   return (
     <Card className="soc-signin">
       <EmptyState
         icon={<LogIn size={28} aria-hidden="true" />}
         title={`Sign in to ${what}.`}
+        headingLevel={headingLevel}
       />
       <div className="soc-actions soc-actions-center">
         <GateButton
@@ -149,7 +154,7 @@ export function SignInPrompt({ what }: { what: string }) {
         </GateButton>
         <Button
           variant="secondary"
-          href={`/login?next=${encodeURIComponent(typeof window === "undefined" ? "/home" : location.pathname + location.search)}`}
+          href={`/login?next=${encodeURIComponent(here)}`}
         >
           Log in
         </Button>

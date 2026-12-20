@@ -15,7 +15,7 @@ export function NewOuting({ me }: { me: ModuleProps["me"] }) {
   // Prefilled by an idea (/ideas/<city>, planHref): a title and, when the idea names a place, its slug.
   const venueSlug = eventId ? null : params.get("venue");
   const place = useApi<{ id: string; slug: string; name: string }>(venueSlug ? `venues/${encodeURIComponent(venueSlug)}` : null);
-  if (!me) return <SignInPrompt what="create an outing" />;
+  if (!me) return <SignInPrompt what="create an outing" headingLevel={1} />;
   if ((eventId && ev.loading) || (venueSlug && place.loading)) return <Skeleton />;
   if (eventId && !ev.data)
     return (

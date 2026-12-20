@@ -14,7 +14,7 @@ export function MyGroups({ me }: { me: ModuleProps["me"] }) {
   const { data, error, loading, reload } = useApi<{ items: Community[] }>(
     me ? "communities/mine" : null,
   );
-  if (!me) return <SignInPrompt what="see your groups" />;
+  if (!me) return <SignInPrompt what="see your groups" headingLevel={1} />;
   return (
     <div className="soc-page">
       <header className="mdp-page-head">

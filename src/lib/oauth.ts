@@ -6,6 +6,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import type { Prisma, PrismaClient, User } from "@prisma/client";
+import { isReservedUsername } from "./usernames";
 
 export type ProviderId = "google" | "microsoft";
 export const PROVIDERS: ProviderId[] = ["google", "microsoft"];
@@ -289,7 +290,8 @@ export async function uniqueUsername(
   for (let i = 0; i < 8; i++) {
     const candidate =
       i === 0 ? stem : `${stem}_${randomBytes(3).toString("hex")}`;
-    if (!(await taken(candidate))) return candidate;
+    // /<username> is the profile address, so a name the app uses itself gets a suffix.
+    if (!isReservedUsername(candidate) && !(await taken(candidate))) return candidate;
   }
   return `member_${randomBytes(6).toString("hex")}`;
 }

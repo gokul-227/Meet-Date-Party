@@ -1,13 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuthState } from "./auth-gate";
 
 /**
  * Right side of the public bar. Static pages cannot know who is looking, so when `signedIn` is left out the
  * browser asks once; members then get a way back into the app instead of a "Log in" button.
+ * `returnHere`: after joining, the visitor comes back to the page they were reading.
  */
-export function PublicBarAccount({ signedIn, home = false, nextQuery = "" }: { signedIn?: boolean; home?: boolean; nextQuery?: string }) {
+export function PublicBarAccount({ signedIn, home = false, nextQuery: given = "", returnHere = false }: { signedIn?: boolean; home?: boolean; nextQuery?: string; returnHere?: boolean }) {
+  const pathname = usePathname();
+  const nextQuery = given || (returnHere && !home && pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : "");
   const gate = useAuthState();
   const [looked, setLooked] = useState(false);
   const ask = signedIn === undefined && !home && !gate.provided;

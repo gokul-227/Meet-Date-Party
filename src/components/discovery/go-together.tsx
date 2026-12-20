@@ -18,7 +18,7 @@ export function GoTogetherModule(props: ModuleProps) {
     body = props.me ? (
       <ProfileSettings />
     ) : (
-      <SignInPrompt what="edit your social profile" />
+      <SignInPrompt what="edit your social profile" headingLevel={1} />
     );
   else if (a === "event" && b)
     body = <EventCompanions eventId={b} me={props.me} />;

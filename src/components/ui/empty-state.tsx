@@ -18,9 +18,9 @@ export function EmptyState({
   children?: ReactNode;
   action?: { label: string; href?: string; onClick?: () => void };
   actions?: ReactNode;
-  headingLevel?: 2 | 3 | 4;
+  headingLevel?: 1 | 2 | 3 | 4;
 }) {
-  const H = `h${headingLevel}` as "h2" | "h3" | "h4";
+  const H = `h${headingLevel}` as "h1" | "h2" | "h3" | "h4";
   return (
     <div className="ui-empty">
       {icon && (

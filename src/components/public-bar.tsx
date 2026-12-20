@@ -85,7 +85,7 @@ export function PublicBar({
             </Link>
           ))}
         </nav>
-        <PublicBarAccount signedIn={signedIn} home={active === "home"} nextQuery={nextQuery} />
+        <PublicBarAccount signedIn={signedIn} home={active === "home"} nextQuery={nextQuery} returnHere={active !== "legal"} />
       </header>
     </>
   );

@@ -17,7 +17,7 @@ import { ErrorBox, SignInPrompt, Skeleton, type UserCard, ago, label, useAction,
 
 export function SocialModule(props: ModuleProps) {
   const [head, a] = props.segments;
-  if (!props.me) return <SignInPrompt what={head === "videos" ? "watch videos" : head === "saved" ? "see your saved items" : "use chats"} />;
+  if (!props.me) return <SignInPrompt what={head === "videos" ? "watch videos" : head === "saved" ? "see your saved items" : "use chats"} headingLevel={1} />;
   if (head === "videos") return <Videos />;
   if (head === "saved") return <Saved />;
   if (head === "chats" && a) return <ChatPanel conversationId={a} />;

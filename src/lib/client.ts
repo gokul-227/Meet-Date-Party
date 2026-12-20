@@ -38,10 +38,12 @@ export async function api<T = unknown>(
     );
   }
   const text = await r.text();
-  let v: unknown = null;
+  let v: unknown = null,
+    parsed = false;
   if (text) {
     try {
       v = JSON.parse(text);
+      parsed = true;
     } catch {
       v = null;
     }
@@ -55,7 +57,8 @@ export async function api<T = unknown>(
         : "";
     throw Object.assign(Error(serverError || fallbackMessage(r.status)), { status: r.status });
   }
-  if (v === null) {
+  // A JSON `null` is an answer ("me" for signed-out visitors); only an empty or broken body is an error.
+  if (!parsed) {
     throw Object.assign(Error("Unexpected empty response from the server. Please try again."), { status: r.status });
   }
   return v as T;
