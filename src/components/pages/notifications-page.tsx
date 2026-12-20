@@ -93,7 +93,7 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
         </div>
       ) : shown.length === 0 ? (
         <EmptyState
-          icon={<Bell size={28} />}
+          art="bell"
           title={tab === "unread" ? "You're all caught up" : tab === "dating" ? "No dating updates" : "No notifications yet"}
           action={tab === "all" ? { label: "Find events near you", href: "/events" } : undefined}
         >

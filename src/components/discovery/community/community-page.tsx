@@ -248,7 +248,7 @@ export function CommunityPage({
             tab !== "events" &&
             tab !== "chat" &&
             !c.canSee && (
-              <Empty title="This is a private community">
+              <Empty art="lock" title="This is a private community">
                 Request to join to see the discussion and members.
               </Empty>
             )}

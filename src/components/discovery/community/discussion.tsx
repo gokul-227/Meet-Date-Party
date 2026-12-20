@@ -54,7 +54,7 @@ export function Discussion({ slug, canPost }: { slug: string; canPost: boolean }
       ) : error ? (
         <ErrorBox error={error} onRetry={reload} />
       ) : !data?.items.length ? (
-        <Empty title="No posts yet">
+        <Empty art="chat" title="No posts yet">
           {canPost
             ? "Start the conversation."
             : "Join to start the conversation."}

@@ -91,7 +91,7 @@ function Videos() {
         ) : (
           <>
             <Card>
-              <EmptyState icon={<Clapperboard size={28} />} title="No videos yet" action={{ label: "Find creators", href: "/explore" }}>
+              <EmptyState art="video" title="No videos yet" action={{ label: "Find creators", href: "/explore" }}>
                 Videos show up here when creators you follow or subscribe to post one.
               </EmptyState>
             </Card>
@@ -306,7 +306,7 @@ function Saved() {
         </Card>
       ) : rows.length === 0 ? (
         <Card>
-          <EmptyState icon={<Bookmark size={28} />} title={tab === "all" ? "Nothing saved yet" : "Nothing saved here yet"} action={{ label: "Browse events", href: "/events" }}>
+          <EmptyState art="saved" title={tab === "all" ? "Nothing saved yet" : "Nothing saved here yet"} action={{ label: "Browse events", href: "/events" }}>
             Tap Save on events, places, communities and outings to collect them here.
           </EmptyState>
         </Card>
@@ -385,13 +385,13 @@ function Chats() {
         </Card>
       ) : !data?.items.length ? (
         <Card>
-          <EmptyState icon={<MessagesSquare size={28} />} title="No group chats yet" action={{ label: "Find an outing", href: "/go-together" }}>
+          <EmptyState art="chat" title="No group chats yet" action={{ label: "Find an outing", href: "/go-together" }}>
             A chat opens when you join an outing or a community, or when you say you are going to an event.
           </EmptyState>
         </Card>
       ) : shown.length === 0 ? (
         <Card className="mdp-grow">
-          <EmptyState icon={<Check size={28} />} title="You're all caught up">
+          <EmptyState art="bell" title="You're all caught up">
             No unread group chats.
           </EmptyState>
         </Card>

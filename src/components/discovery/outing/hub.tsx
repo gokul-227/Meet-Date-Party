@@ -4,9 +4,10 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import type { ModuleProps } from "../router";
+import { CityPrompt } from "../city-prompt";
 import { useCity } from "../shell-widgets";
 import { Empty, ErrorBox, OUTING_KIND_LABELS, SignInPrompt, Skeleton, type UserCard, useAction, useApi, when } from "../soc-ui";
-import { type Outing, type Person, type Profile } from "./types";
+import { type Outing, type Person} from "./types";
 import { OutingCard, PersonCard } from "./cards";
 
 export function Hub({ me }: { me: ModuleProps["me"] }) {
@@ -149,21 +150,20 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
           </div>
         </div>
         {!city ? (
-          <Empty title="Choose your city">
-            Use the city selector at the top to see outings near you.
-          </Empty>
+          <CityPrompt path="/go-together">See outings near you and people looking for company.</CityPrompt>
         ) : cityData.loading ? (
           <Skeleton />
         ) : cityData.error ? (
           <ErrorBox error={cityData.error} onRetry={cityData.reload} />
         ) : list.length === 0 ? (
-          <Empty
+          <div className="ui-card"><Empty
+            art="calendar"
             title={`No open outings ${tab === "tonight" ? "tonight" : "this weekend"} in ${city.name} yet`}
           >
             Outings are created by members.{" "}
             <Link href="/go-together/new">Start one</Link> and others can ask to
             join.
-          </Empty>
+          </Empty></div>
         ) : (
           <div className="mdp-grid">
             {list.map((o) => (
@@ -173,20 +173,21 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
         )}
       </section>
 
+      {city && (
       <section aria-labelledby="gt-people" className="soc-section">
         <h2 id="gt-people">
-          People looking for company in {city?.name ?? "your city"}
+          People looking for company in {city.name}
         </h2>
         {!me ? (
           <SignInPrompt what="see people who opted in to go out together" />
         ) : cityData.loading ? (
           <Skeleton rows={2} />
         ) : (cityData.data?.people.length ?? 0) === 0 ? (
-          <Empty title="Nobody has opted in here yet">
+          <div className="ui-card"><Empty title="Nobody has opted in here yet">
             People appear here only after turning on “Show me in Go Together”
             and choosing “Someone to go out with”.{" "}
             <Link href="/go-together/settings">Opt in yourself</Link>.
-          </Empty>
+          </Empty></div>
         ) : (
           <div className="mdp-grid">
             {cityData.data!.people.map((p) => (
@@ -204,6 +205,7 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
           </div>
         )}
       </section>
+      )}
 
       {me && (
         <section aria-labelledby="gt-mine" className="soc-section">
@@ -213,9 +215,9 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
           ) : (hosting.data?.items.length ?? 0) +
               (mine.data?.requests.length ?? 0) ===
             0 ? (
-            <Empty title="You have no outings yet">
+            <div className="ui-card"><Empty title="You have no outings yet">
               Create one, or ask to join an open outing above.
-            </Empty>
+            </Empty></div>
           ) : (
             <div className="mdp-grid">
               {hosting.data?.items.map((o) => (

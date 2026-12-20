@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
   Briefcase,
-  CalendarDays,
   Globe,
   Image as ImageIcon,
   MapPin,
@@ -248,7 +247,7 @@ export function ProfilePage({
       ) : view === "events" ? (
         <Card className="mdp-card">
           <EmptyState
-            icon={<CalendarDays size={28} />}
+            art="calendar"
             title="No upcoming events"
             action={{ label: "Browse events", href: "/events" }}
           >

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { EmptyArt, type EmptyArtName } from "@/components/artwork/empty-art";
 import { Button } from "./button";
 
 /**
@@ -7,6 +8,7 @@ import { Button } from "./button";
  */
 export function EmptyState({
   icon,
+  art,
   title,
   children,
   action,
@@ -14,6 +16,8 @@ export function EmptyState({
   headingLevel = 2,
 }: {
   icon?: ReactNode;
+  /** A drawing instead of the small icon: for a page or card whose main content is empty. */
+  art?: EmptyArtName;
   title: string;
   children?: ReactNode;
   action?: { label: string; href?: string; onClick?: () => void };
@@ -23,7 +27,9 @@ export function EmptyState({
   const H = `h${headingLevel}` as "h1" | "h2" | "h3" | "h4";
   return (
     <div className="ui-empty">
-      {icon && (
+      {art ? (
+        <EmptyArt name={art} />
+      ) : icon && (
         <span className="ui-empty__icon" aria-hidden="true">
           {icon}
         </span>

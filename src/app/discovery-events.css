@@ -35,7 +35,14 @@
 @media (max-width: 600px) { .venue-submit-head { align-items: flex-start; flex-direction: column; } .venue-submit-head svg { width: 110px; } }
 @media (max-width: 700px) { .ev-profile-art { width: 140px; right: 0; opacity: .55; } }
 .ev-overview-green { background: #31a24c; } .ev-overview-purple { background: #8b5cf6; } .ev-overview-orange { background: #ff7a00; } .ev-overview-pink { background: #e4405f; }
-@media (max-width: 680px) { .ev-overview { grid-template-columns: 1fr; gap: 8px; } .ev-overview > div { min-height: 60px; } }
+/* Phones: the three figures stay in one row, icon above the text. */
+@media (max-width: 680px) {
+  .ev-overview { gap: 8px; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
+  .ev-overview > div { flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; }
+  .ev-overview-icon { width: 32px; height: 32px; border-radius: 9px; }
+  .ev-overview b { font-size: 14px; white-space: normal; }
+  .ev-overview small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
 
 /* Calendar grid gets the same colourful, compact event treatment as the listings. */
 .ev-cal { gap: 8px; }
@@ -43,8 +50,8 @@
 .ev-cal-d:not(.ev-cal-empty):hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgb(20 50 90 / 12%); }
 .ev-cal-today { outline: 2px solid #0866ff; background: color-mix(in srgb, #0866ff 5%, var(--surface)); }
 .ev-cal-e { display: block; min-height: 24px; padding: 4px 7px; background: linear-gradient(105deg, #0866ff, #5148e5); }
-.ev-cal-e.ev-st-going { background: linear-gradient(105deg, #31a24c, #00a3a3); }
-.ev-cal-e.ev-st-interested { background: linear-gradient(105deg, #e4405f, #8b5cf6); }
+.ev-cal-e.ev-st-going { background: linear-gradient(105deg, #15803d, #0f766e); }
+.ev-cal-e.ev-st-interested { background: linear-gradient(105deg, #be185d, #7c3aed); }
 .vn-results { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 16px; }
 .vn-card { border-radius: 14px; overflow: hidden; border-top: 3px solid #0866ff; box-shadow: 0 6px 20px rgb(20 50 90 / 8%); transition: transform .18s ease, box-shadow .18s ease; }
 .vn-card:nth-child(4n + 2) { border-top-color: #31a24c; } .vn-card:nth-child(4n + 3) { border-top-color: #8b5cf6; } .vn-card:nth-child(4n) { border-top-color: #ff7a00; }
@@ -95,6 +102,8 @@
 .ev-ok { background: var(--success-soft); color: var(--success); border-radius: var(--radius-card); padding: var(--space-3) var(--space-4); margin: 0; }
 .ev-danger { background: var(--danger-soft); color: var(--danger); }
 .ev-line { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: var(--fs-meta); }
+.ev-card .ev-line { column-gap: 10px; }
+.ev-attend { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .ev-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
 .ev-canceled { background: var(--danger-soft) !important; color: var(--danger) !important; }
 .ev-mine { background: var(--brand-soft) !important; color: var(--brand-soft-text) !important; }
@@ -108,7 +117,7 @@
 .ev-count { font-size: var(--fs-meta); color: var(--text-2); margin: 0; }
 .ev-empty-body { text-align: center; color: var(--text-2); padding: 0 var(--space-5) var(--space-6); margin-top: calc(var(--space-4) * -1); max-width: 560px; margin-inline: auto; }
 .ev-empty-body p { margin: 0 0 var(--space-2); }
-.ev-empty-body a:not(.mdp-btn) { color: var(--brand-text); font-weight: 600; }
+.ev-empty-body p a:not(.mdp-btn) { color: var(--brand-text); font-weight: 600; }
 .ev-empty-body .ev-actions { justify-content: center; margin-top: var(--space-3); }
 
 /* ---- Event tile (grid card) ---- */
@@ -264,7 +273,6 @@
 .ev-cal-today { outline: 2px solid var(--brand); }
 .ev-cal-n { font-weight: 700; font-size: var(--fs-meta); }
 .ev-cal-e { font-size: var(--fs-small); border-radius: 4px; padding: 2px 6px; color: var(--on-brand); background: var(--brand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ev-st-interested { background: var(--surface-3); color: var(--text-1); }
 .ev-st-waitlist, .ev-st-pending_approval { background: var(--warning-soft); color: var(--warning); }
 
 /* Organizer / artist profile: cover + avatar overlap, like a profile page */
@@ -397,7 +405,10 @@
   /* Room for the sticky RSVP bar (about 72px) plus the shell bottom tab bar, so the last content stays visible. */
   .ev-detail { padding-bottom: calc(88px + var(--mdp-bottom-bar-h, 0px) + env(safe-area-inset-bottom, 0px)); }
   .ev-cal-d { min-height: 64px; }
-  .ev-cal-e { font-size: 10px; }
+  /* Too narrow for titles: a bar per plan, the full list is under the grid. */
+  .ev-cal { gap: 3px; }
+  .ev-cal-d { min-height: 52px; }
+  .ev-cal-e { min-height: 8px; height: 8px; padding: 0; font-size: 0; border-radius: 4px; }
   .ev-table { display: block; overflow-x: auto; }
   .ev-profile { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 64px var(--space-4) var(--space-4); }
   .ev-profile::before { height: 96px; }
@@ -455,6 +466,7 @@
 .ev-side .hub-btn { justify-content: center; }
 @media (max-width: 1180px) { .ev-columns { grid-template-columns: minmax(0, 1fr); } }
 .ev-badges .ev-srcbadge { display: block; line-height: 1.5; }
+:is(.ev-page, .vn-page) .mdp-page-head .mdp-kicker { color: rgb(255 255 255 / 92%); }
 :is(.ev-page, .vn-page) .mdp-page-head .mdp-btn.mdp-primary { background: #fff; color: #0b57d0; }
 :is(.ev-page, .vn-page) .mdp-page-head .mdp-btn.mdp-primary:hover { background: #eaf3ff; }
 
@@ -463,8 +475,26 @@
 .nl-wrap .nl-banner :is(h1, p) { color: #fff; }
 .nl-wrap .nl-banner svg { width: 100%; height: auto; max-height: 150px; }
 .nl-cities { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; width: 100%; margin-top: 16px; }
-.nl-cities a { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 12px 14px; border-radius: 12px; color: #fff; font-weight: 700; background: linear-gradient(125deg, #0866ff, #0891b2); }
+.nl-cities a { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 12px 14px; border-radius: 12px; color: #fff; font-weight: 700; background: linear-gradient(125deg, #0757de, #0e7490); }
+.mdp-city-prompt .mdp-city { display: flex; justify-content: center; }
+.mdp-city-prompt .nl-cities { width: auto; margin: 0; padding: 0 var(--space-5) var(--space-5); }
+.mdp-city-prompt .mdp-city-trigger { background: var(--brand) !important; color: var(--on-brand) !important; padding-inline: 18px; border-radius: var(--radius-sm); }
+@media (max-width: 600px) { .nl-cities { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nl-cities a { min-height: 48px; } }
 .nl-cities a:nth-child(4n + 2) { background: linear-gradient(125deg, #7c3aed, #be185d); }
 .nl-cities a:nth-child(4n + 3) { background: linear-gradient(125deg, #15803d, #0f766e); }
 .nl-cities a:nth-child(4n) { background: linear-gradient(125deg, #c2410c, #be123c); }
 @media (max-width: 600px) { .nl-wrap .nl-banner { grid-template-columns: minmax(0, 1fr); } .nl-wrap .nl-banner svg { display: none; } }
+
+/* Calendar: the month's plans as a list. */
+.ev-agenda { padding: var(--space-4); }
+.ev-agenda h2 { margin: 0 0 var(--space-2); font-size: var(--fs-h2); }
+.ev-agenda ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 4px var(--space-4); }
+.ev-agenda li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; min-width: 0; }
+.ev-agenda .ev-stamp { position: static; flex: none; background: var(--brand-soft); box-shadow: none; }
+.ev-agenda-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.ev-agenda-text a { font-weight: 600; overflow-wrap: anywhere; }
+.ev-agenda-text a:hover { text-decoration: underline; }
+.ev-agenda-text small { color: var(--text-2); }
+.ev-agenda-status { flex: none; border-radius: 999px; padding: 3px 10px; font-size: var(--fs-small); font-weight: 600; background: var(--surface-3); color: var(--text-1); }
+.ev-agenda-status.ev-st-going { background: var(--success-soft); color: var(--success); }
+.ev-agenda-status.ev-st-interested { background: var(--brand-soft); color: var(--brand-soft-text); }

@@ -1,6 +1,6 @@
 "use client";
 // Shared UI helpers for the social, Go Together and communities modules.
-import { LogIn, Sparkles } from "lucide-react";
+import type { EmptyArtName } from "@/components/artwork/empty-art";
 import { Button, Card, EmptyState, ListSkeleton } from "@/components/ui";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/client";
@@ -122,12 +122,14 @@ export function ErrorBox({
 export function Empty({
   title,
   children,
+  art = "people",
 }: {
   title: string;
   children?: React.ReactNode;
+  art?: EmptyArtName;
 }) {
   return (
-    <EmptyState icon={<Sparkles size={28} aria-hidden="true" />} title={title}>
+    <EmptyState art={art} title={title}>
       {children}
     </EmptyState>
   );
@@ -140,7 +142,7 @@ export function SignInPrompt({ what, headingLevel }: { what: string; headingLeve
   return (
     <Card className="soc-signin">
       <EmptyState
-        icon={<LogIn size={28} aria-hidden="true" />}
+        art="lock"
         title={`Sign in to ${what}.`}
         headingLevel={headingLevel}
       />

@@ -7,7 +7,7 @@ import type { ModuleProps } from "../router";
 import { useCity } from "../shell-widgets";
 import { Empty, ErrorBox, SignInPrompt, Skeleton, type UserCard, label, useApi } from "../soc-ui";
 import { type Community, type EventLite } from "./types";
-import { CommunityCard, Discover } from "./discover";
+import { CommunityCard} from "./discover";
 import { EventList } from "./events";
 
 export function MyGroups({ me }: { me: ModuleProps["me"] }) {
@@ -33,7 +33,7 @@ export function MyGroups({ me }: { me: ModuleProps["me"] }) {
       ) : error ? (
         <ErrorBox error={error} onRetry={reload} />
       ) : !data?.items.length ? (
-        <Empty title="Your community list is ready to grow">
+        <Empty title="You have not joined a community yet">
           <Link href="/communities">Discover communities</Link> in your city.
         </Empty>
       ) : (
@@ -216,7 +216,7 @@ export function Networking({ me }: { me: ModuleProps["me"] }) {
         ) : events.error ? (
           <ErrorBox error={events.error} onRetry={events.reload} />
         ) : !evItems.length ? (
-          <Empty title="No upcoming events in this category">
+          <Empty art="calendar" title="No upcoming events in this category">
             Events arrive from organizer submissions and approved data imports.
           </Empty>
         ) : (

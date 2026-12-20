@@ -71,7 +71,7 @@ export function CreatorsPage({ creators, loading, explore = false }: { creators:
       ) : rows.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<Search size={28} />}
+            art="search"
             title={creators.length ? "No creators match" : "No creators yet"}
             action={needle || cat !== "All" ? { label: "Clear filters", onClick: () => { setQ(""); setCat("All"); } } : undefined}
           >

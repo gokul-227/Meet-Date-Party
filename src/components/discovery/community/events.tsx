@@ -28,7 +28,7 @@ export function CommunityEvents({ slug }: { slug: string }) {
   if (error) return <ErrorBox error={error} onRetry={reload} />;
   if (!data?.items.length)
     return (
-      <Empty title="No upcoming events">
+      <Empty art="calendar" title="No upcoming events">
         Organizers can link events to this community when they create them.
       </Empty>
     );

@@ -5,10 +5,13 @@ import Link from "next/link";
 import { api } from "@/lib/client";
 import { EURO_PATTERN, centsToEuro, euroToCents } from "@/lib/euro-input";
 import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/lib/discovery/taxonomy";
-import { describeRrule, validRrule } from "@/lib/discovery/events-rules";
+import { describeRrule, repeatChoices, validRrule } from "@/lib/discovery/events-rules";
 import type { ModuleProps } from "./router";
 import { useCity, type CityChoice } from "./shell-widgets";
-import { NeedSignIn, Status, genreLabel, type VenueItemT } from "./ev-common";
+import { CityField, CreatePage } from "./create-page";
+import { MapPin, Ticket } from "lucide-react";
+import { eventCoverCategory } from "@/lib/media/covers";
+import { NeedSignIn, Status, genreLabel, whenText, type VenueItemT } from "./ev-common";
 
 export type EventFormValue = {
   title: string;
@@ -142,14 +145,20 @@ export function toPayload(v: EventFormValue) {
   };
 }
 
-export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { initial: EventFormValue; submitLabel: string; onSubmit: (v: EventFormValue) => Promise<void>; cityLocked?: boolean }) {
-  const [v, setV] = useState(initial),
+export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, onChange }: { initial: EventFormValue; /** Selected city while creating; changing it keeps everything typed so far. */ city?: CityChoice | null; /** Every edit, for a live preview. */ onChange?: (v: EventFormValue) => void; submitLabel: string; onSubmit: (v: EventFormValue) => Promise<void>; cityLocked?: boolean }) {
+  const [typed, setV] = useState(initial),
     [busy, setBusy] = useState(false),
     [msg, setMsg] = useState<{ ok?: string; err?: string }>({}),
     [venues, setVenues] = useState<VenueItemT[]>([]),
     [venueQ, setVenueQ] = useState(""),
     [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
-  const set = (p: Partial<EventFormValue>) => setV((x) => ({ ...x, ...p }));
+  // A venue belongs to one city, so it only counts while that city is selected.
+  const v: EventFormValue = city && city.slug !== typed.city ? { ...typed, city: city.slug, cityName: city.name, venueId: "" } : typed;
+  const set = (p: Partial<EventFormValue>) => {
+    const next = { ...v, ...p };
+    setV(next);
+    onChange?.(next);
+  };
   useEffect(() => {
     api<{ id: string; name: string }[]>("organizers?mine=1").then(setOrgs).catch(() => setOrgs([]));
   }, []);
@@ -164,6 +173,9 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { init
   }, [v.city, venueQ]);
   const rr = v.recurrence.trim().toUpperCase();
   const rrOk = validRrule(rr);
+  const choices = repeatChoices(v.start);
+  const [custom, setCustom] = useState(false);
+  const repeat = custom || (rr && !choices.some(([rule]) => rule === rr)) ? "custom" : rr;
   return (
     <form
       className="mdp-form ev-form"
@@ -244,21 +256,40 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { init
           </label>
         </div>
         <label>
-          Repeats (optional RRULE)
-          <input name="recurrence" value={v.recurrence} onChange={(e) => set({ recurrence: e.target.value })} placeholder="FREQ=WEEKLY;BYDAY=FR" aria-invalid={!rrOk} aria-describedby="rr-help" />
+          Repeats
+          <select
+            name="repeats"
+            value={repeat}
+            onChange={(e) => {
+              setCustom(e.target.value === "custom");
+              if (e.target.value !== "custom") set({ recurrence: e.target.value });
+            }}
+          >
+            <option value="">Does not repeat</option>
+            {choices.map(([rule, text]) => (
+              <option key={rule} value={rule}>
+                {text}
+              </option>
+            ))}
+            <option value="custom">Custom rule…</option>
+          </select>
         </label>
-        <small id="rr-help" className={rrOk ? "mdp-muted" : "mdp-error"}>
-          {rr ? (rrOk ? describeRrule(rr) : "Use a rule such as FREQ=WEEKLY;BYDAY=FR or FREQ=MONTHLY;BYDAY=-1SA.") : "Shown on the event page and in calendar files. Dates are not expanded into separate events."}
-        </small>
+        {repeat === "custom" && (
+          <label>
+            Custom rule (iCalendar RRULE)
+            <input name="recurrence" value={v.recurrence} onChange={(e) => set({ recurrence: e.target.value })} placeholder="FREQ=WEEKLY;BYDAY=FR" aria-invalid={!rrOk} aria-describedby="rr-help" />
+            <small id="rr-help" className={rrOk ? "mdp-muted" : "mdp-error"}>
+              {rr && rrOk ? describeRrule(rr) : "For example FREQ=WEEKLY;BYDAY=FR or FREQ=MONTHLY;BYDAY=-1SA."}
+            </small>
+          </label>
+        )}
+        {rr && <small className="mdp-muted">The repeat is shown on the event page and in calendar files. Guests sign up for the first date.</small>}
         <small className="mdp-muted">Times use your device&apos;s time zone and are shown to guests in the city&apos;s zone.</small>
       </fieldset>
 
       <fieldset>
         <legend>Where</legend>
-        <p className="mdp-muted">
-          City: <b>{v.cityName || "none selected"}</b>
-          {!cityLocked && " (change it with the city selector in the top bar)"}
-        </p>
+        <CityField name={v.cityName || undefined} locked={cityLocked} />
         <label>
           Find a venue in this city
           <input name="venueQ" value={venueQ} onChange={(e) => setVenueQ(e.target.value)} placeholder="Search venues" disabled={!v.city} />
@@ -368,13 +399,14 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked }: { init
       <button className="mdp-btn mdp-primary" type="submit" disabled={busy || !v.city || !rrOk}>
         {busy ? "Saving…" : submitLabel}
       </button>
-      {!v.city && <small className="mdp-muted">Choose a city in the top bar first.</small>}
+      {!v.city && <small className="mdp-muted">Choose a city under “Where” to publish.</small>}
     </form>
   );
 }
 
 export function EventCreate({ me }: ModuleProps) {
   const city = useCity();
+  const [draft, setDraft] = useState(() => emptyForm(null));
   const [done, setDone] = useState<{ slug: string; status: string; inviteUrl: string | null } | null>(null);
   if (!me) return <NeedSignIn what="create an event" />;
   if (done)
@@ -399,15 +431,36 @@ export function EventCreate({ me }: ModuleProps) {
         </p>
       </section>
     );
+  const start = draft.start ? new Date(draft.start) : null;
+  const place = draft.venueName || city?.name || "";
   return (
-    <section className="mdp-card">
-      <h1>Create an event</h1>
+    <CreatePage
+      title="Create an event"
+      intro="Free to publish. Guests can save it, RSVP and get a QR ticket."
+      art="calendar"
+      preview={{
+        cover: eventCoverCategory(draft.category, draft.title),
+        image: draft.imageUrl,
+        kicker: start ? whenText(start.toISOString()) : "Date and time",
+        title: draft.title || "Your event title",
+        lines: [
+          { icon: MapPin, text: place || "City or venue" },
+          { icon: Ticket, text: draft.isFree ? "Free" : draft.priceMin ? `From ${draft.priceMin} ${draft.currency.toUpperCase()}` : "Price not set yet" },
+        ],
+      }}
+      steps={[
+        "Your event goes live at once. Events for adults and public private parties are checked by a moderator first.",
+        "You get a manage page with guests, invite links and door check-in.",
+        "You can edit or cancel at any time. Guests are told about a new time, a new place or a cancellation.",
+      ]}
+    >
       <EventForm
-        key={city?.slug ?? "none"}
-        initial={emptyForm(city)}
+        initial={draft}
+        city={city}
+        onChange={setDraft}
         submitLabel="Publish event"
         onSubmit={async (v) => setDone(await api("events", toPayload(v)))}
       />
-    </section>
+    </CreatePage>
   );
 }

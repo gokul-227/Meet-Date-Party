@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canViewEvent, canRsvp, canManage, submissionStatus, decideRsvp, approvalStatus, pickPromotions, validRrule, describeRrule, ticketCode, normalizeTicketCode, type AccessEvent } from "@/lib/discovery/events-rules";
+import { canViewEvent, canRsvp, canManage, submissionStatus, decideRsvp, approvalStatus, pickPromotions, validRrule, describeRrule, repeatChoices, ticketCode, normalizeTicketCode, type AccessEvent } from "@/lib/discovery/events-rules";
 import { presetRange, monthRange, encodeDateCursor, decodeDateCursor, decodeOffset, zonedParts } from "@/lib/discovery/events-dates";
 import { buildIcs, foldLine } from "@/lib/discovery/events-ics";
 import { randomBytes } from "node:crypto";
@@ -157,5 +157,19 @@ describe("recurrence, tickets and ics", () => {
     expect(ics).toContain("SUMMARY:Techno\\; night\\, live");
     expect(ics).toContain("RRULE:FREQ=WEEKLY;BYDAY=SA");
     expect(foldLine("A".repeat(160)).split("\r\n ").map((l) => l.length)).toEqual([75, 74, 11]);
+  });
+});
+
+describe("repeat choices in the event form", () => {
+  it("follow the chosen start day", () => {
+    const labels = repeatChoices("2026-12-18T20:00").map(([, l]) => l); // a Friday, the third one
+    expect(labels).toEqual(["Every day", "Every week on Friday", "Every 2 weeks on Friday", "Every month on the third Friday", "Every year"]);
+  });
+  it("use the last weekday for a fifth one and stay valid without a date", () => {
+    expect(repeatChoices("2026-12-31T20:00")[3][0]).toBe("FREQ=MONTHLY;BYDAY=-1TH");
+    for (const [rule, label] of [...repeatChoices(""), ...repeatChoices("2026-12-31T20:00")]) {
+      expect(validRrule(rule)).toBe(true);
+      expect(label).toBeTruthy();
+    }
   });
 });

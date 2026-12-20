@@ -861,14 +861,14 @@ body.mdp-noscroll {
   .mdp-search input {
     width: 130px;
   }
-  .mdp-city-trigger span {
+  .mdp-topbar .mdp-city-trigger span {
     max-width: 90px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 }
 @media (max-width: 1260px) {
-  .mdp-city-trigger span {
+  .mdp-topbar .mdp-city-trigger span {
     display: none;
   }
   .mdp-search {
@@ -1585,12 +1585,8 @@ body.mdp-noscroll {
 .mdp-shortcuts .mdp-shortcut:nth-child(6n) .mdp-ico { background: color-mix(in srgb, #00a3a3 14%, var(--surface)); color: #007f79; }
 .mdp-module__cats a { min-height: 44px; border-radius: 10px; transition: background .16s ease, transform .16s ease; }
 .mdp-module__cats a:hover { background: var(--surface-hover); transform: translateX(2px); }
-.mdp-module__cats a .mdp-category-glyph { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-right: 10px; border-radius: 9px; background: color-mix(in srgb, #0866ff 15%, var(--surface)); color: #0866ff; }
-.mdp-module__cats li:nth-child(6n + 2) .mdp-category-glyph { background: color-mix(in srgb, #e4405f 15%, var(--surface)); color: #d93055; }
-.mdp-module__cats li:nth-child(6n + 3) .mdp-category-glyph { background: color-mix(in srgb, #31a24c 15%, var(--surface)); color: #1f8a3c; }
-.mdp-module__cats li:nth-child(6n + 4) .mdp-category-glyph { background: color-mix(in srgb, #ff7a00 15%, var(--surface)); color: #c65a00; }
-.mdp-module__cats li:nth-child(6n + 5) .mdp-category-glyph { background: color-mix(in srgb, #8b5cf6 15%, var(--surface)); color: #6d28d9; }
-.mdp-module__cats li:nth-child(6n) .mdp-category-glyph { background: color-mix(in srgb, #00a3a3 15%, var(--surface)); color: #007f79; }
+/* --cat is the category's own colour (components/category-icons.tsx); the ink tokens keep it readable in both themes. */
+.mdp-category-glyph { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-right: 10px; border-radius: 9px; background: color-mix(in srgb, var(--cat, #0866ff) 15%, var(--surface)); color: color-mix(in srgb, var(--cat, #0866ff) var(--tint-ink), var(--tint-toward)); }
 .mdp-module__create { border-radius: 10px; font-weight: 700; min-height: 42px; }
 /* Dark mode readability for coloured nav & rail glyphs */
 @media (prefers-color-scheme: dark) {
@@ -1601,18 +1597,12 @@ body.mdp-noscroll {
   :root:not([data-theme="light"]) .mdp-tabs .mdp-tab:nth-child(4):is(:hover, .is-active) { color: #c4b5fd; }
   :root:not([data-theme="light"]) .mdp-tabs .mdp-tab:nth-child(5):is(:hover, .is-active) { color: #fdba74; }
   :root:not([data-theme="light"]) .mdp-tabs .mdp-tab:nth-child(6):is(:hover, .is-active) { color: #5eead4; }
-  :root:not([data-theme="light"]) .mdp-shortcut .mdp-ico,
-  :root:not([data-theme="light"]) .mdp-module__cats a .mdp-category-glyph { color: #82baff; }
-  :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n + 2) .mdp-ico,
-  :root:not([data-theme="light"]) .mdp-module__cats li:nth-child(6n + 3) .mdp-category-glyph { color: #6ee7b7; }
-  :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n + 3) .mdp-ico,
-  :root:not([data-theme="light"]) .mdp-module__cats li:nth-child(6n + 5) .mdp-category-glyph { color: #c4b5fd; }
-  :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n + 4) .mdp-ico,
-  :root:not([data-theme="light"]) .mdp-module__cats li:nth-child(6n + 4) .mdp-category-glyph { color: #fdba74; }
-  :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n + 5) .mdp-ico,
-  :root:not([data-theme="light"]) .mdp-module__cats li:nth-child(6n + 2) .mdp-category-glyph { color: #fda4af; }
-  :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n) .mdp-ico,
-  :root:not([data-theme="light"]) .mdp-module__cats li:nth-child(6n) .mdp-category-glyph { color: #5eead4; }
+  :root:not([data-theme="light"]) .mdp-shortcut .mdp-ico { color: #82baff; }
+  :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n + 2) .mdp-ico { color: #6ee7b7; }
+  :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n + 3) .mdp-ico { color: #c4b5fd; }
+  :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n + 4) .mdp-ico { color: #fdba74; }
+  :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n + 5) .mdp-ico { color: #fda4af; }
+  :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n) .mdp-ico { color: #5eead4; }
 }
 :root[data-theme="dark"] .mdp-tabs .mdp-tab.is-active,
 :root[data-theme="dark"] .mdp-tab:hover { color: #82baff; }
@@ -1621,18 +1611,12 @@ body.mdp-noscroll {
 :root[data-theme="dark"] .mdp-tabs .mdp-tab:nth-child(4):is(:hover, .is-active) { color: #c4b5fd; }
 :root[data-theme="dark"] .mdp-tabs .mdp-tab:nth-child(5):is(:hover, .is-active) { color: #fdba74; }
 :root[data-theme="dark"] .mdp-tabs .mdp-tab:nth-child(6):is(:hover, .is-active) { color: #5eead4; }
-:root[data-theme="dark"] .mdp-shortcut .mdp-ico,
-:root[data-theme="dark"] .mdp-module__cats a .mdp-category-glyph { color: #82baff; }
-:root[data-theme="dark"] .mdp-shortcuts .mdp-shortcut:nth-child(6n + 2) .mdp-ico,
-:root[data-theme="dark"] .mdp-module__cats li:nth-child(6n + 3) .mdp-category-glyph { color: #6ee7b7; }
-:root[data-theme="dark"] .mdp-shortcuts .mdp-shortcut:nth-child(6n + 3) .mdp-ico,
-:root[data-theme="dark"] .mdp-module__cats li:nth-child(6n + 5) .mdp-category-glyph { color: #c4b5fd; }
-:root[data-theme="dark"] .mdp-shortcuts .mdp-shortcut:nth-child(6n + 4) .mdp-ico,
-:root[data-theme="dark"] .mdp-module__cats li:nth-child(6n + 4) .mdp-category-glyph { color: #fdba74; }
-:root[data-theme="dark"] .mdp-shortcuts .mdp-shortcut:nth-child(6n + 5) .mdp-ico,
-:root[data-theme="dark"] .mdp-module__cats li:nth-child(6n + 2) .mdp-category-glyph { color: #fda4af; }
-:root[data-theme="dark"] .mdp-shortcuts .mdp-shortcut:nth-child(6n) .mdp-ico,
-:root[data-theme="dark"] .mdp-module__cats li:nth-child(6n) .mdp-category-glyph { color: #5eead4; }
+:root[data-theme="dark"] .mdp-shortcut .mdp-ico { color: #82baff; }
+:root[data-theme="dark"] .mdp-shortcuts .mdp-shortcut:nth-child(6n + 2) .mdp-ico { color: #6ee7b7; }
+:root[data-theme="dark"] .mdp-shortcuts .mdp-shortcut:nth-child(6n + 3) .mdp-ico { color: #c4b5fd; }
+:root[data-theme="dark"] .mdp-shortcuts .mdp-shortcut:nth-child(6n + 4) .mdp-ico { color: #fdba74; }
+:root[data-theme="dark"] .mdp-shortcuts .mdp-shortcut:nth-child(6n + 5) .mdp-ico { color: #fda4af; }
+:root[data-theme="dark"] .mdp-shortcuts .mdp-shortcut:nth-child(6n) .mdp-ico { color: #5eead4; }
 
 /* Right rail promo card & richer section headers */
 .mdp-rail-section {

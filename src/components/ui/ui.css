@@ -601,6 +601,11 @@ a.ui-card-header__name:hover {
   color: var(--brand-soft-text);
   margin-bottom: var(--space-2);
 }
+.ui-empty__art {
+  width: 168px;
+  max-width: 60%;
+  margin-bottom: var(--space-1);
+}
 .ui-empty__title {
   color: var(--text-1);
   font-size: var(--fs-h2);

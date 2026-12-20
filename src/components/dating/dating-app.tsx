@@ -45,7 +45,7 @@ import { Chats } from "./chat";
 import { Likes } from "./likes";
 import { Matches } from "./matches";
 import { Discover, Person } from "./discover";
-import { Empty as PageEmpty } from "./parts";
+import { Empty } from "./parts";
 import { Preferences } from "./preferences";
 import { DatingShell } from "./shell";
 import { ProfileCardSkeleton } from "./skeleton";
@@ -187,7 +187,7 @@ function Shell() {
           path="*"
           element={
             <div className="dt-card">
-              <PageEmpty
+              <Empty
                 title="This page does not exist"
                 text="The link may be old or mistyped."
                 link="/discover"
@@ -218,30 +218,6 @@ function Heading({
         {sub && <p>{sub}</p>}
       </div>
       {children}
-    </div>
-  );
-}
-function Empty({
-  title,
-  text,
-  link,
-}: {
-  title: string;
-  text: string;
-  link?: string;
-}) {
-  return (
-    <div className="empty">
-      <span className="empty-icon">
-        <Heart />
-      </span>
-      <h2>{title}</h2>
-      <p>{text}</p>
-      {link && (
-        <Link className="button" to={link}>
-          Keep exploring <ArrowRight size={16} />
-        </Link>
-      )}
     </div>
   );
 }
@@ -1100,8 +1076,9 @@ function Notifications() {
         </div>
       ) : (
         <Empty
-          title="All quiet for now."
-          text="We'll let you know when there's a new spark."
+          art="bell"
+          title="No dating updates yet"
+          text="New likes, matches and messages show up here."
         />
       )}
       <Pager

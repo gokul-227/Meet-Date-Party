@@ -227,7 +227,7 @@ export function EventsDiscover({ me }: ModuleProps) {
       {loading ? (
         <Loading label="Loading events" />
       ) : items.length === 0 && !error ? (
-        <Empty title="No events match these filters">
+        <Empty art="search" title="No events match these filters">
           <p>Events appear when organizers publish them or administrators import them from attributed open data sources.</p>
           <p className="ev-actions ev-center">
             <button className="mdp-btn" onClick={reset}>

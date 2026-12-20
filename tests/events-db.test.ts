@@ -150,6 +150,26 @@ describe("events API (database)", () => {
     expect((dash.data as { totals: { checkedIn: number } }).totals.checkedIn).toBe(1);
   });
 
+  it("tells guests about a new time or place, but not about other edits", async () => {
+    if (!dbReady) return;
+    const base = { title: `${P} Moving Night`, category: "social", startsAt: new Date(Date.now() + 5 * 86400e3).toISOString(), city: `${P}-city`, venueName: "Old hall", isFree: true, visibility: "PUBLIC" };
+    const created = await ev(users.owner, "POST", "events", base);
+    expect(created.status).toBeLessThan(300);
+    const { id } = created.data as { id: string };
+    expect((await ev(users.alice, "POST", `events/${id}/rsvp`, { status: "GOING" })).status).toBeLessThan(300);
+    const told = () => db.notification.findMany({ where: { userId: users.alice.id, type: "event.changed" }, orderBy: { createdAt: "asc" } });
+
+    expect((await ev(users.owner, "POST", `events/${id}/update`, { ...base, description: "More detail" })).status).toBe(200);
+    expect(await told()).toHaveLength(0);
+
+    const later = new Date(Date.now() + 6 * 86400e3).toISOString();
+    expect((await ev(users.owner, "POST", `events/${id}/update`, { ...base, startsAt: later, venueName: "New hall" })).status).toBe(200);
+    const rows = await told();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].text).toContain("new time and place");
+    expect(await db.notification.count({ where: { userId: users.owner.id, type: "event.changed" } })).toBe(0);
+  });
+
   it("approval flow, adult review queue, adult gating and blocks", async () => {
     if (!dbReady) return;
     const { owner, alice, bob, admin } = users;

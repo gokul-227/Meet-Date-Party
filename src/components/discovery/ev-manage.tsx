@@ -113,7 +113,7 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
         <section className="mdp-card">
           <h2>Registrations</h2>
           {data.rsvps.length === 0 ? (
-            <Empty title="No registrations yet">
+            <Empty art="people" title="No registrations yet">
               <p>Guests appear here when they RSVP as going, join the waitlist or request to join.</p>
             </Empty>
           ) : (

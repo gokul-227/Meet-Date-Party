@@ -27,14 +27,6 @@ import {
   Moon,
   Music2,
   Plus,
-  Sparkles,
-  Heart,
-  Plane,
-  Trophy,
-  Palette,
-  Utensils,
-  Brain,
-  Code2,
   Search,
   Settings,
   ShieldCheck,
@@ -46,18 +38,18 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { COMMUNITY_CATEGORIES, EVENT_CATEGORIES } from "@/lib/discovery/taxonomy";
+import { CategoryGlyph } from "./category-icons";
 import { useRequireAuth } from "./auth-gate";
 import { OUTING_KIND_LABELS } from "./discovery/outing-kinds";
 
 type Item = { href: string; label: string; icon: LucideIcon };
-const CATEGORY_GLYPHS: LucideIcon[] = [Sparkles, Heart, Plane, Trophy, Palette, Utensils, Brain, Code2];
 export type ShellModule = {
   id: string;
   title: string;
   items: Item[];
   create?: { href: string; label: string };
   search?: { action: string; placeholder: string; hidden?: Record<string, string> };
-  categories?: { title: string; items: { href: string; label: string }[] };
+  categories?: { title: string; items: { href: string; label: string; category: string }[] };
 };
 
 const sentence = (s: string) => s.toLowerCase().replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -76,7 +68,7 @@ const EVENTS: ShellModule = {
   search: { action: "/events", placeholder: "Search events" },
   categories: {
     title: "Event types",
-    items: POPULAR_EVENT_TYPES.map((slug) => ({ href: `/events?category=${slug}`, label: EVENT_CATEGORIES.find(([s]) => s === slug)![1] })),
+    items: POPULAR_EVENT_TYPES.map((slug) => ({ href: `/events?category=${slug}`, label: EVENT_CATEGORIES.find(([s]) => s === slug)![1], category: slug })),
   },
 };
 const PLACES: ShellModule = {
@@ -107,7 +99,7 @@ const COMMUNITIES: ShellModule = {
   search: { action: "/communities", placeholder: "Search communities" },
   categories: {
     title: "Categories",
-    items: COMMUNITY_CATEGORIES.map((c) => ({ href: `/communities?category=${c}`, label: categoryLabel(c) })),
+    items: COMMUNITY_CATEGORIES.map((c) => ({ href: `/communities?category=${c}`, label: categoryLabel(c), category: c })),
   },
 };
 const TOGETHER: ShellModule = {
@@ -122,7 +114,7 @@ const TOGETHER: ShellModule = {
   create: { href: "/go-together/new", label: "Create outing" },
   categories: {
     title: "Kinds of outing",
-    items: Object.entries(OUTING_KIND_LABELS).map(([k, v]) => ({ href: `/go-together?kind=${k}`, label: v })),
+    items: Object.entries(OUTING_KIND_LABELS).map(([k, v]) => ({ href: `/go-together?kind=${k}`, label: v, category: k })),
   },
 };
 const STUDIO: ShellModule = {
@@ -244,14 +236,11 @@ export function ModuleNav({ m, route, signedIn }: { m: ShellModule; route: strin
         <nav aria-label={m.categories.title} className="mdp-module__cats">
           <h3>{m.categories.title}</h3>
           <ul>
-            {m.categories.items.map((c, index) => {
-              const Icon = CATEGORY_GLYPHS[index % CATEGORY_GLYPHS.length];
-              return (
+            {m.categories.items.map((c) => (
               <li key={c.href}>
-                <Link href={c.href}><span className="mdp-category-glyph" aria-hidden="true"><Icon size={16} /></span>{c.label}</Link>
+                <Link href={c.href}><CategoryGlyph category={c.category} />{c.label}</Link>
               </li>
-              );
-            })}
+            ))}
           </ul>
         </nav>
       )}

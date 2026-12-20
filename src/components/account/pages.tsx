@@ -102,7 +102,7 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
       {!rows ? null : rows.length === 0 ? (
         <Card>
           <EmptyState
-            icon={<Sparkles size={28} />}
+            art="heart"
             title="No subscriptions yet"
             action={{ label: "Discover creators", href: "/explore" }}
           >
@@ -258,7 +258,7 @@ export function StudioDashboard({ route, dashboard }: { route: string; dashboard
               <CardTitle>Subscribers</CardTitle>
             </div>
             {dashboard.subscriptions.length === 0 ? (
-              <EmptyState icon={<Users size={28} />} title="No subscribers yet">
+              <EmptyState art="people" title="No subscribers yet">
                 Share your profile to grow your circle.
               </EmptyState>
             ) : (
@@ -283,7 +283,7 @@ export function StudioDashboard({ route, dashboard }: { route: string; dashboard
               <CardTitle>Payments</CardTitle>
             </div>
             {dashboard.payments.length === 0 ? (
-              <EmptyState icon={<DollarSign size={28} />} title="No payments yet">
+              <EmptyState art="money" title="No payments yet">
                 Sandbox payments from subscribers appear here.
               </EmptyState>
             ) : (

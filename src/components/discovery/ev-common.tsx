@@ -5,7 +5,8 @@ import { usePrefetched } from "./prefetch";
 import { RemoteImg } from "@/components/remote-img";
 import { eventCover, venueCover } from "@/lib/media/covers";
 import Link from "next/link";
-import { CalendarDays, MapPin, Users, Star, ShieldAlert } from "lucide-react";
+import type { EmptyArtName } from "@/components/artwork/empty-art";
+import { MapPin, Users, Star, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/client";
 import { EVENT_CATEGORIES, VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import { encodeQr, qrSvgPath } from "@/lib/discovery/events-qr";
@@ -208,9 +209,8 @@ export function EventCard({ e, adult }: { e: EventCardT; adult?: boolean }) {
         <span className="ev-line">
           <b>{priceText(e)}</b>
           {e.counts.going + e.counts.interested > 0 && (
-            <span className="mdp-muted">
-              {" "}
-              · <Users size={13} aria-hidden /> {e.counts.going} going · {e.counts.interested} interested
+            <span className="mdp-muted ev-attend">
+              <Users size={13} aria-hidden /> {e.counts.going} going · {e.counts.interested} interested
             </span>
           )}
         </span>
@@ -297,10 +297,10 @@ export function ErrorBox({ error, retry }: { error: string; retry?: () => void }
     </div>
   );
 }
-export function Empty({ title, children, icon }: { title: string; children?: React.ReactNode; icon?: React.ReactNode }) {
+export function Empty({ title, children, art = "calendar" }: { title: string; children?: React.ReactNode; art?: EmptyArtName }) {
   return (
     <div className="ui-card">
-      <EmptyState icon={icon ?? <CalendarDays size={28} />} title={title} />
+      <EmptyState art={art} title={title} />
       {children && <div className="ev-empty-body">{children}</div>}
     </div>
   );
@@ -309,7 +309,7 @@ export function Empty({ title, children, icon }: { title: string; children?: Rea
 export function NeedSignIn({ what }: { what: string }) {
   return (
     <section className="ui-card">
-      <EmptyState icon={<ShieldAlert size={28} />} title="Sign in required" action={{ label: "Sign in", href: "/login" }}>
+      <EmptyState art="lock" title="Sign in required" action={{ label: "Sign in", href: "/login" }}>
         Please sign in to {what}.
       </EmptyState>
     </section>

@@ -2,11 +2,21 @@
 // /events/tickets (QR tickets) and /events/calendar (month view of the user's RSVPs).
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Compass, Ticket } from "lucide-react";
+import { CalendarDays, CalendarHeart, Check, ChevronLeft, ChevronRight, QrCode as QrIcon, Ticket, type LucideIcon } from "lucide-react";
 import type { ModuleProps } from "./router";
-import { Empty, ErrorBox, Loading, NeedSignIn, QrCode, fmtDate, rsvpLabel, useApi, type EventCardT } from "./ev-common";
+import { DateStamp, Empty, ErrorBox, Loading, NeedSignIn, QrCode, fmtDate, rsvpLabel, useApi, whenText, type EventCardT } from "./ev-common";
 
 type TicketT = { id: string; status: string; ticketCode: string | null; checkedInAt: string | null; event: EventCardT };
+
+/** One figure from the member's own data in the row under the page title. */
+function Fact({ tone, icon: Icon, value, label }: { tone: "blue" | "green" | "purple"; icon: LucideIcon; value: string; label: string }) {
+  return (
+    <div>
+      <span className={"ev-overview-icon ev-overview-" + tone} aria-hidden="true"><Icon size={20} /></span>
+      <span><b>{value}</b><small>{label}</small></span>
+    </div>
+  );
+}
 
 export function MyTickets({ me }: ModuleProps) {
   const [past, setPast] = useState(false);
@@ -25,12 +35,22 @@ export function MyTickets({ me }: ModuleProps) {
           </button>
         </div>
       </header>
-      <section className="ev-overview" aria-label="Ticket overview"><div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><Ticket size={20} /></span><span><b>{data?.length ?? 0}</b><small>{past ? "Past tickets loaded" : "Upcoming tickets loaded"}</small></span></div><div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><CalendarDays size={20} /></span><span><b>Ready when you are</b><small>Save event dates to your calendar</small></span></div><div><span className="ev-overview-icon ev-overview-purple" aria-hidden="true"><Ticket size={20} /></span><span><b>Entry details</b><small>Show your code at the door</small></span></div></section>
+      {!!data?.length && (
+        <section className="ev-overview" aria-label="Ticket overview">
+          <Fact tone="blue" icon={Ticket} value={String(data.length)} label={past ? (data.length === 1 ? "Past ticket" : "Past tickets") : data.length === 1 ? "Upcoming ticket" : "Upcoming tickets"} />
+          {!past && <Fact tone="green" icon={CalendarDays} value={whenText(data[0].event.startsAt, data[0].event.timezone)} label={`Next: ${data[0].event.title}`} />}
+          {past ? (
+            <Fact tone="purple" icon={Check} value={String(data.filter((t) => t.checkedInAt).length)} label="Checked in at the door" />
+          ) : (
+            <Fact tone="purple" icon={QrIcon} value={String(data.filter((t) => t.ticketCode).length)} label="With an entry code to show at the door" />
+          )}
+        </section>
+      )}
       {error && <ErrorBox error={error} retry={reload} />}
       {loading ? (
         <Loading label="Loading tickets" />
       ) : !data?.length ? (
-        <Empty title={past ? "No past tickets" : "No upcoming tickets"}>
+        <Empty art="ticket" title={past ? "No past tickets" : "No upcoming tickets"}>
           <p>
             RSVP &quot;Going&quot; to an event and your QR ticket appears here. <Link href="/events">Browse events</Link>.
           </p>
@@ -77,6 +97,8 @@ export function EventCalendar({ me }: ModuleProps) {
     return m;
   }, [data]);
   if (!me) return <NeedSignIn what="see your calendar" />;
+  const items = [...(data?.items ?? [])].sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt));
+  const count = (status: string) => items.filter((i) => i.status === status).length;
   const first = new Date(ym.y, ym.m - 1, 1);
   const lead = (first.getDay() + 6) % 7;
   const days = new Date(ym.y, ym.m, 0).getDate();
@@ -91,18 +113,20 @@ export function EventCalendar({ me }: ModuleProps) {
             <ChevronLeft size={16} />
           </button>
           <h2 className="ev-month" aria-live="polite">
-            {first.toLocaleDateString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" })}
+            {first.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
           </h2>
           <button className="mdp-btn" aria-label="Next month" onClick={() => shift(1)}>
             <ChevronRight size={16} />
           </button>
         </div>
       </header>
-      <section className="ev-overview" aria-label="Calendar overview">
-        <div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{Array.from(byDay.values()).reduce((sum, list) => sum + list.length, 0)}</b><small>Plans this month</small></span></div>
-        <div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><Check size={20} /></span><span><b>Going &amp; interested</b><small>Your saved event plans</small></span></div>
-        <div><span className="ev-overview-icon ev-overview-purple" aria-hidden="true"><Compass size={20} /></span><span><b>Pick a date</b><small>Open an event for details</small></span></div>
-      </section>
+      {items.length > 0 && (
+        <section className="ev-overview" aria-label="Calendar overview">
+          <Fact tone="blue" icon={CalendarDays} value={String(items.length)} label={items.length === 1 ? "Plan this month" : "Plans this month"} />
+          <Fact tone="green" icon={Check} value={String(count("GOING"))} label="Going" />
+          <Fact tone="purple" icon={CalendarHeart} value={String(count("INTERESTED"))} label="Interested" />
+        </section>
+      )}
       {error && <ErrorBox error={error} retry={reload} />}
       {loading && <Loading label="Loading calendar" />}
       {!loading && (
@@ -131,7 +155,27 @@ export function EventCalendar({ me }: ModuleProps) {
               );
             })}
           </div>
-          {!data?.items.length && (
+          {items.length > 0 && (
+            <section className="ui-card ev-agenda" aria-labelledby="agenda-h">
+              <h2 id="agenda-h">Your plans</h2>
+              <ul>
+                {items.map((it) => (
+                  <li key={it.event.id}>
+                    <DateStamp iso={it.event.startsAt} />
+                    <span className="ev-agenda-text">
+                      <Link href={`/events/${it.event.slug}`}>{it.event.title}</Link>
+                      <small>
+                        <time dateTime={it.event.startsAt}>{fmtDate(it.event.startsAt, undefined, { weekday: "long", hour: "2-digit", minute: "2-digit" })}</time>
+                        {it.event.venueName || it.event.city ? ` · ${it.event.venueName || it.event.city!.name}` : ""}
+                      </small>
+                    </span>
+                    <span className={"ev-agenda-status ev-st-" + it.status.toLowerCase()}>{rsvpLabel(it.status)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {!items.length && (
             <Empty title="Nothing planned this month">
               <p>
                 Events you mark as Going or Interested appear here. <Link href="/events">Find events</Link>.

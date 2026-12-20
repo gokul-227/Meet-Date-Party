@@ -1,10 +1,12 @@
 "use client";
 import { useState } from "react";
+import { Globe2, LockKeyhole, MapPin } from "lucide-react";
+import { communityCoverCategory } from "@/lib/media/covers";
+import { CityField, CreatePage } from "../create-page";
 import { COMMUNITY_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "../router";
 import { useCity } from "../shell-widgets";
 import { ErrorBox, SignInPrompt, label, useAction } from "../soc-ui";
-import { type Community } from "./types";
 
 export function NewCommunity({ me }: { me: ModuleProps["me"] }) {
   const city = useCity();
@@ -27,10 +29,28 @@ export function NewCommunity({ me }: { me: ModuleProps["me"] }) {
     });
     if (r) window.location.href = `/communities/${r.slug}`;
   }
+  const place = f.local && city ? city.name : "Everywhere";
   return (
-    <section className="mdp-card soc-narrow">
-      <h1>Create a community</h1>
-      <form className="mdp-form" onSubmit={submit}>
+    <CreatePage
+      title="Create a community"
+      intro="A place for people who share an interest: posts, events, members and a group chat."
+      art="people"
+      preview={{
+        cover: communityCoverCategory(f.category),
+        kicker: label(f.category),
+        title: f.name || "Your community name",
+        lines: [
+          { icon: MapPin, text: place },
+          { icon: f.visibility === "PUBLIC" ? Globe2 : LockKeyhole, text: f.visibility === "PUBLIC" ? "Public: anyone can join" : "Private: you approve members" },
+        ],
+      }}
+      steps={[
+        "You become the owner and can write the first post.",
+        "Invite friends from the community page, by username or with a link.",
+        "Make trusted members admins to share the work.",
+      ]}
+    >
+      <form className="mdp-form ui-card mk-card" onSubmit={submit}>
         <label>
           Name
           <input
@@ -98,19 +118,14 @@ export function NewCommunity({ me }: { me: ModuleProps["me"] }) {
           </label>
         </fieldset>
         <label className="soc-check">
-          <input
-            type="checkbox"
-            checked={f.local && !!city}
-            disabled={!city}
-            onChange={(e) => setF({ ...f, local: e.target.checked })}
-          />{" "}
-          Local to {city?.name ?? "a city (choose one with the city selector)"}
+          <input type="checkbox" checked={f.local} onChange={(e) => setF({ ...f, local: e.target.checked })} /> Local to one city
         </label>
+        {f.local && <CityField name={city?.name} />}
         <ErrorBox error={act.error} />
-        <button className="mdp-btn mdp-primary" disabled={act.busy}>
+        <button className="mdp-btn mdp-primary" disabled={act.busy || (f.local && !city)}>
           {act.busy ? "Creating…" : "Create community"}
         </button>
       </form>
-    </section>
+    </CreatePage>
   );
 }

@@ -511,6 +511,14 @@ async function updateEvent(ctx: Ctx, e: FullEvent) {
     return promoteWaitlist(tx, { id: e.id, capacity: data.capacity });
   });
   await notify(promoted, "event.waitlist.promoted", `A spot opened up: you're going to ${data.title}.`, `/events/${e.slug}`);
+  // Guests planned around the old time and place, so a change to either must reach them.
+  const moved = e.startsAt.getTime() !== new Date(data.startsAt).getTime() && "time";
+  const relocated = ((e.venueId ?? null) !== (data.venueId ?? null) || e.venueName !== data.venueName) && "place";
+  const changed = [moved, relocated].filter(Boolean).join(" and ");
+  if (changed && status === "PUBLISHED") {
+    const guests = await db.eventRsvp.findMany({ where: { eventId: e.id, status: { in: ACTIVE_STATUSES }, userId: { notIn: [u.id, ...promoted] } }, select: { userId: true } });
+    await notify(guests.map((g) => g.userId), "event.changed", `${data.title} has a new ${changed}. Check the details.`, `/events/${e.slug}`);
+  }
   if (status === "PENDING_REVIEW" && e.status !== "PENDING_REVIEW") await notifyAdmins("event.review", `Edited event awaiting review: ${data.title}`, `/admin/moderation?event=${e.id}`);
   if (isAdminUser(u) && u.id !== e.createdById) await audit(u.id, "event.update", e.id);
   return ok({ id: e.id, slug: e.slug, status, inviteUrl: inviteRaw ? `/events/${e.slug}?invite=${inviteRaw}` : null });

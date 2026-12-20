@@ -38,4 +38,3 @@
 .mdp-skeleton-page, .mdp-skeleton { min-height: 180px; border-radius: var(--mdp-radius); background: var(--surface-3); animation: mdp-shimmer 1.2s infinite; }
 @keyframes mdp-shimmer { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .mdp-skeleton-page, .mdp-skeleton { animation: none; } }
-@media (max-width: 900px) { .mdp-city-trigger span { display: none; } }

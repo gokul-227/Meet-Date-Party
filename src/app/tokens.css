@@ -62,6 +62,9 @@
   --info: #1d4ed8;
   --info-soft: #dbeafe;
   --online: #31a24c;
+  /* Text on a 15% tint of any accent: color-mix(in srgb, <accent> var(--tint-ink), var(--tint-toward)). */
+  --tint-ink: 88%;
+  --tint-toward: #000;
 
   /* ---- Typography ---- */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -184,6 +187,8 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
+    --tint-ink: 45%;
+    --tint-toward: #fff;
     --canvas: #1c1c1d;
     --surface: #252728;
     --surface-raised: #2f3031;
@@ -217,6 +222,8 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --tint-ink: 45%;
+  --tint-toward: #fff;
   --canvas: #1c1c1d;
   --surface: #252728;
   --surface-raised: #2f3031;

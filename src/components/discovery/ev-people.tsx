@@ -170,7 +170,7 @@ export function OrganizersList({ me }: ModuleProps) {
       {loading ? (
         <Loading />
       ) : !data?.length ? (
-        <Empty title="No organizers yet">
+        <Empty art="people" title="No organizers yet">
           <p>Organizer profiles are created by people who publish events, or imported with attributed event data.</p>
         </Empty>
       ) : (
@@ -206,7 +206,7 @@ export function ArtistsList(_: ModuleProps) {
       {loading ? (
         <Loading />
       ) : !data?.length ? (
-        <Empty title="No artists found">
+        <Empty art="night" title="No artists found">
           <p>Artists are added from event line-ups submitted by organizers or imported from attributed sources.</p>
         </Empty>
       ) : (

@@ -245,7 +245,7 @@ export function MessagesPage({
             <ListSkeleton rows={5} />
           </div>
         ) : rows.length === 0 ? (
-          <EmptyState icon={<MessageCircle size={28} />} title="No conversations yet" action={{ label: "Find people", href: "/explore" }}>
+          <EmptyState art="chat" title="No conversations yet" action={{ label: "Find people", href: "/explore" }}>
             Message a creator or a friend from their profile and your chats will show up here.
           </EmptyState>
         ) : list.length === 0 ? (
@@ -284,7 +284,7 @@ export function MessagesPage({
       </aside>
       <section className="msg-thread" aria-label={active ? "Conversation with " + active.other.name : "Conversation"}>
         {!id ? (
-          <EmptyState icon={<MessageCircle size={28} />} title="Your messages">
+          <EmptyState art="chat" title="Your messages">
             Pick a chat to read it, or message someone from their profile.
           </EmptyState>
         ) : (

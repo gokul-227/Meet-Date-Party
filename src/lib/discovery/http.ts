@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { User } from "@prisma/client";
-import { HttpError, viewer } from "@/lib/security";
+import { HttpError } from "@/lib/security";
 import { readBoundedBody } from "@/lib/request";
 
 export type Ctx = {

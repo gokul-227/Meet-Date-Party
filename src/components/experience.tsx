@@ -46,7 +46,6 @@ import {
 import {
   Bookmark,
   Lock,
-  Sparkles,
   Flag,
   Pencil,
   Trash2,
@@ -305,7 +304,7 @@ export default function Experience({
   const emptyFeed = (
     <Card>
       <EmptyState
-        icon={<Sparkles size={28} />}
+        art={route === "/bookmarks" ? "saved" : "post"}
         title={route === "/creator/posts" ? "No posts yet" : route === "/bookmarks" ? "Nothing saved yet" : "No posts in your feed yet"}
         action={route === "/creator/posts" ? { label: "Create post", href: "/creator/posts/new" } : route === "/bookmarks" ? { label: "Browse events", href: "/events" } : { label: "Join a community", href: "/communities" }}
       >
@@ -667,7 +666,7 @@ export default function Experience({
         <ProfilePage creator={creator} me={me} route={route} busy={busy} act={act}>
           {!busy && postsPage?.items.length === 0 && (
             <Card>
-              <EmptyState icon={<Sparkles size={28} />} title="No posts yet">
+              <EmptyState art="post" title="No posts yet">
                 {creator.name} has not posted anything here yet.
               </EmptyState>
             </Card>

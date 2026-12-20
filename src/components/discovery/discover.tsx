@@ -18,12 +18,13 @@ import { ErrorBox, label, useApi } from "./soc-ui";
 import { RemoteImg } from "@/components/remote-img";
 import { cityCoverPath, coverAlt, eventCover, type ImageCredit } from "@/lib/media/covers";
 import { CoverCredit } from "@/components/cover-credit";
+import type { EmptyArtName } from "@/components/artwork/empty-art";
 import { EmptyState, Skeleton as Skel } from "@/components/ui";
 
-function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+function Empty({ title, children, art = "search" }: { title: string; children?: React.ReactNode; art?: EmptyArtName }) {
   return (
     <div className="ui-card dsc-empty">
-      <EmptyState icon={<Search size={28} />} title={title}>
+      <EmptyState art={art} title={title}>
         {children}
       </EmptyState>
     </div>
@@ -183,7 +184,7 @@ function CategoryBrowser({ categories }: { categories: Hub["categories"] }) {
   const live = categories
     .filter((c) => c.count > 0)
     .sort((a, b) => Number(a.slug === "other") - Number(b.slug === "other") || b.count - a.count);
-  if (!live.length) return <Empty title="No upcoming events in the next 30 days">Try another city, or check back after the next import.</Empty>;
+  if (!live.length) return <Empty art="calendar" title="No upcoming events in the next 30 days">Try another city, or check back after the next import.</Empty>;
   const shown = all ? live : live.slice(0, TOP_CATEGORIES);
   const max = live.reduce((m, c) => Math.max(m, c.count), 1);
   return (
@@ -257,7 +258,7 @@ function HubView({ me, city }: { me: ModuleProps["me"]; city: { slug: string; na
                 ))}
               </div>
             ) : (
-              <Empty title="Nothing is trending yet">Trending is ranked by RSVPs from the last 7 days. It fills in as people RSVP to events.</Empty>
+              <Empty art="calendar" title="Nothing is trending yet">Trending is ranked by RSVPs from the last 7 days. It fills in as people RSVP to events.</Empty>
             )}
           </section>
           )}
@@ -277,7 +278,7 @@ function HubView({ me, city }: { me: ModuleProps["me"]; city: { slug: string; na
             </section>
           )}
           {d.trending.length === 0 && d.upcoming.length === 0 && (
-            <Empty title="No upcoming events here yet">
+            <Empty art="calendar" title="No upcoming events here yet">
               Events arrive from organizer submissions and administrator imports. <Link href="/events/new">Submit an event</Link>
             </Empty>
           )}
@@ -300,7 +301,7 @@ function HubView({ me, city }: { me: ModuleProps["me"]; city: { slug: string; na
                 </div>
               )}
               {recs.data && recs.data.items.length === 0 && (
-                <Empty title={recs.data.reason === "no-signals" ? "Save or RSVP to events to get recommendations" : "No new matches right now"}>
+                <Empty art="saved" title={recs.data.reason === "no-signals" ? "Save or RSVP to events to get recommendations" : "No new matches right now"}>
                   Recommendations use the categories of events you saved or RSVPed to.
                 </Empty>
               )}
@@ -600,7 +601,7 @@ function CitiesIndex() {
       </header>
       <ErrorBox error={list.error} onRetry={list.reload} />
       {list.loading && <Skeleton rows={2} />}
-      {list.data && list.data.length === 0 && <Empty title="No featured cities yet">Cities are imported by administrators from GeoNames. Use the city search in the top bar.</Empty>}
+      {list.data && list.data.length === 0 && <Empty art="place" title="No featured cities yet">Cities are imported by administrators from GeoNames. Use the city search in the top bar.</Empty>}
       {list.data && list.data.length > 0 && (
         <div className="dsc-tiles">
           {list.data.map((c) => (

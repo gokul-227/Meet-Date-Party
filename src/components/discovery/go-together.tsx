@@ -4,7 +4,6 @@ import type { ModuleProps } from "./router";
 import { SignInPrompt } from "./soc-ui";
 import { Hub } from "./outing/hub";
 import { NewOuting } from "./outing/outing-form";
-import { type Profile } from "./outing/types";
 import { ProfileSettings } from "./outing/profile-settings";
 import { EventCompanions } from "./outing/event-companions";
 import { OutingDetail } from "./outing/outing-detail";

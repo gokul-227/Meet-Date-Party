@@ -6,12 +6,13 @@ import Link from "next/link";
 import { RemoteImg } from "@/components/remote-img";
 import { CoverCredit } from "@/components/cover-credit";
 import { coverAlt, venueCover, type ImageCredit } from "@/lib/media/covers";
-import { CalendarDays, Copy, Heart, Navigation, Share2, Star, MapPin, Globe, Phone, Clock, Search } from "lucide-react";
+import { CalendarDays, Copy, Heart, Navigation, Share2, Star, MapPin, Globe, Phone, Clock} from "lucide-react";
 import { api } from "@/lib/client";
 import { AuthGate, GateButton, JoinCard, useGateReplayed, useRequireAuth } from "@/components/auth-gate";
 import { VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
-import { useCity } from "./shell-widgets";
+import { CityPrompt } from "./city-prompt";
+import { useCity, CitySelector } from "./shell-widgets";
 import { SlippyMap, type Bounds } from "./map";
 import { AdultToggle, Avatar, Empty, ErrorBox, EventCard, Loading, NeedSignIn, OpenBadge, Status, VenueCard, fmtDate, useAdultPref, useApi, venueCategoryLabel, type EventCardT, type Person, type VenueItemT } from "./ev-common";
 
@@ -169,8 +170,9 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
           {loading && !data ? (
             <Loading label="Loading places" />
           ) : !items.length ? (
-            <Empty title="No places found">
-              <p>{city ? "No listed places match. Places are imported by administrators from OpenStreetMap or added by the community." : "Choose a city in the top bar."}</p>
+            <Empty art="place" title="No places found">
+              <p>{city ? "No listed places match. Places are imported by administrators from OpenStreetMap or added by the community." : "Choose a city to see its places."}</p>
+              {!city && <CitySelector />}
             </Empty>
           ) : (
             <ul className="vn-results">
@@ -578,7 +580,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
             ))}
           </ul>
         ) : (
-          <Empty title="No other listed places within 3 km" />
+          <Empty art="place" title="No other listed places within 3 km" />
         ))}
     </article>
   );
@@ -597,7 +599,7 @@ function VenueFavorites({ me }: ModuleProps) {
       {loading ? (
         <Loading />
       ) : !data?.length ? (
-        <Empty title="No saved places" icon={<Heart size={28} />}>
+        <Empty art="saved" title="No saved places">
           <p>
             Tap Save on any <Link href="/venues">place</Link> to keep it here.
           </p>
@@ -638,7 +640,7 @@ function VenueSubmit({ me }: ModuleProps) {
     <section className="mdp-card venue-submit-card">
       <header className="venue-submit-head"><svg viewBox="0 0 220 130" role="img" aria-labelledby="venue-art-title"><title id="venue-art-title">Colourful map pin for a new place</title><path d="M20 102h180" stroke="#0866ff" strokeWidth="9" strokeLinecap="round"/><path d="M45 87 90 55l36 21 51-46" fill="none" stroke="#31a24c" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/><path d="M130 78c-15-20-24-31-24-44a24 24 0 1 1 48 0c0 13-9 24-24 44Z" fill="#e4405f"/><circle cx="130" cy="33" r="8" fill="white"/><circle cx="90" cy="55" r="10" fill="#ff7a00"/></svg><div><span className="mdp-kicker">Share a local favourite</span><h1>Add a place</h1><p className="mdp-muted">Help people discover a venue that brings your city to life.</p></div></header>
       {!city ? (
-        <p className="mdp-muted">Choose a city in the top bar first.</p>
+        <CityPrompt path="/venues/new">Pick the city this place is in.</CityPrompt>
       ) : (
         <form
           className="mdp-form"

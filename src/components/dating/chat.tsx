@@ -2,7 +2,7 @@
 // Chats: the list of matches beside the open conversation, and the person's profile on wide screens.
 import React, { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate, useParams, Link } from "react-router-dom";
-import { ArrowLeft, Clock, Flag, MessagesSquare, Send, ShieldCheck, UserRound, UserX } from "lucide-react";
+import { ArrowLeft, Clock, Flag, Send, ShieldCheck, UserRound, UserX } from "lucide-react";
 import { Button, Dropdown, ListSkeleton, useConfirm, useToast } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 import { api, post, remove } from "./api";
@@ -45,7 +45,7 @@ function ChatList({ active }: { active?: string }) {
           ))}
         </nav>
       ) : (
-        <Empty icon={<MessagesSquare size={28} />} title="No chats yet" text="Match with someone first. Then you can write to each other here." link="/discover" />
+        <Empty art="chat" title="No chats yet" text="Match with someone first. Then you can write to each other here." link="/discover" />
       )}
       {pager}
     </section>
@@ -202,7 +202,7 @@ function Conversation({ id }: { id: string }) {
       <section className="dt-chat dt-chat--none">
         <h1 className="sr-only">Chat</h1>
         {status === 404 || status === 400 ? (
-          <Empty icon={<MessagesSquare size={28} />} title="This chat is not available" text="The match has ended or the link is wrong." link="/matches" linkLabel="See your matches" />
+          <Empty art="chat" title="This chat is not available" text="The match has ended or the link is wrong." link="/matches" linkLabel="See your matches" />
         ) : (
           <LoadError error={error} onRetry={reload} />
         )}
@@ -333,7 +333,7 @@ export function Chats() {
       ) : (
         <section className="dt-chat dt-chat--none">
           <Empty
-            icon={<MessagesSquare size={28} />}
+            art="chat"
             title="Choose a chat"
             text="Pick someone from the list. Keep personal details private until you trust them, and never send money."
           >

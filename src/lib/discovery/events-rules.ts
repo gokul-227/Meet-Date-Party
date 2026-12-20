@@ -129,13 +129,29 @@ export function describeRrule(v: string) {
       const m = /^([+-]?\d)?(MO|TU|WE|TH|FR|SA|SU)$/.exec(d);
       if (!m) return d;
       const ord = m[1] ? { "1": "first", "2": "second", "3": "third", "4": "fourth", "-1": "last" }[m[1].replace("+", "")] ?? m[1] : "";
-      return (ord ? ord + " " : "") + DAYS[m[2]];
+      return (ord ? `the ${ord} ` : "") + DAYS[m[2]];
     });
     s += " on " + days.join(", ");
   }
   if (kv.COUNT) s += `, ${kv.COUNT} times`;
   if (kv.UNTIL) s += `, until ${kv.UNTIL.slice(0, 4)}-${kv.UNTIL.slice(4, 6)}-${kv.UNTIL.slice(6, 8)}`;
   return s;
+}
+
+const DAY_KEYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+/** The usual repeat choices for a start such as "2026-12-18T20:00" (datetime-local), as [rule, label]. */
+export function repeatChoices(start: string): [string, string][] {
+  const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(start);
+  const rules = ["FREQ=DAILY"];
+  if (d) {
+    const day = Number(d[3]);
+    const key = DAY_KEYS[new Date(Date.UTC(Number(d[1]), Number(d[2]) - 1, day)).getUTCDay()];
+    const week = Math.ceil(day / 7);
+    // A fifth weekday does not exist in every month: that choice becomes "last".
+    rules.push(`FREQ=WEEKLY;BYDAY=${key}`, `FREQ=WEEKLY;INTERVAL=2;BYDAY=${key}`, `FREQ=MONTHLY;BYDAY=${week > 4 ? -1 : week}${key}`);
+  } else rules.push("FREQ=WEEKLY", "FREQ=WEEKLY;INTERVAL=2", "FREQ=MONTHLY");
+  rules.push("FREQ=YEARLY");
+  return rules.map((r) => [r, describeRrule(r)]);
 }
 
 /** Ticket codes: 12 chars from an unambiguous alphabet, formatted MDP-XXXX-XXXX-XXXX. */

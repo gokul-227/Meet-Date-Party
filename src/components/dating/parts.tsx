@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import HostLink from "next/link";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, BadgeCheck, Check, ChevronRight, Heart, ShieldCheck } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Check, ChevronRight, ShieldCheck } from "lucide-react";
+import type { EmptyArtName } from "@/components/artwork/empty-art";
 import { Avatar, Button, EmptyState, ErrorState, Skeleton } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 import type { Profile } from "./api";
@@ -94,19 +95,19 @@ export function Empty({
   text,
   link,
   linkLabel = "Go to Discover",
-  icon,
+  art = "heart",
   children,
 }: {
   title: string;
   text?: React.ReactNode;
   link?: string;
   linkLabel?: string;
-  icon?: React.ReactNode;
+  art?: EmptyArtName;
   children?: React.ReactNode;
 }) {
   return (
     <EmptyState
-      icon={icon ?? <Heart size={28} />}
+      art={art}
       title={title}
       actions={
         link || children ? (

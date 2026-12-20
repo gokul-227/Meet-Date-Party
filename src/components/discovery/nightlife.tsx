@@ -6,13 +6,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MUSIC_GENRES, NIGHTLIFE_VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
-import { CitySelector, useCity } from "./shell-widgets";
+import { CityPrompt } from "./city-prompt";
+import { useCity } from "./shell-widgets";
 import { AdultToggle, Empty, ErrorBox, EventCard, Loading, OpenBadge, genreLabel, useAdultPref, useApi, venueCategoryLabel, type EventCardT } from "./ev-common";
 import { DayGroupedList } from "./ev-list";
 import { VenueDetail, VenueSearch } from "./venues";
-import { MapPin } from "lucide-react";
 import { NightlifeHeroArt } from "@/components/artwork/illustrations";
-import { POPULAR_CITIES } from "@/lib/things-to-do";
 import { isOpenAt } from "@/lib/discovery/venues-hours";
 
 type Guide = {
@@ -93,13 +92,7 @@ function NightlifeGuide({ me }: ModuleProps) {
         ))}
       </div>
       {!city ? (
-        <Empty title="Pick a city">
-          <p>Choose a city to see its nightlife guide.</p>
-          <div className="ev-actions ev-center"><CitySelector /></div>
-          <nav className="nl-cities" aria-label="Nightlife by city">
-            {POPULAR_CITIES.map(([slug, name]) => <a key={slug} href={`/nightlife?city=${slug}`}><MapPin size={16} aria-hidden /> {name}</a>)}
-          </nav>
-        </Empty>
+        <CityPrompt path="/nightlife">See club nights, line-ups, bars and who is playing.</CityPrompt>
       ) : error ? (
         <ErrorBox error={error} retry={reload} />
       ) : loading && !data ? (
@@ -127,7 +120,7 @@ function NightlifeGuide({ me }: ModuleProps) {
               {data.events.length ? (
                 <DayGroupedList items={data.events} signedIn={!!me} adult={adult} />
               ) : (
-                <Empty title="Nothing listed for this selection">
+                <Empty art="night" title="Nothing listed for this selection">
                   <p>
                     Promoters can <AuthGate action="create" title="Sign up to submit a night" payload={{ kind: "nav", href: "/events/new" }}><Link href="/events/new">submit a night</Link></AuthGate>; imports from open sources appear automatically.
                   </p>

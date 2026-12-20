@@ -1,8 +1,11 @@
 "use client";
+import { CalendarDays, MapPin, UsersRound } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import type { ModuleProps } from "../router";
+import { CityField, CreatePage } from "../create-page";
+import { whenText } from "../ev-common";
 import { useCity } from "../shell-widgets";
 import { ErrorBox, OUTING_KIND_LABELS, SignInPrompt, Skeleton, useAction, useApi } from "../soc-ui";
 
@@ -66,20 +69,34 @@ export function OutingForm({
     if (r) window.location.href = `/outings/${r.id}`;
   }
   return (
-    <section className="mdp-card soc-narrow">
-      <h1>Create an outing</h1>
+    <CreatePage
+      title="Create an outing"
+      intro="A small plan with people you approve. Only your city is shown, never your address."
+      art="people"
+      preview={{
+        cover: "outings",
+        kicker: OUTING_KIND_LABELS[form.kind],
+        title: form.title || "Your plan",
+        lines: [
+          { icon: CalendarDays, text: form.startsAt ? whenText(new Date(form.startsAt).toISOString()) : "Date and time" },
+          { icon: MapPin, text: venue?.name ?? city?.name ?? "Your city" },
+          { icon: UsersRound, text: `Up to ${form.maxSize} people` },
+        ],
+      }}
+      steps={[
+        form.visibility === "PUBLIC" ? "People ask to join and you decide, one by one." : "Only people you invite can see it.",
+        "Accepted members get a private group chat for the details.",
+        "Meet in a public place and tell a friend where you are going.",
+      ]}
+    >
+      <div className="ui-card mk-card">
       {event && <p className="mdp-muted">For the event: {event.title}</p>}
       {venue && (
         <p className="mdp-muted">
           Place: <Link href={`/venues/${venue.slug}`}>{venue.name}</Link>
         </p>
       )}
-      {!eventId && (
-        <p className="mdp-muted">
-          City:{" "}
-          {city?.name ?? "choose a city with the selector at the top first"}
-        </p>
-      )}
+      {!eventId && <CityField name={city?.name} />}
       <form className="mdp-form" onSubmit={submit}>
         <label>
           Type
@@ -169,6 +186,7 @@ export function OutingForm({
               : "Create outing"}
         </button>
       </form>
-    </section>
+      </div>
+    </CreatePage>
   );
 }

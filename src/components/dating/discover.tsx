@@ -4,14 +4,10 @@ import React, { useCallback, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ChevronDown,
-  EyeOff,
   Heart,
-  MapPin,
   RotateCcw,
   SlidersHorizontal,
-  Sparkles,
   Star,
-  UserRoundPen,
   X,
 } from "lucide-react";
 import { Button, Modal, Skeleton, useToast } from "@/components/ui";
@@ -129,7 +125,7 @@ function DeckEmpty({
   if (!me!.complete)
     return (
       <Empty
-        icon={<UserRoundPen size={28} />}
+        art="post"
         title="Finish your profile to meet people"
         text={
           todo.length
@@ -143,7 +139,7 @@ function DeckEmpty({
   if (!me!.visible)
     return (
       <Empty
-        icon={<EyeOff size={28} />}
+        art="lock"
         title="Your profile is paused"
         text="While you are hidden, you do not see other people either. Turn your profile back on to keep looking."
         link="/settings"
@@ -153,7 +149,7 @@ function DeckEmpty({
   if (!me!.location_consent || me!.latitude === null)
     return (
       <Empty
-        icon={<MapPin size={28} />}
+        art="place"
         title="Share your area to see people"
         text="We show people near you. Your exact place is never shown."
         link="/profile/edit"
@@ -163,7 +159,7 @@ function DeckEmpty({
   const f = filterSummary(me!.preferences);
   return (
     <Empty
-      icon={<Sparkles size={28} />}
+      art="people"
       title="You have seen everyone for now"
       text={
         <>
