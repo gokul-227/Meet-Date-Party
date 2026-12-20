@@ -6,6 +6,7 @@ import { Heart } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { ThemeToggle } from "@/components/ui/theme";
+import { JoinActions } from "./join-actions";
 import "@/app/public-kit.css";
 
 /** `?next=` for /register and /login; only same-origin paths are accepted. */
@@ -19,14 +20,7 @@ export function JoinBand({ title, children, next, art }: { title: string; childr
       <div className="pk-band__copy">
         <h2>{title}</h2>
         <p>{children}</p>
-        <div className="pk-actions">
-          <Link className="pk-btn pk-btn--white" href={`/register${q}`}>
-            Join free
-          </Link>
-          <Link className="pk-btn pk-btn--ghost" href={`/login${q}`}>
-            Log in
-          </Link>
-        </div>
+        <JoinActions query={q} />
       </div>
       <div className="pk-band__art">{art}</div>
     </section>

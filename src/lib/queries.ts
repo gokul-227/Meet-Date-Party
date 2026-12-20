@@ -216,9 +216,10 @@ export async function feed(
   return { items, nextCursor: more ? shown.at(-1)?.id : null };
 }
 export async function dashboard(user: User) {
-  const [profile, posts, subscriptions, payments, payouts] = await Promise.all([
+  const own = { authorId: user.id, removed: false };
+  const [profile, posts, subscriptions, payments, payouts, followerCount, likeCount, commentCount, topPosts] = await Promise.all([
     db.creatorProfile.findUnique({ where: { userId: user.id } }),
-    db.post.count({ where: { authorId: user.id, removed: false } }),
+    db.post.count({ where: own }),
     db.subscription.findMany({
       where: { creatorId: user.id },
       include: { subscriber: { select: authorSelect } },
@@ -233,6 +234,15 @@ export async function dashboard(user: User) {
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
     }),
+    db.follow.count({ where: { followedId: user.id } }),
+    db.like.count({ where: { post: own } }),
+    db.comment.count({ where: { post: own } }),
+    db.post.findMany({
+      where: { ...own, published: true },
+      select: { id: true, body: true, createdAt: true, _count: { select: { likes: true, comments: true, bookmarks: true } } },
+      orderBy: [{ likes: { _count: "desc" } }, { createdAt: "desc" }],
+      take: 10,
+    }),
   ]);
   const aggregate = await db.paymentTransaction.aggregate({
     where: { subscription: { creatorId: user.id }, status: "SUCCEEDED" },
@@ -242,6 +252,10 @@ export async function dashboard(user: User) {
   return {
     profile,
     postCount: posts,
+    followerCount,
+    likeCount,
+    commentCount,
+    topPosts: topPosts.map((p) => ({ id: p.id, text: p.body.slice(0, 120), createdAt: p.createdAt, likes: p._count.likes, comments: p._count.comments, saves: p._count.bookmarks })),
     subscriberCount: subscriptions.filter(activeSubscription).length,
     subscriptions: subscriptions.map((s) => ({
       ...s,

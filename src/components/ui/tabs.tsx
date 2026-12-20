@@ -33,7 +33,6 @@ export function Tabs({
             key={t.id}
             href={t.href!}
             className="ui-tab"
-            aria-selected={t.id === value}
             aria-current={t.id === value ? "page" : undefined}
           >
             {t.icon}

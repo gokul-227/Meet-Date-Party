@@ -26,7 +26,7 @@
 .profile-overview small { color: var(--text-2); }
 .profile-overview-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; color: white; background: #0866ff; }
 .profile-overview-purple { background: #8b5cf6; } .profile-overview-green { background: #31a24c; }
-@media (max-width: 650px) { .profile-overview { grid-template-columns: 1fr; gap: 8px; } }
+@media (max-width: 650px) { .profile-overview { gap: 8px; } .profile-overview > div { flex-direction: column; align-items: flex-start; } .profile-overview > div > span:last-child { max-width: 100%; } }
 
 /* Page heading card */
 .pg-head {

@@ -308,7 +308,7 @@
 .cx-locked li { display: flex; gap: 10px; align-items: center; justify-content: space-between; border: 1px solid var(--divider); border-radius: var(--radius-lg); padding: 10px 12px; flex-wrap: wrap; }
 .cx-locked p { margin: 0; flex: 1 1 200px; }
 .cx-body { white-space: pre-wrap; background: var(--surface-2); border-radius: var(--radius-card); padding: 10px; flex-basis: 100%; }
-.cx-tip { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.cx-tip { display: grid; gap: 12px; }
 .cx-tip label { display: grid; gap: 3px; font-weight: 600; font-size: 13px; }
 .cx-tip input { min-height: 36px; padding: 6px 10px; border: 1px solid var(--divider); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-1); font: inherit; }
 .cx-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }

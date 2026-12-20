@@ -126,6 +126,12 @@ export function communityCover(c: { slug: string; category?: string | null; city
   if (official && c.city) return { src: cityCoverPath(c.city.slug, c.slug), ai: true };
   return { src: aiCoverPath(communityCoverCategory(c.category), c.slug), ai: true };
 }
+const CREATOR_MAP: Record<string, CoverCategory> = {
+  "art & design": "art", photography: "parks", music: "concerts", wellness: "sports", food: "food-drink",
+};
+/** Banner for a creator who has not uploaded one. */
+export const creatorCoverPath = (c: { username: string; category?: string | null }) =>
+  aiCoverPath(CREATOR_MAP[(c.category ?? "").toLowerCase()] ?? "community", c.username);
 /** Outing cover: the linked event/venue photo when there is one, otherwise the "outings" illustrations. */
 export function outingCover(o: { id: string; imageUrl?: string | null }): Cover {
   return coverFor(o.imageUrl, "outings", o.id);

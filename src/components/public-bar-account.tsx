@@ -1,8 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAuthState } from "./auth-gate";
+import { useMember } from "./public/join-actions";
 
 /**
  * Right side of the public bar. Static pages cannot know who is looking, so when `signedIn` is left out the
@@ -12,21 +11,8 @@ import { useAuthState } from "./auth-gate";
 export function PublicBarAccount({ signedIn, home = false, nextQuery: given = "", returnHere = false }: { signedIn?: boolean; home?: boolean; nextQuery?: string; returnHere?: boolean }) {
   const pathname = usePathname();
   const nextQuery = given || (returnHere && !home && pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : "");
-  const gate = useAuthState();
-  const [looked, setLooked] = useState(false);
-  const ask = signedIn === undefined && !home && !gate.provided;
-  useEffect(() => {
-    if (!ask) return;
-    let live = true;
-    fetch("/api/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((u) => live && setLooked(!!u))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [ask]);
-  if (signedIn ?? (gate.signedIn || looked))
+  const member = useMember(signedIn, !home);
+  if (member)
     return (
       <div>
         <Link className="pub-login" href="/home">

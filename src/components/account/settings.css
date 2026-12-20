@@ -245,7 +245,8 @@
   font-size: var(--fs-meta);
 }
 @media (max-width: 600px) {
-  .set-overview { grid-template-columns: 1fr; }
+  /* The section menu right above lists the same places. */
+  .set-overview { display: none; }
   .set-grid {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -115,12 +115,12 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
         </Modal>
       )}
       {!pending && <Msg text={msg} />}
+      {/* Visitors only see sections with something in them. */}
+      {(t.tiers.length > 0 || t.subscription?.active) && (
       <section className="mdp-card" aria-labelledby="cx-tiers">
         <div className="mdp-page-head"><h2 id="cx-tiers">Membership tiers</h2><span className="cx-sandbox">Sandbox payments</span></div>
         {t.subscription?.active && <p>You are subscribed at {money(t.subscription.priceCents)}/month. Tier changes apply after your current period ends.</p>}
-        {!t.tiers.length ? (
-          <p className="mdp-empty">{t.creator.name} has not created membership tiers yet.</p>
-        ) : (
+        {t.tiers.length > 0 && (
           <div className="cx-tiers">
             {t.tiers.map((tier) => (
               <article key={tier.id} className={`cx-tier ${tier.unlocked ? "cx-on" : ""}`}>
@@ -151,14 +151,14 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
           </div>
         )}
       </section>
+      )}
 
+      {(locked.error || !!locked.data?.posts.length) && (
       <section className="mdp-card" aria-labelledby="cx-ppv">
         <h2 id="cx-ppv">Locked posts</h2>
-        {locked.error ? <p className="mdp-error">{locked.error}</p> : !locked.data ? <div className="mdp-skeleton" aria-busy="true" /> : !locked.data.posts.length ? (
-          <p className="mdp-empty">No pay-per-view or tier-only posts yet.</p>
-        ) : (
+        {locked.error ? <p className="mdp-error">{locked.error}</p> : (
           <ul className="cx-locked">
-            {locked.data.posts.map((p) => (
+            {locked.data?.posts.map((p) => (
               <li key={p.id}>
                 <p>{p.preview || "Locked post"}<br /><small className="mdp-muted">{p.tier ? `${p.tier.name} tier` : ""}{p.tier && p.ppvPriceCents ? " or " : ""}{p.ppvPriceCents ? `${money(p.ppvPriceCents)} to unlock` : ""}</small></p>
                 {p.unlocked ? (
@@ -180,6 +180,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
           </ul>
         )}
       </section>
+      )}
 
       {t.tipsAllowed !== false && (
       <section className="mdp-card" aria-labelledby="cx-tip-h">

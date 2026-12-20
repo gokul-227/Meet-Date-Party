@@ -133,7 +133,7 @@ export default async function CityIdeas({ params }: Props) {
       </div>
 
       <JoinBand title={`Find people to go out with in ${city.name}`} next={path} art={<FriendsOutArt />}>
-        Join free to plan an idea with friends, see who else wants to go and save events for later.
+        Plan an idea with friends, see who else wants to go and save events for later. Free during launch.
       </JoinBand>
     </>
   );

@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { db } from "@/lib/db";
 import { sandboxCreatorEvent, processCreatorEvent, signCreatorEvent } from "@/lib/discovery/creator-payments";
 import { canReadPpvOrTier } from "@/lib/discovery/creator-access";
+import { dashboard } from "@/lib/queries";
 import { creatorEarnings } from "@/lib/discovery/creator-earnings";
 
 const P = `cxt${Date.now().toString(36)}`;
@@ -61,6 +62,17 @@ describe("PPV + tips against the database (sandbox)", () => {
     expect(await canReadPpvOrTier(ids.post!, fanUser)).toBe(true);
     await expect(sandboxCreatorEvent("ppv", purchase.id, "payment.succeeded")).rejects.toMatchObject({ status: 409 });
     expect(await canReadPpvOrTier(ids.post!, { id: creator, role: "CREATOR" })).toBe(true);
+  });
+  it("the studio counts likes, comments and followers of the creator's own posts only", async () => {
+    if (!ready) return;
+    const [creator, fan] = ids.users;
+    const other = await db.post.create({ data: { authorId: fan, body: "not theirs", preview: "", consentConfirmed: true } });
+    await db.like.createMany({ data: [{ postId: ids.post!, userId: fan }, { postId: other.id, userId: creator }] });
+    await db.comment.create({ data: { postId: ids.post!, authorId: fan, body: "nice" } });
+    await db.follow.create({ data: { followerId: fan, followedId: creator } });
+    const d = await dashboard((await db.user.findUnique({ where: { id: creator } }))!);
+    expect(d).toMatchObject({ likeCount: 1, commentCount: 1, followerCount: 1 });
+    expect(d.topPosts).toEqual([expect.objectContaining({ id: ids.post, likes: 1, comments: 1, saves: 0 })]);
   });
   it("tips succeed via event, notify the creator and count in earnings with the fee", async () => {
     if (!ready) return;

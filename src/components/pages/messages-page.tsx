@@ -229,8 +229,7 @@ export function MessagesPage({
     <div className={"ui-card msg-inbox" + (id ? " has-thread" : "")}>
       <aside className="msg-list" aria-labelledby="msg-list-title">
         <div className="msg-list__head">
-          <div className="msg-list__title"><span className="msg-list__glyph" aria-hidden="true"><MessageCircle size={19} /></span><div><h1 id="msg-list-title">Messages</h1><small>Your conversations</small></div></div>
-          {unreadTotal > 0 && <span className="msg-list__count">{unreadTotal} unread</span>}
+          <div className="msg-list__title"><span className="msg-list__glyph" aria-hidden="true"><MessageCircle size={19} /></span><div><h1 id="msg-list-title">Messages</h1><small>{unreadTotal > 0 ? `${unreadTotal} unread` : "Your conversations"}</small></div></div>
           <Button size="sm" variant="secondary" className="msg-list__groups" href="/chats">
             Group chats
           </Button>

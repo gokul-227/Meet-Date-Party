@@ -79,6 +79,23 @@ afterAll(async () => {
 const future = (days: number) => new Date(Date.now() + days * 86400000).toISOString();
 
 describe("events API (database)", () => {
+  it("lists the public events of the communities a creator runs, and nothing else", async () => {
+    if (!dbReady) return;
+    const { owner } = users;
+    const community = (visibility: "PUBLIC" | "PRIVATE") =>
+      db.community.create({ data: { slug: `${P}-c-${visibility.toLowerCase()}`, name: `${P} ${visibility}`, description: "", category: "SOCIAL", visibility, ownerId: owner.id, cityId } });
+    const event = (title: string, communityId: string | null, visibility: "PUBLIC" | "PRIVATE" = "PUBLIC") =>
+      db.event.create({ data: { slug: `${P}-${title}`, title: `${P} ${title}`, category: "social", startsAt: new Date(future(5)), timezone: "Europe/Berlin", cityId, createdById: owner.id, communityId, visibility, status: "PUBLISHED" } });
+    const open = await community("PUBLIC"), closed = await community("PRIVATE");
+    await event("open", open.id);
+    await event("hidden", open.id, "PRIVATE");
+    await event("closed", closed.id);
+    await event("solo", null); // the event page does not name the account behind it, so the profile must not either
+    const r = await ev(null, "GET", `events?communityOwner=${owner.username}`);
+    expect((r.data as { items: { title: string }[] }).items.map((e) => e.title)).toEqual([`${P} open`]);
+    await db.event.deleteMany({ where: { cityId } });
+    await db.community.deleteMany({ where: { id: { in: [open.id, closed.id] } } });
+  });
   it("enforces private access, capacity, waitlist promotion and check-in", async () => {
     if (!dbReady) return;
     const { owner, alice, bob, carol } = users;

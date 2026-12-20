@@ -26,6 +26,9 @@ import {
   Tabs,
   useConfirm,
 } from "../ui";
+import { CoverCredit } from "../cover-credit";
+import { creatorCoverPath, wideCover } from "@/lib/media/covers";
+import { EventCard, Loading, ErrorBox, useApi, type EventCardT } from "../discovery/ev-common";
 import { CreatorExtras } from "../discovery/creator-extras";
 import "./pages.css";
 import "@/app/detail-pages.css";
@@ -34,6 +37,28 @@ const price = (c: Creator) =>
   c.monthlyPriceCents
     ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo"
     : "Free";
+
+/** Upcoming public events in the communities this creator runs. */
+function CreatorEvents({ creator }: { creator: Creator }) {
+  const { data, error, loading, reload } = useApi<{ items: EventCardT[] }>(`events?limit=24&communityOwner=${encodeURIComponent(creator.username)}`);
+  if (loading && !data) return <Loading label="Loading events" />;
+  if (error) return <ErrorBox error={error} retry={reload} />;
+  if (!data?.items.length)
+    return (
+      <Card className="mdp-card">
+        <EmptyState art="calendar" title="No upcoming events" action={{ label: "Browse events", href: "/events" }}>
+          Events from communities {creator.name} runs show up here.
+        </EmptyState>
+      </Card>
+    );
+  return (
+    <div className="mdp-grid">
+      {data.items.map((e) => (
+        <EventCard key={e.id} e={e} />
+      ))}
+    </div>
+  );
+}
 
 /**
  * /:username, /:username/posts, /:username/media. Cover, overlapping avatar, name, stats and actions,
@@ -129,7 +154,12 @@ export function ProfilePage({
         <div className="mdp-cover">
           {creator.coverId ? (
             <img alt="" src={"/api/media/" + creator.coverId} />
-          ) : null}
+          ) : (
+            <>
+              <img alt="" src={wideCover(creatorCoverPath(creator))} />
+              <CoverCredit ai />
+            </>
+          )}
         </div>
         <div className="mdp-identity">
           <Avatar user={creator} size={128} />
@@ -143,7 +173,7 @@ export function ProfilePage({
             <p className="pg-cover__handle">@{creator.username}</p>
             <p className="pg-cover__stats">
               <b>{creator.followerCount}</b> {creator.followerCount === 1 ? "follower" : "followers"}{" "}
-              <span aria-hidden="true">·</span> <b>{creator.postCount}</b> posts
+              <span aria-hidden="true">·</span> <b>{creator.postCount}</b> {creator.postCount === 1 ? "post" : "posts"}
             </p>
           </div>
           {!self && (
@@ -245,15 +275,7 @@ export function ProfilePage({
           {about}
         </Card>
       ) : view === "events" ? (
-        <Card className="mdp-card">
-          <EmptyState
-            art="calendar"
-            title="No upcoming events"
-            action={{ label: "Browse events", href: "/events" }}
-          >
-            {creator.name} has not shared any events yet.
-          </EmptyState>
-        </Card>
+        <CreatorEvents creator={creator} />
       ) : (
         <div className="mdp-columns mdp-left">
           <aside className="mdp-stack mdp-profile-side">

@@ -252,6 +252,28 @@
 .ev-stats b { font-size: var(--fs-h1); color: var(--text-1); }
 .ev-bars { height: 120px; display: flex; align-items: end; gap: 4px; }
 .ev-bars span { flex: 1; min-height: 2px; background: var(--brand); border-radius: 3px 3px 0 0; }
+.ev-stats--dash { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.ev-stats--dash .mdp-card { display: flex; align-items: center; gap: 12px; margin: 0; min-width: 0; }
+.ev-stats--dash .mdp-card > span:last-child { display: grid; min-width: 0; }
+.ev-stats--dash .mdp-card:nth-child(3n + 2) .ev-overview-icon { background: #31a24c; }
+.ev-stats--dash .mdp-card:nth-child(3n) .ev-overview-icon { background: #8b5cf6; }
+.ev-dash { list-style: none; margin: 0; padding: 0; }
+.ev-dash li { display: flex; align-items: center; gap: var(--space-4); padding: 12px 0; border-top: 1px solid var(--divider-soft); }
+.ev-dash li:first-child { border-top: 0; }
+.ev-dash__img { width: 112px; height: 72px; flex: none; border-radius: 10px; object-fit: cover; }
+.ev-dash__text { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.ev-dash__text a { font-weight: 700; color: var(--text-1); }
+.ev-dash__text small { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-2); }
+.ev-dash__bar { display: block; height: 6px; max-width: 320px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.ev-dash__bar i { display: block; height: 100%; border-radius: 3px; background: #31a24c; }
+.ev-dash__go { display: flex; gap: var(--space-2); flex: none; }
+@media (max-width: 700px) {
+  .ev-stats--dash { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .ev-dash li { flex-wrap: wrap; gap: 10px 12px; }
+  .ev-dash__img { width: 84px; height: 60px; }
+  .ev-dash__go { flex: 1 0 100%; }
+  .ev-dash__go .mdp-btn { flex: 1; justify-content: center; }
+}
 .ev-table { width: 100%; border-collapse: collapse; font-size: var(--fs-meta); }
 .ev-table th { font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
 .ev-table th, .ev-table td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--divider-soft); vertical-align: middle; }

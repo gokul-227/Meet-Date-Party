@@ -2,6 +2,9 @@
 // Organizer tools: /events/:slug/manage, /events/:slug/check-in, /organizers/:slug/dashboard.
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { CalendarDays, Clock3, Gauge, ScanLine, Star, UserCheck, Users, type LucideIcon } from "lucide-react";
+import { RemoteImg } from "@/components/remote-img";
+import { eventCover } from "@/lib/media/covers";
 import { api } from "@/lib/client";
 import type { ModuleProps } from "./router";
 import { Avatar, Empty, ErrorBox, Loading, NeedSignIn, Status, fmtDate, rsvpLabel, useApi, type EventCardT, type Person } from "./ev-common";
@@ -15,6 +18,24 @@ type ManageData = {
   invites: { id: string; acceptedAt: string | null; createdAt: string; user: Person }[];
   stats: { counts: Record<string, number>; checkedIn: number; capacity: number | null; fillRate: number | null; daily: Record<string, number> };
 };
+
+function DashStats({ items }: { items: [name: string, value: number | string, icon: LucideIcon][] }) {
+  return (
+    <section className="ev-stats ev-stats--dash" aria-label="Totals">
+      {items.map(([name, value, Icon]) => (
+        <div className="mdp-card" key={name}>
+          <span className="ev-overview-icon" aria-hidden="true">
+            <Icon size={20} />
+          </span>
+          <span>
+            <b>{value}</b>
+            <small className="mdp-muted">{name}</small>
+          </span>
+        </div>
+      ))}
+    </section>
+  );
+}
 
 export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
   const askConfirm = useConfirm();
@@ -73,22 +94,16 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
 
       {tab === "overview" && (
         <>
-          <div className="ev-stats">
-            {[
-              ["Going", c.GOING ?? 0],
-              ["Interested", c.INTERESTED ?? 0],
-              ["Waitlist", c.WAITLIST ?? 0],
-              ["Pending", c.PENDING_APPROVAL ?? 0],
-              ["Checked in", data.stats.checkedIn],
-              ["Capacity", data.stats.capacity ?? "Unlimited"],
-              ["Fill rate", data.stats.fillRate != null ? `${data.stats.fillRate}%` : "n/a"],
-            ].map(([l, n]) => (
-              <div className="mdp-card" key={l as string}>
-                <small className="mdp-muted">{l}</small>
-                <b>{n}</b>
-              </div>
-            ))}
-          </div>
+          <DashStats
+            items={[
+              ["Going", data.stats.capacity ? `${c.GOING ?? 0} of ${data.stats.capacity}` : (c.GOING ?? 0), Users],
+              ["Interested", c.INTERESTED ?? 0, Star],
+              ["Waitlist", c.WAITLIST ?? 0, Clock3],
+              ["Waiting for your approval", c.PENDING_APPROVAL ?? 0, UserCheck],
+              ["Checked in", data.stats.checkedIn, ScanLine],
+              data.stats.fillRate != null ? ["Places taken", `${data.stats.fillRate}%`, Gauge] : ["Places", "No limit", Gauge],
+            ]}
+          />
           <section className="mdp-card">
             <h2>RSVPs in the last 14 days</h2>
             <div className="ev-bars" role="img" aria-label={Object.entries(data.stats.daily).map(([d, n]) => `${d}: ${n}`).join(", ")}>
@@ -399,54 +414,61 @@ export function OrganizerDashboard({ slug, me }: ModuleProps & { slug: string })
         </form>
       )}
       <Status msg={msg} />
-      <div className="ev-stats">
-        {Object.entries({ Events: data.totals.events, Upcoming: data.totals.upcoming, Going: data.totals.going, Interested: data.totals.interested, Waitlist: data.totals.waitlist, Pending: data.totals.pending, "Checked in": data.totals.checkedIn }).map(([l, n]) => (
-          <div className="mdp-card" key={l}>
-            <small className="mdp-muted">{l}</small>
-            <b>{n}</b>
-          </div>
-        ))}
-      </div>
+      <DashStats
+        items={[
+          ["Upcoming events", data.totals.upcoming, CalendarDays],
+          ["Going", data.totals.going, Users],
+          ["Interested", data.totals.interested, Star],
+          ["Waitlist", data.totals.waitlist, Clock3],
+          ["Waiting for your approval", data.totals.pending, UserCheck],
+          ["Checked in", data.totals.checkedIn, ScanLine],
+        ]}
+      />
       <section className="mdp-card">
         <h2>Events</h2>
         {data.events.length === 0 ? (
-          <Empty title="No events yet">
+          <Empty art="calendar" title="No events yet">
             <p>
               Events you publish as this organizer appear here. <Link href="/events/new">Create one</Link>.
             </p>
           </Empty>
         ) : (
-          <table className="ev-table">
-            <thead>
-              <tr>
-                <th scope="col">Event</th>
-                <th scope="col">Date</th>
-                <th scope="col">Status</th>
-                <th scope="col">Going</th>
-                <th scope="col">Waitlist</th>
-                <th scope="col">Checked in</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.events.map((e) => (
-                <tr key={e.id}>
-                  <td>
-                    <Link href={`/events/${e.slug}/manage`}>{e.title}</Link>
-                  </td>
-                  <td>
-                    <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone)}</time>
-                  </td>
-                  <td>{e.status.replace("_", " ").toLowerCase()}</td>
-                  <td>
-                    {e.stats.GOING ?? 0}
-                    {e.capacity ? ` / ${e.capacity}` : ""}
-                  </td>
-                  <td>{e.stats.WAITLIST ?? 0}</td>
-                  <td>{e.stats.checkedIn ?? 0}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="ev-dash">
+            {data.events.map((e) => {
+              const going = e.stats.GOING ?? 0;
+              return (
+                <li key={e.id}>
+                  <RemoteImg src={eventCover(e).src} width={112} height={72} sizes="112px" className="ev-dash__img" />
+                  <div className="ev-dash__text">
+                    <Link href={`/events/${e.slug}`}>{e.title}</Link>
+                    <small>
+                      <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone)}</time>
+                      {e.status !== "PUBLISHED" && <span className="mdp-badge">{e.status.replace("_", " ").toLowerCase()}</span>}
+                    </small>
+                    <small>
+                      {going} going{e.capacity ? ` of ${e.capacity} places` : ""}
+                      {e.stats.WAITLIST ? ` · ${e.stats.WAITLIST} on the waitlist` : ""}
+                      {e.stats.PENDING_APPROVAL ? ` · ${e.stats.PENDING_APPROVAL} to approve` : ""}
+                      {e.stats.checkedIn ? ` · ${e.stats.checkedIn} checked in` : ""}
+                    </small>
+                    {!!e.capacity && (
+                      <span className="ev-dash__bar" aria-hidden="true">
+                        <i style={{ inlineSize: `${Math.min(100, (going / e.capacity) * 100)}%` }} />
+                      </span>
+                    )}
+                  </div>
+                  <div className="ev-dash__go">
+                    <Link className="mdp-btn" href={`/events/${e.slug}/manage`} aria-label={`Manage ${e.title}`}>
+                      Manage
+                    </Link>
+                    <Link className="mdp-btn" href={`/events/${e.slug}/check-in`} aria-label={`Check-in for ${e.title}`}>
+                      Check-in
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
     </div>

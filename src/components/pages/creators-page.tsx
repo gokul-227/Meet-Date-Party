@@ -1,6 +1,7 @@
 "use client";
 /* Covers are authenticated no-store media; skip next/image caching. */
 /* eslint-disable @next/next/no-img-element */
+import { creatorCoverPath, wideCover } from "@/lib/media/covers";
 import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -84,7 +85,7 @@ export function CreatorsPage({ creators, loading, explore = false }: { creators:
           {rows.map((c) => (
             <Link className="ui-card pg-creator" href={"/" + c.username} key={c.id}>
               <div className="pg-creator__cover">
-                {c.coverId ? <img alt="" src={"/api/media/" + c.coverId} /> : null}
+                <img alt="" loading="lazy" src={c.coverId ? "/api/media/" + c.coverId : wideCover(creatorCoverPath(c))} />
               </div>
               <Avatar user={c} size={72} ring className="pg-creator__avatar" />
               <div className="pg-creator__body">

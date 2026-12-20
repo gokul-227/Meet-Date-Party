@@ -143,6 +143,9 @@ async function listEvents(ctx: Ctx, facets = false) {
     const slug = q(ctx, key, 120);
     if (slug) and.push({ [field]: { slug } });
   }
+  // Events of the public communities someone runs (their name is already public on the community page).
+  const communityOwner = q(ctx, "communityOwner", 60);
+  if (communityOwner) and.push({ community: { visibility: "PUBLIC", removed: false, owner: { username: communityOwner } } });
   const artist = q(ctx, "artist", 120);
   if (artist) and.push({ artists: { some: { artist: { slug: artist } } } });
 
