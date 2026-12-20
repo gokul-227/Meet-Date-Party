@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 const P = `mrg${Date.now().toString(36)}`;
 let ready = false;
 let cityId = "";
+let createdCountry = "";
 const users: string[] = [];
 const venues: string[] = [];
 const events: string[] = [];
@@ -20,7 +21,12 @@ beforeAll(async () => {
     return;
   }
   // CI starts from an empty database, so the test brings its own city.
-  const city = await db.city.create({ data: { slug: `${P}-city`, name: `${P} City`, asciiName: `${P} City`, countryCode: "XM", lat: 52.52, lng: 13.405, timezone: "Europe/Berlin" } });
+  let country = (await db.country.findFirst({ select: { code: true } }))?.code;
+  if (!country) {
+    country = createdCountry = "XM";
+    await db.country.create({ data: { code: "XM", name: `${P} test country` } });
+  }
+  const city = await db.city.create({ data: { slug: `${P}-city`, name: `${P} City`, asciiName: `${P} City`, countryCode: country, lat: 52.52, lng: 13.405, timezone: "Europe/Berlin" } });
   cityId = city.id;
   for (const n of ["a", "b"])
     users.push((await db.user.create({ data: { email: `${P}${n}@example.test`, username: `${P}${n}`, name: n, ageConfirmedAt: new Date() } })).id);
@@ -38,6 +44,7 @@ afterAll(async () => {
   await db.venue.deleteMany({ where: { id: { in: venues } } });
   await db.user.deleteMany({ where: { id: { in: users } } });
   if (cityId) await db.city.delete({ where: { id: cityId } });
+  if (createdCountry) await db.country.delete({ where: { code: createdCountry } });
   await db.$disconnect();
 });
 
