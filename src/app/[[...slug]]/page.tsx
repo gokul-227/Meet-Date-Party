@@ -134,11 +134,23 @@ const CREATOR_TITLES: Record<string, string> = {
   dashboard: "Overview", analytics: "Analytics", earnings: "Earnings", messages: "Messages",
   posts: "Posts", settings: "Settings", subscribers: "Subscribers",
 };
+// Staff console sections, named as in its navigation, e.g. "People · Admin".
+const ADMIN_TITLES: Record<string, string> = {
+  queue: "Moderation queue", moderation: "Reports and trust", users: "People", posts: "Content",
+  events: "Listings and venues", venues: "Venues", sources: "Sources and imports", imports: "Import runs",
+  analytics: "Insights", support: "Operations", plans: "Billing", staff: "Staff", creators: "Creator approvals",
+  incidents: "Incidents", age: "Age verification", payouts: "Payouts", audit: "Audit log", flags: "Feature flags",
+};
 export async function generateMetadata(props: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const meta = await routeMetadata(props);
   const segments = (await props.params).slug ?? [];
   const section = segments[0] === "creator" ? CREATOR_TITLES[segments[1] ?? ""] : undefined;
-  const fallback = section ? `${segments[2] === "new" ? "New post" : section} · Creator studio` : ROUTE_TITLES[segments[0] ?? ""];
+  const staff = segments[0] === "admin" ? ADMIN_TITLES[segments[1] ?? ""] : undefined;
+  const fallback = section
+    ? `${segments[2] === "new" ? "New post" : section} · Creator studio`
+    : staff
+      ? `${staff} · Admin`
+      : ROUTE_TITLES[segments[0] ?? ""];
   return meta.title || !fallback ? meta : { ...meta, title: fallback };
 }
 async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {

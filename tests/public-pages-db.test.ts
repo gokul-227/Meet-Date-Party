@@ -119,3 +119,12 @@ describe("nothing moves after the first paint", () => {
     expect(run(null)).toBeUndefined();
   });
 });
+
+it("names each staff console section in the tab and keeps it out of the index", async () => {
+  const { generateMetadata } = await import("@/app/[[...slug]]/page");
+  const meta = await generateMetadata({ params: Promise.resolve({ slug: ["admin", "users"] }) });
+  expect(meta.title).toBe("People · Admin");
+  expect(meta.robots).toEqual(NOINDEX.robots);
+  const overview = await generateMetadata({ params: Promise.resolve({ slug: ["admin"] }) });
+  expect(overview.title).toBe("Admin");
+});
