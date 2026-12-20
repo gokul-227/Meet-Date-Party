@@ -2,6 +2,7 @@
 import { cookies, headers } from "next/headers";
 import { db } from "@/lib/db";
 import { viewer } from "@/lib/security";
+import { viewerHomeCity } from "@/lib/home-city";
 import type { SocialUser } from "@/components/social-shell";
 import type { CityChoice } from "@/components/discovery/shell-widgets";
 
@@ -34,7 +35,7 @@ const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
 const citySelect = { slug: true, name: true, countryCode: true, lat: true, lng: true, timezone: true } as const;
 
 /**
- * Resolves the visitor's city only when actually known (explicit ?city=, saved mdp_city cookie, or proxy geo headers).
+ * Resolves the visitor's city only when actually known (explicit ?city=, saved mdp_city cookie, the member's home city, or proxy geo headers).
  * Unlike city-suggest.ts, returns null instead of inventing a default city so empty states stay honest.
  */
 export async function resolveKnownVisitorCity(queryCity?: string | null): Promise<CityChoice | null> {
@@ -44,6 +45,9 @@ export async function resolveKnownVisitorCity(queryCity?: string | null): Promis
     const found = await db.city.findUnique({ where: { slug: explicit }, select: citySelect }).catch(() => null);
     if (found) return found;
   }
+
+  const home = await viewerHomeCity().catch(() => null);
+  if (home) return home;
 
   const h = await headers();
   const rawLat = h.get("cf-iplatitude");

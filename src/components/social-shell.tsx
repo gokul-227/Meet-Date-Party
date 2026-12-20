@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { api } from "@/lib/client";
-import { CitySelector, CreateMenu } from "./discovery/shell-widgets";
+import { CitySelector, CreateMenu, useHomeCityDefault } from "./discovery/shell-widgets";
 import { Avatar } from "./ui/avatar";
 import { ThemeToggle } from "./ui/theme";
 import { AuthGateProvider, GatePrompts } from "./auth-gate";
@@ -177,6 +177,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
   const accountRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const unread = useUnread(!!user);
+  useHomeCityDefault(!!user);
   const countFor = (href: string) =>
     href === "/messages" ? unread.messages : href === "/notifications" ? unread.notifications : 0;
   const isCreator = user?.role === "CREATOR" || user?.role === "ADMIN";

@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { GET } from "@/app/api/[...path]/route";
 import { buildEventsQuery, parseEventFilters } from "./events-query";
 import { TtlCache } from "@/lib/ttl-cache";
+import { viewerHomeCity } from "@/lib/home-city";
 
 const anonCache = new TtlCache<unknown>(180_000, 300);
 
@@ -58,6 +59,8 @@ export async function prefetchDiscovery(segments: string[], search: string): Pro
     if (c?.slug && typeof c.lat === "number" && typeof c.lng === "number")
       city = { slug: c.slug, name: c.name ?? c.slug, countryCode: c.countryCode ?? "", lat: c.lat, lng: c.lng, timezone: c.timezone ?? "UTC" };
   }
+  // No choice saved in this browser: a member's home city is the next best answer.
+  if (!city && !anonymous) city = await viewerHomeCity().catch(() => null);
   const jobs: Promise<unknown>[] = [];
   if (head === "events" && !a) {
     const q = buildEventsQuery(parseEventFilters(search), city?.slug ?? null, false);

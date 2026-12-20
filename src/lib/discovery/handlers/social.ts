@@ -71,6 +71,8 @@ export const socialHandler: Handler = async (ctx) => {
 };
 
 // ── profile/me ──
+// Everything the city selector needs, so a member's home city can be its default (see shell-widgets.tsx).
+const homeCitySelect = { slug: true, name: true, countryCode: true, lat: true, lng: true, timezone: true } as const;
 async function profile(ctx: Ctx) {
   if (ctx.path[1] !== "me") return null; // legacy profile/<username>
   if (ctx.path.length > 2) throw new HttpError(404, "Not found.");
@@ -87,7 +89,7 @@ async function profile(ctx: Ctx) {
     const data = { ...fields, ...(homeCityId !== undefined ? { homeCityId } : {}) };
     await db.userProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
   }
-  const p = await db.userProfile.findUnique({ where: { userId: user.id }, include: { homeCity: { select: { slug: true, name: true } } } });
+  const p = await db.userProfile.findUnique({ where: { userId: user.id }, include: { homeCity: { select: homeCitySelect } } });
   return ok({
     bio: p?.bio ?? "",
     headline: p?.headline ?? "",

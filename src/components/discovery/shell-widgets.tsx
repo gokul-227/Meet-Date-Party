@@ -33,7 +33,7 @@ export function useCity() {
     // Read client-only storage after hydration (SSR has no localStorage); keep the seed object when it is the same city.
     const stored = readCity();
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCity((cur) => (cur?.slug === stored?.slug ? cur : stored));
+    setCity((cur) => (!stored || cur?.slug === stored.slug ? cur : stored));
     const on = (e: Event) => setCity((e as CustomEvent<CityChoice>).detail);
     window.addEventListener("mdp:city", on);
     // A ?city=<slug> link (shared URLs, SEO) overrides the stored choice.
@@ -47,6 +47,19 @@ export function useCity() {
     return () => window.removeEventListener("mdp:city", on);
   }, []);
   return city;
+}
+
+/**
+ * Members who never used the selector in this browser start with the home city from their profile, instead of being
+ * asked for a city they already gave us. An explicit choice (or a ?city= link) always wins.
+ */
+export function useHomeCityDefault(signedIn: boolean) {
+  useEffect(() => {
+    if (!signedIn || readCity() || new URLSearchParams(window.location.search).get("city")) return;
+    api<{ homeCity: CityChoice | null }>("profile/me")
+      .then((p) => p.homeCity && !readCity() && writeCity(p.homeCity))
+      .catch(() => {}); // the selector still works by hand
+  }, [signedIn]);
 }
 
 // LIVE-011: a detail page (an event in Nantes while the visitor browses Berlin) shows its own city in the chip.
