@@ -313,6 +313,17 @@ function describeMatch(m: any, viewer: string) {
     message_first_rule: Boolean(mine && theirs) && m.message_count === 0,
   };
 }
+/**
+ * Who a request counts against in the rate limiter. This service only listens on loopback behind the web app's
+ * proxy, so the socket address is the same for everybody: limiting by it would share one allowance between all
+ * members. In production Cloudflare sets cf-connecting-ip itself, so a client
+ * cannot forge it; X-Forwarded-For is only the fallback for setups without Cloudflare.
+ */
+export function rateLimitKey(r: Pick<FastifyRequest, "headers" | "ip">) {
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v.join(",") : v) ?? "";
+  const ip = one(r.headers["cf-connecting-ip"]).trim() || one(r.headers["x-forwarded-for"]).split(",").at(-1)!.trim() || r.ip;
+  return ip.slice(0, 64);
+}
 export async function buildApp(
   options: { billingProvider?: () => BillingProvider } = {},
 ) {
@@ -342,7 +353,7 @@ export async function buildApp(
     },
   });
   const devLimit = Number(process.env.PAIRLY_TEST_RATE_LIMIT_MAX || 200);
-  await app.register(rateLimit, { max: production ? 200 : Math.max(20, Math.min(2000, Number.isFinite(devLimit) ? devLimit : 200)), timeWindow: "1 minute" });
+  await app.register(rateLimit, { max: production ? 200 : Math.max(20, Math.min(2000, Number.isFinite(devLimit) ? devLimit : 200)), timeWindow: "1 minute", keyGenerator: rateLimitKey });
   await app.register(multipart, {
     limits: { fileSize: 8 * 1024 * 1024, files: 1 },
   });
