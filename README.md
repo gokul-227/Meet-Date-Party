@@ -22,7 +22,7 @@ npm run dev
 
 Open **http://127.0.0.1:3100**. `scripts/run-app.mjs` starts the public app and its private dating service on loopback3089. Both sections use the same social account/session; dating enrollment additionally collects an adult birth date. The original creator database remains on55440 and the existing Pairly database remains on55439. Configure `DATABASE_URL`, `DATING_DATABASE_URL` and `APP_URL` in private `.env`; see [.env.example](.env.example) and [startup/deployment](docs/MERGER_DEPLOYMENT.md). Do not overwrite existing signing secrets, media or database records.
 
-Fictional local social accounts use **`FollowersOnly!2026`**:
+Fictional local social accounts sign in with an email code, like everyone else; locally the code is written to `.local/mail`:
 
 | Email | Role |
 |---|---|
@@ -56,9 +56,9 @@ npm audit --audit-level=moderate
 
 The historical creator and standalone dating reports remain as baselines; only the merger verification report establishes current integrated behavior. No real payment, payout, external mail delivery or public deployment is implied by local test success.
 
-## Verification and recovery mail
+## Sign-in and verification mail
 
-Local registration and password recovery write messages to `.local/mail` with restricted filesystem permissions. Open the newest corresponding text file locally and follow its link. Tokens are single-use, expire and are stored hashed in PostgreSQL. Local outbox delivery is intentionally unavailable in production. Set `MAIL_MODE=smtp`, `SMTP_URL` and `MAIL_FROM` for an actual mail transport.
+There are no passwords. Local sign-in codes and verification messages are written to `.local/mail` with restricted filesystem permissions. Open the newest corresponding text file locally and use its code or link. Codes and tokens are single-use, expire and are stored hashed in PostgreSQL. Local outbox delivery is intentionally unavailable in production. Set `MAIL_MODE=smtp`, `SMTP_URL` and `MAIL_FROM` for an actual mail transport.
 
 ## Billing
 
@@ -91,6 +91,7 @@ Browser/API integration tests need the local database and application running. S
 - [Feature and phase inventory](docs/FEATURE_INVENTORY.md)
 - [Original design system](docs/DESIGN_SYSTEM.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Ideas, invites and share cards](docs/GROWTH.md)
 - [Deployment requirements](docs/PRODUCTION_REQUIREMENTS.md)
 - [Verification results](docs/FINAL_VERIFICATION.md)
 

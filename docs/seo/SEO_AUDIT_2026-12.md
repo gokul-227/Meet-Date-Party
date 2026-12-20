@@ -84,3 +84,11 @@ Other findings:
   auto text adds only facts we hold. No third-party text is copied beyond what the source gives us.
 - The community page `<h1>` (0 on live) belongs to the community-pages owner.
 - Lab LCP on event pages (~3.6 s) is render delay on a text LCP element (JS and font), owned by the events-page UI.
+
+## Addendum, 20 December 2026
+
+- New indexable pages: `/ideas` and `/ideas/<city>` (only cities with enough real listings), in the sitemap and linked from home, the footer, city guides and related guides.
+- `/creators` and creator profiles showed visitors and crawlers an error instead of the content. Fixed. Creator profiles now have their own title and description.
+- `/`, `/creators` and `/videos` now have exactly one `<h1>`.
+- One-line community descriptions are completed with the category and city.
+- Private and draft events no longer show their title in `<title>`.

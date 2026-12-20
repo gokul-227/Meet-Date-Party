@@ -73,13 +73,22 @@ Updated 2026-11-18. This checklist distinguishes implementation from verificatio
 
 Executed counts/results and production limitations are recorded in FINAL_VERIFICATION.md; checklist items do not substitute for that evidence.
 
+## Phase 10: Ideas, invites and share cards (December 2026)
+
+- [x] Public date and outing ideas per city from real listings, with filters and a minimum-data rule for indexing.
+- [x] Personal invite links, list of people who joined, share buttons on events, communities and outings.
+- [x] Shared outings readable without an account, without member names.
+- [x] Own share cards for events, communities, cities, outings, ideas and invites.
+
+Details: [GROWTH.md](GROWTH.md).
+
 ## Route coverage
 
 | Area | Required routes | Backing behavior |
 | --- | --- | --- |
-| Public | /, /about, /creators, /terms, /privacy | Original brand/discovery and informational policies |
+| Public | /, /about, /creators, /terms, /privacy, /ideas, /ideas/[city], /join, /outings/[id] (public outings) | Original brand/discovery and informational policies |
 | Auth | /login, /register, /forgot-password, /reset-password, /verify-email | Server authentication and mail/token workflows |
-| Subscriber | /home, /feed, /explore, /search, /notifications, /messages, /subscriptions, /bookmarks, /settings | Persisted API data and account-scoped operations |
+| Subscriber | /invite, /home, /feed, /explore, /search, /notifications, /messages, /subscriptions, /bookmarks, /settings | Persisted API data and account-scoped operations |
 | Creator profiles | /[username], /[username]/posts, /[username]/media | Dynamic creator lookup and server-filtered feed/media |
 | Creator studio | /creator/dashboard, /creator/posts, /creator/posts/new, /creator/subscribers, /creator/earnings, /creator/analytics, /creator/messages, /creator/settings | Role-scoped management and actual database aggregates |
 | Administrator | /admin, /admin/users, /admin/creators, /admin/reports, /admin/content, /admin/transactions | Admin-only review/mutation APIs with audit notes |

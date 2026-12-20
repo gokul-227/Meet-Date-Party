@@ -22,6 +22,7 @@ Sources include the App Router pages, catch-all sets, discovery known paths and 
 | `/complete-profile` | partly |
 | `/welcome` | partly |
 | `/account/restore` | partly |
+| `/join` | done |
 | `/:username` | partly |
 | `/:username/posts` | partly |
 | `/:username/media` | partly |
@@ -36,6 +37,13 @@ Sources include the App Router pages, catch-all sets, discovery known paths and 
 | `/things-to-do/:city/:topic` | partly |
 | `/things-to-do/:city/:topic/all/[[...page]]` | partly |
 | `/things-to-do/:city/:topic/:when` | partly |
+
+## Ideas
+
+| Screen | Status |
+| --- | --- |
+| `/ideas` | done |
+| `/ideas/:city` | done |
 
 ## Member
 
@@ -110,6 +118,7 @@ Sources include the App Router pages, catch-all sets, discovery known paths and 
 | `/go-together/event/:id` | partly |
 | `/outings` | partly |
 | `/outings/:id` | partly |
+| `/invite` | done |
 
 ## Integrated dating
 

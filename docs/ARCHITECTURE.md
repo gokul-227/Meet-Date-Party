@@ -13,11 +13,12 @@ Next.js App Router, React, TypeScript and Tailwind CSS provide an original consu
 - `src/lib/storage.ts`: local/S3 adapter and signature-based upload validation.
 - `src/lib/mail.ts`: SMTP/local development outbox transport.
 - `prisma/schema.prisma`, `prisma/migrations`: normalized relational schema and versioned migrations.
+- `src/lib/ideas.ts`, `src/lib/invites*.ts`, `src/lib/og-cards.ts`, `src/lib/share.ts`: city ideas, invite links, share cards and share links, see [GROWTH.md](GROWTH.md).
 - `prisma/seed.ts`: fictional accounts and independently generated artwork.
 
 ## Invariants
 
-Username/email are unique. bcrypt hashes passwords. Random session and recovery tokens are stored as hashes. HttpOnly/SameSite cookies become Secure in production. Sessions expire and suspension revokes access.
+Username/email are unique. Names of pages cannot be usernames (`src/lib/usernames.ts`). Members sign in with a one-time email code or a connected provider; passwords are no longer used. Random session and recovery tokens are stored as hashes. HttpOnly/SameSite cookies become Secure in production. Sessions expire and suspension revokes access.
 
 Posts own ordered media joins, comments, likes and bookmarks. Locked bodies and attachment identifiers are omitted before serialization. Every media read checks current entitlement, ownership, publication, moderation and conversation membership. Private profile settings affect discovery and content reads.
 
