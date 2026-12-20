@@ -422,7 +422,7 @@
   align-items: flex-end;
   gap: var(--space-3);
   padding: 0 var(--space-4);
-  margin-top: -28px;
+  margin-top: -16px;
 }
 .acc-sub__who .ui-avatar {
   border: 3px solid var(--surface);
