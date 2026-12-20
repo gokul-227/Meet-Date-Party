@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { COVER_SLOTS, aiCoverPath, communityCover, coverFor, eventCover, eventCoverCategory, hash32, readCredit, venueCover, venueCoverCategory } from "@/lib/media/covers";
+import { COVER_CATEGORIES, COVER_SLOTS, aiCoverPath, communityCover, coverFor, eventCover, eventCoverCategory, hash32, readCredit, venueCover, venueCoverCategory } from "@/lib/media/covers";
+import { COVER_COLOURS, fallbackCover } from "@/lib/media/fallback-cover";
 import { freeLicence } from "@/lib/media/commons";
 import { categoryPrompt, cityPrompt } from "@/lib/media/ai-cover-gen";
 
@@ -36,5 +37,27 @@ describe("media covers", () => {
   it("prompts never ask for text or real faces", () => {
     expect(categoryPrompt("concerts", 0)).toMatch(/no text/);
     expect(cityPrompt("Berlin", "Germany", 0)).toMatch(/not a photograph/);
+  });
+});
+
+describe("drawn stand-in covers", () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  it("draws every category, the same way each time", () => {
+    const drawn = COVER_CATEGORIES.map((c) => fallbackCover(`${c}/3`));
+    expect(new Set(drawn).size).toBe(COVER_CATEGORIES.length);
+    for (const svg of drawn) {
+      expect(svg).not.toMatch(/undefined|NaN/);
+      expect((svg.match(/<(path|circle|rect|ellipse)/g) ?? []).length).toBeGreaterThan(8);
+    }
+    expect(fallbackCover("city/berlin-de/1")).toBe(fallbackCover("city/berlin-de/1"));
+  });
+  it("varies between items of one category", () => {
+    expect(new Set(Array.from({ length: 12 }, (_, i) => fallbackCover(`concerts/${i}`))).size).toBeGreaterThan(8);
+  });
+  it("keeps white titles readable on every background", () => {
+    for (const c of COVER_COLOURS) expect(1.05 / (luminance(c) + 0.05), c).toBeGreaterThanOrEqual(4.5);
   });
 });
