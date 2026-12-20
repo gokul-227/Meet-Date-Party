@@ -2,11 +2,14 @@
 //   /og/landing/<city>[/<topic>]   "things to do" landing pages (city, topic, count)
 //   /og/landing/<city>/<topic>/<when>  topic × timeframe hubs
 //   /og/event/<slug>  /og/venue/<slug>  /og/city/<slug>  /og/community/<slug>  /og/organizer/<slug>  /og/artist/<slug>
+//   /og/ideas[/<city>]  free date and outing ideas
 //   /og/page/<listing>  listing pages (/events, /venues ...)
 // Only public listing fields are drawn. Anything private, adult or unknown gets the generic site card.
 import { ImageResponse } from "next/og";
 import { isIndexableEvent, LISTINGS, loadArtist, loadCity, loadCommunity, loadEvent, loadOrganizer, loadVenue, shortDate, SITE_NAME } from "@/lib/seo";
 import { TONIGHT, WEEKEND, isPseudoTopic, topicBySlug, whenPhrase } from "@/lib/things-to-do";
+import { MIN_IDEAS } from "@/lib/ideas";
+import { loadCityIdeas } from "@/lib/ideas-server";
 import { landingCount, landingCounts, loadLandingCity } from "@/lib/things-to-do-server";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +50,16 @@ async function card(path: string[]): Promise<Card> {
       title,
       lines: [n > 0 ? `${n} upcoming ${t ? t.noun : n === 1 ? "event" : "events"} ${span}` : "Upcoming events"],
       badge: String(n),
+    };
+  }
+  if (kind === "ideas") {
+    const city = a ? await loadLandingCity(a) : null;
+    if (a && !city) return generic;
+    const n = city ? ((await loadCityIdeas(city.slug))?.ideas.length ?? 0) : 0;
+    return {
+      kicker: city ? `${city.name}, ${city.country.name}` : "Free, no account needed",
+      title: city ? `Date and outing ideas in ${city.name}` : "Date and outing ideas in your city",
+      lines: [n >= MIN_IDEAS ? `${n} ideas matched to real events and places` : "Matched to real events and places"],
     };
   }
   if (kind === "event" && a) {

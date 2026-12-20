@@ -9,7 +9,7 @@ export const PRIVATE_NO_STORE = "private, no-cache, no-store, max-age=0, must-re
 export const SESSION_COOKIES = ["fo_session", "sid", "mdp_city"] as const;
 
 const PUBLIC_HEADS = new Set([
-  "events", "venues", "nightlife", "communities", "organizers", "artists", "cities", "discover", "things-to-do",
+  "events", "venues", "nightlife", "communities", "organizers", "artists", "cities", "discover", "things-to-do", "ideas",
 ]);
 const STATIC_PUBLIC = new Set(["/", "/about", "/terms", "/privacy", "/impressum", "/contact"]);
 const PRIVATE_LEAVES = new Set(["new", "manage", "edit", "check-in", "dashboard", "tickets", "calendar", "favorites"]);

@@ -40,6 +40,7 @@ const COLUMNS: [title: string, links: readonly (readonly [href: string, label: s
       ["/discover", "Discover"],
       ["/events", "Events"],
       ["/things-to-do", "Things to do"],
+      ["/ideas", "Date and outing ideas"],
       ["/nightlife", "Nightlife"],
       ["/cities", "Cities"],
     ],

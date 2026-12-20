@@ -13,6 +13,7 @@ import {
   UsersRound,
   Music2,
   Compass,
+  Lightbulb,
 } from "lucide-react";
 import { oauthErrorMessage, oauthNext } from "@/lib/auth-messages";
 import { FriendsOutArt } from "./artwork/scenes";
@@ -130,6 +131,14 @@ export default function Landing({
           >
             {children}
           </Suspense>
+        <Link className="pub-ideas" href="/ideas">
+          <span className="pub-ideas__ico" aria-hidden="true"><Lightbulb size={24} /></span>
+          <span>
+            <b>Not sure what to do?</b>
+            <small>Get date and outing ideas matched to real events and places in your city. No account needed.</small>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
         <nav className="pub-cities" aria-label="Things to do by city">
           <Link href="/things-to-do">
             <MapPin size={20} aria-hidden />

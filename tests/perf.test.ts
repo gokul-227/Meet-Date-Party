@@ -8,7 +8,7 @@ const anon = { method: "GET", hasSessionCookie: false, isRouterRequest: false, i
 
 describe("edge cache policy", () => {
   it("caches anonymous public pages", () => {
-    for (const p of ["/", "/events", "/events/knock2-mhv81g", "/cities/berlin-de", "/things-to-do/berlin-de/comedy", "/venues/x", "/privacy"])
+    for (const p of ["/", "/events", "/events/knock2-mhv81g", "/cities/berlin-de", "/things-to-do/berlin-de/comedy", "/venues/x", "/privacy", "/ideas", "/ideas/berlin-de"])
       expect(edgeCacheControl({ ...anon, pathname: p }), p).toBe(PUBLIC_HTML_CACHE);
   });
   it("never caches signed-in, router, admin, non-GET or private pages", () => {

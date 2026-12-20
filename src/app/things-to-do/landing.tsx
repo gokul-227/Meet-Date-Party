@@ -12,6 +12,8 @@ import { JoinCard } from "@/components/auth-gate";
 import { absUrl, breadcrumbJsonLd, clip, fitTitle, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
 import { tidyName } from "@/lib/seo-descriptions";
 import { archiveHref } from "@/lib/event-archive";
+import { ideasHref } from "@/lib/ideas";
+import { ideaCityMap } from "@/lib/ideas-server";
 import { HUB_MIN_ITEMS, MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, thingsToDoHref, topicBySlug, whenPhrase } from "@/lib/things-to-do";
 import {
   cityHubs,
@@ -234,6 +236,7 @@ export async function LandingPage({ params }: { params: LandingParams }) {
   const topicLinks = TOPICS.filter((x) => (counts?.topics[x.slug] ?? 0) >= MIN_ITEMS && x.slug !== topic);
   // Topic × timeframe hubs with enough events: linked from every page of the city (crawl path to the hubs).
   const hubs = cityHubs(counts).filter((h) => !(h.topic.slug === topic && h.when === r.when));
+  const hasIdeas = !!(await ideaCityMap().catch(() => null))?.get(city.slug)?.ready;
   const when = r.when;
   // Same topic elsewhere: neighbours whose own topic page qualifies.
   const all = await landingCounts().catch(() => null);
@@ -420,6 +423,11 @@ export async function LandingPage({ params }: { params: LandingParams }) {
                 </Link>
               </li>
             ))}
+            {hasIdeas ? (
+              <li>
+                <Link href={ideasHref(city.slug)}>Date and outing ideas in {city.name}</Link>
+              </li>
+            ) : null}
             <li>
               <Link href={`/cities/${city.slug}`}>Venues and communities in {city.name}</Link>
             </li>

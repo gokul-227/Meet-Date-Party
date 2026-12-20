@@ -2,6 +2,8 @@ import Link from "next/link";
 import { archiveHref } from "@/lib/event-archive";
 import { isIndexableEvent, loadCity, loadEvent } from "@/lib/seo";
 import { MIN_ITEMS, TOPICS, WEEKEND, thingsToDoHref, topicForCategory } from "@/lib/things-to-do";
+import { ideasHref } from "@/lib/ideas";
+import { ideaCityMap } from "@/lib/ideas-server";
 import { landingCounts, neighbourCities } from "@/lib/things-to-do-server";
 
 export async function RelatedGuides({ segments }: { segments: string[] }) {
@@ -12,6 +14,7 @@ export async function RelatedGuides({ segments }: { segments: string[] }) {
   const city = event?.city ?? await loadCity(slug).catch(() => null);
   if (!city) return null;
   const counts = (await landingCounts().catch(() => null))?.get(city.slug);
+  const hasIdeas = !!(await ideaCityMap().catch(() => null))?.get(city.slug)?.ready;
   const topic = event && topicForCategory(event.category);
   const home = event ? await loadCity(event.city.slug).catch(() => null) : null;
   const nearby = home ? await neighbourCities(home, 4).catch(() => []) : [];
@@ -21,6 +24,7 @@ export async function RelatedGuides({ segments }: { segments: string[] }) {
         <Link href="/cities">All cities</Link>
         <Link href={event ? `/cities/${city.slug}` : thingsToDoHref(city.slug)}>{city.name} guide</Link>
         <Link href={archiveHref(city.slug)}>Upcoming events in {city.name}</Link>
+        {hasIdeas && <Link href={ideasHref(city.slug)}>Date and outing ideas in {city.name}</Link>}
         {topic && <Link href={archiveHref(city.slug, topic.slug)}>More {topic.noun}</Link>}
         {!!counts?.weekend && <Link href={thingsToDoHref(city.slug, WEEKEND)}>More this weekend</Link>}
         {!event && TOPICS.filter(t => (counts?.topics[t.slug] ?? 0) >= MIN_ITEMS).map(t =>

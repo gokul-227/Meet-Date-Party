@@ -2,7 +2,7 @@
 // popular cities and topics. Tokens and primitives only (docs/design/REDESIGN.md), so both themes work.
 import Link from "./guide-link";
 import { PublicBar } from "@/components/public-bar";
-import { CalendarDays, Map, MapPin, Plus, Ticket } from "lucide-react";
+import { CalendarDays, Lightbulb, Map, MapPin, Plus, Ticket } from "lucide-react";
 import { PublicFooter } from "@/components/public/kit";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { AuthGateProvider, GatePrompts } from "@/components/auth-gate";
@@ -28,6 +28,10 @@ export default function ThingsToDoLayout({
               <Link href="/events">
                 <Ticket aria-hidden="true" />
                 Browse events
+              </Link>
+              <Link href="/ideas">
+                <Lightbulb aria-hidden="true" />
+                Date and outing ideas
               </Link>
               <Link href="/cities">
                 <Map aria-hidden="true" />

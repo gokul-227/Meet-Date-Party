@@ -1,5 +1,6 @@
 "use client";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
 import type { ModuleProps } from "../router";
 import { useCity } from "../shell-widgets";
@@ -11,21 +12,28 @@ export function NewOuting({ me }: { me: ModuleProps["me"] }) {
   const ev = useApi<{ event: { title: string; startsAt: string } }>(
     eventId ? `go-together/event/${eventId}` : null,
   );
+  // Prefilled by an idea (/ideas/<city>, planHref): a title and, when the idea names a place, its slug.
+  const venueSlug = eventId ? null : params.get("venue");
+  const place = useApi<{ id: string; slug: string; name: string }>(venueSlug ? `venues/${encodeURIComponent(venueSlug)}` : null);
   if (!me) return <SignInPrompt what="create an outing" />;
-  if (eventId && ev.loading) return <Skeleton />;
+  if ((eventId && ev.loading) || (venueSlug && place.loading)) return <Skeleton />;
   if (eventId && !ev.data)
     return (
       <ErrorBox error={ev.error || "Event not found."} onRetry={ev.reload} />
     );
-  return <OutingForm eventId={eventId} event={ev.data?.event ?? null} />;
+  return <OutingForm eventId={eventId} event={ev.data?.event ?? null} venue={place.data} title={params.get("title") ?? ""} />;
 }
 
 export function OutingForm({
   eventId,
   event,
+  venue = null,
+  title = "",
 }: {
   eventId: string | null;
   event: { title: string; startsAt: string } | null;
+  venue?: { id: string; slug: string; name: string } | null;
+  title?: string;
 }) {
   const city = useCity();
   const act = useAction();
@@ -39,7 +47,7 @@ export function OutingForm({
     }
     return {
       kind: event ? "EVENT_COMPANION" : "GROUP_OUTING",
-      title: event ? `Going to ${event.title}`.slice(0, 120) : "",
+      title: event ? `Going to ${event.title}`.slice(0, 120) : title.trim().slice(0, 120),
       description: "",
       startsAt,
       maxSize: 4,
@@ -53,6 +61,7 @@ export function OutingForm({
       startsAt: new Date(form.startsAt).toISOString(),
       citySlug: city?.slug,
       eventId,
+      ...(venue ? { venueId: venue.id } : {}),
     });
     if (r) window.location.href = `/outings/${r.id}`;
   }
@@ -60,6 +69,11 @@ export function OutingForm({
     <section className="mdp-card soc-narrow">
       <h1>Create an outing</h1>
       {event && <p className="mdp-muted">For the event: {event.title}</p>}
+      {venue && (
+        <p className="mdp-muted">
+          Place: <Link href={`/venues/${venue.slug}`}>{venue.name}</Link>
+        </p>
+      )}
       {!eventId && (
         <p className="mdp-muted">
           City:{" "}

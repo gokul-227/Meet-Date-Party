@@ -88,7 +88,8 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
               <Link href="/nightlife">Nightlife</Link>{" "}
               <Link href="/communities">Communities</Link>{" "}
               <Link href="/cities">Cities</Link>{" "}
-              <Link href="/things-to-do">Things to do</Link>
+              <Link href="/things-to-do">Things to do</Link>{" "}
+              <Link href="/ideas">Date and outing ideas</Link>
             </nav>
             {cities.length ? (
               <nav aria-label="Popular cities">
