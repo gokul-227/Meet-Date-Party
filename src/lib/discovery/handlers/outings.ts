@@ -1,3 +1,4 @@
+import { can } from "@/lib/admin/permissions";
 // Go Out Together (PART 10): outings, membership state machine, outing chats and "find someone to go with".
 // Consent everywhere: only opted-in people are listed, blocks apply both ways, location is city-level only.
 import { z } from "zod";
@@ -5,7 +6,7 @@ import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError, assert, rateLimit } from "@/lib/security";
 import { type Ctx, type Handler, ok, body, signedIn, q, idSchema } from "../http";
-import { blockedIds, isBlockedPair, notify, syncConversation, userCardSelect, visibleEvent, emptyProfile } from "../social-core";
+import { blockedIds, isBlockedPair, notify, syncConversation, userCardSelect, visibleEvent, socialOutingWhere, emptyProfile } from "../social-core";
 import {
   OUTING_KINDS,
   compatibility,
@@ -50,7 +51,7 @@ function present(o: OutingFull, viewer: User | null, blocked: Set<string>) {
     members: viewer ? accepted.map((m) => ({ user: m.user, status: m.status })) : [],
     // Pending requests and invitations are only visible to the host.
     pending: isHost
-      ? o.members.filter((m) => ["REQUESTED", "INVITED"].includes(m.status)).map((m) => ({ user: m.user, status: m.status, message: m.message, at: m.updatedAt }))
+      ? o.members.filter((m) => !blocked.has(m.userId) && ["REQUESTED", "INVITED"].includes(m.status)).map((m) => ({ user: m.user, status: m.status, message: m.message, at: m.updatedAt }))
       : [],
     isHost,
     myStatus: isHost ? "HOST" : (mine?.status ?? null),
@@ -69,12 +70,12 @@ async function canSee(o: OutingFull, viewer: User | null) {
   if (viewer?.role === "ADMIN" || viewer?.id === o.hostId) return true;
   if (viewer && (await isBlockedPair(viewer.id, o.hostId))) return false;
   if (o.visibility === "PUBLIC" && o.status !== "CANCELED") return true;
-  return !!viewer && o.members.some((m) => m.userId === viewer.id && !["REMOVED", "DECLINED"].includes(m.status));
+  return !!viewer && o.members.some((m) => m.userId === viewer.id && ["ACCEPTED", "INVITED", "REQUESTED"].includes(m.status));
 }
 
 /** Recomputes OPEN/FULL and keeps the outing chat exactly = host + accepted members. */
-async function resync(outingId: string) {
-  const o = await db.outing.findUniqueOrThrow({ where: { id: outingId }, include: { members: { where: { status: "ACCEPTED" } } } });
+async function resync(outingId: string, tx: Prisma.TransactionClient = db) {
+  const o = await tx.outing.findUniqueOrThrow({ where: { id: outingId }, include: { members: { where: { status: "ACCEPTED" } } } });
   const status = outingStatusFor(o.status as OutingStatus, 1 + o.members.length, o.maxSize);
   const conversationId = await syncConversation({
     id: o.conversationId,
@@ -83,8 +84,8 @@ async function resync(outingId: string) {
     title: o.title,
     userIds: o.status === "CANCELED" ? [] : [o.hostId, ...o.members.map((m) => m.userId)],
     exact: true,
-  });
-  await db.outing.update({ where: { id: o.id }, data: { status, conversationId } });
+  }, tx);
+  await tx.outing.update({ where: { id: o.id }, data: { status, conversationId } });
   return status;
 }
 
@@ -139,32 +140,37 @@ async function createOuting(user: User, data: z.infer<typeof createSchema>) {
 }
 
 /** Applies a membership action for `subjectId` performed by `actor`. */
-async function act(o: OutingFull, actor: User, subjectId: string, action: MemberAction, message = "") {
-  const isHost = actor.id === o.hostId;
-  assert(subjectId !== o.hostId, 400, "The host is always in the outing.");
-  if (action !== "leave" && action !== "remove" && !isHost) assert(!(await isBlockedPair(subjectId, o.hostId)), 403, "Not available.");
-  if (isHost && subjectId !== actor.id) assert(!(await isBlockedPair(actor.id, subjectId)), 403, "Not available.");
-  const current = o.members.find((m) => m.userId === subjectId);
-  let next: MemberStatus;
-  try {
-    next = memberTransition((current?.status as MemberStatus) ?? null, action, {
-      outingStatus: o.status as OutingStatus,
-      actorIsHost: isHost,
-      actorIsMember: actor.id === subjectId,
+async function act(initial: OutingFull, actor: User, subjectId: string, action: MemberAction, message = "") {
+  const { o, next, current, isHost } = await db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "Outing" WHERE id = ${initial.id} FOR UPDATE`;
+    const o = await tx.outing.findUniqueOrThrow({ where: { id: initial.id }, include: outingInclude });
+    const isHost = actor.id === o.hostId;
+    assert(subjectId !== o.hostId, 400, "The host is always in the outing.");
+    if (action !== "leave" && action !== "remove" && !isHost) assert(!(await isBlockedPair(subjectId, o.hostId, tx)), 403, "Not available.");
+    if (isHost && subjectId !== actor.id) assert(!(await isBlockedPair(actor.id, subjectId, tx)), 403, "Not available.");
+    const current = o.members.find((m) => m.userId === subjectId);
+    let next: MemberStatus;
+    try {
+      next = memberTransition((current?.status as MemberStatus) ?? null, action, {
+        outingStatus: o.status as OutingStatus,
+        actorIsHost: isHost,
+        actorIsMember: actor.id === subjectId,
+      });
+    } catch (e) {
+      throw new HttpError(409, (e as Error).message);
+    }
+    if (next === "ACCEPTED") {
+      const acceptedNow = 1 + o.members.filter((m) => m.status === "ACCEPTED").length;
+      assert(acceptedNow < o.maxSize, 409, "This outing is full.");
+    }
+    await tx.outingMember.upsert({
+      where: { outingId_userId: { outingId: o.id, userId: subjectId } },
+      create: { outingId: o.id, userId: subjectId, status: next, message: message.slice(0, 500) },
+      update: { status: next, ...(message ? { message: message.slice(0, 500) } : {}) },
     });
-  } catch (e) {
-    throw new HttpError(409, (e as Error).message);
-  }
-  if (next === "ACCEPTED") {
-    const acceptedNow = 1 + o.members.filter((m) => m.status === "ACCEPTED").length;
-    assert(acceptedNow < o.maxSize, 409, "This outing is full.");
-  }
-  await db.outingMember.upsert({
-    where: { outingId_userId: { outingId: o.id, userId: subjectId } },
-    create: { outingId: o.id, userId: subjectId, status: next, message: message.slice(0, 500) },
-    update: { status: next, ...(message ? { message: message.slice(0, 500) } : {}) },
+    await resync(o.id, tx);
+    return { o, next, current, isHost };
   });
-  await resync(o.id);
   const href = `/outings/${o.id}`;
   if (next === "REQUESTED") await notify(o.hostId, "outing", `${actor.name} asked to join "${o.title}".`, href);
   if (next === "INVITED") await notify(subjectId, "outing", `${actor.name} invited you to "${o.title}".`, href);
@@ -210,7 +216,7 @@ async function listOutings(ctx: Ctx, extra: Prisma.OutingWhereInput = {}) {
     status: { in: ["OPEN", "FULL"] },
     startsAt: dateRange(ctx),
     hostId: { notIn: [...blocked] },
-    host: { suspended: false },
+    ...socialOutingWhere(ctx.user),
     ...extra,
   };
   const city = q(ctx, "city");
@@ -220,13 +226,7 @@ async function listOutings(ctx: Ctx, extra: Prisma.OutingWhereInput = {}) {
   const kind = q(ctx, "kind");
   if (kind && (OUTING_KINDS as readonly string[]).includes(kind)) where.kind = kind as (typeof OUTING_KINDS)[number];
   const rows = await db.outing.findMany({ where, include: outingInclude, orderBy: { startsAt: "asc" }, take: 60 });
-  // Hide outings for events the viewer cannot see (private events).
-  const out = [];
-  for (const o of rows) {
-    if (o.eventId && !(await visibleEvent(o.eventId, ctx.user))) continue;
-    out.push(present(o, ctx.user, blocked));
-  }
-  return out;
+  return rows.map(o => present(o, ctx.user, blocked));
 }
 
 /** Compatible people for an event: opted-in + looking for company, or hosting an open outing for it. */
@@ -316,7 +316,7 @@ export const outingsHandler: Handler = async (ctx) => {
   if (a === "mine" && ctx.method === "GET") {
     const user = signedIn(ctx);
     const rows = await db.outing.findMany({
-      where: { OR: [{ hostId: user.id }, { members: { some: { userId: user.id, status: { in: ["ACCEPTED", "REQUESTED", "INVITED"] } } } }], startsAt: { gte: new Date(Date.now() - 86400_000) } },
+      where: { ...socialOutingWhere(user), OR: [{ hostId: user.id }, { members: { some: { userId: user.id, status: { in: ["ACCEPTED", "REQUESTED", "INVITED"] } } } }], startsAt: { gte: new Date(Date.now() - 86400_000) } },
       include: outingInclude,
       orderBy: { startsAt: "asc" },
       take: 100,
@@ -337,16 +337,19 @@ export const outingsHandler: Handler = async (ctx) => {
   if (b === "update") {
     assert(isHost, 403, "Only the host can edit this outing.");
     const d = await body(ctx.req, createSchema.partial().pick({ title: true, description: true, startsAt: true, maxSize: true, visibility: true }));
-    if (d.maxSize !== undefined) {
-      const acc = 1 + o.members.filter((m) => m.status === "ACCEPTED").length;
-      assert(d.maxSize >= acc, 400, `There are already ${acc} people in this outing.`);
-    }
-    await db.outing.update({ where: { id: o.id }, data: d });
-    await resync(o.id);
+    await db.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "Outing" WHERE id = ${o.id} FOR UPDATE`;
+      if (d.maxSize !== undefined) {
+        const acc = 1 + await tx.outingMember.count({ where: { outingId: o.id, status: "ACCEPTED" } });
+        assert(d.maxSize >= acc, 400, `There are already ${acc} people in this outing.`);
+      }
+      await tx.outing.update({ where: { id: o.id }, data: d });
+      await resync(o.id, tx);
+    });
     return ok({ ok: true });
   }
   if (b === "cancel") {
-    assert(isHost || user.role === "ADMIN", 403, "Only the host can cancel.");
+    assert(isHost || can(user, "content.moderate"), 403, "Only the host can cancel.");
     assert(o.status !== "CANCELED", 409, "Already canceled.");
     await db.outing.update({ where: { id: o.id }, data: { status: "CANCELED" } });
     await resync(o.id);
@@ -452,7 +455,7 @@ async function goTogether(ctx: Ctx): Promise<Response | null> {
       if (theirs) return ok({ outingId: theirs.id, status: await act(theirs, user, user.id, "request", d.message) });
       // Consent: you can only invite people who opted in and said they are looking for company.
       const rsvp = await db.eventRsvp.findUnique({ where: { eventId_userId: { eventId: ev.id, userId: target.id } } });
-      assert(target.profile?.showInGoTogether && rsvp?.lookingForCompany, 403, "This person is not looking for company for this event.");
+      assert(target.profile?.showInGoTogether && rsvp?.lookingForCompany && ["GOING", "INTERESTED"].includes(rsvp.status), 403, "This person is not looking for company for this event.");
     }
     let mine = await db.outing.findFirst({ where: { hostId: user.id, eventId: ev.id, kind: "EVENT_COMPANION", status: { in: ["OPEN", "FULL"] } } });
     mine ??= await createOuting(user, {

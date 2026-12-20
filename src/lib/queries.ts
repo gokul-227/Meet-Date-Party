@@ -1,11 +1,12 @@
+import { listedPostAccess } from "./discovery/creator-access";
+import { selfConfirmAllowed } from "./payments";
+import { directAccess, unreadByConversation, visiblePeer } from "./discovery/chat-access";
 import { Prisma, type User } from "@prisma/client";
 import { db } from "./db";
 import {
   activeSubscription,
   assert,
   publicUser,
-  canRead,
-  canViewProfile,
 } from "./security";
 import { displayPreview, explicitVisible, isExplicit } from "./discovery/adult-content";
 const authorSelect = {
@@ -29,7 +30,7 @@ function visibleAuthorWhere(user: User | null): Prisma.UserWhereInput {
       }
     : { id: "__no_anonymous_entitlement__" };
   return {
-    suspended: false,
+    ...visiblePeer(user?.id),
     AND: [
       {
         OR: [
@@ -86,26 +87,19 @@ export async function creatorCards(
         },
       },
     },
-    take: exactUsername ? 1 : 100,
+    take: exactUsername ? 1 : 48,
     orderBy: { createdAt: "asc" },
   });
-  const subs = user
-    ? await db.subscription.findMany({ where: { subscriberId: user.id } })
-    : [];
-  const follows = user
-    ? await db.follow.findMany({ where: { followerId: user.id } })
-    : [];
-  const visible = await Promise.all(
-    candidates.map(async (c) =>
-      (await canViewProfile(c.userId, user)) ? c : null,
-    ),
-  );
-  return visible
-    .filter((c) => c !== null)
-    .slice(0, 48)
+  const ids = candidates.map(c => c.userId);
+  const [subs, follows] = user ? await Promise.all([
+    db.subscription.findMany({ where: { subscriberId: user.id, creatorId: { in: ids } } }),
+    db.follow.findMany({ where: { followerId: user.id, followedId: { in: ids } } }),
+  ]) : [[], []];
+  return candidates
     .map((c) => ({
       id: c.user.id,
       profileId: c.id,
+      sandboxCheckout: selfConfirmAllowed(),
       name: c.user.name,
       username: c.user.username,
       avatarId: c.user.avatarId,
@@ -136,6 +130,7 @@ export async function feed(
     adult?: boolean;
   } = {},
 ) {
+  if (options.mine || options.bookmarks) assert(user, 401, "Please sign in to continue.");
   const authorWhere = visibleAuthorWhere(user);
   const where: Prisma.PostWhereInput = {
     removed: false,
@@ -164,7 +159,10 @@ export async function feed(
   const posts = await db.post.findMany({
     where,
     include: {
-      author: { select: authorSelect },
+      author: { select: { ...authorSelect, audience: {
+        where: { subscriberId: user?.id ?? "" }, select: { status: true, currentPeriodEnd: true, priceCents: true },
+      } } },
+      purchases: { where: { userId: user?.id ?? "" }, select: { status: true } },
       media: {
         include: {
           media: { select: { id: true, mime: true, processingStatus: true } },
@@ -184,15 +182,15 @@ export async function feed(
   });
   const more = posts.length > 10;
   const shown = posts.slice(0, 10);
-  const items = await Promise.all(
-    shown.map(async (p) => {
-      const canAccess = await canRead(p.authorId, p.visibility, user, p.id);
+  const items = shown.map((p) => {
+      const { audience, ...author } = p.author;
+      const canAccess = listedPostAccess(p, user, audience[0] ?? null, p.purchases[0]?.status ?? null);
       const explicit = isExplicit(p);
       const ageGated = explicit && !explicitVisible(p, user, !!options.adult);
       const unlocked = canAccess && !ageGated;
       return {
         id: p.id,
-        author: p.author,
+        author,
         body: unlocked ? p.body : null,
         preview: displayPreview(p.preview),
         visibility: p.visibility,
@@ -211,12 +209,11 @@ export async function feed(
         liked: p.likes.length > 0,
         bookmarked: p.bookmarks.length > 0,
       };
-    }),
-  );
+    });
   return { items, nextCursor: more ? shown.at(-1)?.id : null };
 }
 export async function dashboard(user: User) {
-  const own = { authorId: user.id, removed: false };
+  const own = { authorId: user.id, removed: false, communityId: null };
   const [profile, posts, subscriptions, payments, payouts, followerCount, likeCount, commentCount, topPosts] = await Promise.all([
     db.creatorProfile.findUnique({ where: { userId: user.id } }),
     db.post.count({ where: own }),
@@ -319,7 +316,7 @@ export async function adminData() {
 export async function conversations(user: User) {
   const rows = await db.conversation.findMany({
     // Outing, event and community chats live at /chats. Listed here they looked like a private chat with one member.
-    where: { kind: "DIRECT", participants: { some: { userId: user.id } } },
+    where: directAccess(user.id),
     include: {
       participants: { include: { user: { select: authorSelect } } },
       messages: { take: 1, orderBy: { createdAt: "desc" } },
@@ -327,31 +324,10 @@ export async function conversations(user: User) {
     orderBy: { updatedAt: "desc" },
     take: 100,
   });
-  // Hide conversations with anyone blocked either way (social app or dating).
-  const blocks = await db.userBlock.findMany({
-    where: { OR: [{ blockerId: user.id }, { blockedId: user.id }] },
-    select: { blockerId: true, blockedId: true },
-  });
-  const hidden = new Set(
-    blocks.map((b) => (b.blockerId === user.id ? b.blockedId : b.blockerId)),
-  );
-  return Promise.all(
-    rows
-      .filter(
-        (c) =>
-          !c.participants.some(
-            (p) => p.userId !== user.id && hidden.has(p.userId),
-          ),
-      )
-      .map(async (c) => {
-        const participant = c.participants.find((p) => p.userId === user.id)!;
-        const unread = await db.message.count({
-          where: {
-            conversationId: c.id,
-            senderId: { not: user.id },
-            createdAt: { gt: participant.lastReadAt },
-          },
-        });
+  const counts = await unreadByConversation(user.id, rows.map(c => ({
+    conversationId: c.id, lastReadAt: c.participants.find(p => p.userId === user.id)!.lastReadAt,
+  })));
+  return rows.map(c => {
         return {
           id: c.id,
           other: c.participants.find((p) => p.userId !== user.id)?.user,
@@ -359,15 +335,14 @@ export async function conversations(user: User) {
             ? "Message deleted"
             : (c.messages[0]?.body ?? ""),
           updatedAt: c.updatedAt,
-          unread,
+          unread: counts.get(c.id) ?? 0,
         };
-      }),
-  );
+  });
 }
 export async function thread(user: User, id: string, cursor?: string) {
   assert(
     await db.conversationParticipant.findFirst({
-      where: { conversationId: id, userId: user.id, conversation: { kind: "DIRECT" } },
+      where: { conversationId: id, userId: user.id, conversation: directAccess(user.id) },
     }),
     403,
     "Conversation access denied.",
@@ -384,13 +359,13 @@ export async function thread(user: User, id: string, cursor?: string) {
       sender: { select: authorSelect },
       media: { select: { id: true, mime: true } },
     },
-    orderBy: { createdAt: "desc" },
-    take: 50,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 51,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
   });
   return {
-    items: items.reverse(),
-    nextCursor: items.length === 50 ? items[0]?.id : null,
+    items: items.slice(0, 50).reverse().map(m => m.deletedAt ? { ...m, body: "", media: null, mediaId: null } : m),
+    nextCursor: items.length > 50 ? items[49].id : null,
   };
 }
 export async function ownData(user: User) {

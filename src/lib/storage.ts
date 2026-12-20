@@ -8,8 +8,8 @@ import {
 import { fileTypeFromBuffer } from "file-type";
 import sharp from "sharp";
 import { db } from "./db";
-import { assert, token, HttpError, canRead, canViewProfile } from "./security";
-import { isExplicit } from "./discovery/adult-content";
+import { assert, token, HttpError, canRead, canViewProfile, isBlockedEitherWay } from "./security";
+import { explicitVisible, isExplicit } from "./discovery/adult-content";
 import type { User } from "@prisma/client";
 const root = () => path.join(process.cwd(), ".local", "media");
 const s3 = () =>
@@ -99,14 +99,15 @@ export async function storeMedia(user: User, file: File, purpose: string) {
     },
   });
 }
-export async function readMedia(id: string, user: User | null) {
+export async function readMedia(id: string, user: User | null, adult = false) {
   const media = await db.media.findUnique({
     where: { id },
     include: {
       owner: { select: { suspended: true } },
       posts: { include: { post: true } },
       messages: {
-        include: { conversation: { include: { participants: true } } },
+        where: { deletedAt: null, conversation: { kind: "DIRECT", participants: { some: { userId: user?.id ?? "" } } } },
+        select: { id: true }, take: 1,
       },
     },
   });
@@ -126,19 +127,13 @@ export async function readMedia(id: string, user: User | null) {
     if (
       link.post.published &&
       !link.post.removed &&
-      // 18+ posts: signed-in viewers only (the feed hands out media ids only after the age-gate opt-in).
-      (!isExplicit(link.post) || !!user) &&
+      (!isExplicit(link.post) || explicitVisible(link.post, user, adult)) &&
       (await canRead(link.post.authorId, link.post.visibility, user, link.post.id))
     )
       allowed = true;
   }
-  if (
-    user &&
-    media.messages.some((m) =>
-      m.conversation.participants.some((p) => p.userId === user.id),
-    )
-  )
-    allowed = true;
+  if (!allowed && user && media.messages.length)
+    allowed = !(await isBlockedEitherWay(user.id, media.ownerId));
   assert(allowed, 403, "This media requires authorized access.");
   assert(
     media.processingStatus === "READY",

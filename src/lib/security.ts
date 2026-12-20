@@ -41,7 +41,7 @@ export async function pendingViewer() {
     where: { tokenHash: hash(value) },
     include: { user: true },
   });
-  return session && session.expiresAt > new Date() && !session.user.suspended
+  return session && session.expiresAt > new Date() && !session.user.suspended && !session.user.deletedAt && !session.user.deletionRequestedAt
     ? session.user
     : null;
 }

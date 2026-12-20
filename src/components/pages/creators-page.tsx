@@ -40,7 +40,7 @@ export function CreatorsPage({ creators, loading, explore = false }: { creators:
             <p>
               {explore
                 ? "Creators to follow, plus what's on around you."
-                : "Find people who make things you love, then follow or subscribe."}
+                : "Find people who make things you love, then follow their updates."}
             </p>
           </div>
         </div>
@@ -99,7 +99,7 @@ export function CreatorsPage({ creators, loading, explore = false }: { creators:
                 <p>{c.bio}</p>
                 <div className="pg-creator__foot">
                   <span>{c.followerCount} {c.followerCount === 1 ? "follower" : "followers"}</span>
-                  <b>{c.monthlyPriceCents ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free"}</b>
+                  <b>{!c.sandboxCheckout ? "Free during launch" : c.monthlyPriceCents ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free"}</b>
                 </div>
               </div>
             </Link>

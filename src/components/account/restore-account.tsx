@@ -53,7 +53,7 @@ export function RestoreAccount() {
         <p className="acc-hint">
           {scheduled ? `It will be permanently deleted on ${scheduled}. ` : ""}
           While deletion is pending your account is hidden and normal sign-in is blocked. To cancel the deletion and
-          get everything back, sign in here with a one-time code sent to your email.
+          restore your account, sign in here with a one-time code sent to your email. Dating discovery stays paused until you turn it on again in Dating settings.
         </p>
         {error && (
           <p role="alert" className="acc-error">

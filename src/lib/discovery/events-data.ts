@@ -1,3 +1,4 @@
+import { can } from "@/lib/admin/permissions";
 // Shared DB helpers for the events and venues handlers (blocks, admin notifications, card shaping).
 import { notifyAdminQueue } from "@/lib/slack";
 import type { Prisma, User } from "@prisma/client";
@@ -93,4 +94,4 @@ export function eventCard(e: EventWithCard, counts?: { going: number; interested
   };
 }
 
-export const isAdminUser = (u: User | null) => u?.role === "ADMIN";
+export const isAdminUser = (u: User | null) => can(u, "listings.manage");

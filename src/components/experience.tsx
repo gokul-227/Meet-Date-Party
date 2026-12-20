@@ -280,7 +280,7 @@ export default function Experience({
   async function toggleLike(p: Post) {
     patchPost(p.id, (x) => ({ ...x, liked: !p.liked, likeCount: x.likeCount + (p.liked ? -1 : 1) }));
     try {
-      await api("posts/" + p.id + "/like", {});
+      await api(withAdult("posts/" + p.id + "/like"), {});
     } catch (e) {
       patchPost(p.id, (x) => ({ ...x, liked: p.liked, likeCount: p.likeCount }));
       toast((e as Error).message, "error");
@@ -288,7 +288,7 @@ export default function Experience({
   }
   async function toggleSave(p: Post) {
     try {
-      await api("posts/" + p.id + "/bookmark", {});
+      await api(withAdult("posts/" + p.id + "/bookmark"), {});
       patchPost(p.id, (x) => (route === "/bookmarks" && p.bookmarked ? null : { ...x, bookmarked: !p.bookmarked }));
       toast(p.bookmarked ? "Removed from saved." : "Post saved.", "success");
     } catch (e) {
@@ -321,7 +321,7 @@ export default function Experience({
         const loadComments = async () => {
           try {
             setComments((c) => ({ ...c, [p.id]: c[p.id] ?? [] }));
-            const rows = await api<Comment[]>("comments/" + p.id);
+            const rows = await api<Comment[]>(withAdult("comments/" + p.id));
             setComments((c) => ({ ...c, [p.id]: rows }));
           } catch (e) {
             setError((e as Error).message);
@@ -412,18 +412,13 @@ export default function Experience({
                 <div className="locked" role="group" aria-label="Subscribers-only post">
                   <Lock aria-hidden="true" />
                   <b>A little something for the inner circle</b>
-                  {p.ppvPriceCents ? <span>Unlock once for €{(p.ppvPriceCents / 100).toFixed(2)}</span> : null}
-                  {p.tier ? (
-                    <span>
-                      Included in {p.tier.name} (€{(p.tier.priceCents / 100).toFixed(2)}/mo)
-                    </span>
-                  ) : null}
+                  <span>Creator purchases are unavailable during launch.</span>
                   <Link href={"/" + p.author.username}>
-                    {p.ppvPriceCents || p.tier ? "See unlock options" : "Subscribe to unlock"}
+                    View creator profile
                   </Link>
                 </div>
               ) : p.media.length ? (
-                p.media.map((m) => <MediaAttachment key={m.id} media={m} />)
+                p.media.map((m) => <MediaAttachment key={m.id} media={m} adult={p.explicit} />)
               ) : undefined
             }
             likeCount={p.likeCount}
@@ -464,7 +459,7 @@ export default function Experience({
                       if (!body) return;
                       setCommentBusy(p.id);
                       try {
-                        await api("posts/" + p.id + "/comments", { body });
+                        await api(withAdult("posts/" + p.id + "/comments"), { body });
                         form.reset();
                         patchPost(p.id, (x) => ({ ...x, commentCount: x.commentCount + 1 }));
                         await loadComments();

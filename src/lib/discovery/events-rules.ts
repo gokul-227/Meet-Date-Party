@@ -84,9 +84,9 @@ export function decideRsvp(input: {
   isManager: boolean;
 }): RsvpDecision {
   const { want, current, capacity, goingOthers, requireApproval, waitlist, isManager } = input;
+  if (current === "DECLINED" && !isManager) return { error: "The organizer declined this request." };
   if (want === "INTERESTED") return { status: "INTERESTED" };
   if (current === "GOING") return { status: "GOING" };
-  if (current === "DECLINED" && !isManager) return { error: "The organizer declined this request." };
   if (current === "PENDING_APPROVAL") return { status: "PENDING_APPROVAL" };
   if (current === "WAITLIST" && capacity !== null && goingOthers >= capacity) return { status: "WAITLIST" };
   if (requireApproval && !isManager) return { status: "PENDING_APPROVAL" };

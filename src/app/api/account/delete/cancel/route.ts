@@ -25,16 +25,21 @@ export async function POST(req: Request) {
     for (const [key, max, win] of loginRateLimits("verify", data.email, clientIp(req))) await rateLimit(key, max, win);
     if (workosActive()) {
       try {
-        await verifyMagicAuthCode(data.email, data.code);
+        const identity = await verifyMagicAuthCode(data.email, data.code);
+        if (identity.email.trim().toLowerCase() !== data.email) throw new HttpError(400, "That code is invalid or has expired.");
       } catch (e) {
+        if (e instanceof HttpError) throw e;
         if (e instanceof WorkOSError && e.status < 500) throw new HttpError(400, "That code is invalid or has expired. Request a new code.");
         throw new HttpError(503, "Sign-in is temporarily unavailable. Please try again shortly.");
       }
     } else await consumeCode(data.email, data.code);
     const user = await db.user.findUnique({ where: { email: data.email } });
     if (!user || !(await cancelDeletion(user.id))) throw new HttpError(409, NOTHING);
-    await createSession(user.id);
+    const restored = await db.user.findUnique({ where: { id: user.id } });
+    if (!restored || restored.suspended || restored.deletedAt || restored.deletionRequestedAt)
+      throw new HttpError(403, "Deletion was canceled, but this account is still suspended. Contact support.");
+    await createSession(restored.id);
     await audit(user.id, "account.login.restore", user.id);
-    return NextResponse.json({ ok: true, ...publicUser(user) });
+    return NextResponse.json({ ok: true, ...publicUser(restored) });
   });
 }

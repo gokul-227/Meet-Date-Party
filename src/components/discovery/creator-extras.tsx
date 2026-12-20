@@ -10,6 +10,7 @@ import { EURO_PATTERN, centsToEuro, euroError, euroToCents } from "@/lib/euro-in
 
 type Tier = { id: string; name: string; priceCents: number; currency: string; benefits: string; position: number; active: boolean; unlocked?: boolean; _count?: { posts: number } };
 type TiersResp = {
+  sandboxCheckout?: boolean;
   creator: { id: string; username: string; name: string };
   isOwner: boolean;
   /** False for creators with 18+ posts (SEC-004); the server also rejects tips to them. */
@@ -118,7 +119,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
       {/* Visitors only see sections with something in them. */}
       {(t.tiers.length > 0 || t.subscription?.active) && (
       <section className="mdp-card" aria-labelledby="cx-tiers">
-        <div className="mdp-page-head"><h2 id="cx-tiers">Membership tiers</h2><span className="cx-sandbox">Sandbox payments</span></div>
+        <div className="mdp-page-head"><h2 id="cx-tiers">Membership tiers</h2><span className="cx-sandbox">{t.sandboxCheckout ? "Sandbox payments" : "Free during launch"}</span></div>
         {t.subscription?.active && <p>You are subscribed at {money(t.subscription.priceCents)}/month. Tier changes apply after your current period ends.</p>}
         {t.tiers.length > 0 && (
           <div className="cx-tiers">
@@ -129,7 +130,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
                 {tier.benefits && <p className="cx-benefits">{tier.benefits}</p>}
                 {tier.unlocked ? (
                   <span className="mdp-badge">Included in your subscription</span>
-                ) : !signedIn ? (
+                ) : !t.sandboxCheckout ? <span>Purchases are unavailable during launch.</span> : !signedIn ? (
                   <GateButton action="subscribe" title={`Sign up to join ${tier.name} by ${t.creator.name}`}>Join {tier.name}</GateButton>
                 ) : (
                   <button
@@ -160,10 +161,10 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
           <ul className="cx-locked">
             {locked.data?.posts.map((p) => (
               <li key={p.id}>
-                <p>{p.preview || "Locked post"}<br /><small className="mdp-muted">{p.tier ? `${p.tier.name} tier` : ""}{p.tier && p.ppvPriceCents ? " or " : ""}{p.ppvPriceCents ? `${money(p.ppvPriceCents)} to unlock` : ""}</small></p>
+                <p>{p.preview || "Locked post"}<br /><small className="mdp-muted">{p.tier ? `${p.tier.name} tier` : ""}{p.tier && p.ppvPriceCents ? " or " : ""}{t.sandboxCheckout && p.ppvPriceCents ? `${money(p.ppvPriceCents)} to unlock` : ""}</small></p>
                 {p.unlocked ? (
                   <button className="mdp-btn" disabled={!!busy} onClick={() => run(p.id, async () => { const r = await api<{ body: string }>(`ppv/${p.id}`); setOpened({ ...opened, [p.id]: r.body }); })}>Read</button>
-                ) : !signedIn ? (
+                ) : !t.sandboxCheckout ? <span>Purchases are unavailable during launch.</span> : !signedIn ? (
                   <GateButton action="unlock" title={`Sign up to unlock this post by ${t.creator.name}`}>Unlock</GateButton>
                 ) : p.ppvPriceCents ? (
                   <button className="mdp-btn mdp-primary" disabled={!!busy} onClick={() => run(p.id, async () => {
@@ -182,7 +183,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
       </section>
       )}
 
-      {t.tipsAllowed !== false && (
+      {t.sandboxCheckout && t.tipsAllowed !== false && (
       <section className="mdp-card" aria-labelledby="cx-tip-h">
         <h2 id="cx-tip-h">Send a tip</h2>
         {!signedIn ? <GateButton action="tip" title={`Sign up to tip ${t.creator.name}`} className="mdp-btn">Send a tip</GateButton> : (

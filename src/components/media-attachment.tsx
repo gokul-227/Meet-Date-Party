@@ -3,10 +3,10 @@
 /* eslint-disable @next/next/no-img-element */
 import { useRef, useState } from "react";
 import type { Attachment } from "@/lib/types";
-export function MediaAttachment({ media }: { media: Attachment }) {
+export function MediaAttachment({ media, adult }: { media: Attachment; adult?: boolean }) {
   const modal = useRef<HTMLDialogElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const url = "/api/media/" + media.id;
+  const url = "/api/media/" + media.id + (adult ? "?adult=1" : "");
   if (media.mime.startsWith("video"))
     return (
       <video controls preload="metadata" src={url} aria-label="Creator video" />

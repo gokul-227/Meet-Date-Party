@@ -38,6 +38,10 @@ export type Loaded<T> = { data: T | null; error: string; status: number; loading
  * Loads `url` (skipped when null). `loading` is true until the first response for the current url. Answers for an
  * older url are dropped, so switching tab, page or chat never shows the previous list under the new heading.
  */
+export function retainOnLoadError(status: number) {
+  return ![400, 401, 403, 404, 410].includes(status);
+}
+
 export function useLoad<T = any>(url: string | null): Loaded<T> {
   const { revision } = useApp();
   const [state, setState] = useState<{ url: string | null; data: T | null; error: string; status: number }>({
@@ -57,7 +61,7 @@ export function useLoad<T = any>(url: string | null): Loaded<T> {
       if (ticket === latest.current)
         setState((s) => ({
           url,
-          data: s.url === url ? s.data : null,
+          data: s.url === url && retainOnLoadError(e.status) ? s.data : null,
           error: e.message || "Something went wrong. Please try again.",
           status: e.status ?? 0,
         }));

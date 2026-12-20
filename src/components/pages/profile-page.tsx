@@ -143,7 +143,7 @@ export function ProfilePage({
       <li>
         <Star size={20} aria-hidden="true" />
         <span>
-          Subscription <b>{price(creator)}</b>
+          {creator.sandboxCheckout ? <>Subscription <b>{price(creator)}</b></> : "Free during launch"}
         </span>
       </li>
     </ul>
@@ -221,7 +221,7 @@ export function ProfilePage({
                 >
                   Subscribed
                 </Button>
-              ) : (
+              ) : creator.sandboxCheckout && (
                 <Button
                   variant="soft"
                   icon={<Star size={18} />}

@@ -1,3 +1,9 @@
+import { bellItem } from "@/lib/notification-privacy";
+import { requireStepUp } from "@/lib/admin/handler";
+import { setRole, setSuspended, touchesStaff } from "@/lib/admin/users";
+import { directAccess, visiblePeer } from "@/lib/discovery/chat-access";
+import { limitFor } from "@/lib/discovery/admin-moderation";
+import { assertSelfConfirmAllowed, selfConfirmAllowed } from "@/lib/payments";
 import { recordReferral } from "@/lib/invites-server";
 import { legacyActionPermission, requirePermission } from "@/lib/admin/permissions";
 import { NextResponse } from "next/server";
@@ -163,17 +169,19 @@ async function handler(
       if (route === "dashboard")
         return NextResponse.json(await dashboard(await requireCreator()));
       if (route === "admin") {
-        await requireAdmin();
+        const staff = await requireAdmin();
+        requirePermission(staff, "audit.read");
+        requirePermission(staff, "billing.read");
         return NextResponse.json(await adminData());
       }
       if (route === "notifications") {
         const u = await requireUser();
         return NextResponse.json(
-          await db.notification.findMany({
+          (await db.notification.findMany({
             where: { userId: u.id },
             orderBy: { createdAt: "desc" },
             take: 100,
-          }),
+          })).map(bellItem),
         );
       }
       if (route === "subscriptions") {
@@ -196,6 +204,7 @@ async function handler(
                 ? "EXPIRED"
                 : s.status,
             entitled: activeSubscription(s),
+            sandboxCheckout: selfConfirmAllowed(),
           })),
         );
       }
@@ -231,7 +240,7 @@ async function handler(
         );
         return NextResponse.json(
           await db.comment.findMany({
-            where: { postId: p.id },
+            where: { postId: p.id, author: visiblePeer(user?.id) },
             include: {
               author: {
                 select: {
@@ -500,7 +509,7 @@ async function handler(
       if (route === "settings") {
         const data = z
           .object({
-            name: z.string().min(2).max(70),
+            name: z.string().trim().min(2).max(70),
             username: usernameFormat,
             emailNotifications: z.boolean(),
             allowMessages: z.boolean(),
@@ -675,7 +684,7 @@ async function handler(
         await requireProductionCreatorApproval(user.id, { adult: data.explicit });
         const existingPost = data.id
           ? await db.post.findFirst({
-              where: { id: data.id, authorId: user.id, removed: false },
+              where: { id: data.id, authorId: user.id, removed: false, communityId: null },
             })
           : null;
         if (data.id) assert(existingPost, 403, "You cannot edit this post.");
@@ -801,6 +810,7 @@ async function handler(
           403,
           "Subscribe to interact with this content.",
         );
+        assert(!isExplicit(post) || explicitVisible(post, user, adultOptIn(url)), 403, "Confirm you are 18+ to interact with this post.");
         if (path[2] === "like" || path[2] === "bookmark") {
           await verifiedUser();
           const where = { postId_userId: { postId: post.id, userId: user.id } };
@@ -808,14 +818,15 @@ async function handler(
             path[2] === "like"
               ? await db.like.findUnique({ where })
               : await db.bookmark.findUnique({ where });
+          const data = { postId: post.id, userId: user.id };
           if (existing) {
-            if (path[2] === "like") await db.like.delete({ where });
-            else await db.bookmark.delete({ where });
+            if (path[2] === "like") await db.like.deleteMany({ where: data });
+            else await db.bookmark.deleteMany({ where: data });
           } else {
-            const data = { postId: post.id, userId: user.id };
-            if (path[2] === "like") await db.like.create({ data });
-            else await db.bookmark.create({ data });
-            if (path[2] === "like" && post.authorId !== user.id)
+            const added = path[2] === "like"
+              ? await db.like.createMany({ data: [data], skipDuplicates: true })
+              : await db.bookmark.createMany({ data: [data], skipDuplicates: true });
+            if (added.count && path[2] === "like" && post.authorId !== user.id)
               await notification(
                 post.authorId,
                 "like",
@@ -828,7 +839,7 @@ async function handler(
         if (path[2] === "comments") {
           await verifiedUser();
           const { body } = z
-            .object({ body: z.string().min(1).max(1000) })
+            .object({ body: z.string().trim().min(1).max(1000) })
             .parse(await json(req));
           const comment = await db.comment.create({
             data: { postId: post.id, authorId: user.id, body },
@@ -881,6 +892,7 @@ async function handler(
         return NextResponse.json({ following: !old });
       }
       if (route === "subscriptions/checkout") {
+        assertSelfConfirmAllowed();
         await verifiedUser();
         const data = z
           .object({ creatorId: id, idempotencyKey: z.string().uuid() })
@@ -998,6 +1010,7 @@ async function handler(
         return NextResponse.json({ ok: true, mode: "sandbox" });
       }
       if (route === "subscriptions/cancel" || route === "subscriptions/renew") {
+        if (route === "subscriptions/renew") assertSelfConfirmAllowed();
         const { subscriptionId } = z
           .object({ subscriptionId: id })
           .parse(await json(req));
@@ -1073,7 +1086,7 @@ async function handler(
       }
       if (path[0] === "conversations" && path[1]) {
         const c = await db.conversation.findFirst({
-          where: { id: path[1], kind: "DIRECT", participants: { some: { userId: user.id } } },
+          where: { id: path[1], ...directAccess(user.id) },
           include: {
             participants: {
               include: { user: { include: { settings: true } } },
@@ -1091,6 +1104,7 @@ async function handler(
           return NextResponse.json({ ok: true });
         }
         if (path[2] === "messages") {
+          await limitFor("message", user.id);
           await verifiedUser();
           const data = z
             .object({ body: z.string().max(4000), mediaId: id.optional() })
@@ -1157,10 +1171,11 @@ async function handler(
         return NextResponse.json({ ok: true });
       }
       if (route === "reports") {
+        await limitFor("report", user.id);
         const data = z
           .object({
             postId: id.optional(),
-            reason: z.string().min(10).max(2000),
+            reason: z.string().trim().min(10).max(2000),
           })
           .parse(await json(req));
         if (data.postId)
@@ -1198,36 +1213,17 @@ async function handler(
           .parse(await json(req));
         // SEC-007: same per-action staff permissions as the console (granting ADMIN is OWNER-only).
         requirePermission(user, legacyActionPermission(data.action, data.role));
-        if (data.action === "role" && data.role !== "ADMIN" && (await db.user.findUnique({ where: { id: data.targetId }, select: { role: true } }))?.role === "ADMIN")
-          requirePermission(user, "staff.manage");
-        assert(
-          data.targetId !== user.id ||
-            !["suspend", "role"].includes(data.action),
-          400,
-          "You cannot suspend or change your own admin access.",
-        );
-        await db.$transaction(async (tx) => {
-          if (["suspend", "unsuspend", "role"].includes(data.action)) {
-            if (data.action === "role")
-              assert(data.role, 400, "Choose a role.");
-            await tx.user.update({
-              where: { id: data.targetId },
-              data:
-                data.action === "role"
-                  ? { role: data.role, staffRole: data.role === "ADMIN" ? "SUPPORT" : null }
-                  : { suspended: data.action === "suspend" },
-            });
-            if (data.action === "suspend")
-              await tx.session.deleteMany({ where: { userId: data.targetId } });
-            if (data.action === "role" && data.role === "SUBSCRIBER")
-              await tx.subscription.updateMany({
-                where: {
-                  creatorId: data.targetId,
-                  status: { in: ["ACTIVE", "CANCELED"] },
-                },
-                data: { renew: false, status: "CANCELED" },
-              });
+        if (data.action === "role") {
+          assert(data.role, 400, "Choose a role.");
+          if (await touchesStaff(data.targetId, data.role)) {
+            requirePermission(user, "staff.manage");
+            await requireStepUp({ req }, user);
           }
+          return NextResponse.json(await setRole(user, data.targetId, data.role, data.note, "legacy"));
+        }
+        if (data.action === "suspend" || data.action === "unsuspend")
+          return NextResponse.json(await setSuspended(user, data.targetId, data.action === "suspend", data.note, "legacy"));
+        await db.$transaction(async (tx) => {
           if (["approve", "reject"].includes(data.action))
             await tx.creatorProfile.update({
               where: { userId: data.targetId },
@@ -1259,15 +1255,6 @@ async function handler(
             },
           });
         });
-        if (["role", "suspend"].includes(data.action)) {
-          const target = await db.user.findUnique({ where: { id: data.targetId }, select: { username: true } });
-          slack.notifySecurity(data.action === "role" ? "Role changed" : "Account suspended (sessions revoked)", {
-            user: `@${target?.username ?? data.targetId}`,
-            ...(data.action === "role" ? { to: data.role } : {}),
-            by: `@${user.username}`,
-            via: "admin console",
-          });
-        }
         return NextResponse.json({ ok: true });
       }
     }
@@ -1330,6 +1317,7 @@ async function privateHandler(
     req.method === "GET" &&
     response.status === 200 &&
     anonymous &&
+    !new URL(req.url).searchParams.has("invite") &&
     PUBLIC_CACHEABLE.has(path[0] ?? "") &&
     !path.some((s) => PRIVATE_SEGMENTS.has(s));
   response.headers.set(

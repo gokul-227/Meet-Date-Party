@@ -159,8 +159,9 @@ export async function profiles(
   if (!ids.length) return [];
   const rows = (
     await q(
-      `SELECT p.user_id AS id,p.name,p.bio,p.gender,p.gender_identity,p.pronouns,p.intention,p.prompts,p.orientation,p.orientation_visible,p.city,p.interests,p.attributes,p.verified,p.hide_distance,p.latitude,p.longitude,p.location_consent,extract(year FROM age(u.dob))::int AS age,COALESCE((SELECT json_agg(json_build_object('id',f.id,'url','/api/v1/media/'||f.id) ORDER BY f.position,f.created_at) FROM profile_photos f WHERE f.user_id=u.id AND f.moderation_status='approved'),'[]') AS photos FROM profiles p JOIN users u ON u.id=p.user_id WHERE u.id=ANY($1::uuid[]) AND u.status='active'`,
-      [ids],
+      `SELECT p.user_id AS id,p.name,p.bio,p.gender,p.gender_identity,p.pronouns,p.intention,p.prompts,p.orientation,p.orientation_visible,p.city,p.interests,p.attributes,p.verified,p.hide_distance,p.latitude,p.longitude,p.location_consent,extract(year FROM age(u.dob))::int AS age,COALESCE((SELECT json_agg(json_build_object('id',f.id,'url','/api/v1/media/'||f.id) ORDER BY f.position,f.created_at) FROM profile_photos f WHERE f.user_id=u.id AND f.moderation_status='approved'),'[]') AS photos FROM profiles p JOIN users u ON u.id=p.user_id WHERE u.id=ANY($1::uuid[]) AND u.status='active'
+        AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.actor_id=$2::uuid AND b.target_id=u.id) OR (b.target_id=$2::uuid AND b.actor_id=u.id))`,
+      [ids, viewer ?? null],
     )
   ).rows;
   const mine = viewer
@@ -409,7 +410,11 @@ export async function buildApp(
       url: "/api/v1" + url,
       config: url.startsWith("/auth/")
         ? { rateLimit: { max: 20, timeWindow: "1 minute" } }
-        : undefined,
+        : method === "POST" && url === "/users/:id/report"
+          ? { rateLimit: { max: 20, timeWindow: "1 hour" } }
+          : method === "POST" && url === "/conversations/:id/messages"
+            ? { rateLimit: { max: 60, timeWindow: "1 minute" } }
+            : undefined,
       handler: async (r, reply) => {
         if(unifiedEnabled()&&url.startsWith('/auth/'))fail(409,'Use the shared Meet-Date-Party account settings');
         const u = !auth
@@ -728,13 +733,16 @@ export async function buildApp(
       )
     ).rows[0];
     if (!p) fail(404, "Photo unavailable");
+    if (u.role !== "admin" && p.user_id !== u.id && !(await sharedEligibleIds([p.user_id])).length)
+      fail(404, "Photo unavailable");
     const allowed =
       u.role === "admin" ||
       p.user_id === u.id ||
       (await eligible(query, u.id, p.user_id)).length ||
       (
         await query(
-          `SELECT 1 FROM matches WHERE user_a=least($1::uuid,$2::uuid) AND user_b=greatest($1::uuid,$2::uuid) AND status='active'`,
+          `SELECT 1 FROM matches WHERE user_a=least($1::uuid,$2::uuid) AND user_b=greatest($1::uuid,$2::uuid) AND status='active'
+            AND NOT EXISTS (SELECT 1 FROM blocks WHERE (actor_id=$1 AND target_id=$2) OR (actor_id=$2 AND target_id=$1))`,
           [u.id, p.user_id],
         )
       ).rowCount;
@@ -933,7 +941,7 @@ export async function buildApp(
         }
         const rows = (
           await query(
-            `SELECT ${direction === "received" ? "actor_id" : "target_id"} AS id,kind,created_at FROM likes WHERE ${direction === "received" ? "target_id" : "actor_id"}=$1 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (actor_id=$1 AND target_id=${direction === "received" ? "likes.actor_id" : "likes.target_id"}) OR (target_id=$1 AND actor_id=${direction === "received" ? "likes.actor_id" : "likes.target_id"})) ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+            `SELECT ${direction === "received" ? "actor_id" : "target_id"} AS id,kind,created_at FROM likes WHERE ${direction === "received" ? "target_id" : "actor_id"}=$1 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (actor_id=$1 AND target_id=${direction === "received" ? "likes.actor_id" : "likes.target_id"}) OR (target_id=$1 AND actor_id=${direction === "received" ? "likes.actor_id" : "likes.target_id"})) ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`,
             [u.id, limit, offset],
           )
         ).rows;
@@ -947,11 +955,11 @@ export async function buildApp(
         };
       },
     );
-  route("GET", "/matches", async (r: FastifyRequest, _p: any, u: any) => {
+  async function listMatches(r: FastifyRequest, u: { id: string }) {
     const [limit, offset] = page(r);
     const rows = (
       await query(
-        `SELECT m.*,c.id conversation_id,(SELECT count(*)::int FROM messages mc WHERE mc.conversation_id=c.id) message_count,(SELECT message_first FROM profiles WHERE user_id=m.user_a) a_first,(SELECT message_first FROM profiles WHERE user_id=m.user_b) b_first,CASE WHEN m.user_a=$1 THEN m.user_b ELSE m.user_a END peer_id,(SELECT count(*)::int FROM messages msg WHERE msg.conversation_id=c.id AND msg.sender_id<>$1 AND NOT EXISTS(SELECT 1 FROM message_receipts mr WHERE mr.message_id=msg.id AND mr.user_id=$1 AND mr.read_at IS NOT NULL)) unread FROM matches m JOIN conversations c ON c.match_id=m.id WHERE $1 IN(m.user_a,m.user_b) AND m.status='active' ORDER BY m.created_at DESC LIMIT $2 OFFSET $3`,
+        `SELECT m.*,c.id conversation_id,(SELECT count(*)::int FROM messages mc WHERE mc.conversation_id=c.id) message_count,(SELECT message_first FROM profiles WHERE user_id=m.user_a) a_first,(SELECT message_first FROM profiles WHERE user_id=m.user_b) b_first,CASE WHEN m.user_a=$1 THEN m.user_b ELSE m.user_a END peer_id,(SELECT count(*)::int FROM messages msg WHERE msg.conversation_id=c.id AND msg.sender_id<>$1 AND NOT EXISTS(SELECT 1 FROM message_receipts mr WHERE mr.message_id=msg.id AND mr.user_id=$1 AND mr.read_at IS NOT NULL)) unread FROM matches m JOIN conversations c ON c.match_id=m.id WHERE $1 IN(m.user_a,m.user_b) AND m.status='active' ORDER BY m.created_at DESC, m.id DESC LIMIT $2 OFFSET $3`,
         [u.id, limit, offset],
       )
     ).rows;
@@ -972,7 +980,8 @@ export async function buildApp(
           };
         }),
     };
-  });
+  }
+  route("GET", "/matches", (r: FastifyRequest, _p: unknown, u: { id: string }) => listMatches(r, u));
   route("GET", "/matches/:id", async (r: FastifyRequest, _p: any, u: any) => {
     const m = (
       await query(
@@ -981,13 +990,13 @@ export async function buildApp(
       )
     ).rows[0];
     if (!m) fail(404, "Match unavailable");
+    const profile = (await profiles(query, [m.user_a === u.id ? m.user_b : m.user_a], u.id))[0];
+    if (!profile) fail(404, "Match unavailable");
     const { a_first: _a, b_first: _b, ...rest } = m;
     return {
       ...rest,
       ...describeMatch(m, u.id),
-      profile: (
-        await profiles(query, [m.user_a === u.id ? m.user_b : m.user_a], u.id)
-      )[0],
+      profile,
     };
   });
   // CODE-007: resolve the match (and peer) for a conversation id, so the chat
@@ -1021,6 +1030,7 @@ export async function buildApp(
           )
         ).rows[0];
         if (!m) fail(404, "Match unavailable");
+        await member(q, m.cid, u.id);
         if (m.extended) fail(409, "This match has already been extended once");
         if (!canExtend(m, m.message_count))
           fail(
@@ -1068,12 +1078,7 @@ export async function buildApp(
     },
   );
   route("GET", "/conversations", async (r: FastifyRequest, p: any, u: any) => {
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/v1/matches?" + new URLSearchParams(r.query as any),
-      headers: { cookie: r.headers.cookie || "" },
-    });
-    return res.json();
+    return listMatches(r, u);
   });
   route(
     "POST",
@@ -1087,6 +1092,7 @@ export async function buildApp(
         )
       ).rows[0];
       if (!c) fail(404, "Match unavailable");
+      await member(query, c.id, u.id);
       return c;
     },
   );

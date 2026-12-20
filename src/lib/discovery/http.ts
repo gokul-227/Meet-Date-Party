@@ -67,4 +67,9 @@ export const idSchema = z.string().min(1).max(100);
 export const httpUrl = z
   .string()
   .max(2000)
-  .refine((v) => v === "" || /^https?:\/\//i.test(v), "Must be an http(s) URL.");
+  .refine((v) => {
+    if (!v) return true;
+    if (!/^https?:\/\//i.test(v) || !URL.canParse(v)) return false;
+    const url = new URL(v);
+    return !url.username && !url.password;
+  }, "Enter a valid HTTP or HTTPS URL without credentials.");

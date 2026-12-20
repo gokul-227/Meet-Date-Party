@@ -1,3 +1,5 @@
+import { requirePermission } from "@/lib/admin/permissions";
+import { visiblePeer } from "../chat-access";
 import { plainEventText } from "@/lib/plain-event-text";
 // Events, organizers, artists and tickets API (Phase 7, nightlife guide for Phase 8).
 // Routes (all under /api):
@@ -71,6 +73,7 @@ async function accessFacts(ctx: Ctx, e: FullEvent, tokenRaw?: string): Promise<A
 
 function requireManager(ctx: Ctx, e: FullEvent) {
   const u = signedIn(ctx);
+  if (u.role === "ADMIN" && e.createdById !== u.id && e.organizer?.ownerId !== u.id) requirePermission(u, "listings.manage");
   if (!canManage(accessEvent(e), u)) throw new HttpError(403, "Only the event owner, its organizer or an administrator can do this.");
   return u;
 }
@@ -91,13 +94,17 @@ const newTicketCode = () => ticketCode((n) => randomBytes(n));
 /** Promote waitlisted RSVPs into free seats. Must run inside a transaction holding the event row lock. */
 async function promoteWaitlist(tx: Prisma.TransactionClient, event: Pick<Event, "id" | "capacity">) {
   const going = await tx.eventRsvp.count({ where: { eventId: event.id, status: "GOING" } });
-  const waiting = await tx.eventRsvp.findMany({ where: { eventId: event.id, status: "WAITLIST" }, select: { id: true, userId: true, createdAt: true } });
+  if (event.capacity !== null && going >= event.capacity) return [];
+  const waiting = await tx.eventRsvp.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: event.capacity === null ? undefined : event.capacity - going, where: { eventId: event.id, status: "WAITLIST" }, select: { id: true, userId: true, createdAt: true } });
   const promote = pickPromotions(event.capacity, going, waiting);
   if (promote.length) await tx.eventRsvp.updateMany({ where: { id: { in: promote.map((p) => p.id) } }, data: { status: "GOING" } });
   return promote.map((p) => p.userId);
 }
 
-const lockEvent = (tx: Prisma.TransactionClient, id: string) => tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${id} FOR UPDATE`;
+async function lockEvent(tx: Prisma.TransactionClient, event: Event) {
+  const [locked] = await tx.$queryRaw<{updatedAt: Date}[]>`SELECT "updatedAt" FROM "Event" WHERE "id" = ${event.id} FOR UPDATE`;
+  assert(locked && locked.updatedAt.getTime() === event.updatedAt.getTime(), 409, "This event changed. Refresh and try again.");
+}
 
 // ── list ──
 async function listEvents(ctx: Ctx, facets = false) {
@@ -428,11 +435,12 @@ async function resolveRefs(u: User, input: EventInput) {
     const org = await db.organizer.create({ data: { ...input.newOrganizer, slug: slugify(input.newOrganizer.name), ownerId: u.id, cityId: city.id } });
     organizerId = org.id;
   }
+  const artists = new Map(input.artists.map(name => [slugify(name, false), name]));
   const artistIds: string[] = [];
-  for (const name of [...new Set(input.artists)]) {
-    const slug = slugify(name, false);
-    const a = await db.artist.upsert({ where: { slug }, update: {}, create: { slug, name, genres: input.genres } });
-    artistIds.push(a.id);
+  if (artists.size) {
+    await db.artist.createMany({ data: [...artists].map(([slug, name]) => ({ slug, name, genres: input.genres })), skipDuplicates: true });
+    const rows = await db.artist.findMany({ where: { slug: { in: [...artists.keys()] } }, select: { id: true } });
+    artistIds.push(...rows.map(row => row.id));
   }
   return { city, venue, organizerId, artistIds };
 }
@@ -510,7 +518,11 @@ async function updateEvent(ctx: Ctx, e: FullEvent) {
     inviteToken = hash(inviteRaw);
   }
   const promoted = await db.$transaction(async (tx) => {
-    await lockEvent(tx, e.id);
+    await lockEvent(tx, e);
+    if (data.capacity !== null) {
+      const going = await tx.eventRsvp.count({ where: { eventId: e.id, status: "GOING" } });
+      assert(data.capacity >= going, 409, "Capacity cannot be lower than the confirmed guest count.");
+    }
     await tx.event.update({ where: { id: e.id }, data: { ...data, status, inviteToken, artists: { deleteMany: {}, create: refs.artistIds.map((artistId) => ({ artistId })) } } });
     return promoteWaitlist(tx, { id: e.id, capacity: data.capacity });
   });
@@ -542,11 +554,11 @@ async function rsvp(ctx: Ctx, key: string) {
   const e = await findEvent(key);
   const facts = await accessFacts(ctx, e, input.invite);
   const access = accessEvent(e);
-  const existing = await db.eventRsvp.findUnique({ where: { eventId_userId: { eventId: e.id, userId: u.id } } });
   if (input.status === "NONE") {
-    if (!existing || existing.status === "CANCELED") return ok({ status: null });
     const promoted = await db.$transaction(async (tx) => {
-      await lockEvent(tx, e.id);
+      await lockEvent(tx, e);
+      const existing = await tx.eventRsvp.findUnique({ where: { eventId_userId: { eventId: e.id, userId: u.id } } });
+      if (!existing || existing.status === "CANCELED" || existing.status === "DECLINED") return [];
       await tx.eventRsvp.update({ where: { id: existing.id }, data: { status: "CANCELED", lookingForCompany: false } });
       return existing.status === "GOING" ? promoteWaitlist(tx, e) : [];
     });
@@ -560,9 +572,11 @@ async function rsvp(ctx: Ctx, key: string) {
   assert(e.startsAt.getTime() > Date.now() - 6 * 3600000, 400, "This event has already happened.");
   const profile = await db.userProfile.findUnique({ where: { userId: u.id }, select: { showAttendance: true } });
   const result = await db.$transaction(async (tx) => {
-    await lockEvent(tx, e.id);
+    await lockEvent(tx, e);
     const goingOthers = await tx.eventRsvp.count({ where: { eventId: e.id, status: "GOING", userId: { not: u.id } } });
     const cur = await tx.eventRsvp.findUnique({ where: { eventId_userId: { eventId: e.id, userId: u.id } } });
+    if (e.visibility !== "PUBLIC" && !facts.invited && !facts.tokenOk && !canManage(access, u))
+      assert(cur && cur.status !== "CANCELED", 404, "Event not found.");
     const decision = decideRsvp({
       want: input.status as "INTERESTED" | "GOING",
       current: cur && cur.status !== "CANCELED" ? cur.status : null,
@@ -593,7 +607,7 @@ async function rsvp(ctx: Ctx, key: string) {
 async function decideRequest(ctx: Ctx, e: FullEvent, rsvpId: string, action: "approve" | "decline") {
   const u = requireManager(ctx, e);
   const out = await db.$transaction(async (tx) => {
-    await lockEvent(tx, e.id);
+    await lockEvent(tx, e);
     const r = await tx.eventRsvp.findFirst({ where: { id: rsvpId, eventId: e.id } });
     assert(r, 404, "Registration not found.");
     if (action === "decline") {
@@ -637,14 +651,15 @@ async function inviteUsers(ctx: Ctx, e: FullEvent) {
   const users = await db.user.findMany({ where: { username: { in: usernames }, suspended: false }, select: { id: true, username: true } });
   const blocked = new Set(await blockedIds(u.id));
   const ok_ = users.filter((x) => !blocked.has(x.id) && x.id !== u.id);
-  const created = await db.eventInvite.createMany({ data: ok_.map((x) => ({ eventId: e.id, userId: x.id, invitedBy: u.id })), skipDuplicates: true });
-  await notify(ok_.map((x) => x.id), "event.invite", `${u.name} invited you to ${e.title}.`, `/events/${e.slug}`);
+  const created = await db.eventInvite.createManyAndReturn({ select: { userId: true }, data: ok_.map((x) => ({ eventId: e.id, userId: x.id, invitedBy: u.id })), skipDuplicates: true });
+  await notify(created.map((x) => x.userId), "event.invite", `${u.name} invited you to ${e.title}.`, `/events/${e.slug}`);
   const found = new Set(ok_.map((x) => x.username));
-  return ok({ invited: created.count, notFound: usernames.filter((n) => !found.has(n)) });
+  return ok({ invited: created.length, notFound: usernames.filter((n) => !found.has(n)) });
 }
 
 async function checkIn(ctx: Ctx, e: FullEvent) {
   requireManager(ctx, e);
+  assert(e.status === "PUBLISHED", 409, "Check-in is closed for this event.");
   const { code } = await body(ctx.req, z.object({ code: z.string().min(1).max(200) }));
   // Accept a bare code or a scanned payload that contains one.
   const match = /MDP-?[A-Z2-9]{4}-?[A-Z2-9]{4}-?[A-Z2-9]{4}/i.exec(code);
@@ -653,11 +668,11 @@ async function checkIn(ctx: Ctx, e: FullEvent) {
   const r = await db.eventRsvp.findFirst({ where: { eventId: e.id, ticketCode: normalized }, include: { user: { select: personSelect } } });
   assert(r, 404, "No ticket with this code for this event.");
   assert(r.status === "GOING", 409, `This ticket is not valid for entry (status: ${r.status.toLowerCase().replace("_", " ")}).`);
-  const res = await db.eventRsvp.updateMany({ where: { id: r.id, checkedInAt: null }, data: { checkedInAt: new Date() } });
+  const res = await db.eventRsvp.updateMany({ where: { id: r.id, checkedInAt: null, status: "GOING", event: { status: "PUBLISHED" } }, data: { checkedInAt: new Date() } });
   if (res.count === 0) {
     const again = await db.eventRsvp.findUnique({ where: { id: r.id }, select: { checkedInAt: true } });
     const at = again?.checkedInAt?.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: safeTimezone(e.timezone) });
-    throw new HttpError(409, at ? `Already checked in: ${at}.` : "Already checked in.");
+    throw new HttpError(409, at ? `Already checked in: ${at}.` : "This ticket is no longer valid for entry.");
   }
   return ok({ ok: true, attendee: r.user, ticketCode: normalized, checkedInAt: new Date() });
 }
@@ -733,7 +748,7 @@ async function myTickets(ctx: Ctx) {
   const past = q(ctx, "past", 2) === "1";
   const now = new Date(Date.now() - 6 * 3600000);
   const rows = await db.eventRsvp.findMany({
-    where: { userId: u.id, status: { in: ["GOING", "WAITLIST", "PENDING_APPROVAL"] }, event: { startsAt: past ? { lt: now } : { gte: now } } },
+    where: { userId: u.id, status: { in: ["GOING", "WAITLIST", "PENDING_APPROVAL"] }, event: { status: { in: ["PUBLISHED", "CANCELED"] }, OR: [{ createdById: null }, { createdBy: visiblePeer(u.id) }], startsAt: past ? { lt: now } : { gte: now } } },
     include: { event: { include: eventCardInclude } },
     orderBy: { event: { startsAt: past ? "desc" : "asc" } },
     take: 100,
@@ -742,7 +757,7 @@ async function myTickets(ctx: Ctx) {
     rows.map((r) => ({
       id: r.id,
       status: r.status,
-      ticketCode: r.status === "GOING" ? r.ticketCode : null,
+      ticketCode: r.status === "GOING" && r.event.status === "PUBLISHED" ? r.ticketCode : null,
       checkedInAt: r.checkedInAt,
       event: eventCard(r.event),
     })),
@@ -754,7 +769,7 @@ async function calendar(ctx: Ctx) {
   const tz = safeTimezone(q(ctx, "tz", 60));
   const range = monthRange(q(ctx, "month", 7), new Date(), tz);
   const rows = await db.eventRsvp.findMany({
-    where: { userId: u.id, status: { in: ["GOING", "INTERESTED", "WAITLIST", "PENDING_APPROVAL"] }, event: { startsAt: { gte: range.from, lt: range.to }, status: { in: ["PUBLISHED", "CANCELED"] } } },
+    where: { userId: u.id, status: { in: ["GOING", "INTERESTED", "WAITLIST", "PENDING_APPROVAL"] }, event: { OR: [{ createdById: null }, { createdBy: visiblePeer(u.id) }], startsAt: { gte: range.from, lt: range.to }, status: { in: ["PUBLISHED", "CANCELED"] } } },
     include: { event: { include: eventCardInclude } },
     orderBy: { event: { startsAt: "asc" } },
     take: 300,
@@ -966,6 +981,7 @@ export const eventsHandler: Handler = async (ctx) => {
   }
   if (b === "moderate" && !c) {
     const u = admin(ctx);
+    requirePermission(u, "listings.manage");
     const { status, reason } = await body(ctx.req, z.object({ status: z.enum(["PUBLISHED", "REJECTED"]), reason: z.string().max(500).default("") }));
     await db.event.update({ where: { id: e.id }, data: { status } });
     await audit(u.id, `event.moderate.${status.toLowerCase()}`, e.id, reason);

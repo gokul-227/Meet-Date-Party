@@ -16,13 +16,13 @@ import * as support from "./support";
 import { auditLog } from "./compliance";
 import { moderationQueue } from "./queue";
 import { STAFF_ROLES, STEP_UP, consolePermission, permissionsOf, requirePermission, staffTier } from "./permissions";
-import { consumeCode, issueCode } from "@/lib/login-code";
+import { consumeCode, issueCode, revokeCode } from "@/lib/login-code";
 import { sendLoginCode } from "@/lib/mail";
 
 // Step-up (SEC-007): dangerous actions need a fresh 6-digit code mailed to the acting admin. It reuses the login-code
 // table under a separate key ("stepup:<email>"), so it never interferes with sign-in codes.
 const stepKey = (email: string) => `stepup:${email}`;
-async function requireStepUp(ctx: Ctx, me: { email: string }) {
+export async function requireStepUp(ctx: Pick<Ctx, "req">, me: { email: string }) {
   if (process.env.ADMIN_STEP_UP === "off") return;
   const code = ctx.req.headers.get("x-step-up-code")?.trim();
   if (!code || !/^\d{6}$/.test(code)) throw new HttpError(428, "This action needs a confirmation code. Send a code to your email first.");
@@ -95,7 +95,14 @@ async function post(ctx: Ctx, me: Actor, mod: string, id?: string, action?: stri
       const u = ctx.user!;
       await rateLimit(`stepup:${u.id}`, 5, 3600);
       const { code, resendIn } = await issueCode(stepKey(u.email));
-      if (code) await sendLoginCode(u.email, code, 10);
+      if (code) {
+        try {
+          await sendLoginCode(u.email, code, 10);
+        } catch (error) {
+          await revokeCode(stepKey(u.email), code);
+          throw error;
+        }
+      }
       return { ok: true, resendIn };
     }
     case "support:reveal": return support.revealTicket(me, need());

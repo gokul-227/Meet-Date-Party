@@ -33,7 +33,7 @@ async function events(ctx: Ctx, me: User, id?: string, action?: string) {
   if (ctx.method === "GET" && !id) {
     const status = q(ctx, "status", 20);
     const where: Prisma.EventWhereInput = {
-      status: status ? (status as Prisma.EventWhereInput["status"]) : undefined,
+      status: status ? z.enum(["DRAFT","PENDING_REVIEW","PUBLISHED","CANCELED","REJECTED"]).parse(status) : undefined,
       title: contains(q(ctx, "q")),
       category: q(ctx, "nightlife") ? { in: NIGHTLIFE_CATEGORIES } : undefined,
     };
@@ -96,7 +96,7 @@ async function venues(ctx: Ctx, me: User, id?: string, action?: string) {
     const claimed = q(ctx, "claimed") === "1";
     const nightlife = q(ctx, "nightlife") === "1";
     const where: Prisma.VenueWhereInput = {
-      status: status ? (status as Prisma.VenueWhereInput["status"]) : undefined,
+      status: status ? z.enum(["PENDING_REVIEW","ACTIVE","HIDDEN","REJECTED"]).parse(status) : undefined,
       name: contains(q(ctx, "q")),
       claimedById: claimed ? { not: null } : undefined,
       category: nightlife ? { in: [...NIGHTLIFE_VENUE_CATEGORIES] } : undefined,
@@ -202,7 +202,13 @@ export async function removeTarget(type: Target, id: string) {
     case "EVENT": await db.event.update({ where: { id }, data: { status: "CANCELED", visibility: "UNLISTED" } }); break;
     case "VENUE": await db.venue.update({ where: { id }, data: { status: "HIDDEN" } }); break;
     case "COMMUNITY": await db.community.update({ where: { id }, data: { removed: true } }); break;
-    case "USER": await db.user.update({ where: { id }, data: { suspended: true } }); await db.session.deleteMany({ where: { userId: id } }); break;
+    case "USER":
+      await db.$transaction(async tx => {
+        const updated = await tx.user.updateMany({ where: { id, role: { not: "ADMIN" }, deletionRequestedAt: null }, data: { suspended: true } });
+        assert(updated.count, 403, "This account cannot be suspended here.");
+        await tx.session.deleteMany({ where: { userId: id } });
+      });
+      break;
     case "OUTING": await db.outing.update({ where: { id }, data: { status: "CANCELED" } }); break;
     case "STORY": await db.story.update({ where: { id }, data: { expiresAt: new Date() } }); break;
     case "MESSAGE": await db.message.update({ where: { id }, data: { body: "[removed by moderators]", mediaId: null } }); break;
@@ -211,7 +217,7 @@ export async function removeTarget(type: Target, id: string) {
 
 async function reports(ctx: Ctx, me: User, id?: string, action?: string) {
   if (ctx.method === "GET" && !id) {
-    const status = (q(ctx, "status", 20) ?? "OPEN") as "OPEN" | "RESOLVED" | "DISMISSED";
+    const status = z.enum(["OPEN", "RESOLVED", "DISMISSED"]).default("OPEN").parse(q(ctx, "status", 20));
     const type = q(ctx, "type", 20);
     const [rows, counts] = await Promise.all([
       db.report.findMany({
@@ -311,7 +317,7 @@ async function subscriptions(ctx: Ctx) {
   const status = q(ctx, "status", 20);
   const [rows, counts] = await Promise.all([
     db.subscription.findMany({
-      where: { status: status ? (status as Prisma.SubscriptionWhereInput["status"]) : undefined },
+      where: { status: status ? z.enum(["PENDING","ACTIVE","CANCELED","EXPIRED"]).parse(status) : undefined },
       orderBy: { updatedAt: "desc" },
       take: take(ctx),
       include: { subscriber: userCard, creator: userCard },

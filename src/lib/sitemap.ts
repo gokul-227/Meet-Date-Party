@@ -160,19 +160,26 @@ async function sectionStats(
 const monthKey = (d: Date) => d.toISOString().slice(0, 7);
 /** Event sitemap segments: one per city and start month (UTC), each split into SITEMAP_CHUNK-sized files. */
 export async function eventSegments(now = new Date()) {
-  const rows = await db.event.findMany({
-    where: upcomingPublicEventWhere(now),
-    select: { startsAt: true, updatedAt: true, city: { select: { slug: true } } },
-  });
   const segs = new Map<string, { city: string; month: string; count: number; lastmod: Date }>();
-  for (const r of rows) {
-    const key = `${r.city.slug}_${monthKey(r.startsAt)}`;
-    const s = segs.get(key);
-    if (!s) segs.set(key, { city: r.city.slug, month: monthKey(r.startsAt), count: 1, lastmod: r.updatedAt });
-    else {
-      s.count++;
-      if (r.updatedAt > s.lastmod) s.lastmod = r.updatedAt;
+  let after = "";
+  const batchSize = 2000;
+  for (;;) {
+    const rows = await db.event.findMany({
+      where: { ...upcomingPublicEventWhere(now), id: { gt: after } },
+      select: { id: true, startsAt: true, updatedAt: true, city: { select: { slug: true } } },
+      orderBy: { id: "asc" }, take: batchSize,
+    });
+    for (const r of rows) {
+      const key = `${r.city.slug}_${monthKey(r.startsAt)}`;
+      const s = segs.get(key);
+      if (!s) segs.set(key, { city: r.city.slug, month: monthKey(r.startsAt), count: 1, lastmod: r.updatedAt });
+      else {
+        s.count++;
+        if (r.updatedAt > s.lastmod) s.lastmod = r.updatedAt;
+      }
     }
+    if (rows.length < batchSize) break;
+    after = rows[rows.length - 1].id;
   }
   return [...segs.values()].sort((a, b) => a.city.localeCompare(b.city) || a.month.localeCompare(b.month));
 }
@@ -180,7 +187,7 @@ export const eventSegmentFile = (city: string, month: string, n: number) => `eve
 
 /** Parse "events_berlin-de_2026-12_0" into a city slug, a UTC month and a chunk index. */
 export function parseEventSegment(file: string): { city: string; month: string; chunk: number } | null {
-  const m = /^events_([a-z0-9-]{1,120})_(\d{4}-\d{2})_(\d{1,4})(?:\.xml)?$/.exec(file);
+  const m = /^events_([a-z0-9-]{1,120})_(\d{4}-(?:0[1-9]|1[0-2]))_(\d{1,4})(?:\.xml)?$/.exec(file);
   return m ? { city: m[1], month: m[2], chunk: Number(m[3]) } : null;
 }
 

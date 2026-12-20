@@ -1,3 +1,4 @@
+import { adultOptIn } from "@/lib/discovery/adult-content";
 import { NextResponse } from "next/server";
 import { viewer, HttpError } from "@/lib/security";
 import { readMedia } from "@/lib/storage";
@@ -8,7 +9,7 @@ export async function GET(
 ) {
   try {
     const { id } = await ctx.params;
-    const { buffer, mime } = await readMedia(id, await viewer());
+    const { buffer, mime } = await readMedia(id, await viewer(), adultOptIn(new URL(_req.url)));
     return new Response(new Uint8Array(buffer), {
       headers: {
         "Content-Type": mime,

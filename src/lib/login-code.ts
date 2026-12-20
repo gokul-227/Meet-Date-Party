@@ -68,27 +68,27 @@ export function mutationBuckets(userId: string | null, ip: string): Array<[strin
  */
 export async function issueCode(email: string) {
   const emailHash = emailKey(email);
-  const now = Date.now();
-  const recent = await db.loginCode.findFirst({
-    where: { emailHash, createdAt: { gt: new Date(now - RESEND_COOLDOWN_SECONDS * 1000) } },
-    orderBy: { createdAt: "desc" },
-  });
-  if (recent)
-    return {
-      code: null,
-      resendIn: Math.max(1, Math.ceil((recent.createdAt.getTime() + RESEND_COOLDOWN_SECONDS * 1000 - now) / 1000)),
-    };
-  const code = newCode();
-  await db.$transaction([
-    // Only the newest code is valid.
-    db.loginCode.updateMany({ where: { emailHash, usedAt: null }, data: { usedAt: new Date() } }),
-    db.loginCode.create({
+  return db.$transaction(async tx => {
+    // Serialize the cooldown check and replacement even for the first code.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${emailHash}, 0))`;
+    const now = Date.now();
+    const recent = await tx.loginCode.findFirst({
+      where: { emailHash, createdAt: { gt: new Date(now - RESEND_COOLDOWN_SECONDS * 1000) } },
+      orderBy: { createdAt: "desc" },
+    });
+    if (recent)
+      return {
+        code: null,
+        resendIn: Math.max(1, Math.ceil((recent.createdAt.getTime() + RESEND_COOLDOWN_SECONDS * 1000 - now) / 1000)),
+      };
+    const code = newCode();
+    await tx.loginCode.updateMany({ where: { emailHash, usedAt: null }, data: { usedAt: new Date() } });
+    await tx.loginCode.create({
       data: { emailHash, codeHash: codeHash(email, code), expiresAt: new Date(now + CODE_TTL_MINUTES * 60000) },
-    }),
-    // Housekeeping: drop long-expired rows.
-    db.loginCode.deleteMany({ where: { expiresAt: { lt: new Date(now - 86400000) } } }),
-  ]);
-  return { code, resendIn: RESEND_COOLDOWN_SECONDS };
+    });
+    await tx.loginCode.deleteMany({ where: { expiresAt: { lt: new Date(now - 86400000) } } });
+    return { code, resendIn: RESEND_COOLDOWN_SECONDS };
+  });
 }
 
 /** Withdraws a code whose email could not be delivered, so the person can ask again at once. */

@@ -106,7 +106,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug, invite, adult, tick]);
+  }, [slug, invite, adult, urlAdult, tick]);
 
   // Signed out -> signed in via the gate: the RSVP was repeated, so reload this event's state.
   const showToast = useGateToast();
@@ -212,7 +212,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
   const target = where ? `${e.title} at ${where}` : e.title;
   const rsvpPayload = (status: "GOING" | "INTERESTED") => ({ kind: "api" as const, path: `events/${e.id}/rsvp`, body: { status, ...(invite ? { invite } : {}) } });
   const showTicketFirst = Boolean(my || e.ticketUrl);
-  const icsHref = `/api/events/${e.id}/ics${invite ? `?invite=${encodeURIComponent(invite)}` : ""}`;
+  const icsHref = `/api/events/${e.id}/ics${qs()}`;
   return (
     <article className="mdp-detail ev-detail">
       <header className="mdp-head">

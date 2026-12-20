@@ -1,3 +1,6 @@
+import { adultOptIn, explicitVisible, isExplicit } from "../adult-content";
+import { allowedGroups, unreadByConversation, visiblePeer } from "../chat-access";
+import { limitFor } from "../admin-moderation";
 // Social layer: profile/me, stories, reactions, shares, videos, networking directory, blocks, saved items and chats.
 // Legacy routes (profile/<username>, posts/*, conversations/*) stay in the legacy dispatcher: return null for them.
 import { notifyModeration } from "@/lib/slack";
@@ -9,7 +12,7 @@ import { feed } from "@/lib/queries";
 import { readMedia } from "@/lib/storage";
 import { type Ctx, type Handler, ok, body, signedIn, q, idSchema } from "../http";
 import { INTENTS, MUSIC_GENRES } from "../taxonomy";
-import { blockedIds, isBlockedPair, notify, notifyNewMessage, syncConversation, userCardSelect, verified, visibleEvent } from "../social-core";
+import { blockedIds, isBlockedPair, notify, notifyNewMessage, syncConversation, userCardSelect, verified, visibleEvent, socialEventWhere, socialOutingWhere } from "../social-core";
 import { REACTION_KINDS, STORY_TTL_MS, storyActive } from "../social-logic";
 
 const tags = (max: number) => z.array(z.string().trim().toLowerCase().min(1).max(40)).max(max).transform((xs) => [...new Set(xs)]);
@@ -28,10 +31,12 @@ const profileSchema = z.object({
   openToNetworking: z.boolean().optional(),
 });
 
-async function readablePost(postId: string, user: User | null) {
+async function readablePost(postId: string, ctx: Ctx) {
+  const user = ctx.user;
   const post = await db.post.findUnique({ where: { id: postId }, include: { author: { select: { suspended: true } }, community: { select: { slug: true, visibility: true, removed: true } } } });
   if (!post || post.removed || !post.published || post.author.suspended) throw new HttpError(404, "Post not found.");
   if (user && (await isBlockedPair(user.id, post.authorId))) throw new HttpError(404, "Post not found.");
+  assert(!isExplicit(post) || explicitVisible(post, user, adultOptIn(ctx.url)), 403, "Confirm you are 18+ to view this post.");
   if (post.communityId && post.community) {
     const m = user ? await db.communityMember.findUnique({ where: { communityId_userId: { communityId: post.communityId, userId: user.id } } }) : null;
     const ok = user?.role === "ADMIN" || (!post.community.removed && m?.status !== "BANNED" && (post.community.visibility === "PUBLIC" || m?.status === "ACTIVE"));
@@ -133,17 +138,23 @@ async function stories(ctx: Ctx) {
   const user = signedIn(ctx);
   const now = new Date();
   if (!id && ctx.method === "GET") {
-    const blocked = await blockedIds(user.id);
-    const followed = (await db.follow.findMany({ where: { followerId: user.id }, select: { followedId: true } })).map((f) => f.followedId).filter((x) => !blocked.has(x));
     const rows = await db.story.findMany({
-      where: { authorId: { in: [user.id, ...followed] }, expiresAt: { gt: now }, author: { suspended: false } },
+      where: {
+        expiresAt: { gt: now }, author: visiblePeer(user.id),
+        OR: [{ authorId: user.id }, { author: {
+          followers: { some: { followerId: user.id } },
+          ...(user.role !== "ADMIN" && { OR: [
+            { settings: { is: null } }, { settings: { is: { privateProfile: false } } },
+            { audience: { some: { subscriberId: user.id, status: { in: ["ACTIVE", "CANCELED"] }, currentPeriodEnd: { gt: now } } } },
+          ] }),
+        } }],
+      },
       select: { ...storySelect, author: { select: userCardSelect }, views: { where: { userId: user.id }, select: { id: true } } },
       orderBy: { createdAt: "asc" },
       take: 300,
     });
     const groups = new Map<string, { author: (typeof rows)[number]["author"]; stories: unknown[]; unseen: number; isMe: boolean }>();
     for (const s of rows) {
-      if (s.authorId !== user.id && !(await canViewProfile(s.authorId, user))) continue;
       const g = groups.get(s.authorId) ?? { author: s.author, stories: [], unseen: 0, isMe: s.authorId === user.id };
       const seen = s.views.length > 0 || s.authorId === user.id;
       g.stories.push({ id: s.id, text: s.text, background: s.background, hasMedia: !!s.mediaId, mime: s.media?.mime ?? null, expiresAt: s.expiresAt, createdAt: s.createdAt, seen });
@@ -183,7 +194,7 @@ async function stories(ctx: Ctx) {
   }
   if (ctx.method === "GET" && sub === "viewers") {
     assert(story.authorId === user.id, 403, "Only the author can see viewers.");
-    const views = await db.storyView.findMany({ where: { storyId: story.id }, include: { user: { select: userCardSelect } }, orderBy: { createdAt: "desc" }, take: 500 });
+    const views = await db.storyView.findMany({ where: { storyId: story.id, user: visiblePeer(user.id) }, include: { user: { select: userCardSelect } }, orderBy: { createdAt: "desc" }, take: 500 });
     return ok({ items: views.map((v) => ({ user: v.user, at: v.createdAt })) });
   }
   if (ctx.method === "POST" && sub === "view") {
@@ -204,31 +215,31 @@ async function social(ctx: Ctx) {
   if (a === "react" && ctx.method === "POST") {
     const user = verified(ctx);
     const d = await body(ctx.req, z.object({ postId: idSchema, kind: z.enum(REACTION_KINDS).nullable() }));
-    const post = await readablePost(d.postId, user);
+    const post = await readablePost(d.postId, ctx);
     await rateLimit(`react:${user.id}`, 300, 3600);
     const where = { postId_userId: { postId: post.id, userId: user.id } };
     if (d.kind === null) await db.like.deleteMany({ where: { postId: post.id, userId: user.id } });
     else {
-      const existing = await db.like.findUnique({ where });
-      await db.like.upsert({ where, create: { postId: post.id, userId: user.id, kind: d.kind }, update: { kind: d.kind } });
-      if (!existing && post.authorId !== user.id) await notify(post.authorId, "like", `${user.name} reacted to your post.`, postHref(post));
+      const added = await db.like.createMany({ data: [{ ...where.postId_userId, kind: d.kind }], skipDuplicates: true });
+      if (!added.count) await db.like.updateMany({ where: where.postId_userId, data: { kind: d.kind } });
+      if (added.count && post.authorId !== user.id) await notify(post.authorId, "like", `${user.name} reacted to your post.`, postHref(post));
     }
     return ok(await reactionSummary(post.id, user.id));
   }
   if (a === "reactions" && b && ctx.method === "GET") {
-    const post = await readablePost(b, ctx.user);
+    const post = await readablePost(b, ctx);
     return ok(await reactionSummary(post.id, ctx.user?.id));
   }
   if (a === "comments" && b) {
     // Comments that respect community membership as well as canRead() (legacy comments/* only knows canRead).
     if (ctx.method === "GET") {
-      const post = await readablePost(b, ctx.user);
+      const post = await readablePost(b, ctx);
       const blocked = await blockedIds(ctx.user?.id);
       const rows = await db.comment.findMany({ where: { postId: post.id, authorId: { notIn: [...blocked] }, author: { suspended: false } }, include: { author: { select: userCardSelect } }, orderBy: { createdAt: "asc" }, take: 200 });
       return ok({ items: rows.map((c) => ({ id: c.id, body: c.body, author: c.author, createdAt: c.createdAt })) });
     }
     const user = verified(ctx);
-    const post = await readablePost(b, user);
+    const post = await readablePost(b, ctx);
     const d = await body(ctx.req, z.object({ body: z.string().trim().min(1).max(1000) }));
     await rateLimit(`comment:${user.id}`, 120, 3600);
     const c = await db.comment.create({ data: { postId: post.id, authorId: user.id, body: d.body } });
@@ -236,7 +247,7 @@ async function social(ctx: Ctx) {
     return ok({ id: c.id }, 201);
   }
   if (a === "reactors" && b && ctx.method === "GET") {
-    const post = await readablePost(b, ctx.user);
+    const post = await readablePost(b, ctx);
     const blocked = await blockedIds(ctx.user?.id);
     const rows = await db.like.findMany({ where: { postId: post.id, userId: { notIn: [...blocked] }, user: { suspended: false } }, include: { user: { select: userCardSelect } }, orderBy: { createdAt: "desc" }, take: 200 });
     return ok({ items: rows.map((r) => ({ user: r.user, kind: r.kind })) });
@@ -244,7 +255,7 @@ async function social(ctx: Ctx) {
   if (a === "share" && ctx.method === "POST") {
     const user = verified(ctx);
     const d = await body(ctx.req, z.object({ postId: idSchema, body: z.string().trim().max(2000).default("") }));
-    const post = await readablePost(d.postId, user);
+    const post = await readablePost(d.postId, ctx);
     await rateLimit(`share:${user.id}`, 60, 3600);
     // The share itself is public text; the shared content keeps its own access rules when rendered.
     const p = await db.post.create({ data: { authorId: user.id, body: d.body, preview: d.body.slice(0, 280), visibility: "PUBLIC", published: true, consentConfirmed: true, sharedPostId: post.id } });
@@ -255,14 +266,15 @@ async function social(ctx: Ctx) {
     const p = await db.post.findUnique({ where: { id: b }, include: { author: { select: { ...userCardSelect, suspended: true } } } });
     if (!p || p.removed || !p.published || p.author.suspended) throw new HttpError(404, "Post not found.");
     if (ctx.user && (await isBlockedPair(ctx.user.id, p.authorId))) throw new HttpError(404, "Post not found.");
-    const own = !p.communityId && p.sharedPostId ? true : await canAccess(p.id, ctx.user);
+    const own = await canAccess(p.id, ctx);
+    if (!own && p.communityId) throw new HttpError(404, "Post not found.");
     let shared = null;
-    if (p.sharedPostId) {
+    if (own && p.sharedPostId) {
       const s = await db.post.findUnique({ where: { id: p.sharedPostId }, include: { author: { select: userCardSelect }, media: { include: { media: { select: { id: true, mime: true } } } } } });
       if (s && !s.removed && s.published) {
-        const access = await canAccess(s.id, ctx.user);
-        // Never re-share gated content: viewers without access only get the author's public preview.
-        shared = { id: s.id, author: s.author, preview: s.preview, body: access ? s.body : null, media: access ? s.media.map((m) => m.media) : [], locked: !access };
+        const access = await canAccess(s.id, ctx);
+        // A private preview can contain the post itself.
+        if (access) shared = { id: s.id, author: s.author, preview: s.preview, body: access ? s.body : null, media: access ? s.media.map((m) => m.media) : [], locked: !access };
       }
     }
     return ok({ id: p.id, author: { ...p.author, suspended: undefined }, body: own ? p.body : null, preview: p.preview, locked: !own, createdAt: p.createdAt, shared, reactions: own ? await reactionSummary(p.id, ctx.user?.id) : null });
@@ -302,12 +314,13 @@ async function social(ctx: Ctx) {
   return null;
 }
 
-async function canAccess(postId: string, user: User | null) {
+async function canAccess(postId: string, ctx: Ctx) {
   try {
-    await readablePost(postId, user);
+    await readablePost(postId, ctx);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (error instanceof HttpError && [403, 404].includes(error.status)) return false;
+    throw error;
   }
 }
 
@@ -343,18 +356,19 @@ async function saved(ctx: Ctx) {
       d.targetType === "EVENT"
         ? !!(await visibleEvent(d.targetId, user))
         : d.targetType === "VENUE"
-          ? !!(await db.venue.findUnique({ where: { id: d.targetId }, select: { id: true } }))
+          ? !!(await db.venue.findFirst({ where: { id: d.targetId, status: "ACTIVE" }, select: { id: true } }))
           : d.targetType === "COMMUNITY"
-            ? !!(await db.community.findFirst({ where: { id: d.targetId, removed: false }, select: { id: true } }))
-            : !!(await db.outing.findFirst({ where: { id: d.targetId, OR: [{ visibility: "PUBLIC" }, { hostId: user.id }, { members: { some: { userId: user.id } } }] }, select: { id: true } }));
+            ? !!(await db.community.findFirst({ where: { id: d.targetId, removed: false, members: { none: { userId: user.id, status: "BANNED" } } }, select: { id: true } }))
+            : !!(await db.outing.findFirst({ where: { id: d.targetId, ...socialOutingWhere(user) }, select: { id: true } }));
     assert(exists, 404, "Item not found.");
     const where = { userId_targetType_targetId: { userId: user.id, targetType: d.targetType, targetId: d.targetId } };
-    const old = await db.savedItem.findUnique({ where });
+    const old = d.saved === undefined ? await db.savedItem.findUnique({ where }) : null;
     // `saved` sets the state instead of toggling (the sign-up gate repeats a save after sign-in idempotently).
-    if (d.saved !== undefined && !!old === d.saved) return ok({ saved: d.saved });
-    if (old) await db.savedItem.delete({ where });
-    else await db.savedItem.create({ data: { userId: user.id, targetType: d.targetType, targetId: d.targetId } });
-    return ok({ saved: !old });
+    const saved = d.saved ?? !old;
+    const key = where.userId_targetType_targetId;
+    if (saved) await db.savedItem.createMany({ data: [key], skipDuplicates: true });
+    else await db.savedItem.deleteMany({ where: key });
+    return ok({ saved });
   }
   if (ctx.path[1] === "status" && ctx.method === "GET") {
     const type = z.enum(SAVED_TYPES).parse(q(ctx, "targetType"));
@@ -366,13 +380,12 @@ async function saved(ctx: Ctx) {
   const rows = await db.savedItem.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 300 });
   const ids = (t: string) => rows.filter((r) => r.targetType === t).map((r) => r.targetId);
   const [events, venues, communities, outings] = await Promise.all([
-    db.event.findMany({ where: { id: { in: ids("EVENT") } }, select: { id: true, slug: true, title: true, startsAt: true, timezone: true, venueName: true, imageUrl: true, category: true, visibility: true, status: true, createdById: true, city: { select: { name: true } } } }),
-    db.venue.findMany({ where: { id: { in: ids("VENUE") } }, select: { id: true, slug: true, name: true, category: true, imageUrl: true, city: { select: { name: true } } } }),
-    db.community.findMany({ where: { id: { in: ids("COMMUNITY") }, removed: false }, select: { id: true, slug: true, name: true, category: true, memberCount: true } }),
-    db.outing.findMany({ where: { id: { in: ids("OUTING") }, OR: [{ visibility: "PUBLIC" }, { hostId: user.id }, { members: { some: { userId: user.id } } }] }, select: { id: true, title: true, startsAt: true, status: true, kind: true, city: { select: { name: true, timezone: true } } } }),
+    db.event.findMany({ where: { id: { in: ids("EVENT") }, ...socialEventWhere(user) }, select: { id: true, slug: true, title: true, startsAt: true, timezone: true, venueName: true, imageUrl: true, category: true, visibility: true, status: true, createdById: true, city: { select: { name: true } } } }),
+    db.venue.findMany({ where: { id: { in: ids("VENUE") }, status: "ACTIVE" }, select: { id: true, slug: true, name: true, category: true, imageUrl: true, city: { select: { name: true } } } }),
+    db.community.findMany({ where: { id: { in: ids("COMMUNITY") }, removed: false, members: { none: { userId: user.id, status: "BANNED" } } }, select: { id: true, slug: true, name: true, category: true, memberCount: true } }),
+    db.outing.findMany({ where: { id: { in: ids("OUTING") }, ...socialOutingWhere(user) }, select: { id: true, title: true, startsAt: true, status: true, kind: true, city: { select: { name: true, timezone: true } } } }),
   ]);
-  const visibleEvents = [];
-  for (const e of events) if (await visibleEvent(e.id, user)) visibleEvents.push({ ...e, createdById: undefined });
+  const visibleEvents = events.map(e => ({ ...e, createdById: undefined }));
   const bookmarks = await db.bookmark.count({ where: { userId: user.id } });
   return ok({ events: visibleEvents, venues, communities, outings, bookmarks });
 }
@@ -380,7 +393,7 @@ async function saved(ctx: Ctx) {
 // ── chats ──
 async function participant(conversationId: string, userId: string) {
   const p = await db.conversationParticipant.findUnique({ where: { conversationId_userId: { conversationId, userId } }, include: { conversation: true } });
-  if (!p) throw new HttpError(404, "Chat not found.");
+  if (!p || !(await allowedGroups(userId, [p.conversation])).has(conversationId)) throw new HttpError(404, "Chat not found.");
   return p;
 }
 const chatHref = (c: { kind: string; contextId: string | null }) => (c.kind === "OUTING" && c.contextId ? `/outings/${c.contextId}` : null);
@@ -394,7 +407,7 @@ async function chats(ctx: Ctx) {
       include: {
         conversation: {
           include: {
-            messages: { orderBy: { createdAt: "desc" }, take: 1, include: { sender: { select: userCardSelect } } },
+            messages: { where: { sender: visiblePeer(user.id) }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, include: { sender: { select: userCardSelect } } },
             _count: { select: { participants: true } },
           },
         },
@@ -402,8 +415,10 @@ async function chats(ctx: Ctx) {
       orderBy: { conversation: { updatedAt: "desc" } },
       take: 100,
     });
-    const items = await Promise.all(
-      parts.map(async (p) => ({
+    const allowed = await allowedGroups(user.id, parts.map(p => p.conversation));
+    const visible = parts.filter(p => allowed.has(p.conversationId));
+    const counts = await unreadByConversation(user.id, visible);
+    const items = visible.map((p) => ({
         id: p.conversationId,
         kind: p.conversation.kind,
         title: p.conversation.title,
@@ -411,10 +426,9 @@ async function chats(ctx: Ctx) {
         link: chatHref(p.conversation),
         members: p.conversation._count.participants,
         last: p.conversation.messages[0] ? { body: p.conversation.messages[0].deletedAt ? "Message deleted" : p.conversation.messages[0].body, at: p.conversation.messages[0].createdAt, sender: p.conversation.messages[0].sender } : null,
-        unread: await db.message.count({ where: { conversationId: p.conversationId, createdAt: { gt: p.lastReadAt }, senderId: { not: user.id } } }),
+        unread: counts.get(p.conversationId) ?? 0,
         updatedAt: p.conversation.updatedAt,
-      })),
-    );
+      }));
     return ok({ items });
   }
   if (a === "event" && b && c === "join" && ctx.method === "POST") {
@@ -427,16 +441,7 @@ async function chats(ctx: Ctx) {
   }
   if (!a) return null;
   const p = await participant(a, user.id);
-  // Re-validate context membership (e.g. an RSVP canceled after joining an event chat).
-  if (p.conversation.kind === "EVENT" && p.conversation.contextId) {
-    const rsvp = await db.eventRsvp.findUnique({ where: { eventId_userId: { eventId: p.conversation.contextId, userId: user.id } } });
-    if (rsvp?.status !== "GOING") {
-      await db.conversationParticipant.delete({ where: { id: p.id } });
-      throw new HttpError(403, "Only attendees who are going can use the event chat.");
-    }
-  }
   if (b === "messages" && ctx.method === "GET") {
-    const blocked = await blockedIds(user.id);
     const cursor = q(ctx, "cursor");
     let before: Prisma.MessageWhereInput = {};
     if (cursor) {
@@ -446,14 +451,15 @@ async function chats(ctx: Ctx) {
     }
     const since = q(ctx, "after");
     const after = since ? await db.message.findFirst({ where: { id: since, conversationId: a } }) : null;
+    assert(!since || (after && !cursor), 400, "Invalid chat cursor.");
     const rows = await db.message.findMany({
-      where: { conversationId: a, senderId: { notIn: [...blocked] }, ...(after ? { OR: [{ createdAt: { gt: after.createdAt } }, { createdAt: after.createdAt, id: { gt: after.id } }] } : before) },
+      where: { conversationId: a, sender: visiblePeer(user.id), ...(after ? { OR: [{ createdAt: { gt: after.createdAt } }, { createdAt: after.createdAt, id: { gt: after.id } }] } : before) },
       include: { sender: { select: userCardSelect } },
       orderBy: [{ createdAt: after ? "asc" : "desc" }, { id: after ? "asc" : "desc" }],
       take: 51,
     });
     const more = !after && rows.length > 50;
-    const shown = (after ? rows : rows.slice(0, 50).reverse()).map((m) => ({ id: m.id, body: m.body, deleted: !!m.deletedAt, at: m.createdAt, sender: m.sender, mine: m.senderId === user.id }));
+    const shown = (after ? rows : rows.slice(0, 50).reverse()).map((m) => ({ id: m.id, body: m.deletedAt ? "" : m.body, deleted: !!m.deletedAt, at: m.createdAt, sender: m.sender, mine: m.senderId === user.id }));
     const members = await db.conversationParticipant.count({ where: { conversationId: a } });
     return ok({
       conversation: { id: a, kind: p.conversation.kind, title: p.conversation.title, link: chatHref(p.conversation), members },
@@ -463,7 +469,7 @@ async function chats(ctx: Ctx) {
   }
   if (b === "messages" && ctx.method === "POST") {
     const d = await body(ctx.req, z.object({ body: z.string().trim().min(1).max(2000) }));
-    await rateLimit(`chat-msg:${user.id}`, 60, 60);
+    await limitFor("message", user.id);
     const m = await db.message.create({ data: { conversationId: a, senderId: user.id, body: d.body } });
     await db.conversation.update({ where: { id: a }, data: { updatedAt: new Date() } });
     await db.conversationParticipant.update({ where: { id: p.id }, data: { lastReadAt: new Date() } });

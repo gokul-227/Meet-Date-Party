@@ -37,14 +37,6 @@ export async function hideDatingProfile(foUserId: string) {
   return true;
 }
 
-/** Show the dating profile again after the main-app deletion was cancelled (only complete profiles). */
-export async function showDatingProfile(foUserId: string) {
-  const id = await datingUserId(foUserId);
-  if (!id) return false;
-  await datingPool()!.query("UPDATE profiles SET visible=true WHERE user_id=$1 AND complete", [id]);
-  return true;
-}
-
 /**
  * Mark the dating account for the dating service's purge sweep (due at once: the main-app grace period is over);
  * personal profile fields are cleared now. The sweep cancels Stripe subscriptions, deletes photos and blanks messages.

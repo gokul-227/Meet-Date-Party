@@ -1,3 +1,5 @@
+import { can } from "@/lib/admin/permissions";
+import { visiblePeer } from "../chat-access";
 // Communities, groups and professional networks (Meetup / Facebook Groups / LinkedIn-inspired).
 // PUBLIC communities are joined instantly; PRIVATE ones need admin approval and hide content from non-members.
 import { z } from "zod";
@@ -26,8 +28,11 @@ async function membership(communityId: string, user: User | null): Promise<Membe
   return db.communityMember.findUnique({ where: { communityId_userId: { communityId, userId: user.id } }, select: { role: true, status: true } });
 }
 async function recount(communityId: string) {
-  const n = await db.communityMember.count({ where: { communityId, status: "ACTIVE" } });
-  await db.community.update({ where: { id: communityId }, data: { memberCount: n } });
+  await db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "Community" WHERE id = ${communityId} FOR UPDATE`;
+    const n = await tx.communityMember.count({ where: { communityId, status: "ACTIVE" } });
+    await tx.community.update({ where: { id: communityId }, data: { memberCount: n } });
+  });
 }
 /** Keeps the community chat in sync with ACTIVE members (only if the chat exists). */
 async function syncChat(c: { id: string; name: string; conversationId: string | null }) {
@@ -73,8 +78,9 @@ export const communitiesHandler: Handler = async (ctx) => {
     return ok({ items: rows.map((r) => ({ ...r.community, myRole: r.role, myStatus: r.status })) });
   }
 
-  const { c, m, isAdmin, canSee } = await load(slug, ctx.user);
-  const amAdmin = isAdmin || isCommunityAdmin(m);
+  const { c, m, canSee } = await load(slug, ctx.user);
+  const isAdmin = can(ctx.user, "content.moderate");
+  const amAdmin = can(ctx.user, "content.moderate") || isCommunityAdmin(m);
 
   if (ctx.method === "GET") {
     if (!sub)
@@ -109,7 +115,7 @@ export const communitiesHandler: Handler = async (ctx) => {
     }
     if (sub === "events") {
       const events = await db.event.findMany({
-        where: { communityId: c.id, status: "PUBLISHED", ...(canSee ? { visibility: { not: "PRIVATE" } } : { visibility: "PUBLIC" }), startsAt: { gte: new Date(Date.now() - 6 * 3600_000) }, ...(ctx.user ? {} : { isAdult: false }) },
+        where: { communityId: c.id, status: "PUBLISHED", visibility: "PUBLIC", OR: [{ createdById: null }, { createdBy: visiblePeer(ctx.user?.id) }], startsAt: { gte: new Date(Date.now() - 6 * 3600_000) }, ...(ctx.user && q(ctx, "adult") === "1" ? {} : { isAdult: false }) },
         select: { id: true, slug: true, title: true, startsAt: true, timezone: true, venueName: true, imageUrl: true, category: true, city: { select: { name: true } } },
         orderBy: { startsAt: "asc" },
         take: 50,
@@ -126,11 +132,10 @@ export const communitiesHandler: Handler = async (ctx) => {
     assert(!m || m.status !== "ACTIVE", 409, "You are already a member.");
     assert(m?.status !== "PENDING", 409, "Your request is waiting for approval.");
     const status = c.visibility === "PRIVATE" ? "PENDING" : "ACTIVE";
-    await db.communityMember.upsert({
-      where: { communityId_userId: { communityId: c.id, userId: user.id } },
-      create: { communityId: c.id, userId: user.id, status },
-      update: { status, role: "MEMBER" },
+    const joined = await db.communityMember.createMany({
+      data: [{ communityId: c.id, userId: user.id, status }], skipDuplicates: true,
     });
+    assert(joined.count, 409, "Your membership changed. Refresh and try again.");
     await recount(c.id);
     await syncChat(c);
     if (status === "PENDING") {
@@ -142,7 +147,7 @@ export const communitiesHandler: Handler = async (ctx) => {
   if (sub === "leave") {
     assert(m && ["ACTIVE", "PENDING"].includes(m.status), 409, "You are not a member.");
     assert(m.role !== "OWNER", 400, "Owners cannot leave. Transfer ownership or delete the community.");
-    await db.communityMember.delete({ where: { communityId_userId: { communityId: c.id, userId: user.id } } });
+    await db.communityMember.delete({ where: { communityId_userId: { communityId: c.id, userId: user.id }, status: m.status, role: m.role } });
     await recount(c.id);
     await syncChat(c);
     return ok({ status: null });
@@ -153,9 +158,11 @@ export const communitiesHandler: Handler = async (ctx) => {
     const target = await db.communityMember.findUnique({ where: { communityId_userId: { communityId: c.id, userId: d.userId } } });
     assert(target, 404, "Member not found.");
     assert(target.role !== "OWNER", 403, "The owner cannot be changed.");
+    if (d.action === "reject") assert(target.status === "PENDING", 409, "No pending request.");
+    if (["promote", "demote", "remove"].includes(d.action)) assert(target.status === "ACTIVE", 409, "Choose an active member.");
     if (["promote", "demote"].includes(d.action)) assert(m?.role === "OWNER" || isAdmin, 403, "Only the owner can change roles.");
     if (target.role === "ADMIN" && ["ban", "remove"].includes(d.action)) assert(m?.role === "OWNER" || isAdmin, 403, "Only the owner can remove admins.");
-    const where = { communityId_userId: { communityId: c.id, userId: d.userId } };
+    const where = { id: target.id, status: target.status, role: target.role };
     if (d.action === "approve") {
       assert(target.status === "PENDING", 409, "No pending request.");
       await db.communityMember.update({ where, data: { status: "ACTIVE" } });

@@ -4,10 +4,10 @@
 import { z } from "zod";
 import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
-import { assert, audit, canViewProfile, rateLimit, activeSubscription, requireProductionCreatorApproval } from "@/lib/security";
-import { assertSelfConfirmAllowed, sandboxEvent } from "@/lib/payments";
+import { assert, audit, canRead, canViewProfile, rateLimit, activeSubscription, requireProductionCreatorApproval } from "@/lib/security";
+import { assertSelfConfirmAllowed, selfConfirmAllowed, sandboxEvent } from "@/lib/payments";
 import { type Ctx, type Handler, ok, body, signedIn, idSchema, q } from "../http";
-import { canReadPpvOrTier, tierGrants } from "../creator-access";
+import { listedPostAccess, tierGrants } from "../creator-access";
 import { sandboxCreatorEvent } from "../creator-payments";
 import { creatorEarnings, availableForPayout, minPayoutCents, MIN_PAYOUT_CENTS } from "../creator-earnings";
 import { screenText, blockedTerms } from "../admin-moderation";
@@ -66,7 +66,8 @@ async function tiersRoutes(ctx: Ctx) {
     return ok({
       creator: c,
       // SEC-004: false for creators with any 18+ post. Only hides the tip form; POST /tips still rejects them.
-      tipsAllowed: !explicitPost,
+      sandboxCheckout: selfConfirmAllowed(),
+      tipsAllowed: selfConfirmAllowed() && !explicitPost,
       isOwner: ctx.user?.id === c.id,
       subscription: sub ? { status: sub.status, priceCents: sub.priceCents, currentPeriodEnd: sub.currentPeriodEnd, active: activeSubscription(sub) } : null,
       tiers: tiers.map((t) => ({ ...t, unlocked: tierGrants(sub, t.priceCents) })),
@@ -86,7 +87,7 @@ async function tiersRoutes(ctx: Ctx) {
   if (a === "assign") {
     const u = creatorUser(ctx);
     const data = await body(ctx.req, z.object({ postId: idSchema, tierId: idSchema.nullable() }));
-    const post = await db.post.findFirst({ where: { id: data.postId, authorId: u.id } });
+    const post = await db.post.findFirst({ where: { id: data.postId, communityId: null, authorId: u.id } });
     assert(post, 404, "Post not found.");
     assertNotMonetizable(isExplicit(post), { tierId: data.tierId });
     if (data.tierId) assert(await db.membershipTier.findFirst({ where: { id: data.tierId, creatorId: u.id, active: true } }), 404, "Tier not found.");
@@ -123,6 +124,7 @@ async function tiersRoutes(ctx: Ctx) {
   if (b === "checkout") {
     // Subscribe at this tier's price through the existing sandbox subscription flow (Subscription + PaymentTransaction).
     const u = verified(ctx);
+    assertSelfConfirmAllowed();
     const { idempotencyKey } = await body(ctx.req, z.object({ idempotencyKey: z.string().uuid() }));
     assert(tier.active, 404, "Tier not found.");
     assert(tier.creatorId !== u.id, 400, "You cannot subscribe to yourself.");
@@ -164,28 +166,31 @@ async function ppvRoutes(ctx: Ctx) {
     assert(username, 400, "Choose a creator.");
     const c = await findCreator(username, ctx.user);
     const posts = await db.post.findMany({
-      where: { authorId: c.id, published: true, removed: false, OR: [{ ppvPriceCents: { gt: 0 } }, { tierId: { not: null } }] },
+      where: { authorId: c.id, communityId: null, published: true, removed: false, OR: [{ ppvPriceCents: { gt: 0 } }, { tierId: { not: null } }] },
       orderBy: { createdAt: "desc" },
       take: 30,
-      select: { id: true, preview: true, ppvPriceCents: true, createdAt: true, tier: { select: { id: true, name: true, priceCents: true } } },
+      select: { id: true, authorId: true, visibility: true, preview: true, ppvPriceCents: true, createdAt: true, tier: { select: { id: true, name: true, priceCents: true } } },
     });
     const purchases = ctx.user
       ? await db.postPurchase.findMany({ where: { userId: ctx.user.id, postId: { in: posts.map((p) => p.id) } } })
       : [];
+    const subscription = ctx.user ? await db.subscription.findUnique({
+      where: { subscriberId_creatorId: { subscriberId: ctx.user.id, creatorId: c.id } },
+    }) : null;
     const out = [];
     for (const p of posts)
       out.push({
         ...p,
         purchaseStatus: purchases.find((x) => x.postId === p.id)?.status ?? null,
-        unlocked: await canReadPpvOrTier(p.id, ctx.user),
+        unlocked: listedPostAccess(p, ctx.user, subscription, purchases.find(x => x.postId === p.id)?.status ?? null),
       });
     return ok({ posts: out, mode: "sandbox" });
   }
   if (ctx.method === "GET" && a && !b) {
-    const post = await db.post.findFirst({ where: { id: a, removed: false, published: true }, include: { tier: true } });
+    const post = await db.post.findFirst({ where: { id: a, communityId: null, removed: false, published: true }, include: { tier: true } });
     assert(post && (await canViewProfile(post.authorId, ctx.user)), 404, "Post not found.");
     const ageGated = isExplicit(post) && !explicitVisible(post, ctx.user, adultOptIn(ctx.url));
-    const unlocked = !ageGated && (await canReadPpvOrTier(post.id, ctx.user));
+    const unlocked = !ageGated && (await canRead(post.authorId, post.visibility, ctx.user, post.id));
     return ok({
       id: post.id,
       preview: displayPreview(post.preview),
@@ -200,7 +205,7 @@ async function ppvRoutes(ctx: Ctx) {
   if (b === "price") {
     const u = creatorUser(ctx);
     const { priceCents } = await body(ctx.req, z.object({ priceCents: cents.nullable() }));
-    const post = await db.post.findFirst({ where: { id: a, authorId: u.id } });
+    const post = await db.post.findFirst({ where: { id: a, communityId: null, authorId: u.id } });
     assert(post, 404, "Post not found.");
     assertNotMonetizable(isExplicit(post), { ppvPriceCents: priceCents });
     await db.post.update({ where: { id: post.id }, data: { ppvPriceCents: priceCents } });
@@ -209,8 +214,9 @@ async function ppvRoutes(ctx: Ctx) {
   }
   if (b === "purchase") {
     const u = verified(ctx);
+    assertSelfConfirmAllowed();
     await rateLimit(`ppv:${u.id}`, 30, 600);
-    const post = await db.post.findFirst({ where: { id: a, removed: false, published: true } });
+    const post = await db.post.findFirst({ where: { id: a, communityId: null, removed: false, published: true } });
     assert(post && post.ppvPriceCents && post.ppvPriceCents > 0, 404, "Post not found.");
     assertNotMonetizable(isExplicit(post), { ppvPriceCents: post.ppvPriceCents });
     assert(post.authorId !== u.id, 400, "You cannot buy your own post.");
@@ -261,6 +267,7 @@ async function tipsRoutes(ctx: Ctx) {
       400,
       "Tips are not available for creators who publish 18+ content.",
     );
+    assertSelfConfirmAllowed();
     assert(screenText(data.note, await blockedTermsCached()).ok, 400, "Your note contains blocked terms.");
     await requireProductionCreatorApproval(c.id);
     const tip = await db.tip.create({ data: { senderId: u.id, recipientId: c.id, amountCents: data.amountCents, currency: "EUR", note: data.note } });
@@ -289,7 +296,7 @@ async function creatorRoutes(ctx: Ctx) {
       include: { _count: { select: { posts: true } } },
     });
     const posts = await db.post.findMany({
-      where: { authorId: u.id, removed: false },
+      where: { authorId: u.id, removed: false, communityId: null },
       orderBy: { createdAt: "desc" },
       take: 50,
       select: { id: true, preview: true, tierId: true, ppvPriceCents: true, createdAt: true },
@@ -321,24 +328,23 @@ async function creatorRoutes(ctx: Ctx) {
   if (a === "analytics-v2" && ctx.method === "GET" && !b) {
     const u = creatorUser(ctx);
     const since = new Date(Date.now() - 180 * 86400000);
-    const [subs, earnings, posts] = await Promise.all([
-      db.subscription.findMany({ where: { creatorId: u.id, createdAt: { gte: since } }, select: { createdAt: true, status: true, currentPeriodEnd: true, priceCents: true } }),
+    const [byMonth, activeSubscribers, earnings, posts] = await Promise.all([
+      db.$queryRaw<{ month: string; count: number }[]>`
+        SELECT to_char("createdAt", 'YYYY-MM') AS month, count(*)::int AS count
+        FROM "Subscription" WHERE "creatorId" = ${u.id} AND "createdAt" >= ${since}
+        GROUP BY 1 ORDER BY 1`,
+      db.subscription.count({ where: { creatorId: u.id, status: { in: ["ACTIVE", "CANCELED"] }, currentPeriodEnd: { gt: new Date() } } }),
       creatorEarnings(u.id),
       db.post.findMany({
-        where: { authorId: u.id, removed: false },
+        where: { authorId: u.id, removed: false, communityId: null },
         orderBy: { likes: { _count: "desc" } },
         take: 10,
         select: { id: true, preview: true, createdAt: true, _count: { select: { likes: true, comments: true } } },
       }),
     ]);
-    const byMonth = new Map<string, number>();
-    for (const s of subs) {
-      const k = s.createdAt.toISOString().slice(0, 7);
-      byMonth.set(k, (byMonth.get(k) ?? 0) + 1);
-    }
     return ok({
-      newSubscribersByMonth: [...byMonth.entries()].sort().map(([month, count]) => ({ month, count })),
-      activeSubscribers: subs.filter((s) => activeSubscription(s)).length,
+      newSubscribersByMonth: byMonth,
+      activeSubscribers,
       revenueBySource: earnings.byMonth.reduce(
         (t, m) => ({ subscriptionsCents: t.subscriptionsCents + m.subscriptionsCents, ppvCents: t.ppvCents + m.ppvCents, tipsCents: t.tipsCents + m.tipsCents }),
         { subscriptionsCents: 0, ppvCents: 0, tipsCents: 0 },

@@ -15,7 +15,7 @@ import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
 import { deleteStoredObjects } from "@/lib/storage";
 import { emailKey } from "@/lib/login-code";
-import { exportDating, hideDatingProfile, markDatingDeleted, showDatingProfile } from "./dating";
+import { exportDating, hideDatingProfile, markDatingDeleted } from "./dating";
 
 export const GRACE_DAYS = 30;
 const DAY = 86_400_000;
@@ -31,7 +31,7 @@ export async function requestDeletion(userId: string, now = new Date()) {
   if (u.deletionRequestedAt) return { scheduledFor: u.deletionScheduledFor! };
   const scheduledFor = new Date(now.getTime() + GRACE_DAYS * DAY);
   await db.$transaction([
-    db.user.update({ where: { id: userId }, data: { deletionRequestedAt: now, deletionScheduledFor: scheduledFor, suspended: true, suspendedBeforeDeletion: u.suspended } }),
+    db.user.update({ where: { id: userId, role: u.role, deletedAt: null, deletionRequestedAt: null, suspended: u.suspended }, data: { deletionRequestedAt: now, deletionScheduledFor: scheduledFor, suspended: true, suspendedBeforeDeletion: u.suspended } }),
     db.session.deleteMany({ where: { userId } }),
     db.accountToken.deleteMany({ where: { userId } }),
     db.subscription.updateMany({ where: { subscriberId: userId, renew: true }, data: { renew: false } }),
@@ -48,10 +48,10 @@ export async function cancelDeletion(userId: string, now = new Date()) {
   if (u.deletionScheduledFor && u.deletionScheduledFor <= now) return false; // purge is due; too late
   const stillSuspended = u.suspendedBeforeDeletion || (await adminSuspendedSince(userId, u.deletionRequestedAt!));
   await db.$transaction([
-    db.user.update({ where: { id: userId }, data: { deletionRequestedAt: null, deletionScheduledFor: null, suspended: stillSuspended, suspendedBeforeDeletion: false } }),
+    db.user.update({ where: { id: userId, deletedAt: null, deletionRequestedAt: u.deletionRequestedAt, suspendedBeforeDeletion: u.suspendedBeforeDeletion }, data: { deletionRequestedAt: null, deletionScheduledFor: null, suspended: stillSuspended, suspendedBeforeDeletion: false } }),
     db.auditLog.create({ data: { actorId: userId, action: "account.delete.cancel", targetId: userId, detail: stillSuspended ? "admin suspension kept" : "" } }),
   ]);
-  await showDatingProfile(userId).catch((e) => console.error("account restore: dating show failed", (e as Error).message));
+  // Keep discovery paused. Only the member may opt back in from Dating settings.
   return true;
 }
 
@@ -76,10 +76,12 @@ export async function adminSuspendedSince(userId: string, since: Date) {
  * Main-app subscriptions are not Stripe-backed (no provider id); dating Stripe subscriptions are cancelled by the
  * dating service's purge (modules/dating/src/server/purge.ts).
  */
-export async function purgeUser(userId: string, opts: { actorId?: string | null; reason?: string } = {}) {
+export async function purgeUser(userId: string, opts: { actorId?: string | null; reason?: string; dueAt?: Date } = {}) {
   const u = await db.user.findUnique({ where: { id: userId } });
   if (!u) throw new HttpError(404, "Account not found.");
   if (u.deletedAt) return { ok: true, already: true, mediaFailed: [] as string[] };
+  if (opts.dueAt && (!isPendingDeletion(u) || !u.deletionScheduledFor || u.deletionScheduledFor > opts.dueAt))
+    throw new HttpError(409, "The deletion request is no longer due.");
   const media = await db.media.findMany({ where: { ownerId: userId }, select: { id: true, key: true } });
   const mediaIds = media.map((m) => m.id);
   const purchased = (await db.postPurchase.findMany({ where: { post: { authorId: userId } }, select: { postId: true }, distinct: ["postId"] })).map((p) => p.postId);
@@ -124,7 +126,7 @@ export async function purgeUser(userId: string, opts: { actorId?: string | null;
     db.userSettings.deleteMany({ where: { userId } }),
     db.supportTicket.updateMany({ where: { userId }, data: { email: "deleted@deleted.invalid", name: "", ip: "" } }),
     db.user.update({
-      where: { id: userId },
+      where: { id: userId, role: u.role, deletedAt: null, deletionRequestedAt: u.deletionRequestedAt },
       data: {
         email: `deleted+${userId}@deleted.invalid`,
         username: `deleted_${short}`,
@@ -170,7 +172,7 @@ export async function purgeDueAccounts(now = new Date(), limit = 50) {
   let purged = 0;
   for (const { id } of due) {
     try {
-      await purgeUser(id, { reason: "grace period ended" });
+      await purgeUser(id, { reason: "grace period ended", dueAt: now });
       purged++;
     } catch (e) {
       console.error("account purge failed", { userId: id, error: (e as Error).message });

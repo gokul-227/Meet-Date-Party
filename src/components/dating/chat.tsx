@@ -284,6 +284,7 @@ function Conversation({ id }: { id: string }) {
             {name || "They"} is typing
           </p>
         )}
+        {error && data && <button type="button" onClick={reload}>Messages could not refresh. Try again</button>}
         {err && <Note tone="error" className="dt-chat__err">{err}</Note>}
         <form className="dt-composer" onSubmit={send}>
           <textarea

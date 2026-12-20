@@ -1,10 +1,11 @@
 // Shared database helpers for the social, outings and communities handlers.
-import type { User } from "@prisma/client";
+import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
 import type { Ctx } from "./http";
 import { signedIn } from "./http";
-import { shouldNotify } from "./social-logic";
+import { visiblePeer } from "./chat-access";
+import { MESSAGE_NOTIFY_WINDOW_MS } from "./social-logic";
 
 export const userCardSelect = { id: true, name: true, username: true, avatarId: true } as const;
 
@@ -23,8 +24,8 @@ export async function blockedIds(userId: string | null | undefined): Promise<Set
   });
   return new Set(rows.map((r) => (r.blockerId === userId ? r.blockedId : r.blockerId)));
 }
-export async function isBlockedPair(a: string, b: string) {
-  return !!(await db.userBlock.findFirst({
+export async function isBlockedPair(a: string, b: string, tx: Prisma.TransactionClient = db) {
+  return !!(await tx.userBlock.findFirst({
     where: { OR: [{ blockerId: a, blockedId: b }, { blockerId: b, blockedId: a }] },
     select: { id: true },
   }));
@@ -45,25 +46,25 @@ export async function syncConversation(opts: {
   title: string;
   userIds: string[];
   exact: boolean;
-}) {
-  let conv = opts.id ? await db.conversation.findUnique({ where: { id: opts.id } }) : null;
-  if (!conv) conv = await db.conversation.findFirst({ where: { kind: opts.kind, contextId: opts.contextId } });
+}, tx: Prisma.TransactionClient = db) {
+  let conv = opts.id ? await tx.conversation.findUnique({ where: { id: opts.id } }) : null;
+  if (!conv) conv = await tx.conversation.findFirst({ where: { kind: opts.kind, contextId: opts.contextId } });
   if (!conv)
-    conv = await db.conversation.create({
+    conv = await tx.conversation.create({
       data: { kind: opts.kind, contextType: opts.kind, contextId: opts.contextId, title: opts.title.slice(0, 120) },
     });
-  const existing = await db.conversationParticipant.findMany({ where: { conversationId: conv.id }, select: { userId: true } });
+  const existing = await tx.conversationParticipant.findMany({ where: { conversationId: conv.id }, select: { userId: true } });
   const have = new Set(existing.map((p) => p.userId));
   const want = new Set(opts.userIds);
   const add = [...want].filter((u) => !have.has(u));
   if (add.length)
-    await db.conversationParticipant.createMany({
+    await tx.conversationParticipant.createMany({
       data: add.map((userId) => ({ conversationId: conv.id, userId })),
       skipDuplicates: true,
     });
   if (opts.exact) {
     const remove = [...have].filter((u) => !want.has(u));
-    if (remove.length) await db.conversationParticipant.deleteMany({ where: { conversationId: conv.id, userId: { in: remove } } });
+    if (remove.length) await tx.conversationParticipant.deleteMany({ where: { conversationId: conv.id, userId: { in: remove } } });
   }
   return conv.id;
 }
@@ -72,20 +73,27 @@ export async function syncConversation(opts: {
 export async function notifyNewMessage(conversationId: string, senderId: string, senderName: string, title: string) {
   const href = `/chats/${conversationId}`;
   const others = await db.conversationParticipant.findMany({
-    where: { conversationId, userId: { not: senderId } },
+    where: {
+      conversationId, userId: { not: senderId },
+      user: {
+        ...visiblePeer(senderId),
+        notifications: { none: { type: "chat", href, createdAt: { gt: new Date(Date.now() - MESSAGE_NOTIFY_WINDOW_MS) } } },
+      },
+    },
     select: { userId: true },
   });
-  const blocked = await blockedIds(senderId);
-  for (const { userId } of others) {
-    if (blocked.has(userId)) continue;
-    const last = await db.notification.findFirst({
-      where: { userId, type: "chat", href },
-      orderBy: { createdAt: "desc" },
-      select: { createdAt: true },
-    });
-    if (shouldNotify(last?.createdAt ?? null))
-      await notify(userId, "chat", `${senderName} sent a message in ${title || "a chat"}.`, href);
-  }
+  const conversation = await db.conversation.findUnique({ where: { id: conversationId } });
+  if (!conversation || !others.length) return;
+  const recipients = others.map(p => p.userId);
+  const contextId = conversation.contextId ?? "";
+  const eligible = conversation.kind === "COMMUNITY"
+    ? await db.communityMember.findMany({ where: { communityId: contextId, status: "ACTIVE", userId: { in: recipients } }, select: { userId: true } })
+    : conversation.kind === "EVENT"
+    ? await db.eventRsvp.findMany({ where: { eventId: contextId, status: "GOING", userId: { in: recipients } }, select: { userId: true } })
+    : others;
+  if (eligible.length) await db.notification.createMany({
+    data: eligible.map(({ userId }) => ({ userId, type: "chat", text: `${senderName} sent a message in ${title || "a chat"}.`, href })),
+  });
 }
 
 export async function profileFor(userId: string) {
@@ -93,21 +101,46 @@ export async function profileFor(userId: string) {
 }
 export const emptyProfile = { interests: [] as string[], musicGenres: [] as string[], intents: [] as string[], homeCityId: null as string | null };
 
-/** Event visibility (ADR-005): private events only for creator, invitees, RSVPs and admins. Returns null if hidden. */
+/** Social surfaces have no invite token. Only personal invitations and current
+ * registrations grant access to unlisted and private events. */
+export function socialEventWhere(user: User | null): Prisma.EventWhereInput {
+  if (user?.role === "ADMIN") return {};
+  const publicEvent: Prisma.EventWhereInput = { visibility: "PUBLIC", isAdult: false };
+  return { OR: [
+    ...(user ? [{ createdById: user.id }, { organizer: { ownerId: user.id } }] : []),
+    { status: "PUBLISHED", AND: [
+      { OR: [{ createdById: null }, { createdBy: visiblePeer(user?.id) }] },
+      { OR: [
+        publicEvent,
+        ...(user ? [
+          { invites: { some: { userId: user.id } } },
+          { rsvps: { some: { userId: user.id, status: { not: "CANCELED" as const } } } },
+        ] : []),
+      ] },
+    ] },
+  ] };
+}
+
+export function socialOutingWhere(user: User | null): Prisma.OutingWhereInput {
+  return {
+    host: visiblePeer(user?.id),
+    AND: [
+      { OR: [{ eventId: null }, { event: socialEventWhere(user) }] },
+      { OR: [{ venueId: null }, { venue: { status: "ACTIVE", ...(!user && { adultOnly: false }) } }] },
+      { OR: [
+        { visibility: "PUBLIC", status: { not: "CANCELED" } },
+        ...(user ? [
+          { hostId: user.id },
+          { members: { some: { userId: user.id, status: { in: ["ACCEPTED", "INVITED", "REQUESTED"] as ("ACCEPTED"|"INVITED"|"REQUESTED")[] } } } },
+        ] : []),
+      ] },
+    ],
+  };
+}
+
 export async function visibleEvent(eventId: string, user: User | null) {
-  const ev = await db.event.findUnique({
-    where: { id: eventId },
+  return db.event.findFirst({
+    where: { id: eventId, ...socialEventWhere(user) },
     select: { id: true, title: true, slug: true, startsAt: true, cityId: true, visibility: true, status: true, createdById: true, isAdult: true, venueName: true, timezone: true, city: { select: { slug: true, name: true } } },
   });
-  if (!ev) return null;
-  if (user?.role === "ADMIN" || (user && ev.createdById === user.id)) return ev;
-  if (ev.status !== "PUBLISHED") return null;
-  if (ev.isAdult && !user) return null;
-  if (ev.visibility !== "PRIVATE") return ev;
-  if (!user) return null;
-  const [inv, rsvp] = await Promise.all([
-    db.eventInvite.findUnique({ where: { eventId_userId: { eventId, userId: user.id } } }),
-    db.eventRsvp.findUnique({ where: { eventId_userId: { eventId, userId: user.id } } }),
-  ]);
-  return inv || rsvp ? ev : null;
 }

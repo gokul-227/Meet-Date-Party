@@ -1,3 +1,4 @@
+import { requirePermission } from "@/lib/admin/permissions";
 // Venues API (Phase 8).
 //   GET  venues                       list/map (city, lat/lng radius, bbox, category, openNow, price, rating, maxKm from centre, q, adult, sort, cursor)
 //   GET  venues/favorites             my saved venues
@@ -315,6 +316,7 @@ export const venuesHandler: Handler = async (ctx) => {
 
   if (b === "status" && !c) {
     const adm = admin(ctx);
+    requirePermission(adm, "listings.manage");
     const { status, reason } = await body(ctx.req, z.object({ status: z.enum(["ACTIVE", "HIDDEN", "REJECTED"]), reason: z.string().max(500).default("") }));
     await db.venue.update({ where: { id: v.id }, data: { status } });
     await audit(adm.id, `venue.status.${status.toLowerCase()}`, v.id, reason);
@@ -331,8 +333,8 @@ export const venuesHandler: Handler = async (ctx) => {
   if (b === "favorite" && !c) {
     const where = { userId_targetType_targetId: { userId: u.id, targetType: "VENUE", targetId: v.id } };
     const existing = await db.savedItem.findUnique({ where });
-    if (existing) await db.savedItem.delete({ where });
-    else await db.savedItem.create({ data: { userId: u.id, targetType: "VENUE", targetId: v.id } });
+    if (existing) await db.savedItem.deleteMany({ where: where.userId_targetType_targetId });
+    else await db.savedItem.createMany({ data: [where.userId_targetType_targetId], skipDuplicates: true });
     return ok({ favorited: !existing });
   }
 
@@ -357,6 +359,7 @@ export const venuesHandler: Handler = async (ctx) => {
     }
     if (d === "remove") {
       const adm = admin(ctx);
+    requirePermission(adm, "listings.manage");
       const r = await db.venueReview.findFirst({ where: { id: c, venueId: v.id } });
       assert(r, 404, "Review not found.");
       await db.venueReview.update({ where: { id: r.id }, data: { removed: true } });
@@ -381,10 +384,14 @@ export const venuesHandler: Handler = async (ctx) => {
     }
     if ((c === "approve" || c === "reject") && !d) {
       const adm = admin(ctx);
+    requirePermission(adm, "listings.manage");
       const { userId } = await body(ctx.req, z.object({ userId: z.string().min(1).max(100) }));
       const req = await db.auditLog.findFirst({ where: { action: "venue.claim.request", targetId: v.id, actorId: userId } });
       assert(req, 404, "No claim request from this user.");
-      if (c === "approve") await db.venue.update({ where: { id: v.id }, data: { claimedById: userId } });
+      if (c === "approve") {
+        const updated = await db.venue.updateMany({ where: { id: v.id, claimedById: null }, data: { claimedById: userId } });
+        assert(updated.count, 409, "This venue has already been claimed.");
+      }
       await audit(adm.id, `venue.claim.${c}`, v.id, JSON.stringify({ userId }));
       await notify([userId], `venue.claim.${c}`, c === "approve" ? `Your claim for ${v.name} was approved. You can now edit the listing.` : `Your claim for ${v.name} was not approved.`, `/venues/${v.slug}`);
       return ok({ ok: true });

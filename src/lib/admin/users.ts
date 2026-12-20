@@ -116,11 +116,11 @@ export async function setSuspended(actor: Actor, id: string, suspended: boolean,
   notSelf(actor, id);
   const u = await target(id);
   // A staff account can only be suspended by an OWNER (a moderator must not lock out their own admins).
-  if (suspended && u.role === "ADMIN" && (actor.staffRole ?? "ADMIN") !== "OWNER") throw new HttpError(403, "Only an owner can suspend a staff account.");
+  if (u.role === "ADMIN" && (actor.staffRole ?? "ADMIN") !== "OWNER") throw new HttpError(403, "Only an owner can change a staff suspension.");
   await audited(actor, suspended ? "admin.user.suspend" : "admin.user.unsuspend", id, via, async (tx) => {
     // Pending self-deletion: the account stays hidden; the admin decision is remembered for a later restore.
     await tx.user.update({
-      where: { id },
+      where: { id, role: u.role, deletedAt: null, deletionRequestedAt: u.deletionRequestedAt },
       data: u.deletionRequestedAt && !u.deletedAt ? { suspended: true, suspendedBeforeDeletion: suspended } : { suspended },
     });
     if (suspended) await tx.session.deleteMany({ where: { userId: id } });
@@ -142,12 +142,13 @@ export async function signOutEverywhere(actor: Actor, id: string, reason = "", v
 export async function setRole(actor: Actor, id: string, role: "SUBSCRIBER" | "CREATOR" | "ADMIN", reason = "", via = "console", staffRole: StaffRole | null = null) {
   notSelf(actor, id);
   const u = await target(id);
+  if ((role === "ADMIN" || u.role === "ADMIN") && actor.staffRole !== "OWNER") throw new HttpError(403, "Only an owner can change staff access.");
   const tier = role === "ADMIN" ? (staffRole ?? (u.role === "ADMIN" ? (u.staffRole ?? "ADMIN") : null) ?? "SUPPORT") : null;
   if (u.role === role && u.staffRole === tier) return { ok: true, unchanged: true };
   const from = u.role === "ADMIN" ? `ADMIN/${u.staffRole ?? "ADMIN"}` : u.role;
   const to = tier ? `ADMIN/${tier}` : role;
   await audited(actor, "admin.user.role", id, via, async (tx) => {
-    await tx.user.update({ where: { id }, data: { role, staffRole: tier } });
+    await tx.user.update({ where: { id, role: u.role, staffRole: u.staffRole }, data: { role, staffRole: tier } });
     if (role === "SUBSCRIBER")
       await tx.subscription.updateMany({ where: { creatorId: id, status: { in: ["ACTIVE", "CANCELED"] } }, data: { renew: false, status: "CANCELED" } });
     if (u.role === "ADMIN" && role !== "ADMIN") await tx.slackIdentity.deleteMany({ where: { userId: id } });

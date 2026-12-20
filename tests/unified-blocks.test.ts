@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   userBlock: { findFirst: vi.fn(), findMany: vi.fn() },
   subscription: { findUnique: vi.fn() },
   conversation: { findMany: vi.fn() },
-  message: { count: vi.fn() },
+  message: { groupBy: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({ db: mocks }));
 import { canViewProfile, isBlockedEitherWay } from "@/lib/security";
@@ -44,13 +44,12 @@ describe("unified blocks in the social app", () => {
         { userId: other, lastReadAt: new Date(0), user: { id: other } },
       ],
     });
-    mocks.conversation.findMany.mockResolvedValue([convo("c1", "blocker"), convo("c2", "friend"), convo("c3", "blocked")]);
-    mocks.userBlock.findMany.mockResolvedValue([
-      { blockerId: "blocker", blockedId: "me" },
-      { blockerId: "me", blockedId: "blocked" },
-    ]);
-    mocks.message.count.mockResolvedValue(0);
+    mocks.conversation.findMany.mockResolvedValue([convo("c2", "friend")]);
+    mocks.message.groupBy.mockResolvedValue([]);
     const list = await conversations(me);
+    expect(mocks.conversation.findMany.mock.calls[0][0].where.participants.every.user).toMatchObject({
+      blocksMade: { none: { blockedId: "me" } }, blocksReceived: { none: { blockerId: "me" } },
+    });
     expect(list.map((c) => c.id)).toEqual(["c2"]);
   });
 });

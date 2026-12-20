@@ -608,7 +608,7 @@ export async function discoveryMetadata(
     if (!isIndexableEvent(e))
       // The page title is readable by anyone with the address: name only what a visitor may open.
       return {
-        title: e.isAdult || e.visibility === "PRIVATE" || (e.status !== "PUBLISHED" && e.status !== "CANCELED") ? "Event" : e.title,
+        title: "Event",
         ...NOINDEX,
       };
     const title = { absolute: eventTitle(e) };

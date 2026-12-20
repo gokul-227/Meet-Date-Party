@@ -110,7 +110,7 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
             title="No subscriptions yet"
             action={{ label: "Discover creators", href: "/explore" }}
           >
-            Subscribe to a creator to unlock their posts. Your subscriptions show up here.
+            Your creator subscriptions will appear here.
           </EmptyState>
         </Card>
       ) : (
@@ -141,7 +141,7 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
               <div className="acc-sub__actions">
                 {s.renew ? (
                   <Button onClick={() => act("subscriptions/cancel", { subscriptionId: s.id })}>Cancel renewal</Button>
-                ) : (
+                ) : s.sandboxCheckout && s.entitled && (
                   <Button variant="soft" onClick={() => act("subscriptions/renew", { subscriptionId: s.id })}>
                     Enable renewal
                   </Button>
@@ -159,9 +159,9 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
                           <small>Sandbox · {day(p.createdAt)}</small>
                         </div>
                         <StatusPill status={p.status} />
-                        <Button size="sm" variant="ghost" onClick={() => act("subscriptions/refund", { transactionId: p.id })}>
+                        {s.sandboxCheckout && p.status === "SUCCEEDED" && <Button size="sm" variant="ghost" onClick={() => act("subscriptions/refund", { transactionId: p.id })}>
                           Refund
-                        </Button>
+                        </Button>}
                       </li>
                     ))}
                   </ul>

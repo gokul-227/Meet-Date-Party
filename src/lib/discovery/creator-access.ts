@@ -75,3 +75,13 @@ export async function canReadPpvOrTier(postId: string, user: Pick<User, "id" | "
     purchaseStatus: purchase?.status ?? null,
   });
 }
+
+/** The caller filters authors, publication and community visibility in the query. */
+export function listedPostAccess(
+  post: {authorId: string; visibility: string; tier: {priceCents: number} | null; ppvPriceCents: number | null},
+  viewer: Pick<User,"id"|"role"> | null, subscription: Sub, purchaseStatus: string | null,
+) {
+  const isOwnerOrAdmin = viewer?.id === post.authorId || viewer?.role === "ADMIN";
+  if (!isOwnerOrAdmin && post.visibility !== "PUBLIC" && !activeSubscription(subscription)) return false;
+  return decideAccess({isOwnerOrAdmin, tierPriceCents: post.tier?.priceCents ?? null, ppvPriceCents: post.ppvPriceCents, subscription, purchaseStatus});
+}

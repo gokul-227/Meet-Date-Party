@@ -6,6 +6,7 @@ export interface Identity {
   avatarId: string | null;
 }
 export interface Creator extends Identity {
+  sandboxCheckout?: boolean;
   coverId?: string | null;
   location?: string;
   website?: string;
@@ -121,4 +122,4 @@ export type PaymentDTO = Serialized<
 >;
 export type SubscriptionDTO = Serialized<
   import("@prisma/client").Subscription
-> & { creator: Identity; transactions: PaymentDTO[]; entitled: boolean };
+> & { sandboxCheckout?: boolean; creator: Identity; transactions: PaymentDTO[]; entitled: boolean };
