@@ -85,7 +85,7 @@ function Art({ viewBox, label, className, children }: { viewBox: string; label?:
 /* ── Topic tiles ───────────────────────────────────────────────────────────────────────────────────────── */
 
 /** Both stops keep white text at WCAG AA (4.5:1). */
-const TOPIC_COLORS: Record<string, [string, string]> = {
+export const TOPIC_COLORS: Record<string, [string, string]> = {
   SOCIAL: ["#0756d6", "#0866ff"],
   STARTUP: ["#9a3412", "#c2410c"],
   AI: ["#5b21b6", "#4f46e5"],

@@ -1,154 +1,78 @@
-// Dynamic Open Graph / Twitter card images (1200x630, next/og) for public pages:
-//   /og/landing/<city>[/<topic>]   "things to do" landing pages (city, topic, count)
-//   /og/landing/<city>/<topic>/<when>  topic × timeframe hubs
-//   /og/event/<slug>  /og/venue/<slug>  /og/city/<slug>  /og/community/<slug>  /og/organizer/<slug>  /og/artist/<slug>
-//   /og/ideas[/<city>]  free date and outing ideas
-//   /og/page/<listing>  listing pages (/events, /venues ...)
-// Only public listing fields are drawn. Anything private, adult or unknown gets the generic site card.
+// Dynamic Open Graph / Twitter card images (1200x630, next/og) for public pages. Texts and rules: src/lib/og-cards.ts.
+//   /og/event/<slug>  /og/community/<slug>  /og/city/<slug>  /og/outing/<id>  /og/venue/<slug>  /og/organizer/<slug>  /og/artist/<slug>
+//   /og/landing/<city>[/<topic>[/<when>]]   "things to do" pages
+//   /og/ideas[/<city>]  /og/page/<listing>  /og/join  anything else: the site card
+// next/og ships one font weight; a text stroke makes the headline bold.
+// Own design and own drawings: no photo, no name of a member, no outside asset.
 import { ImageResponse } from "next/og";
-import { isIndexableEvent, LISTINGS, loadArtist, loadCity, loadCommunity, loadEvent, loadOrganizer, loadVenue, shortDate, SITE_NAME } from "@/lib/seo";
-import { TONIGHT, WEEKEND, isPseudoTopic, topicBySlug, whenPhrase } from "@/lib/things-to-do";
-import { MIN_IDEAS } from "@/lib/ideas";
-import { loadCityIdeas } from "@/lib/ideas-server";
-import { landingCount, landingCounts, loadLandingCity } from "@/lib/things-to-do-server";
+import { FriendsOutArt, SkylineArt, TOPIC_COLORS, TopicArt } from "@/components/artwork/scenes";
+import { GENERIC, ogCard, type Card } from "@/lib/og-cards";
+import { SITE_NAME, siteUrl } from "@/lib/seo";
+import { svgDataUri } from "@/lib/svg-string";
 
 export const dynamic = "force-dynamic";
 
-type Card = { kicker: string; title: string; lines: string[]; badge?: string };
-
-const humanize = (s: string) => s.replace(/[_-]+/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
-const generic: Card = { kicker: "Events · Nightlife · Venues", title: SITE_NAME, lines: ["Find things to do and people to go with"] };
-
-async function card(path: string[]): Promise<Card> {
-  const [kind, a, b, d] = path;
-  if (kind === "page" && a && LISTINGS[a]) return { kicker: SITE_NAME, title: LISTINGS[a][0], lines: [LISTINGS[a][1]] };
-  if (kind === "community" && a) {
-    const m = await loadCommunity(a);
-    if (!m || m.removed || m.visibility !== "PUBLIC") return generic;
-    return { kicker: `Community${m.city ? ` · ${m.city.name}` : ""}`, title: m.name, lines: [`${m.memberCount} members`] };
-  }
-  if ((kind === "organizer" || kind === "artist") && a) {
-    const o = kind === "organizer" ? await loadOrganizer(a) : await loadArtist(a);
-    if (!o) return generic;
-    const n = o.events.length;
-    return { kicker: kind === "organizer" ? "Organizer" : "Artist", title: o.name, lines: [n ? `${n}${n >= 20 ? "+" : ""} upcoming events` : "Upcoming events"] };
-  }
-  if (kind === "landing" && a) {
-    const city = await loadLandingCity(a);
-    if (!city) return generic;
-    const c = (await landingCounts()).get(city.slug);
-    const t = b && !isPseudoTopic(b) ? topicBySlug(b) : null;
-    if (t && d && isPseudoTopic(d)) {
-      const n = landingCount(c, t.slug, d);
-      return { kicker: `${city.name}, ${city.country.name}`, title: `${t.label} in ${city.name} ${whenPhrase(d)}`, lines: [`${n} upcoming ${t.noun} ${whenPhrase(d)}`], badge: String(n) };
-    }
-    const n = b === TONIGHT ? (c?.today ?? 0) : b === WEEKEND ? (c?.weekend ?? 0) : t ? (c?.topics[t.slug] ?? 0) : (c?.week ?? 0);
-    const title = b === TONIGHT ? `Today in ${city.name}` : b === WEEKEND ? `This weekend in ${city.name}` : t ? `${t.label} in ${city.name}` : `Things to do in ${city.name}`;
-    const span = b === TONIGHT ? "today" : b === WEEKEND ? "this weekend" : t ? "in the next 30 days" : "this week";
-    return {
-      kicker: `${city.name}, ${city.country.name}`,
-      title,
-      lines: [n > 0 ? `${n} upcoming ${t ? t.noun : n === 1 ? "event" : "events"} ${span}` : "Upcoming events"],
-      badge: String(n),
-    };
-  }
-  if (kind === "ideas") {
-    const city = a ? await loadLandingCity(a) : null;
-    if (a && !city) return generic;
-    const n = city ? ((await loadCityIdeas(city.slug))?.ideas.length ?? 0) : 0;
-    return {
-      kicker: city ? `${city.name}, ${city.country.name}` : "Free, no account needed",
-      title: city ? `Date and outing ideas in ${city.name}` : "Date and outing ideas in your city",
-      lines: [n >= MIN_IDEAS ? `${n} ideas matched to real events and places` : "Matched to real events and places"],
-    };
-  }
-  if (kind === "event" && a) {
-    const e = await loadEvent(a);
-    if (!e || !isIndexableEvent(e)) return generic;
-    const place = e.venue?.name || e.venueName;
-    return {
-      kicker: `${humanize(e.category)} · ${e.city.name}`,
-      title: e.title,
-      lines: [shortDate(e.startsAt, e.timezone) + (place ? ` · ${place}` : ""), e.status === "CANCELED" ? "Cancelled" : ""].filter(Boolean),
-    };
-  }
-  if (kind === "venue" && a) {
-    const v = await loadVenue(a);
-    if (!v || v.adultOnly || v.status !== "ACTIVE") return generic;
-    return {
-      kicker: `${humanize(v.category)} · ${v.city.name}`,
-      title: v.name,
-      lines: [v.events.length ? `${v.events.length}${v.events.length >= 10 ? "+" : ""} upcoming events` : v.address || v.city.country.name],
-    };
-  }
-  if (kind === "city" && a) {
-    const c = await loadCity(a);
-    if (!c) return generic;
-    return {
-      kicker: c.country.name,
-      title: `Things to do in ${c.name}`,
-      lines: [`${c._count.events} upcoming events · ${c._count.venues} venues`],
-      badge: String(c._count.events),
-    };
-  }
-  return generic;
+const PANEL = 452;
+function look(art: Card["art"]): { colors: [string, string]; src: string; width: number; height: number } {
+  if (art.type === "topic")
+    return { colors: TOPIC_COLORS[art.topic] ?? TOPIC_COLORS.OTHER, src: svgDataUri(<TopicArt topic={art.topic} bare />, 450, 400), width: 450, height: 400 };
+  if (art.type === "skyline") return { colors: ["#0756d6", "#5b21b6"], src: svgDataUri(<SkylineArt seed={art.seed} />, 1344, 630), width: 1344, height: 630 }; // 320:150, cut to the panel
+  return { colors: ["#0756d6", "#be185d"], src: svgDataUri(<FriendsOutArt />, 468, 324), width: 468, height: 324 };
 }
+const clipped = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
+const HEART = "M12 21S1 14.5 1 7.2C1 3.6 3.8 1 7 1c2.3 0 4.1 1.2 5 3 .9-1.8 2.7-3 5-3 3.2 0 6 2.6 6 6.2C23 14.5 12 21 12 21z";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ path: string[] }> }) {
-  const path = (await params).path.map(decodeURIComponent);
-  const c = await card(path).catch(() => generic);
-  const title = c.title.length > 90 ? c.title.slice(0, 89) + "…" : c.title;
+  let path: string[] = [];
+  try {
+    path = (await params).path.map(decodeURIComponent);
+  } catch {
+    // Malformed escape in the URL: the site card.
+  }
+  const c = await ogCard(path).catch(() => GENERIC);
+  const { colors, src, width, height } = look(c.art);
+  const title = clipped(c.title, 84);
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          padding: "64px 72px",
-          background: "linear-gradient(135deg, #1c1e21 0%, #3b0a1a 55%, #e11d48 130%)",
-          color: "#ffffff",
-          fontFamily: "sans-serif",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", fontSize: 30, fontWeight: 700, color: "#fda4af" }}>{c.kicker}</div>
-          {c.badge ? (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                minWidth: 120,
-                height: 120,
-                padding: "0 24px",
-                borderRadius: 60,
-                background: "#e11d48",
-                fontSize: 52,
-                fontWeight: 800,
-              }}
-            >
-              {c.badge}
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: `linear-gradient(120deg, ${colors[0]} 0%, ${colors[1]} 100%)`, color: "#fff", fontFamily: "sans-serif" }}>
+        {c.art.type !== "skyline" && <div style={{ position: "absolute", right: -150, top: -60, width: 750, height: 750, borderRadius: 375, background: "rgba(255,255,255,0.08)", display: "flex" }} />}
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 1200 - PANEL, height: 630, padding: "52px 28px 52px 60px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 28, WebkitTextStroke: "0.8px #fff" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 52, height: 52, borderRadius: 26, background: "#fff" }}>
+              <svg width="28" height="26" viewBox="0 0 24 22">
+                <path d={HEART} fill={colors[0]} />
+              </svg>
             </div>
-          ) : null}
+            {SITE_NAME}
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <div style={{ display: "flex", fontSize: 28, fontWeight: 700 }}>{clipped(c.kicker, 46)}</div>
+            <div style={{ display: "flex", fontSize: title.length > 56 ? 50 : title.length > 30 ? 60 : 72, fontWeight: 800, lineHeight: 1.08, letterSpacing: -1, WebkitTextStroke: "2.5px #fff" }}>{title}</div>
+            {c.lines.filter(Boolean).map((l) => (
+              <div key={l} style={{ display: "flex", fontSize: 32, lineHeight: 1.25 }}>
+                {clipped(l, 78)}
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "flex", fontSize: 26, fontWeight: 700 }}>{new URL(siteUrl()).host}</div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div style={{ display: "flex", fontSize: title.length > 50 ? 58 : 76, fontWeight: 800, lineHeight: 1.08, letterSpacing: -1 }}>{title}</div>
-          {c.lines.map((l) => (
-            <div key={l} style={{ display: "flex", fontSize: 34, color: "#e4e6eb" }}>
-              {l}
+        <div style={{ display: "flex", position: "relative", width: PANEL, height: 630, alignItems: "center", justifyContent: "center", overflow: c.art.type === "skyline" ? "hidden" : "visible" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- drawn into the card by Satori, not HTML */}
+          <img src={src} width={width} height={height} style={c.art.type === "skyline" ? { flexShrink: 0 } : c.date ? { marginTop: 150, transform: "scale(0.86)" } : {}} />
+          {c.date && (
+            <div style={{ position: "absolute", top: 52, right: 60, display: "flex", flexDirection: "column", alignItems: "center", width: 190, borderRadius: 24, overflow: "hidden", background: "#fff", color: "#111827", boxShadow: "0 10px 30px rgba(0,0,0,0.3)" }}>
+              <div style={{ display: "flex", justifyContent: "center", width: 190, padding: "8px 0", background: "#e11d48", color: "#fff", fontSize: 28, fontWeight: 800 }}>{c.date.month}</div>
+              <div style={{ display: "flex", fontSize: 88, fontWeight: 800, lineHeight: 1.1, WebkitTextStroke: "3px #111827" }}>{c.date.day}</div>
+              <div style={{ display: "flex", fontSize: 24, fontWeight: 700, paddingBottom: 14, color: "#374151" }}>{c.date.weekday}</div>
             </div>
-          ))}
+          )}
         </div>
-        <div style={{ display: "flex", fontSize: 28, fontWeight: 700, color: "#ffffff" }}>meet-date-party.com</div>
       </div>
     ),
     {
       width: 1200,
       height: 630,
-      headers: { "cache-control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" },
+      headers: { "cache-control": `public, max-age=${Math.min(c.ttl, 3600)}, s-maxage=${c.ttl}, stale-while-revalidate=${c.ttl}` },
     },
   );
 }

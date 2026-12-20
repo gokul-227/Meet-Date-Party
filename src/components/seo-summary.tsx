@@ -26,6 +26,7 @@ import {
 } from "@/lib/seo";
 import { WEEKEND, thingsToDoHref, topicForCategory, whenPhrase } from "@/lib/things-to-do";
 import { cityHubs, landingCounts } from "@/lib/things-to-do-server";
+import { memberText } from "@/lib/official";
 import { tidyName } from "@/lib/seo-descriptions";
 import { archiveCities, archiveHref } from "@/lib/event-archive";
 
@@ -297,7 +298,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
           {/* The visible community page has the one <h1> (LIVE-006). */}
           <h2>{m.name}</h2>
           <p>
-            {m.memberCount} members
+            {memberText(m.memberCount)}
             {m.city ? (
               <>
                 {" "}
