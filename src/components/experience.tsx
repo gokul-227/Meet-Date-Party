@@ -113,6 +113,8 @@ export default function Experience({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(true),
     [notice, setNotice] = useState(""),
+    // A refused action (a taken username, for example) offers no Retry: that would reload the page and drop the form.
+    [actionFailed, setActionFailed] = useState(false),
     [oauthError, setOauthError] = useState(""),
     [editing, setEditing] = useState<Post | null>(null),
     [comments, setComments] = useState<Record<string, Comment[]>>({});
@@ -135,6 +137,7 @@ export default function Experience({
     setLoadedRoute(route);
     setBusy(true);
     setError("");
+    setActionFailed(false);
     setData({});
   }
   /** Loads the current route's data once the signed-in account (or null) is known. */
@@ -264,6 +267,7 @@ export default function Experience({
     }
     setBusy(true);
     setError("");
+    setActionFailed(false);
     setNotice(""); // An older "Saved" must not stay above a new error.
     try {
       const r = await api(path, d);
@@ -271,6 +275,7 @@ export default function Experience({
       await load();
       return r;
     } catch (e) {
+      setActionFailed(true);
       setError((e as Error).message);
     } finally {
       setBusy(false);
@@ -620,7 +625,7 @@ export default function Experience({
         </Card>
       ) : error && (
         <div role="alert" className="error">
-          {error} <button onClick={reload}>Retry</button>
+          {error} {!actionFailed && <button onClick={reload}>Retry</button>}
           {!me && <Link href="/login"> Sign in</Link>}
         </div>
       )}

@@ -477,7 +477,10 @@ export function EventCreate({ me }: ModuleProps) {
         city={city}
         onChange={setDraft}
         submitLabel="Publish event"
-        onSubmit={async (v) => setDone(await api("events", toPayload(v)))}
+        onSubmit={async (v) => {
+          setDone(await api("events", toPayload(v)));
+          window.scrollTo(0, 0); // The button is at the bottom of a long form; the result starts at the top.
+        }}
       />
     </CreatePage>
   );
