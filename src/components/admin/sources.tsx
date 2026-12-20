@@ -480,7 +480,7 @@ function DuplicatesPanel() {
   const [err, setErr] = useState("");
   const { data, error, loading, reload } = useLoad<Paged<Candidate>>(`admin-sources/duplicates?status=${status}&page=${page}${entityType ? `&entityType=${entityType}` : ""}`);
   const resolve = async (c: Candidate, action: "merge" | "dismiss") => {
-    if (action === "merge" && !(await askConfirm({ title: "Merge these records?", message: "Keep the left record, move saves/RSVPs/outings to it and hide the right one.", confirmLabel: "Merge" }))) return;
+    if (action === "merge" && !(await askConfirm({ title: "Merge these records?", message: "The left record stays. Saves, outings, RSVPs, invitations, posts and reviews move to it, and the right record is hidden.", confirmLabel: "Merge" }))) return;
     if (action==="dismiss" && !(await askConfirm({title:"Mark these as separate records?",confirmLabel:"Not a duplicate"}))) return;
     setBusy(c.id);
     setErr("");

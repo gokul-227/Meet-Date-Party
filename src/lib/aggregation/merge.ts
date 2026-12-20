@@ -1,5 +1,5 @@
-// Duplicate review actions. Merge keeps the primary, repoints Outing / EventRsvp / SavedItem references from
-// the duplicate, hides the duplicate (venue HIDDEN, event REJECTED) and marks the candidate MERGED.
+// Duplicate review actions. Merge keeps the primary, moves everything members added to the duplicate (saves, outings,
+// RSVPs, invitations, event posts, venue reviews), hides the duplicate (venue HIDDEN, event REJECTED) and marks the candidate MERGED.
 import { db } from "@/lib/db";
 
 export async function mergeDuplicate(candidateId: string) {
@@ -8,7 +8,7 @@ export async function mergeDuplicate(candidateId: string) {
     if (!c) throw new Error("NOT_FOUND");
     if (c.status !== "OPEN") throw new Error("NOT_OPEN");
     const { primaryId: keep, duplicateId: drop } = c;
-    const moved = { outings: 0, rsvps: 0, saved: 0, events: 0 };
+    const moved = { outings: 0, rsvps: 0, saved: 0, events: 0, reviews: 0, posts: 0, invites: 0 };
     const type = c.entityType === "VENUE" ? "VENUE" : "EVENT";
     // SavedItem is unique per (user, type, target): drop the duplicate's rows where the user already saved the primary.
     const keepers = await tx.savedItem.findMany({ where: { targetType: type, targetId: keep }, select: { userId: true } });
@@ -17,12 +17,22 @@ export async function mergeDuplicate(candidateId: string) {
     if (type === "VENUE") {
       moved.outings = (await tx.outing.updateMany({ where: { venueId: drop }, data: { venueId: keep } })).count;
       moved.events = (await tx.event.updateMany({ where: { venueId: drop }, data: { venueId: keep } })).count;
+      // One review per person and venue: someone who reviewed both keeps the review on the kept venue.
+      const reviewed = await tx.venueReview.findMany({ where: { venueId: keep }, select: { userId: true } });
+      moved.reviews = (await tx.venueReview.updateMany({ where: { venueId: drop, userId: { notIn: reviewed.map((r) => r.userId) } }, data: { venueId: keep } })).count;
+      for (const venueId of moved.reviews ? [keep, drop] : []) {
+        const a = await tx.venueReview.aggregate({ where: { venueId, removed: false }, _avg: { rating: true }, _count: { _all: true } });
+        await tx.venue.update({ where: { id: venueId }, data: { ratingAvg: a._avg.rating ?? 0, ratingCount: a._count._all } });
+      }
       await tx.venue.update({ where: { id: drop }, data: { status: "HIDDEN" } });
     } else {
       moved.outings = (await tx.outing.updateMany({ where: { eventId: drop }, data: { eventId: keep } })).count;
       const existing = await tx.eventRsvp.findMany({ where: { eventId: keep }, select: { userId: true } });
       await tx.eventRsvp.deleteMany({ where: { eventId: drop, userId: { in: existing.map((r) => r.userId) } } });
       moved.rsvps = (await tx.eventRsvp.updateMany({ where: { eventId: drop }, data: { eventId: keep } })).count;
+      const invited = await tx.eventInvite.findMany({ where: { eventId: keep }, select: { userId: true } });
+      moved.invites = (await tx.eventInvite.updateMany({ where: { eventId: drop, userId: { notIn: invited.map((i) => i.userId) } }, data: { eventId: keep } })).count;
+      moved.posts = (await tx.post.updateMany({ where: { eventId: drop }, data: { eventId: keep } })).count;
       await tx.event.update({ where: { id: drop }, data: { status: "REJECTED" } });
     }
     await tx.duplicateCandidate.update({ where: { id: c.id }, data: { status: "MERGED" } });
