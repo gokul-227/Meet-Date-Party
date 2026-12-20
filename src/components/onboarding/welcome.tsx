@@ -73,7 +73,7 @@ export function Welcome({ name, next }: { name: string; next: string }) {
 
   return (
     <main className="ob onboarding-layout" id="main-content">
-      <aside className="onboarding-context"><span className="account-tile"><Sparkles size={22}/></span><h2>Make your city yours</h2><p>Choose the places and interests that shape your Home feed.</p><CityGuideArt /></aside>
+      <aside className="onboarding-context" aria-label="Your city"><span className="account-tile"><Sparkles size={22}/></span><h2>Make your city yours</h2><p>Choose the places and interests that shape your Home feed.</p><CityGuideArt /></aside>
       <div className="ob-card">
         <p className="ob-step" aria-live="polite">
           Step {step + 1} of {STEPS.length} · {STEPS[step]}
@@ -176,7 +176,7 @@ export function Welcome({ name, next }: { name: string; next: string }) {
           )}
         </div>
       </div>
-      <aside className="onboarding-context onboarding-benefits"><h2>What you can do</h2><p><CalendarDays/> Find local events and venues</p><p><UsersRound/> Meet people who share your plans</p><p><Heart/> Set your preferences any time</p></aside>
+      <aside className="onboarding-context onboarding-benefits" aria-label="What you can do"><h2>What you can do</h2><p><CalendarDays/> Find local events and venues</p><p><UsersRound/> Meet people who share your plans</p><p><Heart/> Set your preferences any time</p></aside>
     </main>
   );
 }
