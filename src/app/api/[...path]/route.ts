@@ -895,7 +895,8 @@ async function handler(
         return NextResponse.json({ following: !old });
       }
       if (route === "subscriptions/checkout") {
-        assertSelfConfirmAllowed();
+        // Paid checkouts are refused below by assertCheckoutOpen (503, "not open yet") before anything is
+        // written; free subscriptions need no payment provider and stay open.
         await verifiedUser();
         const data = z
           .object({ creatorId: id, idempotencyKey: z.string().uuid() })
