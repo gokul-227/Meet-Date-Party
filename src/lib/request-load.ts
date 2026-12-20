@@ -28,6 +28,9 @@ export function installRequestCounter() {
           done = true;
           state.inflight = Math.max(0, state.inflight - 1);
         };
+        // Make room for our own listener. Next's proxy to the dating service already uses all 10 that Node allows on
+        // one response, so one more logged MaxListenersExceededWarning although nothing leaks.
+        res.setMaxListeners(res.getMaxListeners() + 1);
         res.once("finish", end);
         res.once("close", end);
       }
