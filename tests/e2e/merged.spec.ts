@@ -113,7 +113,7 @@ test("one shared login opens dating enrollment and preserves creator navigation"
   await expect(page).toHaveURL(/home/);
   await page.goto("/dating/discover");
   await expect(
-    page.getByRole("heading", { name: "Make room for a real connection." }),
+    page.getByRole("heading", { name: "Set up your dating profile" }),
   ).toBeVisible();
   await expect(page.getByLabel("Date of birth")).toBeVisible();
   await page.getByLabel("Date of birth").fill("1995-04-12");
