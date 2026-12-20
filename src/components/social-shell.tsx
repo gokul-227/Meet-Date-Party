@@ -84,6 +84,8 @@ export type SocialUser = {
   username?: string;
   role?: string;
   avatarId?: string | null;
+  /** The creator profile from /api/me (null when there is none); absent when the page did not load it. */
+  creator?: unknown;
 };
 /**
  * layout: "feed" = 680px centre column with the right rail (Home, feeds);
@@ -184,7 +186,9 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
   const section = moduleFor(route, isCreator);
   const mode: ShellLayout = layout ?? (route === "/home" || route === "/feed" ? "feed" : section ? "module" : RAIL_ROUTES.includes(route) ? "rail" : "wide");
   const menu = mode === "module" ? section : null;
-  const profileHref = isCreator && user?.username ? "/" + user.username : "/settings";
+  // Only a creator profile has a public page; staff without one would land on a 404.
+  const hasCreatorPage = user?.creator !== undefined ? !!user.creator : user?.role === "CREATOR";
+  const profileHref = hasCreatorPage && user?.username ? "/" + user.username : "/settings";
 
   useEffect(() => {
     if (!account) return;
