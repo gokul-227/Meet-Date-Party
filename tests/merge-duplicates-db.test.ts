@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 
 const P = `mrg${Date.now().toString(36)}`;
 let ready = false;
+let cityId = "";
 const users: string[] = [];
 const venues: string[] = [];
 const events: string[] = [];
@@ -18,7 +19,9 @@ beforeAll(async () => {
     console.warn("merge-duplicates-db: database unavailable, skipping", (e as Error).message.slice(0, 200));
     return;
   }
-  const city = await db.city.findFirstOrThrow();
+  // CI starts from an empty database, so the test brings its own city.
+  const city = await db.city.create({ data: { slug: `${P}-city`, name: `${P} City`, asciiName: `${P} City`, countryCode: "XM", lat: 52.52, lng: 13.405, timezone: "Europe/Berlin" } });
+  cityId = city.id;
   for (const n of ["a", "b"])
     users.push((await db.user.create({ data: { email: `${P}${n}@example.test`, username: `${P}${n}`, name: n, ageConfirmedAt: new Date() } })).id);
   for (const n of ["keep", "drop"]) {
@@ -34,6 +37,7 @@ afterAll(async () => {
   await db.event.deleteMany({ where: { id: { in: events } } });
   await db.venue.deleteMany({ where: { id: { in: venues } } });
   await db.user.deleteMany({ where: { id: { in: users } } });
+  if (cityId) await db.city.delete({ where: { id: cityId } });
   await db.$disconnect();
 });
 
