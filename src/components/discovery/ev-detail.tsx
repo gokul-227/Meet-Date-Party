@@ -366,7 +366,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
         </div>
         <nav className="mdp-detail-tabs" aria-label="Event">
           <button aria-pressed={!discussion} onClick={() => setDiscussion(false)}>Details</button>
-          <button aria-pressed={discussion} onClick={() => setDiscussion(true)}>Discussion</button>
+          <button aria-pressed={discussion} onClick={() => setDiscussion(true)}>Go together</button>
         </nav>
       </header>
       <section className="ev-overview ev-detail-overview" aria-label="Event details at a glance">
@@ -382,7 +382,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               <h2 id="gt-h">
                 <Handshake size={18} aria-hidden /> Go out together
               </h2>
-              <p>If you’re marked as going, choose “Find people to go with” and then “Event chat”.</p>
+              <p>Find company for the evening. Once you’re marked as going, you can also join the event chat.</p>
               <p>
                 {e.lookingForCompanyCount > 0 ? (
                   <>

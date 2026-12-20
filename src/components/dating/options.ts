@@ -80,11 +80,14 @@ export const INTERESTS = [
 export const ATTRIBUTES = ["Looking for", "My ideal Sunday", "Languages", "Lifestyle", "Job", "School"];
 
 /** Short sentence for the filters a member has set, e.g. "Women and men, 22-45, within 60 km". */
-export function filterSummary(p: { genders: string[]; min_age: number; max_age: number; distance_km: number }) {
+export function filterSummary(p: { genders: string[]; min_age: number; max_age: number; distance_km: number; intentions?: string[]; only_matching_intentions?: boolean }) {
+  const goals = (p.intentions ?? []).map((k) => INTENTION_LABELS[k as keyof typeof INTENTION_LABELS]).filter(Boolean);
   const who = GENDER_GROUPS.filter(([k]) => p.genders.includes(k)).map(([, v], i) => (i ? v.toLowerCase() : v));
   return {
     who: who.length === 3 ? "Everyone" : who.join(" and ") || "Nobody selected",
     age: `${p.min_age} to ${p.max_age}`,
     distance: `Within ${p.distance_km} km`,
+    /** Goals also hide people, so an empty deck must be able to name them. Empty when nothing is set. */
+    goals: goals.length ? goals.join(", ") : p.only_matching_intentions ? "Same as mine" : "",
   };
 }

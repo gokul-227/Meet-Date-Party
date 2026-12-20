@@ -97,6 +97,12 @@ export function DatingShell({ children }: { children: React.ReactNode }) {
                   <dd>{f.age}</dd>
                   <dt>Distance</dt>
                   <dd>{f.distance}</dd>
+                  {f.goals && (
+                    <>
+                      <dt>Goal</dt>
+                      <dd>{f.goals}</dd>
+                    </>
+                  )}
                 </dl>
               </div>
             )}

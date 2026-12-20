@@ -188,6 +188,7 @@ function Shell() {
             <div className="dt-card">
               <Empty
                 title="This page does not exist"
+                headingLevel={1}
                 text="The link may be old or mistyped."
                 link="/discover"
               />

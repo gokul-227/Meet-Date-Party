@@ -164,7 +164,8 @@ function DeckEmpty({
       text={
         <>
           No one new fits your filters: {f.who.toLowerCase()}, aged {f.age},{" "}
-          {f.distance.toLowerCase()}. Try a wider range or come back later.
+          {f.distance.toLowerCase()}
+          {f.goals && <>, looking for: {f.goals.toLowerCase()}</>}. Try wider filters or come back later.
         </>
       }
     >

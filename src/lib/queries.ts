@@ -3,6 +3,7 @@ import { selfConfirmAllowed } from "./payments";
 import { directAccess, unreadByConversation, visiblePeer } from "./discovery/chat-access";
 import { Prisma, type User } from "@prisma/client";
 import { db } from "./db";
+import { selfConfirmAllowed } from "./payments";
 import {
   activeSubscription,
   assert,
@@ -109,6 +110,7 @@ export async function creatorCards(
       website: c.website,
       coverId: c.coverId,
       monthlyPriceCents: c.monthlyPriceCents,
+      paymentsOpen: selfConfirmAllowed(),
       verification: c.verification,
       createdAt: c.createdAt,
       postCount: c.user._count.posts,

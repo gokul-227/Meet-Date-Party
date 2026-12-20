@@ -262,6 +262,8 @@ export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
   if (loading) return <Loading label="Loading" />;
   if (error || !data) return <ErrorBox error={error || "Not available."} />;
   const e = data.event;
+  const going = data.stats.counts.GOING ?? 0;
+  const checkedIn = data.stats.checkedIn + arrived;
   const submit = async (raw: string) => {
     if (!raw.trim()) return;
     try {
@@ -310,9 +312,16 @@ export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
     <section className="mdp-card ev-checkin">
       <p className="mdp-kicker">Check-in</p>
       <h1>{e.title}</h1>
-      <p className="mdp-muted">
-        {data.stats.checkedIn + arrived} checked in of {data.stats.counts.GOING ?? 0} going
-      </p>
+      <DashStats
+        items={[
+          ["Checked in", checkedIn, ScanLine],
+          ["Still to arrive", Math.max(0, going - checkedIn), Clock3],
+          ["Going", going, UserCheck],
+        ]}
+      />
+      <div className="ev-checkin__bar" role="progressbar" aria-label="Guests checked in" aria-valuemin={0} aria-valuemax={going || 1} aria-valuenow={checkedIn} aria-valuetext={`${checkedIn} of ${going}`}>
+        <span style={{ width: `${going ? Math.min(100, (checkedIn / going) * 100) : 0}%` }} />
+      </div>
       <form
         className="ev-checkin__form"
         onSubmit={(x) => {
@@ -344,10 +353,18 @@ export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
       <ul className="ev-log" aria-live="polite">
         {log.map((l, i) => (
           <li key={i} className={l.ok ? "ev-ok" : "mdp-error"}>
-            {l.text} <small>{l.at.toLocaleTimeString("en-GB", { timeZone: "UTC", hourCycle: "h23" })}</small>
+            {l.text} <small>{l.at.toLocaleTimeString("en-GB", { hourCycle: "h23" })}</small>
           </li>
         ))}
       </ul>
+      {!log.length && (
+        <p className="ev-checkin__hint">
+          <ScanLine size={18} aria-hidden="true" /> Guests show the QR code from <b>My tickets</b>. Scan it, or type the code printed under it. Each code works once.
+        </p>
+      )}
+      <p>
+        <Link href={`/events/${e.slug}/manage`}>Back to the manage page</Link>
+      </p>
     </section>
   );
 }

@@ -147,3 +147,4 @@
 .dsc .dsc-catrow:hover { background: var(--cat, var(--brand)); filter: brightness(1.08); }
 .dsc .dsc-catrow .dsc-catrow__n { color: #fff; }
 .dsc .dsc-catrow .dsc-catrow__bar { background: rgb(255 255 255 / 75%); }
+.dsc-city-bar a { color: var(--brand-text); }

@@ -16,6 +16,10 @@ export function MyGroups({ me }: { me: ModuleProps["me"] }) {
   const { data, error, loading, reload } = useApi<{ items: Community[] }>(
     me ? "communities/mine" : null,
   );
+  const city = useCity();
+  const none = !!data && !data.items.length;
+  const nearby = useApi<{ items: Community[] }>(none && city ? `communities?city=${encodeURIComponent(city.slug)}` : null);
+  const ideas = nearby.data?.items.slice(0, 4) ?? [];
   if (!me) return <SignInPrompt what="see your groups" headingLevel={1} />;
   return (
     <div className="soc-page">
@@ -35,9 +39,24 @@ export function MyGroups({ me }: { me: ModuleProps["me"] }) {
       ) : error ? (
         <ErrorBox error={error} onRetry={reload} />
       ) : !data?.items.length ? (
-        <Empty art="people" title="You have not joined a community yet">
-          <Link href="/communities">Discover communities</Link> in your city.
-        </Empty>
+        <>
+          <Empty art="people" title="You have not joined a community yet">
+            Join one to see its posts, events and chat here. <Link href="/communities">Discover communities</Link> or <Link href="/communities/new">start your own</Link>.
+          </Empty>
+          {ideas.length > 0 && (
+            <section className="groups-content" aria-labelledby="near-h">
+              <div className="soc-section-title">
+                <h2 id="near-h">Communities in {city?.name}</h2>
+                <Link href="/communities">See all</Link>
+              </div>
+              <div className="mdp-grid">
+                {ideas.map((c) => (
+                  <CommunityCard key={c.id} c={c} />
+                ))}
+              </div>
+            </section>
+          )}
+        </>
       ) : (
         <>
           <section className="groups-stats" aria-label="Your group overview">

@@ -1264,3 +1264,8 @@ a.ui-card-header__name:hover {
     gap: var(--space-1);
   }
 }
+
+/* Settings show a sticky "unsaved changes" bar at the bottom: toasts move above it instead of covering its buttons. */
+body:has(.set-savebar.is-dirty) .ui-toasts {
+  bottom: calc(var(--mdp-bottom-bar-h) + var(--space-4) + 76px + env(safe-area-inset-bottom, 0px));
+}

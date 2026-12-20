@@ -1645,7 +1645,7 @@ body.mdp-noscroll {
   box-shadow: 0 8px 20px rgb(8 102 255 / 22%);
   margin-bottom: 14px;
 }
-.mdp-rail-promo h3 { margin: 0; font-size: 17px; color: #fff; }
+.mdp-rail-promo h2 { margin: 0; font-size: 17px; color: #fff; }
 .mdp-rail-promo p { margin: 0; font-size: 13px; line-height: 1.4; color: rgb(255 255 255 / 92%); }
 .mdp-rail-promo__art { width: 120px; margin: 0 auto; }
 .mdp-rail-promo__btn {

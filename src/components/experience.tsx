@@ -85,6 +85,18 @@ const adultOn = () =>
   typeof window !== "undefined" && sessionStorage.getItem(ADULT_KEY) === "1";
 const withAdult = (path: string) =>
   adultOn() ? path + (path.includes("?") ? "&" : "?") + "adult=1" : path;
+/** What the page says after an action. Empty: the page already shows the result (a toast or the changed button). */
+const ACT_NOTICES: Record<string, string> = {
+  settings: "",
+  follow: "",
+  conversations: "",
+  "subscriptions/checkout": "",
+  "subscriptions/confirm": "You are subscribed. Enjoy the posts for subscribers.",
+  "subscriptions/cancel": "Renewal is off. You keep access until the period ends.",
+  "subscriptions/renew": "Renewal is on again.",
+  "subscriptions/refund": "Your refund was recorded.",
+};
+
 export default function Experience({
   route,
   oauthProviders = [],
@@ -252,13 +264,10 @@ export default function Experience({
     }
     setBusy(true);
     setError("");
+    setNotice(""); // An older "Saved" must not stay above a new error.
     try {
       const r = await api(path, d);
-      setNotice(
-        path.startsWith("subscriptions/")
-          ? "Sandbox subscription update recorded. No real money was moved."
-          : "Saved successfully.",
-      );
+      setNotice(ACT_NOTICES[path] ?? "Saved successfully.");
       await load();
       return r;
     } catch (e) {

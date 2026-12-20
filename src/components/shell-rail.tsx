@@ -59,7 +59,7 @@ export function ShellRightRail({ user }: { user: SocialUser | null }) {
         <div className="mdp-rail-promo__art">
           <PromoStartCommunityArt />
         </div>
-        <h3>Bring people together</h3>
+        <h2>Bring people together</h2>
         <p>Host an event or launch a free community in your city today.</p>
         <Link className="mdp-rail-promo__btn" href="/communities/new">
           Create community

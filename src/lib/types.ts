@@ -16,6 +16,8 @@ export interface Creator extends Identity {
   followerCount: number;
   postCount: number;
   subscribed: boolean;
+  /** False while paid creator subscriptions cannot be confirmed; free ones still work. */
+  paymentsOpen?: boolean;
   following: boolean;
   verification: string;
 }

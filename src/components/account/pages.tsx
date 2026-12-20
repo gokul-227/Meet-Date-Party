@@ -156,7 +156,7 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
                       <li key={p.id}>
                         <div className="acc-list__main">
                           <span className="acc-amount">{money(p.amountCents)}</span>{" "}
-                          <small>Sandbox · {day(p.createdAt)}</small>
+                          <small>Test payment · {day(p.createdAt)}</small>
                         </div>
                         <StatusPill status={p.status} />
                         {s.sandboxCheckout && p.status === "SUCCEEDED" && <Button size="sm" variant="ghost" onClick={() => act("subscriptions/refund", { transactionId: p.id })}>
@@ -312,7 +312,7 @@ export function StudioDashboard({ route, dashboard }: { route: string; dashboard
                     </span>
                     <div className="acc-list__main">
                       <b className="acc-amount">{money(p.amountCents)}</b>
-                      <small>Sandbox · {day(p.createdAt)}</small>
+                      <small>Test payment · {day(p.createdAt)}</small>
                     </div>
                     <StatusPill status={p.status} />
                   </li>

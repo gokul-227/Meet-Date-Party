@@ -88,10 +88,23 @@ export function ProfilePage({
   const confirm = useConfirm();
   const subscribe = async () => {
     if (!me) return gate({ action: "subscribe", target: `to ${creator.name}` });
+    const free = !creator.monthlyPriceCents;
+    if (!free && creator.paymentsOpen === false) {
+      const follow = await confirm({
+        title: "Paid subscriptions are not open yet",
+        message: `${creator.name} plans to charge ${price(creator)}. ${creator.following ? "You already follow them, so you see their public posts." : "Follow them for free to see their public posts."}`,
+        confirmLabel: creator.following ? "OK" : `Follow ${creator.name}`,
+        cancelLabel: creator.following ? "Close" : "Not now",
+      });
+      if (follow && !creator.following) await act("follow", { creatorId: creator.id });
+      return;
+    }
     if (
       !(await confirm({
         title: `Subscribe to ${creator.name}?`,
-        message: `${price(creator)}. This is a sandbox subscription: no card is charged and no money moves. You can cancel any time from Subscriptions.`,
+        message: free
+          ? "This subscription is free. You can cancel any time from Subscriptions."
+          : `${price(creator)}. This is a test subscription: no card is charged and no money moves. You can cancel any time from Subscriptions.`,
         confirmLabel: "Start subscription",
       }))
     )

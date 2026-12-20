@@ -42,7 +42,7 @@ export default function ThingsToDoLayout({
                 Add an event
               </Link>
             </nav>
-            <nav aria-label="Popular cities">
+            <nav aria-label="City guides">
               <h2>Popular cities</h2>
               <ul>
                 {POPULAR_CITIES.map(([slug, name]) => (

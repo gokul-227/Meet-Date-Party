@@ -96,6 +96,7 @@ export function Empty({
   link,
   linkLabel = "Go to Discover",
   art = "heart",
+  headingLevel,
   children,
 }: {
   title: string;
@@ -103,11 +104,14 @@ export function Empty({
   link?: string;
   linkLabel?: string;
   art?: EmptyArtName;
+  /** 1 when this is the whole page. */
+  headingLevel?: 1 | 2;
   children?: React.ReactNode;
 }) {
   return (
     <EmptyState
       art={art}
+      headingLevel={headingLevel}
       title={title}
       actions={
         link || children ? (

@@ -150,7 +150,7 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
 
       <section className="prc-section" aria-labelledby="compare-h">
         <h2 id="compare-h">Compare plans</h2>
-        <div className="prc-table-wrap" role="region" aria-labelledby="compare-h" tabIndex={0}>
+        <div className="prc-table-wrap" role="group" aria-label="Plan comparison table, scrolls sideways" tabIndex={0}>
           <table className="prc-table">
             <caption>
               Standard EUR prices shown for reference ({cycle === "yearly" ? "yearly — 2 months free" : "monthly"}). Every paid plan is free during launch.

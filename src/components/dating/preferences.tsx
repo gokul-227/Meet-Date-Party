@@ -78,7 +78,7 @@ export function PreferencesForm({ compact, onSaved, onCancel }: { compact?: bool
     <>
       <fieldset className="dt-fieldset">
         <legend>What they are looking for</legend>
-        <p className="dt-muted">People who fit are shown first. Choose none to see everyone.</p>
+        <p className="dt-muted">Discover shows only people looking for one of these. Choose none to see everyone.</p>
         <div className="dt-pills">
           {Object.entries(INTENTION_LABELS).map(([k, v]) => (
             <Pill

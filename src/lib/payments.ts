@@ -205,11 +205,27 @@ export function selfConfirmAllowed() {
 export function assertSelfConfirmAllowed() {
   assert(selfConfirmAllowed(), 403, "Payments are confirmed by the payment provider, not by the client.");
 }
+/** A free subscription has nothing to pay, so it needs no payment provider and works in production too. */
+export function freeSubscriptionAllowed(amountCents: number, currentPriceCents: number) {
+  return amountCents === 0 && currentPriceCents === 0 && process.env.PAYMENT_MODE === "sandbox" && !!process.env.PAYMENT_WEBHOOK_SECRET;
+}
+/**
+ * Refuses a paid creator checkout before any record is written when nobody could confirm the payment afterwards.
+ * Without this a member got as far as "confirm" and then a technical error, with a pending payment left behind.
+ */
+export function assertCheckoutOpen(amountCents: number) {
+  assert(
+    selfConfirmAllowed() || freeSubscriptionAllowed(amountCents, amountCents),
+    503,
+    "Paid subscriptions and tips are not open yet. You have not been charged.",
+  );
+}
 export async function sandboxEvent(
   transactionId: string,
   type: z.infer<typeof eventSchema>["type"],
+  opts: { free?: boolean } = {},
 ) {
-  assertSelfConfirmAllowed();
+  if (!(opts.free && type === "payment.succeeded")) assertSelfConfirmAllowed();
   paymentProvider();
   const raw = JSON.stringify({
     id: crypto.randomUUID(),

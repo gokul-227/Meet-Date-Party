@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { assert, audit, canRead, canViewProfile, rateLimit, activeSubscription, requireProductionCreatorApproval } from "@/lib/security";
-import { assertSelfConfirmAllowed, selfConfirmAllowed, sandboxEvent } from "@/lib/payments";
+import { assertCheckoutOpen, assertSelfConfirmAllowed, sandboxEvent, selfConfirmAllowed } from "@/lib/payments";
 import { type Ctx, type Handler, ok, body, signedIn, idSchema, q } from "../http";
 import { listedPostAccess, tierGrants } from "../creator-access";
 import { sandboxCreatorEvent } from "../creator-payments";
@@ -68,6 +68,8 @@ async function tiersRoutes(ctx: Ctx) {
       // SEC-004: false for creators with any 18+ post. Only hides the tip form; POST /tips still rejects them.
       sandboxCheckout: selfConfirmAllowed(),
       tipsAllowed: selfConfirmAllowed() && !explicitPost,
+      // False while nobody can confirm a payment (production before a provider is connected): the page then says so.
+      paymentsOpen: selfConfirmAllowed(),
       isOwner: ctx.user?.id === c.id,
       subscription: sub ? { status: sub.status, priceCents: sub.priceCents, currentPeriodEnd: sub.currentPeriodEnd, active: activeSubscription(sub) } : null,
       tiers: tiers.map((t) => ({ ...t, unlocked: tierGrants(sub, t.priceCents) })),
@@ -124,13 +126,13 @@ async function tiersRoutes(ctx: Ctx) {
   if (b === "checkout") {
     // Subscribe at this tier's price through the existing sandbox subscription flow (Subscription + PaymentTransaction).
     const u = verified(ctx);
-    assertSelfConfirmAllowed();
     const { idempotencyKey } = await body(ctx.req, z.object({ idempotencyKey: z.string().uuid() }));
     assert(tier.active, 404, "Tier not found.");
     assert(tier.creatorId !== u.id, 400, "You cannot subscribe to yourself.");
     assert(await canViewProfile(tier.creatorId, u), 404, "Creator not found.");
     assert(!(await blocked(u.id, tier.creatorId)), 404, "Creator not found.");
     await requireProductionCreatorApproval(tier.creatorId);
+    assertCheckoutOpen(tier.priceCents);
     await rateLimit(`checkout:${u.id}`, 20, 600);
     const result = await db.$transaction(
       async (tx) => {
@@ -214,7 +216,6 @@ async function ppvRoutes(ctx: Ctx) {
   }
   if (b === "purchase") {
     const u = verified(ctx);
-    assertSelfConfirmAllowed();
     await rateLimit(`ppv:${u.id}`, 30, 600);
     const post = await db.post.findFirst({ where: { id: a, communityId: null, removed: false, published: true } });
     assert(post && post.ppvPriceCents && post.ppvPriceCents > 0, 404, "Post not found.");
@@ -223,6 +224,7 @@ async function ppvRoutes(ctx: Ctx) {
     assert(await canViewProfile(post.authorId, u), 404, "Post not found.");
     assert(!(await blocked(u.id, post.authorId)), 404, "Post not found.");
     await requireProductionCreatorApproval(post.authorId);
+    assertCheckoutOpen(post.ppvPriceCents);
     const existing = await db.postPurchase.findUnique({ where: { postId_userId: { postId: post.id, userId: u.id } } });
     if (existing?.status === "SUCCEEDED") return ok({ purchaseId: existing.id, status: existing.status, mode: "sandbox" });
     // FAILED or REFUNDED purchases restart as a new PENDING attempt at the current price.
@@ -267,9 +269,9 @@ async function tipsRoutes(ctx: Ctx) {
       400,
       "Tips are not available for creators who publish 18+ content.",
     );
-    assertSelfConfirmAllowed();
     assert(screenText(data.note, await blockedTermsCached()).ok, 400, "Your note contains blocked terms.");
     await requireProductionCreatorApproval(c.id);
+    assertCheckoutOpen(data.amountCents);
     const tip = await db.tip.create({ data: { senderId: u.id, recipientId: c.id, amountCents: data.amountCents, currency: "EUR", note: data.note } });
     return ok({ tipId: tip.id, amountCents: tip.amountCents, status: tip.status, mode: "sandbox" }, 201);
   }

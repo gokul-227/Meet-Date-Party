@@ -9,6 +9,7 @@ import { describeRrule, repeatChoices, validRrule } from "@/lib/discovery/events
 import type { ModuleProps } from "./router";
 import { useCity, type CityChoice } from "./shell-widgets";
 import { CityField, CreatePage } from "./create-page";
+import { ShareButton } from "@/components/share/share-button";
 import { MapPin, Ticket } from "lucide-react";
 import { eventCoverCategory } from "@/lib/media/covers";
 import { NeedSignIn, Status, genreLabel, whenText, type VenueItemT } from "./ev-common";
@@ -409,11 +410,31 @@ export function EventCreate({ me }: ModuleProps) {
   const [draft, setDraft] = useState(() => emptyForm(null));
   const [done, setDone] = useState<{ slug: string; status: string; inviteUrl: string | null } | null>(null);
   if (!me) return <NeedSignIn what="create an event" />;
+  const start = draft.start ? new Date(draft.start) : null;
+  const place = draft.venueName || city?.name || "";
+  const review = done?.status === "PENDING_REVIEW";
+  const preview = {
+    cover: eventCoverCategory(draft.category, draft.title),
+    image: draft.imageUrl,
+    kicker: start ? whenText(start.toISOString()) : "Date and time",
+    title: draft.title || "Your event title",
+    lines: [
+      { icon: MapPin, text: place || "City or venue" },
+      { icon: Ticket, text: draft.isFree ? "Free" : draft.priceMin ? `From ${draft.priceMin} ${draft.currency.toUpperCase()}` : "Price not set yet" },
+    ],
+  };
   if (done)
     return (
-      <section className="mdp-card">
-        <h1>{done.status === "PENDING_REVIEW" ? "Submitted for review" : "Your event is live"}</h1>
-        {done.status === "PENDING_REVIEW" && <p>A moderator reviews 18+ and public private-party events. We will notify you when it is approved.</p>}
+      <CreatePage
+        title={review ? "Submitted for review" : "Your event is live"}
+        intro={review ? "A moderator checks events for adults and public private parties. We notify you when it is approved." : "People can find it now. Tell your friends first: early guests bring more guests."}
+        art={review ? "calendar" : "ticket"}
+        preview={preview}
+        steps={review ? ["A moderator reads your event.", "You get a notification with the answer.", "Then it appears in the city guide and guests can RSVP."] : ["Share the link with friends and groups.", "Watch RSVPs come in on the manage page.", "On the day, scan ticket codes at the door with Check-in."]}
+      >
+      <section className="mdp-card mk-card ev-done">
+        <h2>{draft.title}</h2>
+        <p className="mdp-muted">{[preview.kicker, place].filter(Boolean).join(" · ")}</p>
         {done.inviteUrl && (
           <p>
             Invite link (shown once; you can generate a new one on the manage page):
@@ -426,28 +447,25 @@ export function EventCreate({ me }: ModuleProps) {
             View event
           </Link>
           <Link className="mdp-btn" href={`/events/${done.slug}/manage`}>
-            Manage
+            Manage guests
           </Link>
+          {!review && !done.inviteUrl && (
+            <ShareButton className="mdp-btn" path={`/events/${done.slug}`} title={draft.title} text={`${draft.title}${start ? `, ${whenText(start.toISOString())}` : ""}. Are you coming?`} label="Invite friends" />
+          )}
+        </p>
+        <p className="ev-done__more">
+          <Link href="/go-together/new">Plan an outing around it</Link>
+          <Link href="/events/calendar">Open your calendar</Link>
         </p>
       </section>
+      </CreatePage>
     );
-  const start = draft.start ? new Date(draft.start) : null;
-  const place = draft.venueName || city?.name || "";
   return (
     <CreatePage
       title="Create an event"
       intro="Free to publish. Guests can save it, RSVP and get a QR ticket."
       art="calendar"
-      preview={{
-        cover: eventCoverCategory(draft.category, draft.title),
-        image: draft.imageUrl,
-        kicker: start ? whenText(start.toISOString()) : "Date and time",
-        title: draft.title || "Your event title",
-        lines: [
-          { icon: MapPin, text: place || "City or venue" },
-          { icon: Ticket, text: draft.isFree ? "Free" : draft.priceMin ? `From ${draft.priceMin} ${draft.currency.toUpperCase()}` : "Price not set yet" },
-        ],
-      }}
+      preview={preview}
       steps={[
         "Your event goes live at once. Events for adults and public private parties are checked by a moderator first.",
         "You get a manage page with guests, invite links and door check-in.",

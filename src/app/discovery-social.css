@@ -22,7 +22,7 @@
 .soc-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .soc-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-3); }
 .soc-actions-center { justify-content: center; margin: 0 0 var(--space-5); }
-.soc-danger { color: var(--danger); }
+.soc-danger, .mdp-btn.soc-danger { background: var(--danger-soft); color: var(--danger); }
 .soc-skel { display: grid; gap: var(--space-3); }
 .soc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .soc-list .mdp-card { margin: 0; }

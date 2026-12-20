@@ -15,6 +15,7 @@ type TiersResp = {
   isOwner: boolean;
   /** False for creators with 18+ posts (SEC-004); the server also rejects tips to them. */
   tipsAllowed?: boolean;
+  paymentsOpen?: boolean;
   subscription: { status: string; priceCents: number; currentPeriodEnd: string | null; active: boolean } | null;
   tiers: Tier[];
 };
@@ -91,7 +92,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
       if (pending.kind === "tier") await api("tiers/confirm", { transactionId: pending.id });
       if (pending.kind === "ppv") await api(`ppv/${pending.id}/confirm`, {});
       if (pending.kind === "tip") await api(`tips/${pending.id}/confirm`, {});
-      setMsg(pending.kind === "tip" ? "Tip sent (sandbox). Thank you!" : "Payment confirmed (sandbox). Access granted.");
+      setMsg(pending.kind === "tip" ? "Tip sent. Thank you!" : "Payment confirmed. You have access now.");
       setPending(null);
       reload();
       locked.reload();
@@ -102,12 +103,12 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
       {pending && (
         <Modal
           open
-          title="Confirm sandbox payment"
+          title="Confirm test payment"
           onClose={() => { if (!busy) setPending(null); }}
           footer={
             <div className="mdp-actions">
               <button className="mdp-btn" disabled={!!busy} onClick={() => setPending(null)}>Not now</button>
-              <button className="mdp-btn mdp-primary" disabled={!!busy} onClick={confirm}>{busy === "confirm" ? "Confirming…" : "Confirm sandbox payment"}</button>
+              <button className="mdp-btn mdp-primary" disabled={!!busy} onClick={confirm}>{busy === "confirm" ? "Confirming…" : "Confirm test payment"}</button>
             </div>
           }
         >
@@ -119,7 +120,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
       {/* Visitors only see sections with something in them. */}
       {(t.tiers.length > 0 || t.subscription?.active) && (
       <section className="mdp-card" aria-labelledby="cx-tiers">
-        <div className="mdp-page-head"><h2 id="cx-tiers">Membership tiers</h2><span className="cx-sandbox">{t.sandboxCheckout ? "Sandbox payments" : "Free during launch"}</span></div>
+        <div className="mdp-page-head"><h2 id="cx-tiers">Membership tiers</h2><span className="cx-sandbox">{t.paymentsOpen === false || t.sandboxCheckout === false ? "Opening soon" : "Test payments"}</span></div>
         {t.subscription?.active && <p>You are subscribed at {money(t.subscription.priceCents)}/month. Tier changes apply after your current period ends.</p>}
         {t.tiers.length > 0 && (
           <div className="cx-tiers">
@@ -238,7 +239,7 @@ function OwnerPanel() {
     <>
       <Msg text={msg} />
       <section className="mdp-card" aria-labelledby="cx-own-tiers">
-        <div className="mdp-page-head"><h2 id="cx-own-tiers">Your membership tiers</h2><span className="cx-sandbox">Sandbox payments</span></div>
+        <div className="mdp-page-head"><h2 id="cx-own-tiers">Your membership tiers</h2><span className="cx-sandbox">Test payments</span></div>
         <p className="mdp-muted">Subscribers whose monthly price is at or above a tier&apos;s price can read posts gated to that tier.</p>
         {own.error ? <p className="mdp-error">{own.error}</p> : !own.data ? (
           <div className="mdp-skeleton" aria-busy="true" />
@@ -265,7 +266,7 @@ function OwnerPanel() {
       </section>
 
       <section className="mdp-card" aria-labelledby="cx-earn">
-        <h2 id="cx-earn">Earnings (sandbox)</h2>
+        <h2 id="cx-earn">Earnings</h2>
         {earn.error ? <p className="mdp-error">{earn.error}</p> : !earn.data ? <div className="mdp-skeleton" aria-busy="true" /> : (
           <>
             <div className="cx-stats">

@@ -48,7 +48,7 @@ import { isAdminHostRequest, magicAuthError, sendMagicAuthCode, workosActive, wo
 import { enabledProviders as builtinProviders } from "@/lib/oauth";
 import { linkWorkOSUser } from "@/lib/workos-link";
 import { storeMedia } from "@/lib/storage";
-import { sandboxEvent } from "@/lib/payments";
+import { assertCheckoutOpen, freeSubscriptionAllowed, sandboxEvent } from "@/lib/payments";
 import { readBoundedBody } from "@/lib/request";
 import * as slack from "@/lib/slack";
 import { logServerError } from "@/lib/ops-log";
@@ -519,6 +519,8 @@ async function handler(
           .parse(await json(req));
         // Someone who already has a name that was reserved later keeps it and can still save other settings.
         assert(data.username === user.username || !isReservedUsername(data.username), 400, "That username is reserved.");
+        if (data.username !== user.username)
+          assert(!(await db.user.findUnique({ where: { username: data.username }, select: { id: true } })), 409, "That username is taken. Choose another one.");
         if (data.avatarId)
           assert(
             await db.media.findFirst({
@@ -914,6 +916,7 @@ async function handler(
           "Creator not found.",
         );
         await requireProductionCreatorApproval(data.creatorId);
+        assertCheckoutOpen(creator.monthlyPriceCents);
         const result = await db.$transaction(
           async (tx) => {
             const old = await tx.paymentTransaction.findUnique({
@@ -1002,11 +1005,13 @@ async function handler(
           .parse(await json(req));
         const payment = await db.paymentTransaction.findFirst({
           where: { id: transactionId, userId: user.id },
+          include: { subscription: { select: { creator: { select: { creator: { select: { monthlyPriceCents: true } } } } } } },
         });
         assert(payment, 404, "Transaction not found.");
         if (payment.status === "SUCCEEDED")
           return NextResponse.json({ ok: true, mode: "sandbox" });
-        await sandboxEvent(payment.id, "payment.succeeded");
+        const price = payment.subscription.creator.creator?.monthlyPriceCents ?? -1;
+        await sandboxEvent(payment.id, "payment.succeeded", { free: freeSubscriptionAllowed(payment.amountCents, price) });
         return NextResponse.json({ ok: true, mode: "sandbox" });
       }
       if (route === "subscriptions/cancel" || route === "subscriptions/renew") {
@@ -1031,7 +1036,7 @@ async function handler(
           user.id,
           "subscription",
           renew
-            ? "Renewal preference enabled. Sandbox renewals require explicit confirmation."
+            ? "Renewal is on again."
             : "Renewal canceled. Access continues until the period ends.",
           "/subscriptions",
         );
@@ -1281,7 +1286,7 @@ async function handler(
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002")
         return NextResponse.json(
-          { error: "This value already exists. Refresh and try again." },
+          { error: "Someone already uses that, or you already sent it. Change it and try again." },
           { status: 409 },
         );
       if (error.code === "P2034")
