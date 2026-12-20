@@ -2,14 +2,16 @@
 import { AuthGateProvider, GatePrompts } from "@/components/auth-gate";
 import { PublicBar } from "@/components/public-bar";
 import { PublicFooter } from "@/components/public/kit";
+import { viewer } from "@/lib/security";
 import "@/app/public-kit.css";
 import "./ideas.css";
 
-export default function IdeasLayout({ children }: { children: React.ReactNode }) {
+export default async function IdeasLayout({ children }: { children: React.ReactNode }) {
+  const signedIn = !!(await viewer());
   return (
-    <AuthGateProvider>
+    <AuthGateProvider signedIn={signedIn}>
       <div className="pk ideas">
-        <PublicBar active="events" />
+        <PublicBar active="events" signedIn={signedIn} />
         <main className="pk-main" id="main-content">
           <GatePrompts />
           {children}

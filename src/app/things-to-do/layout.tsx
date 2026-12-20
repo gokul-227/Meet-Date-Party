@@ -6,18 +6,21 @@ import { CalendarDays, Lightbulb, Map, MapPin, Plus, Ticket } from "lucide-react
 import { PublicFooter } from "@/components/public/kit";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { AuthGateProvider, GatePrompts } from "@/components/auth-gate";
+import { viewer } from "@/lib/security";
 import "../public-pages.css";
 import "./guides.css";
 
-export default function ThingsToDoLayout({
+export default async function ThingsToDoLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Known on the server, so the join bar and card are in the first HTML instead of pushing the page down later.
+  const signedIn = !!(await viewer());
   return (
-    <AuthGateProvider>
+    <AuthGateProvider signedIn={signedIn}>
       <div className="ttd-shell">
-        <PublicBar active="events" />
+        <PublicBar active="events" signedIn={signedIn} />
         <div className="ttd-body">
           <aside className="ttd-rail">
             <nav aria-label="Event guides">

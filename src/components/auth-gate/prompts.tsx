@@ -2,7 +2,7 @@
 // Soft sign-up prompts for signed-out visitors. Never block content:
 //  - a join bar (sticky above the tab bar on phones, a slim banner under the top bar on desktop), dismissible 24 h;
 //  (The "Enjoying the tour?" slide-in card was removed by owner decision; action-triggered prompts stay.)
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Sparkles, UserPlus, X } from "lucide-react";
 import { BAR_DISMISS_KEY, dismiss, dismissedRecently } from "@/lib/auth-gate/intent";
@@ -21,7 +21,8 @@ const local = () => {
 
 export function SignupPrompts({ onSignup }: { onSignup: () => void }) {
   const pathname = usePathname() ?? "/";
-  const [bar, setBar] = useState(false);
+  const [bar, setBar] = useState(true);
+  const counted = useRef(false);
   const [inviter, setInviter] = useState<string | null>(null);
 
   // Arrived through a member's link (?ref=): say who invited them and what that member will see.
@@ -40,14 +41,14 @@ export function SignupPrompts({ onSignup }: { onSignup: () => void }) {
 
   useEffect(() => {
     if (HIDDEN_ON.test(pathname)) return;
+    // The bar is part of the server HTML, so the page does not jump when it appears. A bar dismissed in the last
+    // 24 hours is hidden before first paint by THEME_SCRIPT (html[data-join-bar="off"]) and removed here.
     const showBar = !dismissedRecently(BAR_DISMISS_KEY, local());
-    // Client-only prompts (storage decides), so they mount after hydration and never change the server HTML.
     const t = setTimeout(() => {
-      if (showBar) {
-        setBar((was) => {
-          if (!was) trackGate("prompt_shown", "prompt", { method: "bar" });
-          return true;
-        });
+      if (!showBar) setBar(false);
+      else if (!counted.current) {
+        counted.current = true;
+        trackGate("prompt_shown", "prompt", { method: "bar" });
       }
     }, 600);
     return () => clearTimeout(t);
@@ -90,7 +91,7 @@ export function SignupPrompts({ onSignup }: { onSignup: () => void }) {
   return (
     <>
       {bar && (
-        <aside className="gate-bar" aria-label="Join Meet-Date-Party">
+        <aside className="gate-bar" aria-label="Join free">
           <span className="gate-bar__text">
             <Sparkles size={16} aria-hidden="true" />
             <span>
