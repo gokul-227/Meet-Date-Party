@@ -91,7 +91,7 @@ const communityWhere: Prisma.CommunityWhereInput = {
 
 const STATIC_PAGES: Entry[] = [
   { loc: "/", changefreq: "daily", priority: 1 },
-  ...["discover", "events", "nightlife", "venues", "communities", "cities"].map(
+  ...["discover", "events", "nightlife", "venues", "communities", "cities", "go-together", "dating"].map(
     (p) => ({
       loc: "/" + p,
       changefreq: "daily",

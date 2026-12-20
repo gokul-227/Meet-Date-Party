@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/legal";
 
 export const metadata = pageMeta(
-  "About",
+  { absolute: "About Meet-Date-Party: events, outings and dating" },
   "About Meet-Date-Party: a free guide to events, nightlife and venues in cities worldwide, with ways to find people to go out with.",
   "/about", undefined, "article", "/og/site",
 );
@@ -20,9 +20,9 @@ export default function AboutPage() {
       <h2>What you can do</h2>
       <ul>
         <li><Link href="/events">Find events</Link>, <Link href="/nightlife">nightlife</Link> and <Link href="/venues">venues</Link> in your city, from organizers and public open-data sources.</li>
-        <li>Join <Link href="/communities">communities</Link> and plan outings with others.</li>
-        <li>Meet new people through <Link href="/dating/discover">dating</Link>, with safety tools built in.</li>
-        <li>Support <Link href="/creators">creators</Link> through memberships, tips and paid posts.</li>
+        <li>Join <Link href="/communities">communities</Link> and <Link href="/go-together">plan outings</Link> with others.</li>
+        <li>Meet new people through <Link href="/dating">dating</Link>, with safety tools built in.</li>
+        <li>Follow <Link href="/creators">creators</Link> and see their posts and events.</li>
       </ul>
       <h2>Safety first</h2>
       <p>

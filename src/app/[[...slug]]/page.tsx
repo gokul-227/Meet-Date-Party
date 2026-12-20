@@ -12,6 +12,7 @@ import { workosActive, workosProviders } from "@/lib/workos";
 // Sign-in buttons: WorkOS AuthKit providers, or the direct OAuth apps when AUTH_PROVIDER=builtin.
 const enabledProviders = () => (workosActive() ? workosProviders() : builtinProviders());
 import { db } from "@/lib/db";
+import { cache } from "react";
 import { redirect, notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,18 +21,40 @@ import { breadcrumbJsonLd, clip, jsonLd, loadCity, NOINDEX_FOLLOW, pageMeta } fr
 import { landingCounts } from "@/lib/things-to-do-server";
 import { archiveHref } from "@/lib/event-archive";
 import { SeoSummary } from "@/components/seo-summary";
-import { creatorMetadata, discoveryMetadata, loadEvent, MISSING, NOINDEX, removedEventTarget, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { creatorJsonLd, creatorMetadata, discoveryMetadata, loadEvent, MISSING, NOINDEX, removedEventTarget, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 const NON_ENTITY_EVENT = new Set(["new", "tickets", "calendar", "favorites"]);
-import { prefetchDiscovery } from "@/lib/discovery/prefetch-server";
+import { prefetchCreatorPage, prefetchDiscovery } from "@/lib/discovery/prefetch-server";
 import { isKnownDiscoveryPath } from "@/lib/discovery/known-paths";
 import { LandingLive } from "@/components/onboarding/landing-live";
 import { OutingPreviewPage } from "@/components/outing-preview/outing-preview";
 import { loadOutingPreview, outingWhen } from "@/lib/outing-preview";
+import { GoTogetherLanding } from "@/components/go-together/landing";
 import { splitRef } from "@/lib/invites";
 import { inviterByCode } from "@/lib/invites-server";
+// The screens below are separate chunks (lazy-entries.tsx, discovery/router.tsx) and Next does not link a nested lazy
+// chunk's stylesheet in the server HTML: the page painted unstyled first and jumped (CLS 0.37). Their layout styles
+// are therefore part of this route.
+import "@/app/public-pages.css";
+import "@/app/landing.css";
+import "@/app/discovery-discover.css";
+import "@/app/detail-pages.css";
+import "@/components/hubs/hubs.css";
+import "@/components/onboarding/onboarding.css";
+import "@/components/suggestions.css";
+import "@/components/pages/pages.css";
+import "@/components/account/account.css";
 export const dynamic = "force-dynamic";
 const sharedOuting = (segments: string[]) =>
   segments[0] === "outings" && segments.length === 2 && segments[1] !== "new" ? loadOutingPreview(segments[1]).catch(() => null) : null;
+/** The creator behind /<username>, or null. Asked for the title and again for the page. */
+const creatorPage = cache((username: string) =>
+  db.creatorProfile.findFirst({
+    where: { user: { username, suspended: false, role: { in: ["CREATOR", "ADMIN"] } } },
+    select: { id: true },
+  }),
+);
+const isCreatorPath = (segments: string[]) =>
+  segments.length === 1 || (segments.length === 2 && ["posts", "media"].includes(segments[1]));
 const publicRoutes = new Set([
   "/",
   "/about",
@@ -80,7 +103,7 @@ const ROUTE_TITLES: Record<string, string> = {
   register: "Create your account",
   "verify-email": "Verify your email",
   welcome: "Welcome",
-  creators: "For creators",
+  creators: "Creators to follow",
   home: "Home",
   feed: "Feed",
   explore: "Explore",
@@ -124,7 +147,16 @@ async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> 
     return pageMeta({ absolute: `${SITE_NAME} | Local events and nightlife` }, description, "/", undefined, "website", "/og/site");
   }
   if (route === "/creators")
-    return pageMeta("For creators", "Share posts with your community on Meet-Date-Party, offer memberships with members-only posts, and see who follows you. Joining Meet-Date-Party is free.", route, undefined, "website", "/og/site");
+    return pageMeta("Creators to follow", "Artists, photographers, musicians and other creators on Meet-Date-Party. See their public posts and events, follow them for free, or start your own page.", route, undefined, "website", "/og/site");
+  if (route === "/go-together")
+    return pageMeta("Find people to go out with", "Nobody free for the event you want to see? Pick an event, start an outing or ask to join one, and go together. Free, for adults 18 and over.", route, undefined, "website", "/og/go-together");
+  if (route === "/login" || route === "/register")
+    return {
+      ...(route === "/login"
+        ? pageMeta("Log in", "Log in to Meet-Date-Party with a code sent to your email. No password needed. New here? The same code creates your free account.", route, undefined, "website", "/og/site")
+        : pageMeta("Join free", "Create a free Meet-Date-Party account with your email. Save events, join communities and find people to go out with. No password, no card.", route, undefined, "website", "/og/site")),
+      ...NOINDEX_FOLLOW,
+    };
   const shared = await sharedOuting(segments);
   if (shared)
     // Shared by link only: out of the index, but with a proper card for messengers.
@@ -160,6 +192,8 @@ async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> 
     }
     return meta ?? { alternates: { canonical: route } };
   }
+  // Decided here as well as in the page, so a 404 gets the 404 title instead of "index, follow" and the home page's.
+  if (!publicRoutes.has(route) && (!isCreatorPath(segments) || !(await creatorPage(segments[0]).catch(() => true)))) notFound();
   return (await creatorMetadata(segments[0]).catch(() => null)) ?? { alternates: { canonical: route } };
 }
 export default async function Page({
@@ -213,16 +247,18 @@ export default async function Page({
       // it can hold a prefilled plan (/go-together/new?event=) or an invite code.
       const shared = await sharedOuting(segments);
       if (shared) return <OutingPreviewPage outing={shared} />;
+      if (route === "/go-together") return <GoTogetherLanding />;
       redirect(loginRedirect(route + (search ? `?${search}` : "")));
     }
     // Public pages render their first page of listings on the server (no post-hydration fetch before LCP).
     const initial = needsUser ? undefined : await prefetchDiscovery(segments, search);
     return (
       <>
-        {needsUser ? null : <SeoSummary segments={segments} />}
         <DiscoveryExperience route={route} search={search} initial={initial}>
           {!needsUser && <RelatedGuides segments={segments} />}
         </DiscoveryExperience>
+        {/* After the page, so "Skip to main content" stays the first thing a keyboard reaches. */}
+        {needsUser ? null : <SeoSummary segments={segments} />}
       </>
     );
   }
@@ -295,40 +331,27 @@ export default async function Page({
     )
       redirect("/creator/settings");
   } else if (!publicRoutes.has(route)) {
-    if (
-      segments.length < 1 ||
-      segments.length > 2 ||
-      (segments.length === 2 && !["posts", "media"].includes(segments[1]))
-    )
-      notFound();
-    const creator = await db.creatorProfile.findFirst({
-      where: {
-        user: {
-          username: segments[0],
-          suspended: false,
-          role: { in: ["CREATOR", "ADMIN"] },
-        },
-      },
-      select: { id: true },
-    });
-    if (!creator) notFound();
+    if (!isCreatorPath(segments) || !(await creatorPage(segments[0]))) notFound();
   }
   if (route === "/") {
     // Signed-in visitors go straight to their feed; everyone else gets the sign-in landing page.
     if (await viewer()) redirect("/home");
     return (
       <>
-        <SeoSummary segments={[]} />
         <Landing oauthProviders={enabledProviders()}>
           <LandingLive />
         </Landing>
+        <SeoSummary segments={[]} />
       </>
     );
   }
+  const initial = isProtected ? undefined : await prefetchCreatorPage(route);
+  const creatorLd = !isProtected && !publicRoutes.has(route) ? await creatorJsonLd(segments[0]).catch(() => null) : null;
   return <>
+    {creatorLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(creatorLd) }} />}
     {route === "/creators" && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
-      "@context": "https://schema.org", ...breadcrumbJsonLd([["For creators", route]]),
+      "@context": "https://schema.org", ...breadcrumbJsonLd([["Creators", route]]),
     }) }} />}
-    <Experience route={route} />
+    <Experience route={route} initial={initial} />
   </>;
 }

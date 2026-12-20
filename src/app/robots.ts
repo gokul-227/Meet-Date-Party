@@ -10,7 +10,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       // A shared outing link (/outings/<id>) stays fetchable so messengers can show its card; the page itself is noindex.
-      allow: ["/", "/outings/"],
+      // The signed-out landing pages of Dating and Go Together are public ("$" = exactly this address); the rest is not.
+      allow: ["/", "/outings/", "/dating$", "/go-together$"],
       disallow: [
         "/api/", "/dating", "/creator/", "/home", "/feed", "/explore", "/search", "/messages", "/notifications",
         "/subscriptions", "/bookmarks", "/settings", "/saved", "/chats", "/go-together", "/outings", "/groups", "/networking", "/invite", "/outings/new",

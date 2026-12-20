@@ -38,7 +38,8 @@ const HOME_CATEGORIES = [
   { label: "Travel meetups", href: "/communities?category=TRAVEL", icon: Plane, topic: "TRAVEL" },
 ] as const;
 
-async function load() {
+/** Real events this week for the visitor's city, without repeats. Also used by the Go Together landing. */
+export async function load() {
   const [h, jar] = await Promise.all([headers(), cookies()]);
   const city = await suggestCity({
     headers: h,
@@ -81,7 +82,7 @@ const STEPS = [
 
 type Live = Awaited<ReturnType<typeof load>>;
 
-function ThisWeek({ city, all, picks }: Live) {
+export function ThisWeek({ city, all, picks }: Live) {
   if (!picks.length)
     return (
       <section className="pub-panel pub-empty-panel">
@@ -132,7 +133,7 @@ function LiveCities({ cities }: Pick<Live, "cities">) {
       </div>
       <nav
         className="pub-local"
-        aria-label="Popular cities"
+        aria-label="Cities with events this week"
         // Two even rows on wide screens instead of one orphan tile.
         style={{ "--cols": shown.length > 7 ? Math.ceil(shown.length / 2) : Math.max(shown.length, 4) } as React.CSSProperties}
       >

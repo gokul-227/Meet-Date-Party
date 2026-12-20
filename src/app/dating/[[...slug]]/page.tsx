@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, Check, ChevronDown, ShieldCheck, Users } from "lucide-react";
+import { breadcrumbJsonLd, jsonLd, NOINDEX, pageMeta } from "@/lib/seo";
 import { viewer, publicUser } from "@/lib/security";
 import { redirect } from "next/navigation";
 import { loginRedirect } from "@/lib/login-redirect";
@@ -8,7 +10,16 @@ import DatingEntry from "@/components/dating/entry";
 import { INTENTION_LABELS, PROMPT_TEXT } from "@/components/dating/options";
 import { DatingDuoArt, FriendsOutArt, SafetyArt } from "@/components/artwork/scenes";
 import { JoinBand, PublicFooter, nextQuery } from "@/components/public/kit";
-export const metadata = { title: "Dating", robots: { index: false, follow: false } };
+/** The landing page at /dating is public; every other dating address is private or a copy of it. */
+export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
+  const landing = !(await params).slug?.length && !(await viewer());
+  if (!landing) return { title: "Dating", ...NOINDEX };
+  return pageMeta(
+    "Dating for people who like going out",
+    "Meet someone who goes to the same concerts, dinners and events. Optional, free during launch, strictly 18+ and separate from your main profile.",
+    "/dating", undefined, "website", "/og/dating",
+  );
+}
 export const dynamic = "force-dynamic";
 
 const PUBLIC_PREVIEW_SLUGS = new Set(["", "discover", "plans", "safety"]);
@@ -39,6 +50,7 @@ function DatingPreview({ next }: { next: string }) {
     <div className="pk">
       <PublicBar returnTo={next} />
       <main id="main-content" className="pk-main">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", ...breadcrumbJsonLd([["Dating", "/dating"]]) }) }} />
         <section className="pk-hero">
           <div className="pk-hero__copy">
             <span className="pk-hero__kicker">Dating · 18+ · Free during launch</span>

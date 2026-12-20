@@ -45,7 +45,7 @@ const COLUMNS: [title: string, links: readonly (readonly [href: string, label: s
       ["/communities", "Communities"],
       ["/go-together", "Outings"],
       ["/dating", "Dating"],
-      ["/creators", "For creators"],
+      ["/creators", "Creators"],
       ["/pricing", "Pricing"],
     ],
   ],

@@ -21,7 +21,7 @@ import "./join.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  ...pageMeta("You are invited to Meet-Date-Party", "Find local events, plan outings with friends and meet people nearby. Join free with an email code.", "/join", undefined, "website", "/og/join"),
+  ...pageMeta("You are invited", "Find local events, plan outings with friends and meet people nearby. Join free with an email code.", "/join", undefined, "website", "/og/join"),
   ...NOINDEX_FOLLOW,
 };
 

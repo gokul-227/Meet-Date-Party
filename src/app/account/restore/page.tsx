@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { RestoreAccount } from "@/components/account/restore-account";
 
-export const metadata: Metadata = { title: "Restore your account", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Restore your account", description: "Cancel the deletion of your Meet-Date-Party account with a code sent to your email.", robots: { index: false, follow: false }, alternates: { canonical: null } };
 
 export default function Page() {
   return (

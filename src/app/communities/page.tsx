@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export function generateMetadata(): Metadata {
   const [title, description] = LISTINGS.communities;
-  return pageMeta(title, description, "/communities", undefined, "website", "/og/site");
+  return pageMeta(title, description, "/communities", undefined, "website", "/og/page/communities");
 }
 
 const firstParam = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? "") : (v ?? ""));
@@ -53,7 +53,6 @@ export default async function CommunitiesPage({
 
   return (
     <>
-      <SeoSummary segments={["communities"]} />
       <PrefetchProvider value={{ search: "", data: {}, city: initialCity }}>
         <CommunitiesHub
           user={user}
@@ -66,6 +65,7 @@ export default async function CommunitiesPage({
           loadError={loadError}
         />
       </PrefetchProvider>
+      <SeoSummary segments={["communities"]} />
     </>
   );
 }

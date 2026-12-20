@@ -5,7 +5,7 @@ import { CONTACT_EMAIL } from "@/lib/legal";
 import { ContactForm } from "./contact-form";
 
 export const metadata = pageMeta(
-  "Contact",
+  "Contact and support",
   "Contact Meet-Date-Party: support, listings, data corrections, press and legal requests. We answer by email at contact@meet-date-party.com.",
   "/contact", undefined, "article", "/og/site",
 );

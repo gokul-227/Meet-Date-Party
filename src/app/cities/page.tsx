@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export function generateMetadata(): Metadata {
   const [title, description] = LISTINGS.cities;
-  return pageMeta(title, description, "/cities", undefined, "website", "/og/site");
+  return pageMeta(title, description, "/cities", undefined, "website", "/og/page/cities");
 }
 
 export default async function CitiesPage() {
@@ -25,10 +25,10 @@ export default async function CitiesPage() {
 
   return (
     <>
-      <SeoSummary segments={["cities"]} />
       <PrefetchProvider value={{ search: "", data: {}, city: initialCity }}>
         <CitiesHub user={user} cities={cities} loadError={loadError} />
       </PrefetchProvider>
+      <SeoSummary segments={["cities"]} />
     </>
   );
 }
