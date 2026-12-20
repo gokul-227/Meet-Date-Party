@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { api } from "@/lib/client";
-import { CompactEmpty, Donut, Empty, Failure, Filter, Head, Kpi, Loading, Table, shortDay, useAdmin, when, words } from "./kit";
+import { Can, CompactEmpty, Donut, Empty, Failure, Filter, Head, Kpi, Loading, Table, shortDay, useAdmin, when, usePerms, words } from "./kit";
 
 type Analytics = {
   days: number;
@@ -109,6 +109,7 @@ export function AdminAnalytics() {
 
 type Cat = { id: string; kind: string; slug: string; label: string; enabled: boolean; position: number };
 export function AdminCategories() {
+  const edit = usePerms().can("platform.manage");
   const confirm=useConfirm();
   const [kind, setKind] = useState<"EVENT" | "VENUE" | "COMMUNITY" | "GENRE">("EVENT");
   const { data, error, loading, reload } = useAdmin<{ rows: Cat[] }>(`admin-v2/categories?kind=${kind}`);
@@ -133,11 +134,11 @@ export function AdminCategories() {
   return (
     <section>
       <Head title="Categories" sub="Enable, disable and relabel taxonomy entries. Defaults come from the built-in taxonomy.">
-        <button className="mdp-btn mdp-primary" disabled={busy} onClick={() => act("admin-v2/categories/seed", {}, "Defaults seeded (existing entries kept).")}>Seed defaults</button>
+        <Can p="platform.manage"><button className="mdp-btn mdp-primary" disabled={busy} onClick={() => act("admin-v2/categories/seed", {}, "Defaults seeded (existing entries kept).")}>Seed defaults</button></Can>
       </Head>
       <Filter label="Kind" value={kind} options={[["EVENT", "Events"], ["VENUE", "Venues"], ["COMMUNITY", "Communities"], ["GENRE", "Music genres"]] as const} onChange={setKind} />
       {msg && <p role="status" className="adm-note">{msg}</p>}
-      <form
+      {edit && <form
         className="mdp-card adm-inline-form"
         onSubmit={(e) => {
           e.preventDefault();
@@ -147,21 +148,21 @@ export function AdminCategories() {
         <label>Slug<input required pattern="[A-Za-z0-9_-]+" maxLength={40} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} /></label>
         <label>Label<input required maxLength={80} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
         <button className="mdp-btn mdp-primary" disabled={busy}>Add {kind.toLowerCase()} category</button>
-      </form>
+      </form>}
       <Table caption="Categories" filterBy="Enabled" head={["Slug", "Label", "Order", "Enabled"]}>
         {loading || error || !data?.rows.length ? <tr><td colSpan={4}>
           {loading ? <Loading/> : error ? <Failure error={error} retry={reload}/> :
-            <Empty>No {kind.toLowerCase()} categories yet. Add one above or choose Seed defaults.</Empty>}
+            <Empty>No {kind.toLowerCase()} categories yet.{edit && " Add one above or choose Seed defaults."}</Empty>}
         </td></tr> : data.rows.map(c=>(
             <tr key={c.id}>
               <td><code>{c.slug}</code></td>
-              <td data-text={c.label}><CategoryLabel c={c} busy={busy} save={label=>act(`admin-v2/categories/${c.id}/update`, {label}, "Saved.")}/></td>
-              <td data-text={String(c.position)}><input className="adm-num" aria-label={`Order for ${c.slug}`} key={c.position} type="number" min={0} max={1000} defaultValue={c.position} onBlur={e=>{
+              <td data-text={c.label}>{edit ? <CategoryLabel c={c} busy={busy} save={label=>act(`admin-v2/categories/${c.id}/update`, {label}, "Saved.")}/> : c.label}</td>
+              <td data-text={String(c.position)}><input disabled={!edit} className="adm-num" aria-label={`Order for ${c.slug}`} key={c.position} type="number" min={0} max={1000} defaultValue={c.position} onBlur={e=>{
                 const position=Number(e.target.value);
                 e.currentTarget.value=String(c.position);
                 if(position!==c.position) void act(`admin-v2/categories/${c.id}/update`,{position},"Saved.");
               }}/></td>
-              <td data-text={c.enabled?"Enabled":"Disabled"}><label className="adm-toggle"><input type="checkbox" checked={c.enabled} disabled={busy} onChange={e=>act(`admin-v2/categories/${c.id}/update`,{enabled:e.target.checked},"Saved.")}/>{c.enabled?"Enabled":"Disabled"}</label></td>
+              <td data-text={c.enabled?"Enabled":"Disabled"}><label className="adm-toggle"><input type="checkbox" checked={c.enabled} disabled={busy || !edit} onChange={e=>act(`admin-v2/categories/${c.id}/update`,{enabled:e.target.checked},"Saved.")}/>{c.enabled?"Enabled":"Disabled"}</label></td>
             </tr>
           ))}
       </Table>

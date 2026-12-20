@@ -2,9 +2,10 @@
 // Side panel of the staff console on wide screens: work that waits, recent staff actions and import health.
 // Every row comes from an existing admin API; a section the role may not read is left out.
 import Link from "next/link";
+import { canOpen } from "@/lib/admin/screens";
 import { useSyncExternalStore } from "react";
 import { Activity, BarChart3, CalendarDays, Compass, Database, ShieldAlert, Users } from "lucide-react";
-import { CompactEmpty, Status, useAdmin, when, words } from "./kit";
+import { CompactEmpty, Status, usePerms, useAdmin, when, words } from "./kit";
 
 /** Modules with compact tables. Wide tables keep the full width. */
 export const SIDE_MODULES = new Set([
@@ -36,8 +37,10 @@ const SHORTCUTS = [
   { href: "/admin/analytics", label: "Insights & analytics", Icon: BarChart3, accent: "blue" },
 ] as const;
 
+type StaffAction = { id: string; action: string; createdAt: string; actor: { username: string } | null };
+
 function Panel({ work }: { work: Work[] }) {
-  const actions = useAdmin<{ rows: { id: string; action: string; createdAt: string; actor: { username: string } | null }[] }>("console/audit?action=admin.&take=6");
+  const { permissions } = usePerms();
   const imports = useAdmin<{ items: { id: string; source?: { name: string }; status: string; createdAt: string }[] }>("admin-sources/jobs?page=1");
   const known = work.filter((w) => w.count != null);
   return (
@@ -70,7 +73,7 @@ function Panel({ work }: { work: Work[] }) {
           </div>
         </div>
         <ul>
-          {SHORTCUTS.map(({ href, label, Icon, accent }) => (
+          {SHORTCUTS.filter((s) => canOpen(permissions, s.href.slice("/admin/".length))).map(({ href, label, Icon, accent }) => (
             <li key={href}>
               <Link className={`adm-shortcut adm-accent-${accent}`} href={href}>
                 <span className="adm-shortcut__icon" aria-hidden="true"><Icon size={16} /></span>
@@ -80,33 +83,7 @@ function Panel({ work }: { work: Work[] }) {
           ))}
         </ul>
       </section>
-      {actions.data && (
-        <section className="adm-accent-purple">
-          <div className="adm-card-head">
-            <div className="adm-card-head__title">
-              <span className="adm-card-tile" aria-hidden="true"><Activity size={17} /></span>
-              <h2>Recent staff actions</h2>
-            </div>
-          </div>
-          {actions.data.rows.length ? (
-            <ul>
-              {actions.data.rows.slice(0, 6).map((a) => (
-                <li key={a.id} className="adm-side__event">
-                  <strong>{words(a.action)}</strong>
-                  <small>
-                    {a.actor ? `@${a.actor.username}` : "system"} · {when(a.createdAt)}
-                  </small>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <CompactEmpty>No staff actions recorded yet.</CompactEmpty>
-          )}
-          <Link className="adm-link" href="/admin/audit">
-            Open audit log
-          </Link>
-        </section>
-      )}
+      {canOpen(permissions, "audit") && <RecentActions />}
       {imports.data && imports.data.items.length > 0 && (
         <section className="adm-accent-teal">
           <div className="adm-card-head">
@@ -131,5 +108,38 @@ function Panel({ work }: { work: Work[] }) {
         </section>
       )}
     </aside>
+  );
+}
+
+/** Own component, so the audit log is only requested for roles that may read it. */
+function RecentActions() {
+  const actions = useAdmin<{ rows: StaffAction[] }>("console/audit?action=admin.&take=6");
+  if (!actions.data) return null;
+  return (
+    <section className="adm-accent-purple">
+      <div className="adm-card-head">
+        <div className="adm-card-head__title">
+          <span className="adm-card-tile" aria-hidden="true"><Activity size={17} /></span>
+          <h2>Recent staff actions</h2>
+        </div>
+      </div>
+      {actions.data.rows.length ? (
+        <ul>
+          {actions.data.rows.slice(0, 6).map((a) => (
+            <li key={a.id} className="adm-side__event">
+              <strong>{words(a.action)}</strong>
+              <small>
+                {a.actor ? `@${a.actor.username}` : "system"} · {when(a.createdAt)}
+              </small>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <CompactEmpty>No staff actions recorded yet.</CompactEmpty>
+      )}
+      <Link className="adm-link" href="/admin/audit">
+        Open audit log
+      </Link>
+    </section>
   );
 }

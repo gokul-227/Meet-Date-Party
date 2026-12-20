@@ -56,6 +56,7 @@ export function AdminModeration() {
                 <td>
                   {status === "OPEN" ? (
                     <RowActions
+                      need="reports.manage"
                       base={`admin-v2/reports/${r.id}`}
                       onDone={reload}
                       actions={[
@@ -104,7 +105,7 @@ export function AdminAge() {
               <td><Status value={v.status} />{v.note && <div className="adm-meta">{v.note}</div>}</td>
               <td>
                 {v.status === "PENDING" ? (
-                  <RowActions base={`admin-v2/age/${v.id}`} onDone={reload} actions={[{ key: "approve", label: "Approve", tone: "primary" }, { key: "reject", label: "Reject", tone: "danger" }]} />
+                  <RowActions need="content.moderate" base={`admin-v2/age/${v.id}`} onDone={reload} actions={[{ key: "approve", label: "Approve", tone: "primary" }, { key: "reject", label: "Reject", tone: "danger" }]} />
                 ) : "Reviewed"}
               </td>
             </tr>
@@ -137,7 +138,7 @@ export function AdminPayouts() {
               <td><Status value={p.status} /></td>
               <td>
                 {p.status === "PENDING_REVIEW" ? (
-                  <RowActions base={`admin-v2/payouts/${p.id}`} onDone={reload} actions={[{ key: "approve", label: "Approve", tone: "primary" }, { key: "reject", label: "Reject", tone: "danger" }]} />
+                  <RowActions need="billing.manage" base={`admin-v2/payouts/${p.id}`} onDone={reload} actions={[{ key: "approve", label: "Approve", tone: "primary" }, { key: "reject", label: "Reject", tone: "danger" }]} />
                 ) : "Reviewed"}
               </td>
             </tr>

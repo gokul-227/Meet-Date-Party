@@ -2,7 +2,7 @@
 // Admin data-aggregation panels (PART 6.5): /admin/sources, /admin/imports, /admin/duplicates, /admin/geo.
 // Rendered by ./console.tsx. All data comes from the admin-sources API; nothing here is invented.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Donut, Drawer, Empty, Failure, Head, Kpi, Loading, Monogram, Table, when } from "./kit";
+import { Can, Donut, Drawer, Empty, Failure, Head, Kpi, Loading, Monogram, Table, usePerms, when } from "./kit";
 import { api } from "@/lib/client";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 
@@ -229,6 +229,7 @@ function CreateSource({ connectors, onCreated }: { connectors: ConnectorInfo[]; 
 }
 
 function SourcesPanel() {
+  const edit = usePerms().can("data.manage");
   const confirm = useConfirm();
   const { data, error, loading, reload } = useLoad<{ sources: Source[]; connectors: ConnectorInfo[]; canStoreKeys: boolean }>("admin-sources");
   const [open, setOpen] = useState<{ id: string; tab: "settings" | "records" } | null>(null);
@@ -293,7 +294,7 @@ function SourcesPanel() {
         <div className="mdp-card">
           <Empty title="No data sources registered yet">
             <p>Seed the default registry (GeoNames enabled; OSM, Wikidata, Ticketmaster, Paris and NYC disabled), or add one below.</p>
-            <button className="mdp-btn mdp-primary" onClick={seed}>Seed default sources</button>
+            <Can p="data.manage"><button className="mdp-btn mdp-primary" onClick={seed}>Seed default sources</button></Can>
             {seedError && <p className="mdp-error" role="alert">{seedError}</p>}
           </Empty>
         </div>
@@ -319,7 +320,7 @@ function SourcesPanel() {
                       </td>
                       <td data-text={s.enabled?"Enabled":"Disabled"}>
                         <label className="mdp-data-switch">
-                          <input type="checkbox" role="switch" checked={s.enabled} disabled={busy === s.id || (!s.enabled && keyMissing)} onChange={(e) => void mutate(s, "update", { enabled: e.target.checked })} aria-label={`${s.enabled ? "Disable" : "Enable"} ${s.name}`} />
+                          <input type="checkbox" role="switch" checked={s.enabled} disabled={!edit || busy === s.id || (!s.enabled && keyMissing)} onChange={(e) => void mutate(s, "update", { enabled: e.target.checked })} aria-label={`${s.enabled ? "Disable" : "Enable"} ${s.name}`} />
                           <span aria-hidden="true" />
                         </label>
                         {!s.enabled && keyMissing && <div className="mdp-muted">Needs an API key</div>}
@@ -327,9 +328,9 @@ function SourcesPanel() {
                       <td data-text={String(s.syncIntervalMinutes)}>
                         <form className="mdp-data-interval" onSubmit={(e) => { e.preventDefault(); void mutate(s, "update", { syncIntervalMinutes: iv }); }}>
                           <label className="mdp-sr" htmlFor={`iv-${s.id}`}>Sync interval in minutes for {s.name}</label>
-                          <input id={`iv-${s.id}`} type="number" min={15} max={525600} value={iv} onChange={(e) => setIntervals((m) => ({ ...m, [s.id]: Number(e.target.value) }))} />
+                          <input id={`iv-${s.id}`} disabled={!edit} type="number" min={15} max={525600} value={iv} onChange={(e) => setIntervals((m) => ({ ...m, [s.id]: Number(e.target.value) }))} />
                           <span className="mdp-muted">min</span>
-                          <button className="mdp-btn" disabled={busy === s.id || iv === s.syncIntervalMinutes}>Set</button>
+                          {edit && <button className="mdp-btn" disabled={busy === s.id || iv === s.syncIntervalMinutes}>Set</button>}
                         </form>
                       </td>
                       <td>{s.license || <span className="mdp-badge">Missing</span>}<div className="mdp-muted">Commercial: {s.commercialUse.toLowerCase()}</div></td>
@@ -343,10 +344,10 @@ function SourcesPanel() {
                       <td>{s.records.toLocaleString("en-GB")}</td>
                       <td>
                         <div className="mdp-data-actions">
-                          <button className="mdp-btn mdp-primary" disabled={running || busy === s.id || keyMissing || !s.license} title={keyMissing ? "Store an API key first" : !s.license ? "Record the licence first" : running ? "Import in progress" : undefined} onClick={() => void mutate(s, "run", { params: {} })}>
+                          {edit && <button className="mdp-btn mdp-primary" disabled={running || busy === s.id || keyMissing || !s.license} title={keyMissing ? "Store an API key first" : !s.license ? "Record the licence first" : running ? "Import in progress" : undefined} onClick={() => void mutate(s, "run", { params: {} })}>
                             {running ? "Running…" : "Run now"}
-                          </button>
-                          <button className="mdp-btn" aria-expanded={open?.id === s.id && open.tab === "settings"} onClick={() => setOpen(open?.id === s.id && open.tab === "settings" ? null : { id: s.id, tab: "settings" })}>Settings</button>
+                          </button>}
+                          {edit && <button className="mdp-btn" aria-expanded={open?.id === s.id && open.tab === "settings"} onClick={() => setOpen(open?.id === s.id && open.tab === "settings" ? null : { id: s.id, tab: "settings" })}>Settings</button>}
                           <button className="mdp-btn" aria-expanded={open?.id === s.id && open.tab === "records"} onClick={() => setOpen(open?.id === s.id && open.tab === "records" ? null : { id: s.id, tab: "records" })}>Records</button>
                           {j && <a className="mdp-btn" href={`/admin/imports?job=${j.id}`}>Last job</a>}
                         </div>
@@ -367,7 +368,7 @@ function SourcesPanel() {
           })()}
         </div>
       )}
-      <CreateSource connectors={data.connectors} onCreated={() => void reload()} />
+      <Can p="data.manage"><CreateSource connectors={data.connectors} onCreated={() => void reload()} /></Can>
     </>
   );
 }
@@ -469,6 +470,7 @@ const SIDE_FIELDS: Record<string, [string, string][]> = {
 };
 
 function DuplicatesPanel() {
+  const edit = usePerms().can("data.manage");
   const askConfirm = useConfirm();
   const [status, setStatus] = useState("OPEN");
   const [c,setCandidate]=useState<Candidate|null>(null);
@@ -539,7 +541,7 @@ function DuplicatesPanel() {
               </tbody>
             </table>
           </div>
-          {c.status === "OPEN" && (
+          {c.status === "OPEN" && edit && (
             <div className="mdp-data-actions">
               <button className="mdp-btn mdp-primary" disabled={busy === c.id || !c.primary || !c.duplicate} onClick={() => void resolve(c, "merge")}>Merge into primary</button>
               <button className="mdp-btn" disabled={busy === c.id} onClick={() => void resolve(c, "dismiss")}>Not a duplicate</button>

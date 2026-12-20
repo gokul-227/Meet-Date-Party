@@ -21,9 +21,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AdminSide, SIDE_MODULES } from "./side";
-import { Avatar, Button, Card, Modal, ThemeToggle } from "@/components/ui";
+import { Avatar, Button, Card, EmptyState, Modal, ThemeToggle } from "@/components/ui";
 import { api } from "@/lib/client";
-import { Filter, Empty } from "./kit";
+import { canChange, canOpen } from "@/lib/admin/screens";
+import { Filter, Empty, EmptyIllustration, StaffPerms } from "./kit";
 import { AdminSources } from "./sources";
 import { AdminEvents, AdminNightlife, AdminOrganizers, AdminVenues } from "./listings";
 import { AdminAge, AdminModeration, AdminPayouts } from "./trust";
@@ -152,8 +153,12 @@ export const SECTIONS: Section[] = [
 ];
 
 const href = (slug: string) => (slug ? "/admin/" + slug : "/admin");
-const TAB_LABELS = ["Home", "Queue", "People", "Content"];
-const tabs = SECTIONS.filter((s) => ["", "queue", "users", "posts"].includes(s.items[0][0]));
+const TAB_LABELS: Record<string, string> = { "": "Home", queue: "Queue", users: "People", posts: "Content" };
+
+/** The menu for one role: screens it may not open are left out, and a section without screens disappears. */
+export function sectionsFor(permissions: readonly string[]) {
+  return SECTIONS.map((s) => ({ ...s, items: s.items.filter(([slug]) => canOpen(permissions, slug)) })).filter((s) => s.items.length > 0);
+}
 
 function Screen({ mod }: { mod: string }) {
   switch (mod) {
@@ -259,10 +264,15 @@ const ALIAS: Record<string, string> = {
   content: "posts",
 };
 
-export default function AdminConsole({ route, staff }: { route: string; staff: { name: string; avatarId: string | null } }) {
+export type StaffMember = { id: string; name: string; avatarId: string | null; tier: string | null; permissions: string[] };
+
+export default function AdminConsole({ route, staff }: { route: string; staff: StaffMember }) {
   const raw = route.split("/").filter(Boolean)[1] ?? "";
   const mod = ALIAS[raw] ?? raw;
-  const section = SECTIONS.find((s) => s.items.some(([slug]) => slug === mod)) ?? SECTIONS[0];
+  const allowed = canOpen(staff.permissions, mod);
+  const sections = sectionsFor(staff.permissions);
+  const tabs = sections.filter((s) => s.items[0][0] in TAB_LABELS);
+  const section = sections.find((s) => s.items.some(([slug]) => slug === mod)) ?? (allowed ? sections[0] : undefined);
   const showContextRail = mod === "" || SIDE_MODULES.has(mod);
   const [badges, setBadges] = useState<Partial<Badges>>({});
   const [panel, setPanel] = useState<"More" | "Search" | "Account" | null>(null);
@@ -288,7 +298,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
   }, [mod]);
   const navigation = (
     <nav className="adm-nav" aria-label="All sections">
-      {SECTIONS.map((s) => {
+      {sections.map((s) => {
         const n = s.items.reduce((total, [, , key]) => total + (key ? (badges[key] ?? 0) : 0), 0);
         return (
           <a key={s.name} href={href(s.items[0][0])} aria-current={s === section ? "location" : undefined}>
@@ -303,6 +313,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
     </nav>
   );
   return (
+    <StaffPerms value={staff}>
     <div className="adm-shell">
       <a className="adm-skip" href="#adm-main">
         Skip to content
@@ -318,13 +329,13 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
           </button>
         </div>
         <nav className="adm-tabs" aria-label="Shortcuts">
-          {tabs.map((s, i) => (
-            <a key={s.name} className={`adm-accent-${s.accent}`} href={href(s.items[0][0])} aria-label={TAB_LABELS[i]} title={s.name} aria-current={s === section ? "location" : undefined}>
+          {tabs.map((s) => (
+            <a key={s.name} className={`adm-accent-${s.accent}`} href={href(s.items[0][0])} aria-label={TAB_LABELS[s.items[0][0]]} title={s.name} aria-current={s === section ? "location" : undefined}>
               <s.icon size={24} />
-              <span>{TAB_LABELS[i]}</span>
+              <span>{TAB_LABELS[s.items[0][0]]}</span>
             </a>
           ))}
-          <button onClick={() => setPanel("More")} aria-current={!tabs.includes(section) ? "location" : undefined}>
+          <button onClick={() => setPanel("More")} aria-current={!section || !tabs.includes(section) ? "location" : undefined}>
             <Menu size={24} />
             More
           </button>
@@ -349,7 +360,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
       </header>
       <aside className="adm-rail">{navigation}</aside>
       <main id="adm-main" className="adm-main" tabIndex={-1}>
-        {section.items.length > 1 && (
+        {section && section.items.length > 1 && (
           <nav className={`adm-subnav adm-accent-${section.accent}`} aria-label={section.name}>
             {section.items.map(([slug, label, key]) => (
               <a key={slug} href={href(slug)} aria-current={slug === mod ? "page" : undefined}>
@@ -361,11 +372,14 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
         )}
         <div className={showContextRail ? "adm-body adm-body--side" : "adm-body"}>
           <div className="adm-content">
-            <Screen key={mod} mod={mod} />
+            {allowed && !canChange(staff.permissions, mod) && (
+              <p className="adm-note">Your role can look at this page but not change it.</p>
+            )}
+            {allowed ? <Screen key={mod} mod={mod} /> : <NotYourRole />}
           </div>
           {showContextRail && (
             <AdminSide
-              work={SECTIONS.flatMap((s) => s.items)
+              work={sections.flatMap((s) => s.items)
                 .filter(([, , key]) => key)
                 .map(([slug, label, key]) => ({ href: href(slug), label, count: badges[key!] }))}
             />
@@ -448,5 +462,19 @@ export default function AdminConsole({ route, staff }: { route: string; staff: {
         </Modal>
       )}
     </div>
+    </StaffPerms>
+  );
+}
+
+function NotYourRole() {
+  return (
+    <Card pad>
+      <EmptyState icon={<EmptyIllustration />} title="Not part of your role" headingLevel={1}>
+        <p>This section is for administrators. An owner can change your access in Staff and roles.</p>
+        <Button variant="primary" href="/admin">
+          Back to overview
+        </Button>
+      </EmptyState>
+    </Card>
   );
 }

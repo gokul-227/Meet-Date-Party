@@ -3,6 +3,7 @@ import { AdminConsole, AuthScreen, DiscoveryExperience, Experience, Landing, Sta
 import { loginRedirect, safeNextPath } from "@/lib/login-redirect";
 import { oauthErrorMessage } from "@/lib/auth-messages";
 import { CONSOLE_SCREENS } from "@/lib/admin/routes";
+import { permissionsOf, staffTier } from "@/lib/admin/permissions";
 import { headers } from "next/headers";
 import { hostOnly, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
 import { viewer, pendingViewer } from "@/lib/security";
@@ -176,7 +177,7 @@ export default async function Page({
     // Signed in but not staff: a real 404 status (CODE-021), not a 200 "Staff only" page; it also does not
     // confirm that the console exists.
     if (user.role !== "ADMIN" || user.suspended) notFound();
-    return <AdminConsole route={route} staff={{ name: user.name, avatarId: user.avatarId }} />;
+    return <AdminConsole route={route} staff={{ id: user.id, name: user.name, avatarId: user.avatarId, tier: staffTier(user), permissions: permissionsOf(user) }} />;
   }
   if (discoveryPublic.has(segments[0] ?? "") || discoveryPrivate.has(segments[0] ?? "")) {
     if (segments.length > 4 || !isKnownDiscoveryPath(segments)) notFound();

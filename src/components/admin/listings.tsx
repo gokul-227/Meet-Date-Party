@@ -1,7 +1,7 @@
 "use client";
 // Admin listing modules: events, venues, organizers, communities, nightlife (creator-admin agent).
 import { useState } from "react";
-import { Empty, Failure, Filter, Head, Kpi, Loading, Monogram, RowActions, Search, Status, Table, useAdmin, useConfirm, when, UserIdentity, type Action, type UserCard } from "./kit";
+import { Can, Empty, Failure, Filter, Head, Kpi, Loading, Monogram, RowActions, Search, Status, Table, useAdmin, useConfirm, when, UserIdentity, type Action, type UserCard } from "./kit";
 
 type EventRow = {
   id: string; slug: string; title: string; status: string; visibility: string; startsAt: string; category: string; tags: string[];
@@ -63,8 +63,8 @@ export function AdminEvents({ nightlife = false, query = "" }: { nightlife?: boo
               <td><Status value={e.status} /></td>
               <td>{e.sourceKey ?? <UserIdentity user={e.createdBy} />}</td>
               <td>
-                <RowActions base={`admin-v2/events/${e.id}`} actions={eventActions(e)} onDone={reload} />
-                <button className="mdp-btn adm-sm adm-danger" onClick={() => del.ask({ title: `Delete "${e.title}" permanently?`, text: "Saved items and source links are removed too. Hide it instead to keep it.", path: `console/events/${e.id}/delete`, danger: true, reason: "required", typeToConfirm: "DELETE", label: "Delete event" })}>Delete</button>
+                <RowActions need="listings.manage" base={`admin-v2/events/${e.id}`} actions={eventActions(e)} onDone={reload} />
+                <Can p="listings.manage"><button className="mdp-btn adm-sm adm-danger" onClick={() => del.ask({ title: `Delete "${e.title}" permanently?`, text: "Saved items and source links are removed too. Hide it instead to keep it.", path: `console/events/${e.id}/delete`, danger: true, reason: "required", typeToConfirm: "DELETE", label: "Delete event" })}>Delete</button></Can>
               </td>
             </tr>
           ))}
@@ -134,7 +134,7 @@ export function AdminVenues({ nightlife = false, query = "" }: { nightlife?: boo
               <td>{v.city.name}</td>
               <td><Status value={v.status} /></td>
               <td>{v.claimedBy ? <span>Claimed by <UserIdentity user={v.claimedBy} /></span> : v.sourceKey ?? "User submission"}</td>
-              <td><RowActions base={`admin-v2/venues/${v.id}`} actions={actions(v)} onDone={reload} /></td>
+              <td><RowActions need="listings.manage" base={`admin-v2/venues/${v.id}`} actions={actions(v)} onDone={reload} /></td>
             </tr>
           ))}
       </Table>
@@ -179,7 +179,7 @@ export function AdminOrganizers() {
               <td>{o.owner ? <UserIdentity user={o.owner} /> : o.sourceKey ?? "—"}</td>
               <td><Status value={o.verified ? "VERIFIED" : "UNVERIFIED"} /></td>
               <td>
-                <RowActions base={`admin-v2/organizers/${o.id}`} actions={[o.verified ? { key: "unverify", label: "Remove verification", tone: "danger" } : { key: "verify", label: "Verify", tone: "primary" }]} onDone={reload} />
+                <RowActions need="listings.manage" base={`admin-v2/organizers/${o.id}`} actions={[o.verified ? { key: "unverify", label: "Remove verification", tone: "danger" } : { key: "verify", label: "Verify", tone: "primary" }]} onDone={reload} />
               </td>
             </tr>
           ))}

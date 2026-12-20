@@ -9,7 +9,7 @@ import { Button, Card } from "@/components/ui";
 import { api } from "@/lib/client";
 import { Activity, Database, Megaphone, Server, ShieldAlert, Users } from "lucide-react";
 import { AdminIntegrations as SlackLinkPanel } from "./slack-link";
-import { Columns, CompactEmpty, Donut, Drawer, Empty, Failure, Head, Kpi, ListBody, Loading, Masked, Meter, Monogram, Search, Select, Status, Table, Toolbar, adminPost, useAdmin, useConfirm, useList, when, words, signupHint } from "./kit";
+import { Columns, CompactEmpty, Donut, Drawer, Empty, Failure, Head, Kpi, ListBody, Loading, Masked, Meter, Monogram, Search, Select, Status, Table, Toolbar, adminPost, useAdmin, useConfirm, useList, usePerms, when, words, signupHint } from "./kit";
 
 // ───────────── Dashboard ─────────────
 type Kpis = { users: number; signupsToday: number; signups7d: number; dau: number; eventsLive: number; venues: number; communities: number; posts: number; creators: number; datingProfiles: number | null; activeSubscriptions: number; revenue30dCents: number; queues: { openReports: number; pendingCreators: number; openTickets: number; openIncidents: number } };
@@ -17,6 +17,7 @@ type Series = { day: string; n: number }[];
 type Health = { db: { ok: boolean; ms: number }; deploy: { runningSha: string | null; recordedSha: string | null; at: string | null }; refresh: { id: string; status: string; startedAt: string; finishedAt: string | null; running: number } | null; usage: { name: string; used: number; limit: number; unit: string }[]; uptimeSeconds: number };
 
 export function AdminDashboard() {
+  const perms = usePerms();
   const k = useAdmin<Kpis>("console/dashboard");
   const c = useAdmin<{ signups: Series; posts: Series; events: Series }>("console/dashboard/charts");
   const h = useAdmin<Health>("console/dashboard/health");
@@ -154,7 +155,7 @@ export function AdminDashboard() {
             <Link href="/admin/queue"><Kpi label="Open reports" hint="Social reports; dating reports are in the queue" value={d.queues.openReports} tone={d.queues.openReports ? "warn" : "ok"} /></Link>
             <Link href="/admin/creators"><Kpi label="Creators awaiting approval" value={d.queues.pendingCreators} tone={d.queues.pendingCreators ? "warn" : "ok"} /></Link>
             <Link href="/admin/support"><Kpi label="Open tickets" value={d.queues.openTickets} tone={d.queues.openTickets ? "warn" : "ok"} /></Link>
-            <Link href="/admin/incidents"><Kpi label="Open incidents" value={d.queues.openIncidents} tone={d.queues.openIncidents ? "bad" : "ok"} /></Link>
+            {perms.can("platform.read") ? <Link href="/admin/incidents"><Kpi label="Open incidents" value={d.queues.openIncidents} tone={d.queues.openIncidents ? "bad" : "ok"} /></Link> : <Kpi label="Open incidents" value={d.queues.openIncidents} tone={d.queues.openIncidents ? "bad" : "ok"} />}
           </div>
         </>
       )}

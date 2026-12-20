@@ -1,6 +1,7 @@
 import { createElement as element } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { PERMISSIONS } from "@/lib/admin/permissions";
 import { CONSOLE_SCREENS } from "@/lib/admin/routes";
 import AdminConsole, { SECTIONS } from "@/components/admin/console";
 import { Table } from "@/components/admin/kit";
@@ -21,7 +22,7 @@ describe("Staff console layout", () => {
   });
 
   it.each([...routes, ...aliases])("renders the shell for /admin/%s before fetching data", (slug) => {
-    const html = renderToStaticMarkup(element(AdminConsole, { route: "/admin/" + slug, staff: { name: "", avatarId: null } }));
+    const html = renderToStaticMarkup(element(AdminConsole, { route: "/admin/" + slug, staff: { id: "s1", name: "", avatarId: null, tier: "OWNER", permissions: Object.keys(PERMISSIONS) } }));
     expect(html).toContain('id="adm-main"');
     expect(html).toContain('aria-label="All sections"');
     expect(html).toContain(">More</button>");

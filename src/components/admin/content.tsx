@@ -1,7 +1,7 @@
 "use client";
 // Trust & content: creator approvals, blocks, posts, comments, outings, communities, event delete.
 import { Button } from "@/components/ui";
-import { Head, ListBody, Monogram, Search, Select, Status, Toolbar, useConfirm, useList, when, UserIdentity, type UserCard } from "./kit";
+import { Can, Head, ListBody, Monogram, Search, Select, Status, Toolbar, useConfirm, useList, when, UserIdentity, type UserCard } from "./kit";
 
 type Creator = { id: string; verification: string; verificationNote: string; category: string; bio: string; updatedAt: string; user: { id: string; username: string; name: string; email: string } };
 export function AdminCreators() {
@@ -20,8 +20,8 @@ export function AdminCreators() {
             <td><span className="adm-identity"><Monogram label={c.user.name || c.user.username} /><span><strong>{c.user.name}</strong><br /><span className="mdp-muted">@{c.user.username} · {c.user.email}</span></span></span></td>
             <td>{c.category}</td><td className="adm-clip">{c.bio || "—"}</td><td><Status value={c.verification} />{c.verificationNote && <div className="mdp-muted">{c.verificationNote}</div>}</td><td data-sort={c.updatedAt ?? ""}>{when(c.updatedAt)}</td>
             <td className="adm-actions">
-              {c.verification !== "APPROVED" && <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve @${c.user.username}?`, text: "They can post right away and are notified.", path: `console/creators/${c.user.id}/approve`, label: "Approve" })}>Approve</Button>}
-              {c.verification !== "REJECTED" && <Button size="sm" onClick={() => ask({ title: `Reject @${c.user.username}?`, text: "The reason is sent to the creator.", path: `console/creators/${c.user.id}/reject`, danger: true, reason: "required", label: "Reject" })}>Reject</Button>}
+              {c.verification !== "APPROVED" && <Can p="content.moderate"><Button size="sm" variant="primary" onClick={() => ask({ title: `Approve @${c.user.username}?`, text: "They can post right away and are notified.", path: `console/creators/${c.user.id}/approve`, label: "Approve" })}>Approve</Button></Can>}
+              {c.verification !== "REJECTED" && <Can p="content.moderate"><Button size="sm" onClick={() => ask({ title: `Reject @${c.user.username}?`, text: "The reason is sent to the creator.", path: `console/creators/${c.user.id}/reject`, danger: true, reason: "required", label: "Reject" })}>Reject</Button></Can>}
             </td>
           </tr>
         )} />
@@ -41,7 +41,7 @@ export function AdminBlocks() {
       <ListBody state={list} caption="Blocks" cols={["Blocker", "Blocked", "Since", "Actions"]} empty="No blocks."
         row={(b) => (
           <tr key={b.id}><td><UserIdentity user={b.blocker} /></td><td><UserIdentity user={b.blocked} /></td><td data-sort={b.createdAt ?? ""}>{when(b.createdAt)}</td>
-            <td><Button size="sm" onClick={() => ask({ title: "Remove this block?", path: `console/blocks/${b.id}/remove`, danger: true, reason: "required", label: "Remove block" })}>Remove</Button></td></tr>
+            <td><Can p="content.moderate"><Button size="sm" onClick={() => ask({ title: "Remove this block?", path: `console/blocks/${b.id}/remove`, danger: true, reason: "required", label: "Remove block" })}>Remove</Button></Can></td></tr>
         )} />
       {dialog}
     </section>
@@ -66,8 +66,8 @@ export function AdminPosts({ query = "" }: { query?: string }) {
             <td>{p._count.likes} likes · {p._count.comments} comments{p._count.reports ? ` · ${p._count.reports} report${p._count.reports === 1 ? "" : "s"}` : ""}</td><td data-sort={p.createdAt ?? ""}>{when(p.createdAt)}</td>
             <td><Status value={p.removed ? "REMOVED" : "LIVE"} /></td>
             <td>{p.removed
-              ? <Button size="sm" onClick={() => ask({ title: "Restore this post?", path: `console/posts/${p.id}/restore` })}>Restore</Button>
-              : <Button size="sm" onClick={() => ask({ title: "Remove this post?", path: `console/posts/${p.id}/remove`, danger: true, reason: "required", label: "Remove" })}>Remove</Button>}</td>
+              ? <Can p="content.moderate"><Button size="sm" onClick={() => ask({ title: "Restore this post?", path: `console/posts/${p.id}/restore` })}>Restore</Button></Can>
+              : <Can p="content.moderate"><Button size="sm" onClick={() => ask({ title: "Remove this post?", path: `console/posts/${p.id}/remove`, danger: true, reason: "required", label: "Remove" })}>Remove</Button></Can>}</td>
           </tr>
         )} />
       {dialog}
@@ -86,7 +86,7 @@ export function AdminComments() {
       <ListBody state={list} caption="Comments" cols={["Comment", "Author", "Post", "Posted", "Actions"]} empty="No comments."
         row={(c) => (
           <tr key={c.id}><td className="adm-clip">{c.body}</td><td><UserIdentity user={c.author} /></td><td><code>{c.postId.slice(0, 10)}</code></td><td data-sort={c.createdAt ?? ""}>{when(c.createdAt)}</td>
-            <td><Button size="sm" onClick={() => ask({ title: "Delete this comment?", text: "Comments are deleted permanently.", path: `console/comments/${c.id}/delete`, danger: true, reason: "required", label: "Delete" })}>Delete</Button></td></tr>
+            <td><Can p="content.moderate"><Button size="sm" onClick={() => ask({ title: "Delete this comment?", text: "Comments are deleted permanently.", path: `console/comments/${c.id}/delete`, danger: true, reason: "required", label: "Delete" })}>Delete</Button></Can></td></tr>
         )} />
       {dialog}
     </section>
@@ -108,7 +108,7 @@ export function AdminOutings() {
         row={(o) => (
           <tr key={o.id}><td><span className="adm-identity"><Monogram label={o.title} shape="square" /><span><strong>{o.title}</strong><br /><span className="mdp-muted">{o.kind.replace(/_/g, " ").toLowerCase()}</span></span></span></td><td><UserIdentity user={o.host} /></td><td>{o.city.name}</td><td data-sort={o.startsAt ?? ""}>{when(o.startsAt)}</td>
             <td>{o._count.members}/{o.maxSize}</td><td><Status value={o.status} /></td>
-            <td>{o.status !== "CANCELED" && <Button size="sm" onClick={() => ask({ title: `Cancel "${o.title}"?`, path: `console/outings/${o.id}/cancel`, danger: true, reason: "required", label: "Cancel outing" })}>Cancel</Button>}</td></tr>
+            <td>{o.status !== "CANCELED" && <Can p="content.moderate"><Button size="sm" onClick={() => ask({ title: `Cancel "${o.title}"?`, path: `console/outings/${o.id}/cancel`, danger: true, reason: "required", label: "Cancel outing" })}>Cancel</Button></Can>}</td></tr>
         )} />
       {dialog}
     </section>
@@ -134,11 +134,11 @@ export function AdminCommunitiesV3() {
             <td><UserIdentity user={c.owner} /></td><td>{c.city?.name ?? "—"}</td><td>{c.memberCount}</td>
             <td>{c.official && <Status value="OFFICIAL" />} {c.featured && <Status value="FEATURED" />} {c.removed && <Status value="HIDDEN" />}</td>
             <td className="adm-actions">
-              <Button size="sm" onClick={() => ask({ title: c.featured ? "Unfeature?" : "Feature this community?", path: `${base(c)}/${c.featured ? "unfeature" : "feature"}` })}>{c.featured ? "Unfeature" : "Feature"}</Button>
-              {!c.official && <Button size="sm" onClick={() => ask({ title: "Make official?", text: "Transfers ownership to the official account. The previous owner is kept in the audit log.", path: `${base(c)}/official`, reason: "required", label: "Make official" })}>Make official</Button>}
+              <Can p="listings.manage"><Button size="sm" onClick={() => ask({ title: c.featured ? "Unfeature?" : "Feature this community?", path: `${base(c)}/${c.featured ? "unfeature" : "feature"}` })}>{c.featured ? "Unfeature" : "Feature"}</Button></Can>
+              {!c.official && <Can p="listings.manage"><Button size="sm" onClick={() => ask({ title: "Make official?", text: "Transfers ownership to the official account. The previous owner is kept in the audit log.", path: `${base(c)}/official`, reason: "required", label: "Make official" })}>Make official</Button></Can>}
               {c.removed
-                ? <Button size="sm" onClick={() => ask({ title: "Unhide?", path: `${base(c)}/unhide` })}>Unhide</Button>
-                : <Button size="sm" onClick={() => ask({ title: `Hide "${c.name}"?`, path: `${base(c)}/hide`, danger: true, reason: "required", label: "Hide" })}>Hide</Button>}
+                ? <Can p="content.moderate"><Button size="sm" onClick={() => ask({ title: "Unhide?", path: `${base(c)}/unhide` })}>Unhide</Button></Can>
+                : <Can p="content.moderate"><Button size="sm" onClick={() => ask({ title: `Hide "${c.name}"?`, path: `${base(c)}/hide`, danger: true, reason: "required", label: "Hide" })}>Hide</Button></Can>}
             </td>
           </tr>
         )} />

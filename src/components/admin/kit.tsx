@@ -1,7 +1,8 @@
 "use client";
 // Shared admin UI helpers (creator-admin agent).
-import { Fragment, Children, cloneElement, isValidElement, useId, useCallback, useEffect, useState } from "react";
+import { Fragment, Children, cloneElement, createContext, isValidElement, useContext, useId, useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import type { Permission } from "@/lib/admin/permissions";
 import { Button, EmptyState, ErrorState, Modal, Skeleton } from "@/components/ui";
 import { Activity, BarChart3, CalendarDays, CircleDollarSign, Database, LayoutDashboard, Newspaper, Settings, Shield, ShieldAlert, TrendingDown, TrendingUp, Users } from "lucide-react";
 
@@ -207,7 +208,8 @@ export function Search({ value, onChange, label = "Search" }: { value: string; o
 export type Action = { key: string; label: string; tone?: "primary" | "danger"; extra?: Record<string, unknown>; confirm?: boolean };
 
 // Row actions: each opens a confirmation with an audit note, then POSTs to `${base}/${action}`.
-export function RowActions({ base, actions, onDone }: { base: string; actions: Action[]; onDone: () => void }) {
+export function RowActions({ base, need, actions, onDone }: { base: string; need: Permission; actions: Action[]; onDone: () => void }) {
+  const allowed = usePerms().can(need);
   const [open, setOpen] = useState<Action | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -226,6 +228,7 @@ export function RowActions({ base, actions, onDone }: { base: string; actions: A
       setBusy(false);
     }
   }
+  if (!allowed) return null;
   return (
     <div className="adm-actions">
       {open && (
@@ -630,16 +633,26 @@ export function ConfirmDialog({ spec, onClose, onDone }: { spec: ConfirmSpec; on
 // ── Permissions (from GET console/me). Only hides controls; every API re-checks server-side. ──
 type Me = { id?: string; tier: string | null; permissions: string[] };
 let meCache: Promise<Me> | null = null;
+/** The signed-in staff member's rights, given by the server page. Without a provider the kit asks console/me. */
+export const StaffPerms = createContext<Me | null>(null);
 export function usePerms() {
-  const [me, setMe] = useState<Me | null>(null);
+  const given = useContext(StaffPerms);
+  const [asked, setMe] = useState<Me | null>(null);
+  const me = given ?? asked;
   useEffect(() => {
+    if (given) return;
     let live = true;
     (meCache ??= api<Me>("console/me").catch(() => ({ tier: null, permissions: [] }))).then((m) => live && setMe(m));
     return () => {
       live = false;
     };
-  }, []);
-  return { me: me?.id ?? null, tier: me?.tier ?? null, can: (p: string) => !!me?.permissions.includes(p), ready: !!me };
+  }, [given]);
+  return { me: me?.id ?? null, tier: me?.tier ?? null, permissions: me?.permissions ?? [], can: (p: string) => !!me?.permissions.includes(p), ready: !!me };
+}
+
+/** Shows its children only to staff who hold permission `p`. The server checks again. */
+export function Can({ p, children }: { p: Permission; children: React.ReactNode }) {
+  return usePerms().can(p) ? <>{children}</> : null;
 }
 
 /** Masked value (email / IP). "Show" calls an audited reveal endpoint; the full value is never in list payloads. */
