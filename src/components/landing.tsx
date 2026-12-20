@@ -74,9 +74,13 @@ export default function Landing({
               </span>
               <h1>Make plans in your city</h1>
               <p>
-                Discover real events tonight, join active communities, and meet people who want to go out too.
+                Discover real events tonight, join local communities, and meet people who want to go out too.
               </p>
               <div className="pub-hero__actions">
+                {/* The form sits beside the hero on wide screens and below it on phones. */}
+                <a className="pub-hero__btn pub-hero__btn--primary pub-hero__join" href="#join">
+                  Join free
+                </a>
                 <Link className="pub-hero__btn pub-hero__btn--primary" href="/events">
                   <CalendarDays size={18} aria-hidden /> Explore events
                 </Link>

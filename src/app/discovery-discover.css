@@ -148,3 +148,6 @@
 .dsc .dsc-catrow .dsc-catrow__n { color: #fff; }
 .dsc .dsc-catrow .dsc-catrow__bar { background: rgb(255 255 255 / 75%); }
 .dsc-city-bar a { color: var(--brand-text); }
+
+/* City pages: a lower banner keeps the first events in view. */
+.dsc-city-hero { min-height: clamp(150px, 17vw, 230px); }

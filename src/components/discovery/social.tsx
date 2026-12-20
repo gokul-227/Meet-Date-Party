@@ -8,6 +8,8 @@ import type { ModuleProps } from "./router";
 import { ChatPanel } from "./soc-chat";
 import { Bookmark, CalendarDays, Check, Clapperboard, FileText, Handshake, Heart, MessageCircle, MessagesSquare, Share2, Store, Ticket, UsersRound, Volume2, VolumeX } from "lucide-react";
 import { Button, Card, Chip, EmptyState, ErrorState, ListSkeleton, PillRow, useToast } from "@/components/ui";
+import { GateButton } from "@/components/auth-gate";
+import { EmptyArt } from "@/components/artwork/empty-art";
 import { RemoteImg } from "@/components/remote-img";
 import { SuggestedCommunities, SuggestedCreators, SuggestedEvents } from "@/components/suggestions";
 import { communityCover, eventCover, outingCover, venueCover } from "@/lib/media/covers";
@@ -17,7 +19,8 @@ import { ErrorBox, SignInPrompt, Skeleton, type UserCard, ago, label, useAction,
 
 export function SocialModule(props: ModuleProps) {
   const [head, a] = props.segments;
-  if (!props.me) return <SignInPrompt what={head === "videos" ? "watch videos" : head === "saved" ? "see your saved items" : "use chats"} headingLevel={1} />;
+  if (!props.me && head === "videos") return <VideosVisitor />;
+  if (!props.me) return <SignInPrompt what={head === "saved" ? "see your saved items" : "use chats"} headingLevel={1} />;
   if (head === "videos") return <Videos />;
   if (head === "saved") return <Saved />;
   if (head === "chats" && a) return <ChatPanel conversationId={a} />;
@@ -26,6 +29,32 @@ export function SocialModule(props: ModuleProps) {
 
 // ── Videos ──
 type FeedItem = { id: string; author: UserCard; body: string | null; media: { id: string; mime: string }[]; likeCount: number; commentCount: number; liked: boolean; createdAt: string };
+
+/** Videos come from the creators a member follows, so a visitor gets the way there instead of a locked door. */
+function VideosVisitor() {
+  return (
+    <div className="mdp-stack">
+      <section className="ui-card soc-videos-intro" aria-labelledby="vid-h">
+        <EmptyArt name="video" />
+        <div>
+          <h1 id="vid-h">Short videos from creators you follow</h1>
+          <p>Join free and follow a few creators. The videos they post then play here.</p>
+          <div className="soc-actions">
+            <GateButton action="other" title="Sign up to watch videos" className="ui-btn ui-btn--primary">
+              Join free
+            </GateButton>
+            <Button variant="secondary" href="/login?next=%2Fvideos">
+              Log in
+            </Button>
+          </div>
+        </div>
+      </section>
+      <SuggestedCreators />
+      <SuggestedCommunities />
+      <SuggestedEvents />
+    </div>
+  );
+}
 
 function Videos() {
   const [items, setItems] = useState<FeedItem[]>([]),

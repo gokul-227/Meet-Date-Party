@@ -255,7 +255,7 @@ export function CommunitiesHub({
             <div className="hub-head__copy">
               <span className="hub-kicker">Communities</span>
               <h1>{scopedToCity && city ? `Communities in ${city.name}` : "Find your people"}</h1>
-              <p>Active groups with real members first. Join local meetups, clubs and founder circles — or launch your own free.</p>
+              <p>Join local meetups, clubs and founder circles that share your interests, or start your own group for free.</p>
               <div className="hub-head__actions">
                 {user && (
                   <Link className="hub-btn" href="/groups">

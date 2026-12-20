@@ -195,3 +195,9 @@
   :is(.pub-events a, .pub-quick-card, .pub-local a, .pub-cat-tile, .pub-promo, .pub-hero__btn) { transition: none; }
   :is(.pub-events a, .pub-quick-card, .pub-local a, .pub-cat-tile, .pub-promo, .pub-hero__btn):hover { transform: none; }
 }
+
+.pub-hero__join { display: none; }
+@media (max-width: 900px) {
+  .pub-hero__join { display: inline-flex; grid-column: 1 / -1; }
+  .pub-hero__join + .pub-hero__btn--primary { background: transparent; color: #fff; }
+}

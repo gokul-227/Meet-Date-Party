@@ -140,19 +140,26 @@ export function EventsDiscover({ me }: ModuleProps) {
           {(city?.name ?? "W").slice(0, 1)}
         </span>
         <div>
-          <p className="mdp-kicker">Events</p>
-          <h1>{city ? city.name : "Worldwide"}</h1>
+          <p className="mdp-kicker">What&apos;s on</p>
+          <h1>{city ? `Events in ${city.name}` : "Events in every city"}</h1>
+          <p className="ev-cityhead__sub">Concerts, parties, workshops and meetups. Find something to do and someone to go with.</p>
         </div>
         <nav className="ev-actions" aria-label="Event shortcuts">
           <Link className="mdp-btn mdp-primary" href="/events/new" onClick={(ev) => { if (!me) { ev.preventDefault(); gate({ action: "create", title: "Sign up to create an event", payload: { kind: "nav", href: "/events/new" } }); } }}>
             <CalendarPlus size={16} aria-hidden /> Submit event
           </Link>
-          <Link className="mdp-btn" href="/events/tickets" onClick={(ev) => { if (!me) { ev.preventDefault(); gate({ action: "tickets", title: "Sign up to keep your tickets in one place", payload: { kind: "nav", href: "/events/tickets" } }); } }}>
-            <Ticket size={16} aria-hidden /> My tickets
-          </Link>
-          <Link className="mdp-btn" href="/events/calendar" onClick={(ev) => { if (!me) { ev.preventDefault(); gate({ action: "calendar", title: "Sign up to get your events calendar", payload: { kind: "nav", href: "/events/calendar" } }); } }}>
-            <CalendarDays size={16} aria-hidden /> Calendar
-          </Link>
+          {/* Visitors reach these from the section menu; here they need a city first. */}
+          {me && (
+            <>
+              <Link className="mdp-btn" href="/events/tickets">
+                <Ticket size={16} aria-hidden /> My tickets
+              </Link>
+              <Link className="mdp-btn" href="/events/calendar">
+                <CalendarDays size={16} aria-hidden /> Calendar
+              </Link>
+            </>
+          )}
+          {!city && <CitySelector />}
         </nav>
       </header>
       <div className="ev-columns">
@@ -207,7 +214,7 @@ export function EventsDiscover({ me }: ModuleProps) {
       </div>
       <p className="ev-count" aria-live="polite">
         {/* LIVE-009: always say which window the number covers ("all upcoming" here, "next 30 days" on Discover). */}
-        {loading ? "Counting…" : total !== null ? `${new Intl.NumberFormat("en-GB").format(total)} event${total === 1 ? "" : "s"} · ${f.preset === "upcoming" ? "all upcoming" : f.preset === "custom" ? "selected dates" : dateLabel.toLowerCase()}${city ? ` in ${city.name}` : " worldwide (choose a city in the top bar for local listings)"}` : ""}
+        {loading ? "Counting…" : total !== null ? `${new Intl.NumberFormat("en-GB").format(total)} event${total === 1 ? "" : "s"} · ${f.preset === "upcoming" ? "all upcoming" : f.preset === "custom" ? "selected dates" : dateLabel.toLowerCase()}${city ? ` in ${city.name}` : " in every city"}` : ""}
       </p>
 
       {popular.length > 0 && tab === "all" && !f.q && (
@@ -224,7 +231,6 @@ export function EventsDiscover({ me }: ModuleProps) {
       )}
 
       {error && <ErrorBox error={error} retry={() => setTick((t) => t + 1)} />}
-      {!city && <div className="ev-actions ev-center"><CitySelector /></div>}
       {loading ? (
         <Loading label="Loading events" />
       ) : items.length === 0 && !error ? (

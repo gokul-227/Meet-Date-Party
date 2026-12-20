@@ -244,16 +244,6 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
 
       {d && (
         <>
-          <section aria-labelledby="dsc-cats">
-            <div className="dsc-head">
-              <h2 id="dsc-cats">Browse by category</h2>
-              <span className="mdp-muted">
-                {d.totalUpcoming.toLocaleString("en-GB")} events · next 30 days{city ? ` in ${city.name}` : ""}
-              </span>
-            </div>
-            <CategoryBrowser categories={d.categories} />
-          </section>
-
           {(d.trending.length > 0 || d.upcoming.length === 0) && (
           <section aria-labelledby="dsc-trend">
             <div className="dsc-head">
@@ -293,6 +283,16 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
               Events arrive from organizer submissions and administrator imports. <Link href="/events/new">Submit an event</Link>
             </Empty>
           )}
+
+          <section aria-labelledby="dsc-cats">
+            <div className="dsc-head">
+              <h2 id="dsc-cats">Browse by category</h2>
+              <span className="mdp-muted">
+                {d.totalUpcoming.toLocaleString("en-GB")} events · next 30 days{city ? ` in ${city.name}` : ""}
+              </span>
+            </div>
+            <CategoryBrowser categories={d.categories} />
+          </section>
 
           {me && (
             <section aria-labelledby="dsc-recs">
@@ -340,7 +340,7 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
               <h2>
                 <UsersRound size={20} aria-hidden /> Communities
               </h2>
-              <p className="mdp-muted">{d.communityCount} public communities{city ? ` in ${city.name}` : ""}.</p>
+              <p className="mdp-muted">{count(d.communityCount, "public community", "public communities")}{city ? ` in ${city.name}` : ""}.</p>
               <Link className="mdp-btn" href="/communities">
                 Explore communities
               </Link>

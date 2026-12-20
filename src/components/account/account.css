@@ -976,3 +976,5 @@
     font-size: var(--fs-h3);
   }
 }
+
+.acc-standalone__top { display: contents; }

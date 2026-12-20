@@ -507,8 +507,20 @@
 .nl-wrap .nl-banner svg { width: 100%; height: auto; max-height: 150px; }
 .nl-cities { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; width: 100%; margin-top: 16px; }
 .nl-cities a { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 12px 14px; border-radius: 12px; color: #fff; font-weight: 700; background: linear-gradient(125deg, #0757de, #0e7490); }
-.mdp-city-prompt .mdp-city { display: flex; justify-content: center; }
-.mdp-city-prompt .nl-cities { width: auto; margin: 0; padding: 0 var(--space-5) var(--space-5); }
+/* One short row, so the listings stay in the first screen: ask, picker, popular cities. */
+.mdp-city-prompt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: var(--space-4) var(--space-5); }
+.mdp-city-prompt__ask { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.mdp-city-prompt__art svg { display: block; width: 64px; height: 64px; }
+.mdp-city-prompt :is(h2, p) { margin: 0; }
+.mdp-city-prompt h2 { font-size: var(--fs-h2); color: var(--text-1); }
+.mdp-city-prompt p { color: var(--text-2); }
+.mdp-city-prompt .nl-cities { display: flex; gap: 8px; width: auto; margin: 0; overflow-x: auto; scrollbar-width: none; }
+.mdp-city-prompt .nl-cities a { flex: none; min-height: 44px; padding: 8px 14px; border-radius: 999px; }
+@media (max-width: 600px) {
+  .mdp-city-prompt { padding: var(--space-4); }
+  .mdp-city-prompt__ask { grid-template-columns: minmax(0, 1fr) auto; }
+  .mdp-city-prompt__art { display: none; }
+}
 .mdp-city-prompt .mdp-city-trigger { background: var(--brand) !important; color: var(--on-brand) !important; padding-inline: 18px; border-radius: var(--radius-sm); }
 @media (max-width: 600px) { .nl-cities { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nl-cities a { min-height: 48px; } }
 .nl-cities a:nth-child(4n + 2) { background: linear-gradient(125deg, #7c3aed, #be185d); }
@@ -543,4 +555,12 @@
 @media (max-width: 600px) {
   .ev-checkin .ev-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ev-checkin .ev-stats .mdp-card { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; }
+}
+
+.ev-cityhead__sub { margin-top: 4px; color: var(--text-2); }
+.ev-cityhead .mdp-city-trigger { min-height: 40px; }
+
+/* Room for a finger on phones (24px, WCAG 2.5.8). */
+@media (max-width: 900px) {
+  .ev-row-meta a, .vn-row a, .mdp-topbar a[href^="/login"] { display: inline-flex; align-items: center; min-height: 28px; }
 }

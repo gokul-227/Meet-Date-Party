@@ -75,7 +75,7 @@ export function PublicBar({
               key={id}
               href={href}
               title={name}
-              aria-label={name}
+              aria-label={id === "groups" ? "Groups and communities" : id === "legal" ? "Help and about" : name}
               aria-current={active === id ? "location" : undefined}
             >
               <Icon aria-hidden size={25} />

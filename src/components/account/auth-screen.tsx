@@ -26,9 +26,11 @@ export default function AuthScreen({
   const [error, setError] = useState("");
   return (
     <div className="acc-standalone">
-      <Link href="/" className="acc-standalone__brand" aria-label="Meet-Date-Party home">
-        <Heart size={18} fill="currentColor" aria-hidden="true" /> Meet-Date-Party
-      </Link>
+      <header className="acc-standalone__top">
+        <Link href="/" className="acc-standalone__brand" aria-label="Meet-Date-Party home">
+          <Heart size={18} fill="currentColor" aria-hidden="true" /> Meet-Date-Party
+        </Link>
+      </header>
       <main id="main-content">
         {error && (
           <div role="alert" className="error">

@@ -14,6 +14,7 @@ import { AdultToggle, Empty, ErrorBox, EventCard, Loading, OpenBadge, genreLabel
 import { DayGroupedList } from "./ev-list";
 import { VenueDetail, VenueSearch } from "./venues";
 import { NightlifeHeroArt } from "@/components/artwork/illustrations";
+import { NIGHTLIFE_EVERYWHERE } from "@/lib/discovery/events-query";
 import { isOpenAt } from "@/lib/discovery/venues-hours";
 
 type Guide = {
@@ -58,12 +59,13 @@ function NightlifeGuide({ me }: ModuleProps) {
     if (g && MUSIC_GENRES.includes(g)) setGenre(g);
   }, []);
   const { data, error, loading, reload } = useApi<Guide>(city ? `events/nightlife-guide?city=${city.slug}&preset=${tab}${genre ? `&genre=${genre}` : ""}${adult ? "&adult=1" : ""}` : null);
+  const everywhere = useApi<{ items: EventCardT[] }>(city ? null : NIGHTLIFE_EVERYWHERE);
   return (
     <div className="nl-theme nl-wrap">
       <header className="nl-head nl-banner">
         <div>
           <p className="nl-kicker">Nightlife guide</p>
-          <h1>{city ? city.name : "Find your night out"}</h1>
+          <h1>{city ? `Nightlife in ${city.name}` : "Find your night out"}</h1>
           <p className="nl-sub">Club nights, live music and line-ups from organizers and open city listings.</p>
         </div>
         <NightlifeHeroArt />
@@ -94,7 +96,17 @@ function NightlifeGuide({ me }: ModuleProps) {
         ))}
       </div>
       {!city ? (
-        <CityPrompt path="/nightlife">See club nights, line-ups, bars and who is playing.</CityPrompt>
+        <>
+          <CityPrompt path="/nightlife">See club nights, line-ups, bars and who is playing near you.</CityPrompt>
+          {!!everywhere.data?.items.length && (
+            <section aria-labelledby="nl-all-h">
+              <h2 id="nl-all-h" className="nl-h">
+                Club nights coming up in every city
+              </h2>
+              <DayGroupedList items={everywhere.data.items} signedIn={!!me} adult={adult} />
+            </section>
+          )}
+        </>
       ) : error ? (
         <ErrorBox error={error} retry={reload} />
       ) : loading && !data ? (

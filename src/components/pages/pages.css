@@ -384,3 +384,13 @@
     flex: 1 1 auto;
   }
 }
+
+/* /videos for visitors */
+.soc-videos-intro { display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: center; gap: 24px; padding: 28px; }
+.soc-videos-intro svg { display: block; width: 100%; height: auto; }
+.soc-videos-intro h1 { margin: 0 0 8px; font-size: var(--fs-h1); line-height: 1.15; }
+.soc-videos-intro p { margin: 0 0 16px; color: var(--text-2); }
+@media (max-width: 600px) {
+  .soc-videos-intro { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px; }
+  .soc-videos-intro svg { width: 120px; }
+}

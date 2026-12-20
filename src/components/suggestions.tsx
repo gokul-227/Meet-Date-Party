@@ -75,7 +75,7 @@ export function SuggestedCreators({ limit = 6, className = "", exclude }: { limi
   if (rows && !rows.length) return null;
   return (
     <Card pad className={className} aria-label="Suggested creators">
-      <CardTitle action={{ label: "See all", href: "/explore" }}>Creators to follow</CardTitle>
+      <CardTitle action={{ label: "See all", href: "/creators" }}>Creators to follow</CardTitle>
       {!rows ? (
         <Tiles n={3} />
       ) : (
