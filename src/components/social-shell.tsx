@@ -524,9 +524,10 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
             </Link>
           );
         })}
-        <button aria-label="Menu" aria-expanded={drawer} className={drawer ? "is-active" : ""} onClick={() => setDrawer(!drawer)}>
-          {user ? <Avatar user={user} size={26} /> : <Menu size={24} />}
-          <span aria-hidden="true">Menu</span>
+        {/* Named by its visible word; the avatar beside it is decorative. */}
+        <button type="button" aria-expanded={drawer} className={drawer ? "is-active" : ""} onClick={() => setDrawer(!drawer)}>
+          {user ? <Avatar user={user} size={26} /> : <Menu size={24} aria-hidden="true" />}
+          <span>Menu</span>
         </button>
       </nav>
     </div>
