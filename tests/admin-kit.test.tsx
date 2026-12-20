@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Monogram, shortDay, signupHint, words } from "@/components/admin/kit";
+import { bulkSummary } from "@/components/admin/people";
 
 describe("staff console wording", () => {
+  it("names the accounts a bulk action could not change", () => {
+    const rows = [{ id: "1", username: "felix" }, { id: "2", username: "owner" }];
+    expect(bulkSummary({ results: [{ id: "1", ok: true }] }, rows)).toBe("Done for 1 account.");
+    expect(bulkSummary({ results: [{ id: "1", ok: true }, { id: "2", ok: false, error: "Only an owner can do this." }] }, rows))
+      .toBe("Done for 1 account. Not changed: @owner (Only an owner can do this).");
+  });
   it("makes stored names readable", () => {
     expect(words("admin.dating.report.reviewed")).toBe("Dating report reviewed");
     expect(words("fake_profile")).toBe("Fake profile");

@@ -692,15 +692,15 @@ export function download(name: string, text: string, type = "text/csv") {
 }
 
 /** Hook: `ask(spec)` opens a ConfirmDialog; `dialog` must be rendered. */
-export function useConfirm(onDone: () => void) {
+export function useConfirm(onDone: (result: unknown) => void) {
   const [spec, setSpec] = useState<ConfirmSpec | null>(null);
   const dialog = spec ? (
     <ConfirmDialog
       spec={spec}
       onClose={() => setSpec(null)}
-      onDone={() => {
+      onDone={(result) => {
         setSpec(null);
-        onDone();
+        onDone(result);
       }}
     />
   ) : null;

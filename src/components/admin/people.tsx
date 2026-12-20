@@ -102,13 +102,24 @@ function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
   );
 }
 
+type BulkResult = { results?: { id: string; ok: boolean; error?: string }[] };
+/** What a bulk action did, naming every account it could not change and why. */
+export function bulkSummary(result: BulkResult, rows: { id: string; username: string }[]) {
+  const all = result?.results ?? [];
+  const failed = all.filter((r) => !r.ok);
+  const done = all.length - failed.length;
+  const name = (id: string) => { const u = rows.find((r) => r.id === id); return u ? `@${u.username}` : id; };
+  const text = `Done for ${done} ${done === 1 ? "account" : "accounts"}.`;
+  return failed.length ? `${text} Not changed: ${failed.map((r) => `${name(r.id)} (${(r.error || "failed").replace(/\.$/, "")})`).join(", ")}.` : text;
+}
+
 export function AdminUsers({ query = "" }: { query?: string }) {
   const list = useList<U>("console/users", { q: query });
   const perms = usePerms();
   const [open, setOpen] = useState<string | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [msg, setMsg] = useState("");
-  const { ask, dialog } = useConfirm(() => { setSel(new Set()); list.reload(); });
+  const { ask, dialog } = useConfirm((result) => { setMsg(bulkSummary(result as BulkResult, list.data?.rows ?? [])); setSel(new Set()); list.reload(); });
   const rows = list.loading || list.error ? [] : list.data?.rows ?? [];
   const allOn = rows.length > 0 && rows.every((r) => sel.has(r.id));
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
