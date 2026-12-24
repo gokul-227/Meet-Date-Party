@@ -88,6 +88,16 @@ describe("abuse limits", () => {
     expect(ok.body.invited).toBe(1);
   });
 
+  it("asking to join, leaving and asking again notifies the host once", async () => {
+    const guest = others[1];
+    for (let i = 0; i < 3; i++) {
+      expect((await call(outingsHandler, guest, `outings/${outingId}/request`, {})).body.status).toBe("REQUESTED");
+      expect((await call(outingsHandler, guest, `outings/${outingId}/leave`, {})).body.status).toBe("LEFT");
+    }
+    expect(await db.notification.count({ where: { userId: me.id, type: "outing" } })).toBe(1);
+    await db.outingMember.deleteMany({ where: { outingId } });
+  });
+
   it("caps outing invitations per day", async () => {
     await preload(`outing-invite:${me.id}`, 40);
     const r = await call(outingsHandler, me, `outings/${outingId}/invite`, { username: others[2].username });

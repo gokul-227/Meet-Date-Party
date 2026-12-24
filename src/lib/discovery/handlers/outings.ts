@@ -6,7 +6,7 @@ import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError, assert, rateLimit } from "@/lib/security";
 import { type Ctx, type Handler, ok, body, signedIn, q, idSchema } from "../http";
-import { blockedIds, isBlockedPair, notify, syncConversation, userCardSelect, visibleEvent, socialOutingWhere, emptyProfile } from "../social-core";
+import { blockedIds, isBlockedPair, notify, notifyOnce, syncConversation, userCardSelect, visibleEvent, socialOutingWhere, emptyProfile } from "../social-core";
 import {
   OUTING_KINDS,
   compatibility,
@@ -172,8 +172,8 @@ async function act(initial: OutingFull, actor: User, subjectId: string, action: 
     return { o, next, current, isHost };
   });
   const href = `/outings/${o.id}`;
-  if (next === "REQUESTED") await notify(o.hostId, "outing", `${actor.name} asked to join "${o.title}".`, href);
-  if (next === "INVITED") await notify(subjectId, "outing", `${actor.name} invited you to "${o.title}".`, href);
+  if (next === "REQUESTED") await notifyOnce(o.hostId, "outing", `${actor.name} asked to join "${o.title}".`, href);
+  if (next === "INVITED") await notifyOnce(subjectId, "outing", `${actor.name} invited you to "${o.title}".`, href);
   if (next === "ACCEPTED" && isHost) await notify(subjectId, "outing", `You're in! ${actor.name} accepted you for "${o.title}".`, href);
   if (next === "ACCEPTED" && !isHost) await notify(o.hostId, "outing", `${actor.name} joined "${o.title}".`, href);
   if (next === "DECLINED" && isHost) await notify(subjectId, "outing", `Your request for "${o.title}" was declined.`, "/go-together");

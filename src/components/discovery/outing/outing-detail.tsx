@@ -66,12 +66,11 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
                 Join
               </GateButton>
             )}
+            {me && !o.isHost && o.myStatus === "DECLINED" && <p className="mdp-muted">The host declined your request for this outing.</p>}
             {me &&
               !o.isHost &&
               live &&
-              (o.myStatus === null ||
-                o.myStatus === "LEFT" ||
-                o.myStatus === "DECLINED") && (
+              (o.myStatus === null || o.myStatus === "LEFT") && (
                 <form
                   className="soc-row soc-grow"
                   onSubmit={(e) => {

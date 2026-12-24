@@ -88,6 +88,8 @@ export function memberTransition(
       if (ctx.outingStatus === "FULL") throw new Error("This outing is full.");
       if (from === "ACCEPTED" || from === "REQUESTED") throw new Error("You already requested or joined.");
       if (from === "REMOVED") throw new Error("The host removed you from this outing.");
+      // The host's "no" stands: asking again and again would be harassment. The host can still invite them.
+      if (from === "DECLINED" && !ctx.actorIsHost) throw new Error("The host declined your request for this outing.");
       if (from === "INVITED") return "ACCEPTED"; // requesting while invited = accepting the invite
       return "REQUESTED";
     case "invite":
@@ -103,7 +105,8 @@ export function memberTransition(
       throw new Error("Nothing to accept.");
     case "decline":
       if (ctx.actorIsHost && from === "REQUESTED") return "DECLINED";
-      if (ctx.actorIsMember && from === "INVITED") return "DECLINED";
+      // An invitee who says no can still ask to join later; DECLINED is reserved for the host's decision.
+      if (ctx.actorIsMember && from === "INVITED") return "LEFT";
       throw new Error("Nothing to decline.");
     case "leave":
       if (!ctx.actorIsMember || !from || !["ACCEPTED", "REQUESTED", "INVITED"].includes(from)) throw new Error("You are not in this outing.");
