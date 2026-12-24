@@ -495,8 +495,6 @@
 @media (max-width: 1180px) { .ev-columns { grid-template-columns: minmax(0, 1fr); } }
 .ev-badges .ev-srcbadge { display: block; line-height: 1.5; }
 :is(.ev-page, .vn-page) .mdp-page-head .mdp-kicker { color: var(--text-2); }
-:is(.ev-page, .vn-page) .mdp-page-head .mdp-btn.mdp-primary { background: #fff; color: #0b57d0; }
-:is(.ev-page, .vn-page) .mdp-page-head .mdp-btn.mdp-primary:hover { background: #eaf3ff; }
 
 .nl-wrap .nl-banner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 260px); gap: 20px; align-items: center; padding: 24px 28px; background: var(--surface); }
 .nl-wrap .nl-banner::before { display: none; }

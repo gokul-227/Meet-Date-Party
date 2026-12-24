@@ -1,13 +1,19 @@
 # Meet Date Party v4
 
 ## Resume here
-Use one owner-approved Chrome tab to capture authenticated /complete-profile, /welcome and /home from .local/base (Next dev with Turbopack on localhost port 3482, webpack failed on node:crypto) and the current production build. Source .local/env and restart .local/v4pg on localhost port 55847. Match APP_URL to each server. Run signup-funnel assertions through the helper, including focus, opt-out and disabled controls during a pending save. Check city search, selection and removal, axe and all widths. Keep /welcome open. Firefox and WebKit excluded by owner instruction.
+Engine p2 (Claude) took over on 2026-12-24. Browser work uses ONLY the shared `chrome` MCP server in a tab opened with `new_page` (background, isolatedContext `mdp-v4`); never launch Playwright browsers.
 
-Shared raspberry tokens, signed-out landing layout, launch FAQ and two Playwright checks implemented. Shell search now offers grouped suggestions and clearable recent searches. The rail now keeps identity above section navigation and reserves duplicate primary tabs for the drawer. Discover now has a compact search header and neutral city shortcuts. Next check the signed-in rail and mobile navigation, then verify the populated landing preview, auth, core workflows, settings, legal and staff tools. Keep the matrix open until every relevant state is reviewed.
+Local stack (all under gitignored `.local/`): PostgreSQL cluster `.local/v4pg` on port 55847 (`pg_ctl -D .local/v4pg -o "-p 55847" start`), databases `mdptest` (app) and `pairly` (dating). Fixtures: `npx tsx .local/fixtures.ts > .local/sessions.json` creates review cities, venues, events, communities, posts and two sessions (member, admin; cookie `fo_session`). Next runs as a production build on port 3482 with `ADMIN_HOST=127.0.0.1`, so `http://127.0.0.1:3482` is the admin host and `http://localhost:3482` the public app. Dating service: `modules/dating` via tsx on 3089 with `DATABASE_URL=.../pairly UNIFIED_DATABASE_URL=.../mdptest`. `.local/frameproxy.cjs` (port 3483) strips frame headers locally so `.local/sweep.js` (overflow at six widths) and `.local/grid.js` (multi-route screenshot grid, cropped by `.local/shot.sh`) can measure same-origin iframes.
 
-Baseline commit is the parent of the route inventory commit. Evidence under portfolio-program/evidence/mdp includes 258 before captures across 129 paths (390 and 1440). Some are redirects, errors or unenrolled states, including complete-profile and dating/admin. Recapture those with appropriate fixtures and host, plus dynamic routes and boundary states, from baseline. Do not count those as verified. Local setup used npm ci, Prisma generation and migrations on an isolated PostgreSQL 18 cluster. Stop the cluster before changing dependencies.
+Done this run: retired the Dec-19 colourful skin (blue gradients, coloured stripes, hover lifts, big radii, decorative illustrations, stat strips) across 22 stylesheets and the TSX call sites; admin console palette moved from blue to raspberry tokens; duplicate rails/quick links removed on notifications and settings; communities hub simplified. Overflow sweeps: 42 public and 42 signed-in routes at 360-1920 px, zero horizontal overflow.
+
+Next: capture AFTER evidence per route with the grid method (390 and 1440 for all, seven widths for major routes, dark at 390/1440), review each sheet, fix, then mark routes done in ROUTE_MATRIX.md. Then admin host routes with the admin session, then error/edge states.
 
 ## Decisions taken
+Decorative in-page illustrations render nothing (no-op components keep callers valid); the Open Graph share cards keep their drawing. Drawn stand-in covers for events/places without a photo stay (they are the live cover fallback and are unit-tested); revisit if the owner wants neutral covers.
+
+Admin console uses the product's raspberry brand and info colour instead of its own blue.
+
 Treat suggested cities as optional choices. Omit an unselected city from updates to preserve existing profile data.
 
 Use a disposable local PostgreSQL 18 cluster with PostGIS. Keep existing session, age and authorization gates.

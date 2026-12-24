@@ -595,7 +595,6 @@ function VenueFavorites({ me }: ModuleProps) {
       <header className="mdp-page-head">
         <div className="ev-directory-title"><span className="ev-directory-icon ev-directory-pink" aria-hidden="true"><Heart size={21} /></span><div><span className="mdp-kicker">Your shortlist</span><h1>Saved places</h1><p className="mdp-muted">Places you saved for a future night out.</p></div></div>
       </header>
-      <section className="ev-overview" aria-label="Saved places summary"><div><span className="ev-overview-icon ev-overview-pink" aria-hidden="true"><Heart size={20} /></span><span><b>{data?.length ?? 0}</b><small>Saved places</small></span></div><div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><MapPin size={20} /></span><span><b>Explore by city</b><small>Find places near your plans</small></span></div><div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><Star size={20} /></span><span><b>Keep your picks</b><small>Save from any place page</small></span></div></section>
       {error && <ErrorBox error={error} retry={reload} />}
       {loading ? (
         <Loading />
@@ -639,7 +638,7 @@ function VenueSubmit({ me }: ModuleProps) {
   const set = (p: Partial<typeof v>) => setV((x) => ({ ...x, ...p }));
   return (
     <section className="mdp-card venue-submit-card">
-      <header className="venue-submit-head"><svg viewBox="0 0 220 130" role="img" aria-labelledby="venue-art-title"><title id="venue-art-title">Colourful map pin for a new place</title><path d="M20 102h180" stroke="#0866ff" strokeWidth="9" strokeLinecap="round"/><path d="M45 87 90 55l36 21 51-46" fill="none" stroke="#31a24c" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/><path d="M130 78c-15-20-24-31-24-44a24 24 0 1 1 48 0c0 13-9 24-24 44Z" fill="#e4405f"/><circle cx="130" cy="33" r="8" fill="white"/><circle cx="90" cy="55" r="10" fill="#ff7a00"/></svg><div><span className="mdp-kicker">Share a local favourite</span><h1>Add a place</h1><p className="mdp-muted">Help people discover a venue that brings your city to life.</p></div></header>
+      <header className="venue-submit-head"><div><span className="mdp-kicker">Share a local favourite</span><h1>Add a place</h1><p className="mdp-muted">Help people discover a venue that brings your city to life.</p></div></header>
       {!city ? (
         <CityPrompt path="/venues/new">Pick the city this place is in.</CityPrompt>
       ) : (

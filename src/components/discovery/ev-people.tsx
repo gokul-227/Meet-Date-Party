@@ -20,7 +20,6 @@ type OrgPage = {
 function ProfileHead({ name, kicker, children }: { name: string; kicker: string; children?: React.ReactNode }) {
   return (
     <header className="ev-profile">
-      <svg className="ev-profile-art" viewBox="0 0 220 130" aria-hidden="true"><path d="M16 112c24-35 45-35 69 0m47 0c22-35 47-35 72 0" fill="none" stroke="#0866ff" strokeWidth="9" strokeLinecap="round"/><circle cx="50" cy="42" r="24" fill="#31a24c"/><circle cx="170" cy="42" r="24" fill="#e4405f"/><path d="M110 27 133 50 110 73 87 50Z" fill="#8b5cf6"/><circle cx="110" cy="50" r="8" fill="#ff7a00"/></svg>
       <span className="ev-profile-av" aria-hidden>
         {name.slice(0, 1)}
       </span>

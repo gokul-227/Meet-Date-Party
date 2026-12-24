@@ -1,6 +1,7 @@
 "use client";
 // Facebook-style post card pieces: "See more" truncation, reaction summary with who-reacted list, inline comments.
 import { useState } from "react";
+import { MessageCircle, Smile, ThumbsUp } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { ErrorBox, type UserCard, ago, label, useAction, useApi } from "./soc-ui";
 
@@ -61,13 +62,19 @@ export function PostSocial({ postId, commentCount }: { postId: string; commentCo
       )}
       <div className="soc-reactions" role="group" aria-label="Post actions">
         <button type="button" className="soc-react" aria-pressed={!!s?.mine} disabled={act.busy} onClick={() => react(s?.mine ? null : "LIKE")}>
-          {s?.mine ? `${EMOJI[s.mine]} ${label(s.mine)}` : "👍 Like"}
+          {s?.mine ? (
+            `${EMOJI[s.mine]} ${label(s.mine)}`
+          ) : (
+            <>
+              <ThumbsUp size={18} aria-hidden="true" /> Like
+            </>
+          )}
         </button>
         <button type="button" className="soc-react" aria-expanded={picker} aria-haspopup="true" onClick={() => setPicker(!picker)}>
-          😊 React
+          <Smile size={18} aria-hidden="true" /> React
         </button>
         <button type="button" className="soc-react" aria-expanded={comments} onClick={() => setComments(!comments)}>
-          💬 Comment
+          <MessageCircle size={18} aria-hidden="true" /> Comment
         </button>
         {picker &&
           Object.entries(EMOJI).map(([k, e]) => (

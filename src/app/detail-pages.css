@@ -278,7 +278,6 @@
 .mdp-detail .mdp-cover { border-radius: var(--radius-card) 14px 0 0; overflow: hidden; }
 .mdp-detail .mdp-summary, .mdp-detail .mdp-event-body { border-radius: 0 0 14px 14px; }
 .mdp-detail .mdp-event-date { border-radius: var(--radius-card); background: var(--brand-soft); color: var(--brand-soft-text); box-shadow: var(--shadow-card); }
-.mdp-detail .mdp-event-date b { color: #fff; }
 .mdp-detail :is(.ev-badges .mdp-badge, .mdp-summary .mdp-badge) { border-radius: 999px; }
 .mdp-detail .mdp-actions .mdp-primary { background: var(--brand); }
 .mdp-detail .mdp-actions .mdp-btn { min-height: 42px; }

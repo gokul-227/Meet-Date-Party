@@ -1,5 +1,5 @@
 "use client";
-import { Briefcase, Crown, MapPin, UsersRound } from "lucide-react";
+import { Briefcase, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
@@ -59,11 +59,6 @@ export function MyGroups({ me }: { me: ModuleProps["me"] }) {
         </>
       ) : (
         <>
-          <section className="groups-stats" aria-label="Your group overview">
-            <div><span className="groups-stat-icon groups-stat-blue" aria-hidden="true"><UsersRound size={20} /></span><span><b>{data.items.length}</b><small>Groups you joined</small></span></div>
-            <div><span className="groups-stat-icon groups-stat-green" aria-hidden="true"><Crown size={20} /></span><span><b>{data.items.filter((c) => c.myRole === "OWNER").length}</b><small>Groups you lead</small></span></div>
-            <div><span className="groups-stat-icon groups-stat-pink" aria-hidden="true"><MapPin size={20} /></span><span><b>{new Set(data.items.map((c) => c.city?.slug ?? "online")).size}</b><small>Cities and online</small></span></div>
-          </section>
           <section className="groups-content"><div className="soc-section-title"><h2>Your groups</h2><span>Open a group to see its latest activity</span></div><div className="mdp-grid">{data.items.map((c) => <CommunityCard key={c.id} c={c} />)}</div></section>
           <aside className="groups-discover"><span className="mdp-kicker">Find your next circle</span><h2>More good things happen together</h2><p>Browse local communities or start one around an interest you care about.</p><Link className="mdp-btn mdp-primary" href="/communities">Explore communities</Link></aside>
         </>

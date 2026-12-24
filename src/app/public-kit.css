@@ -40,7 +40,7 @@
   transition: background-color .15s ease-out, box-shadow .15s ease-out, background .16s ease;
 }
 
-.pk-btn--white { background: #fff; color: #1e3a8a; box-shadow: var(--shadow-card); }
+.pk-btn--white { background: var(--brand); color: var(--on-brand); box-shadow: var(--shadow-card); }
 .pk-btn--white:hover { background: #eef4ff; }
 .pk-btn--ghost { color: var(--text-1); border-color: var(--divider); background: var(--surface-3); }
 .pk-btn--ghost:hover { background: var(--bg-pressed, var(--surface-hover)); }

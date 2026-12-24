@@ -128,7 +128,8 @@
 .soc-tab:hover { background: var(--surface-hover); color: var(--text-1); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
 .soc-tab[aria-selected="true"] { color: var(--brand-text); border-bottom-color: var(--brand); }
 .soc-reactions { display: flex; gap: var(--space-1); flex-wrap: wrap; border-top: 1px solid var(--divider-soft); padding-top: var(--space-2); }
-.soc-react { border: 1px solid transparent; background: var(--surface-2); border-radius: var(--radius-sm); padding: 4px 10px; cursor: pointer; font-size: 16px; display: inline-flex; gap: 4px; align-items: center; }
+.soc-react { border: 1px solid transparent; background: var(--surface-2); border-radius: var(--radius-sm); padding: 4px 12px; min-height: 44px; min-width: 44px; justify-content: center; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--text-2); display: inline-flex; gap: 6px; align-items: center; }
+.soc-react:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .soc-react:hover { background: var(--surface-3); }
 .soc-react[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); }
 .soc-react small { font-size: var(--fs-small); font-weight: 700; color: var(--text-2); }
@@ -262,7 +263,7 @@
 .soc-start-community { display: flex; justify-content: space-between; align-items: center; gap: 18px; overflow: hidden; padding: clamp(20px, 4vw, 36px); border-radius: var(--radius-card); background: var(--brand-soft); color: var(--brand-soft-text); }
 .soc-start-community h2 { margin: 4px 0; color: var(--text-1); font-size: 24px; }
 .soc-start-community p { margin: 0 0 14px; color: var(--text-2); }
-.soc-start-community .mdp-btn { background: #fff; color: #075b8d; }
+.soc-start-community .mdp-btn { background: var(--brand); color: var(--on-brand); }
 .soc-start-community-art { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: clamp(24px, 2.4vw, 28px); }
 @media (prefers-reduced-motion: reduce) { .soc-category-card { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .soc-page .mdp-tile, .soc-page .ui-card { transition: none; } }
