@@ -459,6 +459,7 @@ model Notification {
   updatedAt DateTime  @updatedAt
 
   @@index([userId, readAt, createdAt])
+  @@index([createdAt])
 }
 
 model Report {
@@ -491,6 +492,7 @@ model AuditLog {
   updatedAt DateTime @updatedAt
 
   @@index([targetId, createdAt])
+  @@index([createdAt])
 }
 
 model RateLimit {

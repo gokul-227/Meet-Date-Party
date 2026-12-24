@@ -228,6 +228,14 @@ export async function executeRun(runId: string, opts: RunOptions = {}) {
       } catch (e) {
         errors.push(`account purge: ${(e as Error).message.slice(0, 300)}`);
       }
+      // Data retention (docs/DATA_RETENTION.md): old reports, audit and sign-in logs, notifications.
+      try {
+        const { applyRetention } = await import("@/lib/retention");
+        const kept = await applyRetention();
+        if (Object.values(kept).some((n) => n > 0)) log("info", "data retention", kept);
+      } catch (e) {
+        errors.push(`retention: ${(e as Error).message.slice(0, 300)}`);
+      }
     }
     let remaining = 0;
     if (opts.imports !== false) {
