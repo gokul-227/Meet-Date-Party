@@ -41,7 +41,7 @@
 }
 
 .pk-btn--white { background: var(--brand); color: var(--on-brand); box-shadow: var(--shadow-card); }
-.pk-btn--white:hover { background: #eef4ff; }
+.pk-btn--white:hover { background: var(--surface-3); }
 .pk-btn--ghost { color: var(--text-1); border-color: var(--divider); background: var(--surface-3); }
 .pk-btn--ghost:hover { background: var(--bg-pressed, var(--surface-hover)); }
 
@@ -100,15 +100,12 @@
   width: 48px;
   height: 48px;
   border-radius: var(--radius-card);
-  color: #fff;
-  background: var(--brand);
+  color: var(--brand-soft-text);
+  background: var(--brand-soft);
   font-size: 20px;
   font-weight: 700;
 }
-.pk-ico--green { background: #15803d; }
-.pk-ico--pink { background: #be185d; }
-.pk-ico--violet { background: #6d28d9; }
-.pk-ico--orange { background: #c2410c; }
+/* Tone modifiers are kept as hooks but share the single soft brand tile (v4: one accent colour). */
 .pk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .pk-chips > * {
   display: inline-flex;

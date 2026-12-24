@@ -101,8 +101,6 @@
 .pub-steps__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .pub-step { display: grid; align-content: center; gap: 8px; padding: 16px; border-radius: var(--radius-card); background: var(--surface-2); }
 .pub-step__num { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-card); background: var(--brand); color: #fff; font-size: 18px; font-weight: 700; }
-.pub-step__num--2 { background: #15803d; }
-.pub-step__num--3 { background: #be185d; }
 .pub-step strong { font-size: 17px; }
 .pub-step small { font-size: 14px; line-height: 1.45; color: var(--text-2); }
 .pub-promo { display: grid; gap: 10px; align-content: center; padding: 16px; border-radius: var(--radius-card); background: var(--brand-hover); color: #fff; transition: background-color .15s ease-out; }

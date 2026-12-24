@@ -271,7 +271,7 @@
 .ev-dash__text a { font-weight: 700; color: var(--text-1); }
 .ev-dash__text small { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-2); }
 .ev-dash__bar { display: block; height: 6px; max-width: 320px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-.ev-dash__bar i { display: block; height: 100%; border-radius: 3px; background: #31a24c; }
+.ev-dash__bar i { display: block; height: 100%; border-radius: 3px; background: var(--brand); }
 .ev-dash__go { display: flex; gap: var(--space-2); flex: none; }
 @media (max-width: 700px) {
   .ev-stats--dash { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }

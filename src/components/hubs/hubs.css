@@ -566,10 +566,9 @@
 .hub-btn--white {
   background: #fff;
   color: var(--brand-text);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 16%);
 }
 .hub-btn--white:hover:not(:disabled) {
-  background: #f2f6ff;
+  background: var(--surface-3);
 
 }
 

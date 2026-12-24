@@ -299,14 +299,19 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
             {drawer ? <X size={20} /> : <Menu size={20} />}
           </button>
           {(user || !authPending) && <CreateMenu isCreator={isCreator} signedIn={!!user} />}
-          <Link className="mdp-round mdp-badge-host mdp-hide-phone" href="/messages" aria-label={withCount("Messages", unread.messages)} title="Messages">
-            <MessageCircle size={20} />
-            <Badge n={unread.messages} />
-          </Link>
-          <Link className="mdp-round mdp-badge-host mdp-bell" href="/notifications" aria-label={withCount("Notifications", unread.notifications)} title="Notifications">
-            <Bell size={20} />
-            <Badge n={unread.notifications} />
-          </Link>
+          {/* Inbox and alerts only mean something once signed in; guests get Join free / Log in instead. */}
+          {user && (
+            <>
+              <Link className="mdp-round mdp-badge-host mdp-hide-phone" href="/messages" aria-label={withCount("Messages", unread.messages)} title="Messages">
+                <MessageCircle size={20} />
+                <Badge n={unread.messages} />
+              </Link>
+              <Link className="mdp-round mdp-badge-host mdp-bell" href="/notifications" aria-label={withCount("Notifications", unread.notifications)} title="Notifications">
+                <Bell size={20} />
+                <Badge n={unread.notifications} />
+              </Link>
+            </>
+          )}
           {user ? (
             <div className="mdp-account" ref={accountRef}>
               <button
@@ -507,7 +512,9 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           TABS[0],
           TABS[1],
           TABS[2],
-          { label: "Messages", href: "/messages", icon: MessageCircle, match: "/messages|/creator/messages|/chats" },
+          user || authPending
+            ? { label: "Messages", href: "/messages", icon: MessageCircle, match: "/messages|/creator/messages|/chats" }
+            : { label: "Discover", href: "/discover", icon: Compass, match: "/discover|/venues|/nightlife|/cities" },
         ].map((d) => {
           const on = isActive(route, d);
           const Icon = d.icon;

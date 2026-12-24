@@ -1601,9 +1601,6 @@ body .gate-bar.gate-bar--invite {
 .acc-auth__art { width: min(100%, 470px); }
 .acc-auth:has(.acc-code) .acc-auth__headline { font-size: clamp(24px, 2.4vw, 28px); line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
 .acc-auth:has(.acc-code) .acc-auth__para { font-size: 17px; }
-.acc-auth:has(.acc-code) .acc-auth__perk-icon { background: #0756d6; }
-.acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(2) .acc-auth__perk-icon { background: #15803d; }
-.acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(3) .acc-auth__perk-icon { background: #be185d; }
 .acc-auth:has(.acc-code) .acc-auth__side { display: grid; align-content: space-between; gap: 16px; }
 .acc-auth:has(.acc-code) .acc-auth__card { padding: 28px; border: 0; border-radius: var(--radius-card); }
 .acc-auth:has(.acc-code) .acc-auth__card h1 { font-size: 28px; font-weight: 700; letter-spacing: -.015em; }
