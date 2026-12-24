@@ -6,7 +6,6 @@ import { GateButton, JoinCard } from "@/components/auth-gate";
 import { thingsToDoHref } from "@/lib/things-to-do";
 import "@/app/discovery-discover.css";
 import Link from "next/link";
-import { CitySkylineArt } from "@/components/artwork/illustrations";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { CalendarDays, Flame, MapPin, Search, Sparkles, Store, UsersRound, UserRound, Mic2, Building2, Globe2 } from "lucide-react";
@@ -161,7 +160,7 @@ function SearchBox({ initial, citySlug }: { initial: string; citySlug?: string }
         Search events, venues, communities, people, organizers, artists and cities
       </label>
       <Search size={18} aria-hidden />
-      <input id={id} value={v} onChange={(e) => setV(e.target.value)} placeholder="Search events, places, people and cities" minLength={2} maxLength={80} />
+      <input id={id} value={v} onChange={(e) => setV(e.target.value)} placeholder="Events, places, people" minLength={2} maxLength={80} />
       <button className="mdp-btn mdp-primary" disabled={v.trim().length < 2} title={v.trim().length < 2 ? "Type at least 2 characters" : undefined}>
         Search
       </button>
@@ -227,11 +226,9 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
         </section>
       ) : (
       <header className="dsc-hero">
-        <div className="dsc-hero__art"><CitySkylineArt /></div>
         <div className="dsc-hero__copy">
-          <span className="mdp-kicker">Discover</span>
-          <h1>{city ? `What's on in ${city.name}` : "Discover what's happening"}</h1>
-          <p className="mdp-muted">{city ? "Events, places and people near you, updated as organizers publish and imports run." : "Events, places and people in every city."}</p>
+          <h1>{city ? `What's on in ${city.name}` : "Discover events and places"}</h1>
+          <p className="mdp-muted">{city ? "Find events, venues and communities in this city." : "Search across cities or choose one below."}</p>
         </div>
         <SearchBox initial="" citySlug={city?.slug} />
         <AdultToggle me={me} on={adult} set={setAdult} />
