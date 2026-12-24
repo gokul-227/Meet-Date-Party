@@ -10,7 +10,7 @@ import { type Ctx, type Handler, ok, body, signedIn, idSchema, q } from "../http
 import { listedPostAccess, tierGrants } from "../creator-access";
 import { sandboxCreatorEvent } from "../creator-payments";
 import { creatorEarnings, availableForPayout, minPayoutCents, MIN_PAYOUT_CENTS } from "../creator-earnings";
-import { screenText, blockedTerms } from "../admin-moderation";
+import { screenText, blockedTermsCached } from "../admin-moderation";
 import { adultOptIn, assertNotMonetizable, displayPreview, explicitPostWhere, explicitVisible, isExplicit } from "../adult-content";
 
 const isCreator = (u: User) => u.role === "CREATOR" || u.role === "ADMIN";
@@ -355,13 +355,6 @@ async function creatorRoutes(ctx: Ctx) {
     });
   }
   return null;
-}
-
-let termsCache: { at: number; terms: string[] } | null = null;
-async function blockedTermsCached() {
-  if (termsCache && Date.now() - termsCache.at < 60000) return termsCache.terms;
-  termsCache = { at: Date.now(), terms: await blockedTerms() };
-  return termsCache.terms;
 }
 
 export const creatorHandler: Handler = async (ctx) => {

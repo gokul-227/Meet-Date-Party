@@ -2,7 +2,7 @@ import { bellItem } from "@/lib/notification-privacy";
 import { requireStepUp } from "@/lib/admin/handler";
 import { setRole, setSuspended, touchesStaff } from "@/lib/admin/users";
 import { directAccess, visiblePeer } from "@/lib/discovery/chat-access";
-import { limitFor } from "@/lib/discovery/admin-moderation";
+import { assertAllowedText, limitFor } from "@/lib/discovery/admin-moderation";
 import { assertSelfConfirmAllowed, selfConfirmAllowed } from "@/lib/payments";
 import { recordReferral } from "@/lib/invites-server";
 import { notifyOnce } from "@/lib/discovery/social-core";
@@ -519,6 +519,7 @@ async function handler(
             avatarId: id.nullable().optional(),
           })
           .parse(await json(req));
+        await assertAllowedText(data.name, data.username);
         // Someone who already has a name that was reserved later keeps it and can still save other settings.
         assert(data.username === user.username || !isReservedUsername(data.username), 400, "That username is reserved.");
         if (data.username !== user.username)
@@ -686,6 +687,7 @@ async function handler(
           })
           .parse(await json(req));
         await requireProductionCreatorApproval(user.id, { adult: data.explicit });
+        await assertAllowedText(data.body, data.preview);
         const existingPost = data.id
           ? await db.post.findFirst({
               where: { id: data.id, authorId: user.id, removed: false, communityId: null },
@@ -845,6 +847,7 @@ async function handler(
           const { body } = z
             .object({ body: z.string().trim().min(1).max(1000) })
             .parse(await json(req));
+          await assertAllowedText(body);
           const comment = await db.comment.create({
             data: { postId: post.id, authorId: user.id, body },
           });

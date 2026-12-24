@@ -1,4 +1,5 @@
 import { can } from "@/lib/admin/permissions";
+import { assertAllowedText } from "../admin-moderation";
 // Go Out Together (PART 10): outings, membership state machine, outing chats and "find someone to go with".
 // Consent everywhere: only opted-in people are listed, blocks apply both ways, location is city-level only.
 import { z } from "zod";
@@ -108,6 +109,7 @@ const createSchema = z.object({
 
 async function createOuting(user: User, data: z.infer<typeof createSchema>) {
   await rateLimit(`outing-create:${user.id}`, 20, 3600);
+  await assertAllowedText(data.title, data.description);
   assert(data.startsAt.getTime() > Date.now() - 60 * 60 * 1000, 400, "Pick a time in the future.");
   let cityId: string | undefined;
   if (data.eventId) {
@@ -343,6 +345,7 @@ export const outingsHandler: Handler = async (ctx) => {
   if (b === "update") {
     assert(isHost, 403, "Only the host can edit this outing.");
     const d = await body(ctx.req, createSchema.partial().pick({ title: true, description: true, startsAt: true, maxSize: true, visibility: true }));
+    await assertAllowedText(d.title, d.description);
     await db.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM "Outing" WHERE id = ${o.id} FOR UPDATE`;
       if (d.maxSize !== undefined) {
@@ -365,6 +368,7 @@ export const outingsHandler: Handler = async (ctx) => {
   }
   if (b === "request") {
     const { message } = await body(ctx.req, z.object({ message: z.string().trim().max(500).default("") }));
+    await assertAllowedText(message);
     const status = await act(o, user, user.id, "request", message);
     return ok({ status });
   }

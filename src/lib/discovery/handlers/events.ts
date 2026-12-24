@@ -1,6 +1,7 @@
 import { requirePermission } from "@/lib/admin/permissions";
 import { visiblePeer } from "../chat-access";
 import { notifyOnce } from "../social-core";
+import { assertAllowedText } from "../admin-moderation";
 import { plainEventText } from "@/lib/plain-event-text";
 // Events, organizers, artists and tickets API (Phase 7, nightlife guide for Phase 8).
 // Routes (all under /api):
@@ -483,6 +484,7 @@ async function createEvent(ctx: Ctx) {
   const u = signedIn(ctx);
   await rateLimit(`event-create:${u.id}`, 20, 3600);
   const input = await body(ctx.req, eventInput);
+  await assertAllowedText(input.title, input.description, input.venueName);
   assert(input.startsAt.getTime() > Date.now() - 86400000, 400, "The start time cannot be in the past.");
   const refs = await resolveRefs(u, input);
   const data = eventData(input, refs);
@@ -506,6 +508,7 @@ async function updateEvent(ctx: Ctx, e: FullEvent) {
   const u = requireManager(ctx, e);
   assert(e.status !== "CANCELED", 400, "Canceled events cannot be edited.");
   const input = await body(ctx.req, eventInput);
+  await assertAllowedText(input.title, input.description, input.venueName);
   const refs = await resolveRefs(u, { ...input, organizerId: input.organizerId === undefined ? e.organizerId : input.organizerId });
   const data = eventData(input, refs);
   let status = e.status;

@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { HttpError, assert, audit, rateLimit } from "@/lib/security";
 import { type Ctx, type Handler, ok, body, signedIn, q, qInt, slugify, idSchema } from "../http";
 import { COMMUNITY_CATEGORIES } from "../taxonomy";
+import { assertAllowedText } from "../admin-moderation";
 import { blockedIds, notify, notifyOnce, syncConversation, userCardSelect } from "../social-core";
 import { canSeeCommunityContent, isCommunityAdmin, type Membership } from "../social-logic";
 
@@ -183,6 +184,7 @@ export const communitiesHandler: Handler = async (ctx) => {
     assert(m?.status === "ACTIVE", 403, "Join this community to post.");
     assert(user.emailVerifiedAt, 403, "Verify your email address first.");
     const d = await body(ctx.req, z.object({ body: z.string().trim().min(1).max(5000) }));
+    await assertAllowedText(d.body);
     await rateLimit(`community-post:${user.id}`, 30, 3600);
     const p = await db.post.create({
       data: { authorId: user.id, body: d.body, preview: d.body.slice(0, 280), visibility: "PUBLIC", published: true, consentConfirmed: true, communityId: c.id },
@@ -234,6 +236,7 @@ async function create(ctx: Ctx) {
   assert(user.emailVerifiedAt, 403, "Verify your email address first.");
   await rateLimit(`community-create:${user.id}`, 5, 86400);
   const d = await body(ctx.req, createSchema);
+  await assertAllowedText(d.name, d.description);
   let cityId: string | null = null;
   if (d.citySlug) {
     const city = await db.city.findUnique({ where: { slug: d.citySlug }, select: { id: true } });

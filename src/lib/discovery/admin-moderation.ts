@@ -2,7 +2,7 @@
 // the rate-limit helpers before abuse-prone actions. Blocked terms are configured in PlatformSetting
 // `moderation.blockedTerms` (a JSON array of strings, edited at /admin/config).
 import { db } from "@/lib/db";
-import { rateLimit } from "@/lib/security";
+import { HttpError, rateLimit } from "@/lib/security";
 
 export const DEFAULT_BLOCKED_TERMS: string[] = []; // intentionally empty: operators configure terms per market
 
@@ -45,6 +45,26 @@ export async function blockedTerms() {
 
 export async function screen(text: string) {
   return screenText(text, await blockedTerms());
+}
+
+let termsCache: { at: number; terms: string[] } | null = null;
+/** blockedTerms() cached for a minute: it is read on every screened write. */
+export async function blockedTermsCached() {
+  if (termsCache && Date.now() - termsCache.at < 60_000) return termsCache.terms;
+  termsCache = { at: Date.now(), terms: await blockedTerms() };
+  return termsCache.terms;
+}
+
+/**
+ * Refuses member text that contains a term from the admin-configured block list (Admin > Config). Used for text
+ * other people see in listings and notifications: event, outing and community names and descriptions, posts and
+ * comments. With no terms configured (the default) nothing is refused.
+ */
+export async function assertAllowedText(...texts: (string | null | undefined)[]) {
+  const terms = await blockedTermsCached();
+  if (!terms.length) return;
+  if (!screenText(texts.filter(Boolean).join("\n"), terms).ok)
+    throw new HttpError(400, "This text contains words that are not allowed here. Please rephrase it.");
 }
 
 // Rate-limit presets (wrap security.rateLimit, which throws HttpError 429).

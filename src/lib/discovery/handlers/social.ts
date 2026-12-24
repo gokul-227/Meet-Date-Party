@@ -1,6 +1,6 @@
 import { adultOptIn, explicitVisible, isExplicit } from "../adult-content";
 import { allowedGroups, unreadByConversation, visiblePeer } from "../chat-access";
-import { limitFor } from "../admin-moderation";
+import { assertAllowedText, limitFor } from "../admin-moderation";
 // Social layer: profile/me, stories, reactions, shares, videos, networking directory, blocks, saved items and chats.
 // Legacy routes (profile/<username>, posts/*, conversations/*) stay in the legacy dispatcher: return null for them.
 import { notifyModeration } from "@/lib/slack";
@@ -84,6 +84,7 @@ async function profile(ctx: Ctx) {
   const user = signedIn(ctx);
   if (ctx.method === "POST") {
     const d = await body(ctx.req, profileSchema);
+    await assertAllowedText(d.bio, d.headline, d.company, d.profession);
     let homeCityId: string | null | undefined;
     if (d.homeCitySlug !== undefined) {
       homeCityId = d.homeCitySlug ? ((await db.city.findUnique({ where: { slug: d.homeCitySlug }, select: { id: true } }))?.id ?? undefined) : null;
@@ -176,6 +177,7 @@ async function stories(ctx: Ctx) {
       }),
     );
     assert(d.text || d.mediaId, 400, "Add text or a photo/video.");
+    await assertAllowedText(d.text);
     if (d.mediaId) {
       const m = await db.media.findFirst({ where: { id: d.mediaId, ownerId: user.id, purpose: { in: ["post", "message"] } } });
       assert(m, 400, "Upload the photo or video first.");
@@ -242,6 +244,7 @@ async function social(ctx: Ctx) {
     const post = await readablePost(b, ctx);
     const d = await body(ctx.req, z.object({ body: z.string().trim().min(1).max(1000) }));
     await rateLimit(`comment:${user.id}`, 120, 3600);
+    await assertAllowedText(d.body);
     const c = await db.comment.create({ data: { postId: post.id, authorId: user.id, body: d.body } });
     if (post.authorId !== user.id) await notify(post.authorId, "comment", `${user.name} commented on your post.`, postHref(post));
     return ok({ id: c.id }, 201);
@@ -255,6 +258,7 @@ async function social(ctx: Ctx) {
   if (a === "share" && ctx.method === "POST") {
     const user = verified(ctx);
     const d = await body(ctx.req, z.object({ postId: idSchema, body: z.string().trim().max(2000).default("") }));
+    await assertAllowedText(d.body);
     const post = await readablePost(d.postId, ctx);
     await rateLimit(`share:${user.id}`, 60, 3600);
     // The share itself is public text; the shared content keeps its own access rules when rendered.
