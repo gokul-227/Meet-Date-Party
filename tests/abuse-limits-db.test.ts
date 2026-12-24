@@ -11,10 +11,11 @@ import { POST } from "@/app/api/[...path]/route";
 import type { Ctx } from "@/lib/discovery/http";
 import { eventsHandler } from "@/lib/discovery/handlers/events";
 import { outingsHandler } from "@/lib/discovery/handlers/outings";
+import { communitiesHandler } from "@/lib/discovery/handlers/communities";
 
 const TAG = "abl" + Math.random().toString(36).slice(2, 8);
 let me: User, others: User[] = [];
-let cityId = "", eventId = "", outingId = "";
+let cityId = "", eventId = "", outingId = "", communityId = "", approvalEventId = "";
 const mk = (n: string) =>
   db.user.create({ data: { email: `${TAG}_${n}@example.test`, username: `${TAG}_${n}`, name: `${n} Example`, ageConfirmedAt: new Date(), emailVerifiedAt: new Date() } });
 const post = (path: string, body: unknown) =>
@@ -47,13 +48,17 @@ beforeAll(async () => {
   cityId = city.id;
   const ev = await db.event.create({ data: { slug: `${TAG}-ev`, title: `${TAG} party`, category: "techno", startsAt: new Date(Date.now() + 86400_000), timezone: "UTC", cityId, createdById: me.id } });
   eventId = ev.id;
+  const community = await db.community.create({ data: { slug: `${TAG}-club`, name: `${TAG} club`, category: "SOCIAL", visibility: "PRIVATE", ownerId: me.id, members: { create: { userId: me.id, role: "OWNER", status: "ACTIVE" } } } });
+  communityId = community.id;
+  approvalEventId = (await db.event.create({ data: { slug: `${TAG}-ev2`, title: `${TAG} guestlist`, category: "techno", startsAt: new Date(Date.now() + 86400_000), timezone: "UTC", cityId, createdById: me.id, requireApproval: true } })).id;
   outingId = (await db.outing.create({ data: { hostId: me.id, kind: "GROUP_OUTING", title: `${TAG} drinks`, cityId, startsAt: new Date(Date.now() + 86400_000), maxSize: 10 } })).id;
 });
 afterAll(async () => {
   const ids = [me, ...others].map((u) => u.id);
   await db.conversation.deleteMany({ where: { participants: { some: { userId: { in: ids } } } } });
   await db.conversation.deleteMany({ where: { contextId: outingId } });
-  await db.event.deleteMany({ where: { id: eventId } });
+  await db.event.deleteMany({ where: { id: { in: [eventId, approvalEventId] } } });
+  await db.community.deleteMany({ where: { id: communityId } });
   await db.user.deleteMany({ where: { id: { in: ids } } });
   for (const id of ids) await db.rateLimit.deleteMany({ where: { key: { contains: id } } });
   await db.rateLimit.deleteMany({ where: { key: { startsWith: TAG } } });
@@ -96,6 +101,24 @@ describe("abuse limits", () => {
     }
     expect(await db.notification.count({ where: { userId: me.id, type: "outing" } })).toBe(1);
     await db.outingMember.deleteMany({ where: { outingId } });
+  });
+
+  it("join requests to a private community notify its admins once a day", async () => {
+    const guest = others[2];
+    for (let i = 0; i < 3; i++) {
+      expect((await call(communitiesHandler, guest, `communities/${TAG}-club/join`, {})).body.status).toBe("PENDING");
+      expect((await call(communitiesHandler, guest, `communities/${TAG}-club/leave`, {})).status).toBe(200);
+    }
+    expect(await db.notification.count({ where: { userId: me.id, type: "community" } })).toBe(1);
+  });
+
+  it("guest-list requests notify the organizer once a day", async () => {
+    const guest = others[2];
+    for (let i = 0; i < 3; i++) {
+      expect((await call(eventsHandler, guest, `events/${approvalEventId}/rsvp`, { status: "GOING" })).body.status).toBe("PENDING_APPROVAL");
+      expect((await call(eventsHandler, guest, `events/${approvalEventId}/rsvp`, { status: "NONE" })).status).toBe(200);
+    }
+    expect(await db.notification.count({ where: { userId: me.id, type: "event.rsvp.request" } })).toBe(1);
   });
 
   it("caps outing invitations per day", async () => {

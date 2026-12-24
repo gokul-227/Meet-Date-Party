@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { HttpError, assert, audit, rateLimit } from "@/lib/security";
 import { type Ctx, type Handler, ok, body, signedIn, q, qInt, slugify, idSchema } from "../http";
 import { COMMUNITY_CATEGORIES } from "../taxonomy";
-import { blockedIds, notify, syncConversation, userCardSelect } from "../social-core";
+import { blockedIds, notify, notifyOnce, syncConversation, userCardSelect } from "../social-core";
 import { canSeeCommunityContent, isCommunityAdmin, type Membership } from "../social-logic";
 
 const KINDS = ["GROUP", "COMMUNITY", "PROFESSIONAL"] as const;
@@ -140,7 +140,7 @@ export const communitiesHandler: Handler = async (ctx) => {
     await syncChat(c);
     if (status === "PENDING") {
       const admins = await db.communityMember.findMany({ where: { communityId: c.id, status: "ACTIVE", role: { in: ["OWNER", "ADMIN"] } }, select: { userId: true } });
-      for (const a of admins) await notify(a.userId, "community", `${user.name} asked to join ${c.name}.`, `/communities/${c.slug}?tab=members`);
+      for (const a of admins) await notifyOnce(a.userId, "community", `${user.name} asked to join ${c.name}.`, `/communities/${c.slug}?tab=members`);
     }
     return ok({ status });
   }
