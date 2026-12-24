@@ -9,14 +9,10 @@ import {
   MapPin,
   Handshake,
   Heart,
-  Sparkles,
   UsersRound,
-  Music2,
-  Compass,
   Lightbulb,
 } from "lucide-react";
 import { oauthErrorMessage, oauthNext } from "@/lib/auth-messages";
-import { FriendsOutArt } from "./artwork/scenes";
 import { PublicFooter } from "./public/kit";
 import "@/app/landing.css";
 import { CodeSignIn } from "./account/code-sign-in";
@@ -68,35 +64,23 @@ export default function Landing({
       <main id="main-content">
         <div className="pub-top">
           <section className="pub-hero" aria-label="Welcome to Meet-Date-Party">
-            <div className="pub-hero__copy">
-              <span className="pub-hero__kicker">
-                <Sparkles size={14} aria-hidden /> Events · Communities · Dating
-              </span>
-              <h1>Make plans in your city</h1>
-              <p>
-                Discover real events tonight, join local communities, and meet people who want to go out too.
-              </p>
-              <div className="pub-hero__actions">
-                {/* The form sits beside the hero on wide screens and below it on phones. */}
-                <a className="pub-hero__btn pub-hero__btn--primary pub-hero__join" href="#join">
-                  Join free
-                </a>
-                <Link className="pub-hero__btn pub-hero__btn--primary" href="/events">
-                  <CalendarDays size={18} aria-hidden /> Explore events
+            <span className="pub-hero__kicker">Meet-Date-Party · 18+</span>
+            <h1>Make plans in your city</h1>
+            <p>Find an event, join a group or meet someone to go with. Dating is optional.</p>
+            <nav className="pub-quick-grid" aria-label="Ways to meet people">
+              {plans.map(([Icon, href, label, detail]) => (
+                <Link className="pub-quick-card" href={href} key={href}>
+                  <span><Icon size={20} aria-hidden /></span>
+                  <b>{label}</b>
+                  <small>{detail}</small>
+                  <ChevronRight size={16} aria-hidden />
                 </Link>
-                <Link className="pub-hero__btn" href="/communities">
-                  <UsersRound size={18} aria-hidden /> Communities
-                </Link>
-                <Link className="pub-hero__btn" href="/nightlife">
-                  <Music2 size={18} aria-hidden /> Nightlife
-                </Link>
-                <Link className="pub-hero__btn" href="/discover">
-                  <Compass size={18} aria-hidden /> Discover
-                </Link>
-              </div>
-            </div>
-            <div className="pub-hero__art">
-              <FriendsOutArt />
+              ))}
+            </nav>
+            <div className="pub-more">
+              <a className="pub-hero__join" href="#join">Join free</a>
+              <Link href="/nightlife">Nightlife</Link>
+              <Link href="/discover">Discover all</Link>
             </div>
           </section>
           <section className="pub-side" aria-label="Log in">
@@ -116,10 +100,6 @@ export default function Landing({
             </Link>
           </section>
         </div>
-          <section className="pub-quick-start" aria-labelledby="quick-start-title">
-            <div className="pub-section-heading"><h2 id="quick-start-title">What would you like to do?</h2><Link href="/discover">See all ways to meet people <ChevronRight size={17} /></Link></div>
-            <div className="pub-quick-grid">{plans.map(([Icon, href, label, detail], i) => <Link className={`pub-quick-card pub-quick-card-${i}`} href={href} key={href}><span aria-hidden="true"><Icon size={22} /></span><b>{label}</b><small>{detail}</small><ChevronRight size={17} aria-hidden="true" /></Link>)}</div>
-          </section>
           <Suspense
             fallback={
               <div className="pub-panel pub-skel" role="status">
@@ -154,6 +134,21 @@ export default function Landing({
             </Link>
           ))}
         </nav>
+        <section className="pub-panel pub-faq" aria-labelledby="questions">
+          <h2 id="questions">Before you join</h2>
+          <details>
+            <summary>What does it cost?</summary>
+            <p>All plans are free during launch. <Link href="/pricing">Compare plans</Link></p>
+          </details>
+          <details>
+            <summary>Can I browse without an account?</summary>
+            <p>Yes. Explore events and communities first. Sign in to save events or join a group.</p>
+          </details>
+          <details>
+            <summary>Who can join?</summary>
+            <p>You must be 18 or older. Read our <Link href="/safety">safety guide</Link> before meeting in person.</p>
+          </details>
+        </section>
       </main>
       <PublicFooter />
     </div>

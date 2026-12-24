@@ -4,7 +4,7 @@ Admin paths use the admin host, including root and short aliases. ANY requires m
 
 | URL | Role | Purpose | Current UX problems | V4 design | Status | Responsive checked | A11y checked | Tests |
 |---|---|---|---|---|---|---|---|---|
-| `/` | all | Landing / sign-in hero, live events teaser | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
+| `/` | all | Landing and sign-in | Duplicate actions and oversized artwork | Direct discovery links, email sign-in and FAQ | in-progress | seven widths | axe light and dark | landing-v4 passed |
 | `/about` | all | About page (shadows catch-all `/about`) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
 | `/contact` | all | Contact form -> `POST /api/contact` | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
 | `/impressum` | all | Legal imprint | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |

@@ -20,7 +20,7 @@ import {
 import { suggestCity, liveCities } from "@/lib/city-suggest";
 import { loadLandingEvents } from "@/lib/things-to-do-server";
 import { thingsToDoHref } from "@/lib/things-to-do";
-import { DatingDuoArt, SkylineArt, TopicArt } from "@/components/artwork/scenes";
+import { SkylineArt } from "@/components/artwork/scenes";
 import { EmptyEventsArt } from "@/components/artwork/illustrations";
 import { MiniEventTile } from "./mini-event";
 import "@/app/public-pages.css";
@@ -175,9 +175,6 @@ export async function LandingLive() {
           <div className="pub-cat-grid">
             {HOME_CATEGORIES.map(({ icon: Icon, ...cat }) => (
               <Link key={cat.href} className="pub-cat-tile" href={cat.href}>
-                <span className="pub-cat-tile__bg">
-                  <TopicArt topic={cat.topic} />
-                </span>
                 <Icon size={20} aria-hidden />
                 <strong>{cat.label}</strong>
               </Link>
@@ -222,7 +219,7 @@ export async function LandingLive() {
           </ol>
         </section>
         <Link className="pub-promo" href="/dating">
-          <DatingDuoArt />
+          <Heart size={28} aria-hidden />
           <span className="pub-promo__copy">
             <strong>Meet someone who likes the same things</strong>
             <span>Explore dating <ChevronRight size={16} aria-hidden /></span>

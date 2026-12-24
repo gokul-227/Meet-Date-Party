@@ -21,7 +21,7 @@
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
-:is(.pk-hero, .pk-band, .pub-hero) :focus-visible { outline-color: #fff; }
+:is(.pk-hero, .pk-band) :focus-visible { outline-color: #fff; }
 
 /* Buttons on coloured surfaces */
 .pk-actions { display: flex; flex-wrap: wrap; gap: 10px; }
