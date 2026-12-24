@@ -651,6 +651,8 @@ async function inviteUsers(ctx: Ctx, e: FullEvent) {
   const users = await db.user.findMany({ where: { username: { in: usernames }, suspended: false }, select: { id: true, username: true } });
   const blocked = new Set(await blockedIds(u.id));
   const ok_ = users.filter((x) => !blocked.has(x.id) && x.id !== u.id);
+  // Every invitation notifies someone who did not ask for it: cap the people one member can invite per day.
+  if (ok_.length) await rateLimit(`event-invitees:${u.id}`, 200, 86400, "You have sent the maximum number of invitations for today. Try again tomorrow.", ok_.length);
   const created = await db.eventInvite.createManyAndReturn({ select: { userId: true }, data: ok_.map((x) => ({ eventId: e.id, userId: x.id, invitedBy: u.id })), skipDuplicates: true });
   await notify(created.map((x) => x.userId), "event.invite", `${u.name} invited you to ${e.title}.`, `/events/${e.slug}`);
   const found = new Set(ok_.map((x) => x.username));

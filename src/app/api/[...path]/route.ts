@@ -1079,6 +1079,10 @@ async function handler(
           "This account is not accepting messages.",
         );
         const pairKey = [user.id, recipientId].sort().join(":");
+        // First contact with someone new is limited per day, so a fresh account cannot message everyone.
+        if (!(await db.conversation.findUnique({ where: { pairKey }, select: { id: true } })))
+          for (const [key, max, win] of [["dm-new-hour:" + user.id, 10, 3600], ["dm-new-day:" + user.id, 30, 86400]] as const)
+            await rateLimit(key, max, win, "You have started many new conversations recently. Reply to your existing chats or try again later.");
         const c = await db.conversation.upsert({
           where: { pairKey },
           create: {

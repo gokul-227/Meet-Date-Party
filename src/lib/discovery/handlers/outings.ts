@@ -374,6 +374,7 @@ export const outingsHandler: Handler = async (ctx) => {
   if (b === "invite") {
     const d = await body(ctx.req, z.object({ username: z.string().trim().toLowerCase().min(1).max(40) }));
     assert(isHost, 403, "Only the host can invite.");
+    await rateLimit(`outing-invite:${user.id}`, 40, 86400, "You have sent the maximum number of invitations for today. Try again tomorrow.");
     const target = await db.user.findUnique({ where: { username: d.username } });
     assert(target && !target.suspended && target.id !== user.id, 404, "User not found.");
     return ok({ status: await act(o, user, target.id, "invite") });

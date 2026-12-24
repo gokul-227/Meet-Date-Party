@@ -120,11 +120,13 @@ export function checkOrigin(req: Request) {
     "Cross-site request denied.",
   );
 }
-export async function rateLimit(key: string, max = 60, windowSeconds = 60, message = "Too many requests. Try again later.") {
+/** Counts `cost` units (default 1) against `key` and throws 429 once more than `max` were used in the window. */
+export async function rateLimit(key: string, max = 60, windowSeconds = 60, message = "Too many requests. Try again later.", cost = 1) {
   const now = new Date();
+  const units = Math.max(1, Math.trunc(cost));
   const rows = await db.$queryRaw<
     Array<{ count: number }>
-  >`INSERT INTO "RateLimit" ("key","count","expiresAt","updatedAt") VALUES (${key},1,${new Date(now.getTime() + windowSeconds * 1000)},${now}) ON CONFLICT ("key") DO UPDATE SET "count" = CASE WHEN "RateLimit"."expiresAt" < ${now} THEN 1 ELSE "RateLimit"."count" + 1 END, "expiresAt" = CASE WHEN "RateLimit"."expiresAt" < ${now} THEN ${new Date(now.getTime() + windowSeconds * 1000)} ELSE "RateLimit"."expiresAt" END, "updatedAt"=${now} RETURNING "count"`;
+  >`INSERT INTO "RateLimit" ("key","count","expiresAt","updatedAt") VALUES (${key},${units},${new Date(now.getTime() + windowSeconds * 1000)},${now}) ON CONFLICT ("key") DO UPDATE SET "count" = CASE WHEN "RateLimit"."expiresAt" < ${now} THEN ${units} ELSE "RateLimit"."count" + ${units} END, "expiresAt" = CASE WHEN "RateLimit"."expiresAt" < ${now} THEN ${new Date(now.getTime() + windowSeconds * 1000)} ELSE "RateLimit"."expiresAt" END, "updatedAt"=${now} RETURNING "count"`;
   assert(rows[0].count <= max, 429, message);
 }
 export async function audit(
