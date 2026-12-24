@@ -13,7 +13,7 @@ import "@/app/public-kit.css";
 export const nextQuery = (path?: string) =>
   path && path.startsWith("/") && !path.startsWith("//") && path !== "/" ? `?next=${encodeURIComponent(path)}` : "";
 
-export function JoinBand({ title, children, next, art }: { title: string; children: ReactNode; next?: string; art: ReactNode }) {
+export function JoinBand({ title, children, next }: { title: string; children: ReactNode; next?: string }) {
   const q = nextQuery(next);
   return (
     <section className="pk-band" aria-label={title}>
@@ -22,7 +22,6 @@ export function JoinBand({ title, children, next, art }: { title: string; childr
         <p>{children}</p>
         <JoinActions query={q} />
       </div>
-      <div className="pk-band__art">{art}</div>
     </section>
   );
 }

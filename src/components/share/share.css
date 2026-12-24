@@ -9,7 +9,7 @@
 .share-panel__link input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--divider); border-radius: 10px; background: var(--surface-2); color: var(--text-1); font-size: 16px; text-overflow: ellipsis; }
 .share-panel__link .ui-btn { flex: none; min-height: 44px; }
 .share-panel__ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 4px; }
-.share-panel__ways > * { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border: 1px solid var(--divider-soft); border-radius: 12px; background: var(--surface); color: var(--text-1); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.share-panel__ways > * { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border: 1px solid var(--divider-soft); border-radius: var(--radius-card); background: var(--surface); color: var(--text-1); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
 .share-panel__ways > *:hover { background: var(--surface-hover); }
 .share-ico { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #fff; }
 .share-ico--native { background: #6d28d9; }

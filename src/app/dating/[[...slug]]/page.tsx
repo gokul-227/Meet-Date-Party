@@ -8,7 +8,6 @@ import { loginRedirect } from "@/lib/login-redirect";
 import { PublicBar } from "@/components/public-bar";
 import DatingEntry from "@/components/dating/entry";
 import { INTENTION_LABELS, PROMPT_TEXT } from "@/components/dating/options";
-import { DatingDuoArt, FriendsOutArt, SafetyArt } from "@/components/artwork/scenes";
 import { JoinBand, PublicFooter, nextQuery } from "@/components/public/kit";
 /** The landing page at /dating is public; every other dating address is private or a copy of it. */
 export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
@@ -71,9 +70,6 @@ function DatingPreview({ next }: { next: string }) {
               You must be 18 or older to use Dating. Browse <Link href="/events">events</Link> or{" "}
               <Link href="/things-to-do">things to do</Link> without an account.
             </p>
-          </div>
-          <div className="pk-hero__art">
-            <DatingDuoArt />
           </div>
         </section>
 
@@ -145,7 +141,6 @@ function DatingPreview({ next }: { next: string }) {
                 Read the safety guide
               </Link>
             </div>
-            <SafetyArt />
           </section>
         </div>
 
@@ -166,7 +161,7 @@ function DatingPreview({ next }: { next: string }) {
           </div>
         </section>
 
-        <JoinBand title="Your next date could start with a plan" next={next} art={<FriendsOutArt />}>
+        <JoinBand title="Your next date could start with a plan" next={next}>
           Join with an email code, no password needed. Look around first and create a dating profile only if you want one.
         </JoinBand>
       </main>

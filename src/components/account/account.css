@@ -319,8 +319,8 @@
 .acc-stat:nth-child(4n + 2) .acc-stat__icon { background: #31a24c; }
 .acc-stat:nth-child(4n + 3) .acc-stat__icon { background: #8b5cf6; }
 .acc-stat:nth-child(4n) .acc-stat__icon { background: #e4405f; }
-.acc-stat:nth-child(4n + 1) .acc-stat__icon { background: #0866ff; }
-.acc-stat .acc-stat__icon { display: inline-grid; border-radius: 13px; color: #fff; }
+.acc-stat:nth-child(4n + 1) .acc-stat__icon { background: var(--brand); }
+.acc-stat .acc-stat__icon { display: inline-grid; border-radius: var(--radius-card); color: #fff; }
 .acc-top { list-style: none; margin: 0; padding: 0; }
 .acc-top li { display: flex; align-items: center; gap: var(--space-4); padding: 12px 0; border-top: 1px solid var(--divider-soft); }
 .acc-top li:first-child { border-top: 0; }
@@ -739,7 +739,7 @@
 .acc-auth__brand b {
   display: block;
   font-size: var(--fs-h1);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--brand-text);
 }
@@ -750,7 +750,7 @@
 .acc-auth__headline {
   margin: var(--space-7) 0 var(--space-4);
   font-size: var(--fs-h1);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.02em;
   color: var(--text-1);
@@ -804,7 +804,7 @@
 .acc-auth__card h1 {
   margin: 0;
   font-size: var(--fs-h1);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--text-1);
 }
@@ -972,7 +972,7 @@
     align-self: center;
     margin-bottom: var(--space-3);
     color: var(--brand-text);
-    font-weight: 800;
+    font-weight: 700;
     font-size: var(--fs-h3);
   }
 }

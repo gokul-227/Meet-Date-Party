@@ -1182,7 +1182,7 @@ a.ui-card-header__name:hover {
 .ui-pubbar__word {
   color: var(--brand-text);
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.6px;
   white-space: nowrap;
   overflow: hidden;

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Building2, CalendarDays, Globe2, Search, UsersRound } from "lucide-react";
 import { SocialShell, type SocialUser } from "@/components/social-shell";
 import { BRAND_BLUR, OPTIMIZED_IMAGE_HOSTS } from "@/components/remote-img";
-import { CityGuideArt, FriendsOutArt, SkylineArt } from "@/components/artwork/scenes";
+import { SkylineArt } from "@/components/artwork/scenes";
 import { JoinBand } from "@/components/public/kit";
 import { EmptyState, ErrorState } from "@/components/ui";
 import {
@@ -138,9 +138,6 @@ export function CitiesHub({
             <h1>Cities</h1>
             <p>Pick a city to see real upcoming events, venues and local communities.</p>
           </div>
-          <div className="hub-head__art">
-            <CityGuideArt />
-          </div>
         </header>
 
         {!loadError && cities.length > 0 && (
@@ -232,7 +229,7 @@ export function CitiesHub({
         </section>
 
         {!user && (
-          <JoinBand title="Make your city feel smaller" next="/cities" art={<FriendsOutArt />}>
+          <JoinBand title="Make your city feel smaller" next="/cities">
             Join free to save events, join local communities and find people to go with. No password needed.
           </JoinBand>
         )}

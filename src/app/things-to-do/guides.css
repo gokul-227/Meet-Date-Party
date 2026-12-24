@@ -1,13 +1,13 @@
 /* Public guide pages (/things-to-do/...): colourful header, topic tiles, denser city cards. Extends public-pages.css. */
-.ttd-body .ttd-head h1 { font-size: clamp(27px, 2.6vw, 36px); line-height: 1.12; font-weight: 800; letter-spacing: -.02em; }
-.ttd-body .ttd-section h2, .ttd-body .ttd-directory h2 { font-size: 22px; font-weight: 800; }
-:is(.ttd-head, .ttd-overview, .ttd-directory), .ttd-main .ui-card { border-radius: 16px; }
+.ttd-body .ttd-head h1 { font-size: clamp(24px, 2.4vw, 28px); line-height: 1.12; font-weight: 700; letter-spacing: -.02em; }
+.ttd-body .ttd-section h2, .ttd-body .ttd-directory h2 { font-size: 22px; font-weight: 700; }
+:is(.ttd-head, .ttd-overview, .ttd-directory), .ttd-main .ui-card { border-radius: var(--radius-card); }
 .ttd-main .ui-card { overflow: hidden; }
-.ttd-rail svg { border-radius: 12px; background: var(--surface); color: var(--brand-text); box-shadow: var(--shadow-card); }
+.ttd-rail svg { border-radius: var(--radius-card); background: var(--surface); color: var(--brand-text); box-shadow: var(--shadow-card); }
 
-.ttd-banner { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); align-items: center; gap: 24px; padding: clamp(20px, 3vw, 36px); border-radius: 20px; background: linear-gradient(120deg, #0f766e, #0756d6 58%, #5b21b6); color: #fff; }
+.ttd-banner { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); align-items: center; gap: 24px; padding: clamp(20px, 3vw, 36px); border-radius: var(--radius-card); background: var(--surface); color: var(--text-1); }
 .ttd-banner__copy { display: grid; gap: 14px; justify-items: start; }
-.ttd-body .ttd-banner h1 { font-size: clamp(30px, 3.4vw, 46px); color: #fff; }
+.ttd-body .ttd-banner h1 { font-size: clamp(24px, 2.4vw, 28px); color: #fff; }
 .ttd-banner .ttd-intro { font-size: 17px; line-height: 1.5; color: #fff; }
 .ttd-head.ttd-banner .ttd-primary { min-height: 46px; padding: 6px 22px; border-radius: 10px; background: #fff; color: #1e3a8a; font-size: 17px; font-weight: 700; }
 .ttd-head.ttd-banner .ttd-primary:hover { background: #eef4ff; }
@@ -15,14 +15,14 @@
 .ttd-banner__art { width: 100%; max-width: 360px; justify-self: end; }
 
 .ttd-moods { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-.ttd-body .ttd-moods a { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 104px; padding: 12px; border-radius: 14px; overflow: hidden; color: #fff; }
+.ttd-body .ttd-moods a { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 104px; padding: 12px; border-radius: var(--radius-card); overflow: hidden; color: #fff; }
 .ttd-moods__bg { position: absolute; inset: 0; z-index: -1; }
 .ttd-moods__bg svg { display: block; width: 100%; height: 100%; }
 .ttd-moods .pk-topic { transform: translate(56px, 0) scale(.67); }
 
 /* Sign-up card: text and buttons share one row when there is space. */
 @media (min-width: 760px) {
-  .ttd-main .gate-join-card { align-items: center; padding: 18px 20px; border-radius: 16px; }
+  .ttd-main .gate-join-card { align-items: center; padding: 18px 20px; border-radius: var(--radius-card); }
   .ttd-main .gate-join-card__body { grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; align-items: center; }
   .ttd-main .gate-join-card__actions { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
 }
@@ -54,7 +54,7 @@
   .ttd-moods { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .ttd-banner { grid-template-columns: minmax(0, 1fr); gap: 12px; border-radius: 16px; }
+  .ttd-banner { grid-template-columns: minmax(0, 1fr); gap: 12px; border-radius: var(--radius-card); }
   .ttd-head.ttd-banner .ttd-primary { width: 100%; }
   .ttd-banner__art { max-width: 240px; justify-self: center; }
   .ttd-moods { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

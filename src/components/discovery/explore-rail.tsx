@@ -1,7 +1,7 @@
 // Right column for Events, Nightlife and other listing pages: shortcuts and cities. Links only, no counts.
 import Link from "next/link";
 import { CalendarPlus, Globe2, Heart, Martini, Music2, UsersRound } from "lucide-react";
-import { EventsHeroArt } from "@/components/artwork/illustrations";
+
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import "@/components/hubs/hubs.css";
 
@@ -17,7 +17,6 @@ export function ExploreRail() {
   return (
     <aside className="hub-right-rail ev-side" aria-label="Explore more">
       <div className="hub-rail-promo">
-        <div className="hub-rail-promo__art"><EventsHeroArt /></div>
         <h3>Hosting something?</h3>
         <p>List your event for free and invite people nearby.</p>
         <Link className="hub-btn hub-btn--white" href="/events/new"><CalendarPlus size={16} aria-hidden /> Add your event</Link>

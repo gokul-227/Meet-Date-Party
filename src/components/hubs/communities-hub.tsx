@@ -10,10 +10,8 @@ import { COMMUNITY_CATEGORIES } from "@/lib/discovery/taxonomy";
 import { isOfficial } from "@/lib/official";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { categoryStyle } from "@/lib/category-palette";
-import { PromoStartCommunityArt } from "@/components/artwork/illustrations";
-import { FriendsOutArt, TopicArt } from "@/components/artwork/scenes";
+
 import { nextQuery } from "@/components/public/kit";
-import { CommunityIllustration } from "./community-illustration";
 import type { CityChoice } from "@/components/discovery/shell-widgets";
 import {
   COMMUNITY_KINDS,
@@ -32,11 +30,11 @@ function CommunityHubCard({ c }: { c: HubCommunity }) {
     <Link
       className="hub-comm-card"
       href={`/communities/${c.slug}`}
-      style={{ borderTopColor: cs.color }}
+      style={{ "--cat": cs.color } as React.CSSProperties}
     >
-      <div className="hub-comm-banner" style={{ background: cs.gradient }} aria-hidden="true">
+      <div className="hub-comm-banner" aria-hidden="true">
         <span className="hub-comm-banner__art">
-          <TopicArt bare topic={c.category.toUpperCase()} />
+          <Icon size={40} strokeWidth={1.5} />
         </span>
         <span className="hub-comm-banner__pill">
           <Icon size={13} /> {hubLabel(c.category)}
@@ -44,7 +42,7 @@ function CommunityHubCard({ c }: { c: HubCommunity }) {
         {isOfficial(c.owner) && <span className="hub-comm-banner__official">Official</span>}
       </div>
       <div className="hub-comm-top">
-        <div className="hub-comm-avatar" style={{ background: cs.gradient }} aria-hidden="true">
+        <div className="hub-comm-avatar" aria-hidden="true">
           {communityInitials(c.name)}
         </div>
         <div className="hub-comm-info">
@@ -267,9 +265,6 @@ export function CommunitiesHub({
                 </Link>
               </div>
             </div>
-            <div className="hub-head__art">
-              <FriendsOutArt />
-            </div>
           </header>
 
           <div className="hub-controls">
@@ -396,7 +391,7 @@ export function CommunitiesHub({
             <div className="hub-state-card">
               {scopedToCity && city && !hasFilters ? (
                 <EmptyState
-                  icon={<CommunityIllustration />}
+                  icon={<UsersRound size={28} aria-hidden="true" />}
                   title="No communities in your city yet — start one"
                   action={{ label: "Start a community", href: "/communities/new" }}
                   actions={
@@ -414,7 +409,7 @@ export function CommunitiesHub({
                 </EmptyState>
               ) : hasFilters ? (
                 <EmptyState
-                  icon={<CommunityIllustration />}
+                  icon={<UsersRound size={28} aria-hidden="true" />}
                   title="No communities match your filters"
                   action={{
                     label: "Clear filters",
@@ -435,7 +430,7 @@ export function CommunitiesHub({
                 </EmptyState>
               ) : (
                 <EmptyState
-                  icon={<CommunityIllustration />}
+                  icon={<UsersRound size={28} aria-hidden="true" />}
                   title="No communities in your city yet — start one"
                   action={{ label: "Start a community", href: "/communities/new" }}
                 >
@@ -481,47 +476,6 @@ export function CommunitiesHub({
               )}
             </>
           )}
-
-          <section className="hub-section-card" aria-label="Browse community categories">
-            <div className="hub-section-card__head">
-              <h2>Explore by category</h2>
-              <span>Tap a topic to filter</span>
-            </div>
-            <div className="hub-cat-showcase">
-              {COMMUNITY_CATEGORIES.filter((c) => c !== "OTHER").map((c) => {
-                const Icon = CATEGORY_ICONS[c] ?? Sparkles;
-                return (
-                  <button
-                    type="button"
-                    key={c}
-                    className="hub-cat-card"
-                    onClick={() => applyFilters({ category: c, anywhere: true })}
-                    aria-pressed={category === c}
-                  >
-                    <div className="hub-cat-card__bg">
-                      <TopicArt topic={c} />
-                    </div>
-                    <Icon size={20} aria-hidden="true" />
-                    <strong>{hubLabel(c)}</strong>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="hub-promo-band mdp-grad-animated" aria-label="Start your own community">
-            <div className="hub-promo-band__copy">
-              <span className="hub-kicker">Free during launch</span>
-              <h2>Start your own community</h2>
-              <p>Host recurring meetups, share announcements, and connect people in your city around what you love.</p>
-              <Link className="hub-btn hub-btn--white" href="/communities/new">
-                <Plus size={18} aria-hidden="true" /> Create a community
-              </Link>
-            </div>
-            <div className="hub-promo-band__art">
-              <PromoStartCommunityArt />
-            </div>
-          </section>
         </div>
 
         <aside className="hub-right-rail" aria-label="Explore more">
@@ -538,9 +492,6 @@ export function CommunitiesHub({
             </section>
           )}
           <div className="hub-rail-promo">
-            <div className="hub-rail-promo__art">
-              <PromoStartCommunityArt />
-            </div>
             <h3>Build a local scene</h3>
             <p>Launch a group in seconds — public or private, completely free.</p>
             <Link className="hub-btn hub-btn--white" href="/communities/new">

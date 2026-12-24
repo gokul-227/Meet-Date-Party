@@ -38,7 +38,6 @@ import {
   REPORT_CATEGORIES,
 } from "./phase9";
 
-import { DatingDuoArt } from "@/components/artwork/scenes";
 import { SocialShell, type SocialUser } from "../social-shell";
 import { DatingContext, SocialContext, startStep, useApp, useLoad } from "./context";
 import { Chats } from "./chat";
@@ -1470,7 +1469,6 @@ function Enrollment({ onDone }: { onDone: () => void }) {
     [busy, setBusy] = useState(false);
   return (
     <div className="dating-enroll dating-enroll--new">
-      <DatingDuoArt />
       <div>
       <h1>Set up your dating profile</h1>
       <p>

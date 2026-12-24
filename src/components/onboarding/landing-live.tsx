@@ -21,7 +21,7 @@ import { suggestCity, liveCities } from "@/lib/city-suggest";
 import { loadLandingEvents } from "@/lib/things-to-do-server";
 import { thingsToDoHref } from "@/lib/things-to-do";
 import { SkylineArt } from "@/components/artwork/scenes";
-import { EmptyEventsArt } from "@/components/artwork/illustrations";
+
 import { MiniEventTile } from "./mini-event";
 import "@/app/public-pages.css";
 import "@/app/landing.css";
@@ -86,7 +86,6 @@ export function ThisWeek({ city, all, picks }: Live) {
   if (!picks.length)
     return (
       <section className="pub-panel pub-empty-panel">
-        <div className="pub-empty-art"><EmptyEventsArt /></div>
         <div>
           <h2>No events listed in {city.name} this week</h2>
           <p>Try browsing other lively cities or check upcoming listings.</p>

@@ -1,7 +1,6 @@
 "use client";
 // First-run onboarding after sign-up: pick a city (suggested from location headers / time zone), interests (the
 // "things to do" topics) and optional dating / go-together opt-ins, then continue to a personalised Home.
-import { CityGuideArt } from "@/components/artwork/scenes";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Heart, Handshake, MapPin, Search, CalendarDays, UsersRound, Sparkles } from "lucide-react";
@@ -82,7 +81,7 @@ export function Welcome({ name, next, saved }: { name: string; next: string; sav
 
   return (
     <main className="ob onboarding-layout" id="main-content">
-      <aside className="onboarding-context" aria-label="Your city"><span className="account-tile"><Sparkles size={22}/></span><h2>Make your city yours</h2><p>Choose the places and interests that shape your Home feed.</p><CityGuideArt /></aside>
+      <aside className="onboarding-context" aria-label="Your city"><span className="account-tile"><Sparkles size={22}/></span><h2>Make your city yours</h2><p>Choose the places and interests that shape your Home feed.</p></aside>
       <div className="ob-card">
         <p className="ob-step" aria-live="polite">
           Step {step + 1} of {STEPS.length} · {STEPS[step]}

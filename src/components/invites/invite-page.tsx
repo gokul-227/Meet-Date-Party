@@ -2,7 +2,7 @@
 // /invite (members only): the personal invite link and who joined through it. No rewards, no ranking.
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FriendsOutArt } from "@/components/artwork/scenes";
+
 import { SharePanel } from "@/components/share/share-panel";
 import { Avatar, Button } from "@/components/ui";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -48,9 +48,6 @@ export function InvitePage() {
         <div>
           <h1>Invite friends</h1>
           <p>Send your link. When someone joins through it, they show up here.</p>
-        </div>
-        <div className="invite-hero__art" aria-hidden="true">
-          <FriendsOutArt />
         </div>
       </header>
       {error ? (

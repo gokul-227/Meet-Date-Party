@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { FriendsOutArt, SkylineArt } from "@/components/artwork/scenes";
+import { SkylineArt } from "@/components/artwork/scenes";
 import { IdeasBoard } from "@/components/ideas/ideas-board";
 import { JoinBand } from "@/components/public/kit";
 import { absUrl, breadcrumbJsonLd, clip, fitTitle, jsonLd, NOINDEX_FOLLOW, pageMeta, siteUrl } from "@/lib/seo";
@@ -132,7 +132,7 @@ export default async function CityIdeas({ params }: Props) {
         ) : null}
       </div>
 
-      <JoinBand title={`Find people to go out with in ${city.name}`} next={path} art={<FriendsOutArt />}>
+      <JoinBand title={`Find people to go out with in ${city.name}`} next={path}>
         Plan an idea with friends, see who else wants to go and save events for later. Free during launch.
       </JoinBand>
     </>

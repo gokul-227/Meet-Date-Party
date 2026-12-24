@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { CalendarDays, MapPin } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { JoinCard } from "@/components/auth-gate";
-import { CityGuideArt, SkylineArt, TopicArt } from "@/components/artwork/scenes";
+import { SkylineArt, TopicArt } from "@/components/artwork/scenes";
 import { absUrl, breadcrumbJsonLd, clip, jsonLd, pageMeta, NOINDEX_FOLLOW } from "@/lib/seo";
 import { MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, thingsToDoHref } from "@/lib/things-to-do";
 import { landingCounts } from "@/lib/things-to-do-server";
@@ -75,9 +75,6 @@ export default async function Page() {
         <Link className="ttd-primary" href="/cities">
           Find a city
         </Link>
-        </div>
-        <div className="ttd-banner__art">
-          <CityGuideArt />
         </div>
       </header>
       <nav className="ttd-moods" aria-label="Browse events by type">

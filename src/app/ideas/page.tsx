@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarCheck, Filter, MapPin, UsersRound } from "lucide-react";
-import { CityGuideArt, FriendsOutArt, SkylineArt, TopicArt } from "@/components/artwork/scenes";
+import { SkylineArt, TopicArt } from "@/components/artwork/scenes";
 import { JoinBand } from "@/components/public/kit";
 import { absUrl, breadcrumbJsonLd, jsonLd, NOINDEX_FOLLOW, pageMeta, siteUrl } from "@/lib/seo";
 import { IDEAS, MIN_IDEA_EVENTS, MOODS, IDEA_DAYS, ideasHref } from "@/lib/ideas";
@@ -58,9 +58,6 @@ export default async function IdeasHub() {
               </a>
             </div>
           ) : null}
-        </div>
-        <div className="pk-hero__art">
-          <CityGuideArt />
         </div>
       </section>
 
@@ -150,7 +147,7 @@ export default async function IdeasHub() {
         </ul>
       </section>
 
-      <JoinBand title="Found something? Bring people." next="/go-together" art={<FriendsOutArt />}>
+      <JoinBand title="Found something? Bring people." next="/go-together">
         Start an outing, send the link to friends, or let others who want to go ask to join. Free during launch.
       </JoinBand>
     </>

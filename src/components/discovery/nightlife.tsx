@@ -13,7 +13,7 @@ import { useCity } from "./shell-widgets";
 import { AdultToggle, Empty, ErrorBox, EventCard, Loading, OpenBadge, genreLabel, useAdultPref, useApi, venueCategoryLabel, type EventCardT } from "./ev-common";
 import { DayGroupedList } from "./ev-list";
 import { VenueDetail, VenueSearch } from "./venues";
-import { NightlifeHeroArt } from "@/components/artwork/illustrations";
+
 import { NIGHTLIFE_EVERYWHERE } from "@/lib/discovery/events-query";
 import { isOpenAt } from "@/lib/discovery/venues-hours";
 
@@ -68,7 +68,6 @@ function NightlifeGuide({ me }: ModuleProps) {
           <h1>{city ? `Nightlife in ${city.name}` : "Find your night out"}</h1>
           <p className="nl-sub">Club nights, live music and line-ups from organizers and open city listings.</p>
         </div>
-        <NightlifeHeroArt />
       </header>
       <div className="ev-bar nl-bar">
         <div className="ev-tabs" role="tablist" aria-label="When">

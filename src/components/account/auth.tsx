@@ -1,7 +1,7 @@
 "use client";
 // Auth pages: passwordless "Log in or sign up" (/login, /register), verify email, complete profile.
 import Link from "next/link";
-import { FriendsOutArt } from "@/components/artwork/scenes";
+
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, CircleCheck, Compass, Heart, MailCheck, MailWarning, PartyPopper, Ticket, Users } from "lucide-react";
@@ -374,7 +374,6 @@ export function AuthPanel({
           </p>
         ) : (
           <>
-            <div className="acc-auth__art"><FriendsOutArt /></div>
             <p className="acc-auth__headline">
               Meet people near you.
             </p>

@@ -1,7 +1,7 @@
 // Signed-out view of a shared outing link. Facts only, no people (src/lib/outing-preview.ts).
 import Link from "next/link";
 import { CalendarDays, MapPin, Ticket, UsersRound } from "lucide-react";
-import { FriendsOutArt } from "@/components/artwork/scenes";
+
 import { AuthGateProvider, GateButton, GatePrompts } from "@/components/auth-gate";
 import { PublicBar } from "@/components/public-bar";
 import { PublicFooter } from "@/components/public/kit";
@@ -58,9 +58,6 @@ export function OutingPreviewPage({ outing: o }: { outing: OutingPreview }) {
                 <ShareButton className="pk-btn pk-btn--ghost" path={path} title={o.title} text={`Want to come along? ${o.title}, ${outingWhen(o)} in ${o.city.name}`} />
               </div>
               <p className="pk-hero__note">Free account. The host approves each request. Members and the group chat are visible after you sign in.</p>
-            </div>
-            <div className="pk-hero__art">
-              <FriendsOutArt />
             </div>
           </section>
           {o.description && (

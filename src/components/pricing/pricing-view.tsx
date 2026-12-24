@@ -12,7 +12,6 @@ import {
   formatLimit,
   type Plan,
 } from "@/lib/plans";
-import { LaunchGiftArt, FriendsOutArt } from "@/components/artwork/scenes";
 import { JoinBand } from "@/components/public/kit";
 import "./pricing.css";
 
@@ -89,16 +88,7 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
           </button>
         </div>
         </div>
-        <div className="prc-head__art">
-          <LaunchGiftArt />
-        </div>
       </header>
-
-      <section className="prc-overview" aria-label="Launch pricing summary">
-        <div><span className="prc-overview__icon prc-overview__green" aria-hidden="true">✓</span><span><b>Free during launch</b><small>Current price for launch plans</small></span></div>
-        <div><span className="prc-overview__icon prc-overview__blue" aria-hidden="true">€</span><span><b>{PLANS.length} plans</b><small>Compare the available options</small></span></div>
-        <div><span className="prc-overview__icon prc-overview__pink" aria-hidden="true"><Mail size={20} /></span><span><b>No charge now</b><small>We will notify you before billing starts</small></span></div>
-      </section>
 
       <section aria-label="Plans" className="prc-grid">
         {PLANS.map((plan) => (
@@ -247,7 +237,7 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
       </section>
 
       {!signedIn && (
-        <JoinBand title="Start free today" art={<FriendsOutArt />}>
+        <JoinBand title="Start free today">
           Every paid plan is free during launch and we do not ask for card details. Join with an email code and explore
           your city.
         </JoinBand>

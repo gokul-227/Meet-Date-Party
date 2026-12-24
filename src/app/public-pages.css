@@ -63,7 +63,7 @@
 }
 .pub-bar form {
   background: var(--surface-2);
-  border-radius: 24px;
+  border-radius: var(--radius-card);
   gap: 0;
   flex: 0 1 180px;
   margin-right: 12px;
@@ -169,7 +169,7 @@ html:has(.pub-bar) {
   scroll-padding-top: 72px;
 }
 /* Account entry: keep provider choices and form actions intact while clarifying the welcome panel. */
-.acc-auth:has(.acc-code) .acc-auth__card { border-radius: 14px; border-top: 4px solid #0866ff; box-shadow: 0 10px 28px rgb(22 57 115 / 12%); }
+.acc-auth:has(.acc-code) .acc-auth__card { border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
 .acc-auth:has(.acc-code) .acc-auth__perks { gap: 12px; }
 .acc-auth:has(.acc-code) .acc-auth__links .acc-link { min-height: 44px; border-radius: 8px; }
 .ev-date-badge {
@@ -186,15 +186,9 @@ html:has(.pub-bar) {
   box-shadow: 0 4px 12px rgb(0 0 0 / 22%);
   line-height: 1.05;
 }
-.ev-date-badge b { font-size: 10px; font-weight: 800; color: var(--danger); letter-spacing: 0.04em; }
-.ev-date-badge strong { font-size: 16px; font-weight: 800; padding: 0; }
+.ev-date-badge b { font-size: 10px; font-weight: 700; color: var(--danger); letter-spacing: 0.04em; }
+.ev-date-badge strong { font-size: 16px; font-weight: 700; padding: 0; }
 
-/* Recovery and not found pages keep clear routes back into the real product. */
-.recovery > .recovery-panel { border-radius: 14px; border-top: 5px solid #0866ff; box-shadow: 0 12px 30px rgb(25 58 110 / 14%); }
-.recovery-panel .recovery-icon { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; background: linear-gradient(145deg, #0866ff, #8b5cf6); color: #fff; }
-.recovery-panel .recovery-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.recovery-panel .recovery-actions a { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 8px 16px; border-radius: 8px; background: #e8f0ff; color: #0756d9; font-weight: 700; }
-.recovery-panel .recovery-actions a:first-child { background: #0866ff; color: #fff; }
 /* Legal pages: help-centre layout (top bar, left nav, article card). Tokens only. */
 .legal-shell {
   min-height: 100vh;
@@ -255,14 +249,14 @@ html:has(.pub-bar) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.legal-page article { border-radius: 12px; border-top: 4px solid #0866ff; }
-.legal-page article > h1 { padding: 18px 20px; margin: -20px -20px 18px; border-radius: 8px 8px 0 0; color: #fff; background: linear-gradient(115deg, #0866ff, #5148e5); }
-.legal-index { border-radius: 12px; border-top: 4px solid #31a24c; }
+.legal-page article { border-radius: var(--radius-card); }
+.legal-page article > h1 { padding: 18px 20px; margin: -20px -20px 18px; border-radius: 8px 8px 0 0; color: var(--text-1); background: var(--surface); }
+.legal-index { border-radius: var(--radius-card); }
 .legal-index a { transition: background .16s ease, color .16s ease; }
-.legal-index a:hover { background: #e8f0ff; color: #0866ff; }
+.legal-index a:hover { background: var(--brand-soft); color: var(--brand); }
 /* Text first, "On this page" beside it; the index drops out below 1150px, where .legal-jump takes over. */
 .legal-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; align-items: start; gap: 16px; }
-.legal-layout > article { min-width: 0; padding: clamp(20px, 3vw, 34px); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-card); }
+.legal-layout > article { min-width: 0; padding: clamp(20px, 3vw, 34px); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
 .legal-art { display: block; width: min(100%, 220px); height: auto; margin: 0 auto 10px; }
 .legal-related { display: grid; gap: 5px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--divider-soft); }
 .legal-related b { margin-bottom: 4px; }
@@ -1215,7 +1209,7 @@ body .gate-bar.gate-bar--invite {
   justify-content: space-between;
   margin-bottom: 12px;
   padding: 10px 10px 10px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--brand-soft);
   box-shadow: none;
 }
@@ -1591,34 +1585,34 @@ body .gate-bar.gate-bar--invite {
 
 /* Sign in and sign up: a colourful welcome side next to a plain, readable form. */
 .acc-standalone .acc-auth:has(.acc-code) { max-width: 1120px; align-items: stretch; }
-.acc-auth:has(.acc-code) .acc-auth__intro { padding: 28px; border-radius: 16px; background: linear-gradient(130deg, #0866ff, #7c3aed 58%, #e4405f); color: #fff; align-content: start; }
-.acc-auth:has(.acc-code) .acc-auth__intro :is(p, b, small, .acc-auth__headline, .acc-auth__para) { color: #fff; }
+.acc-auth:has(.acc-code) .acc-auth__intro { padding: 28px; border-radius: var(--radius-card); background: var(--surface); color: var(--text-1); align-content: start; }
+.acc-auth:has(.acc-code) .acc-auth__intro :is(p, b, small, .acc-auth__headline, .acc-auth__para) { color: var(--text-1); }
 .acc-auth__art { width: min(100%, 420px); margin: 0 auto 4px; }
 .acc-auth__art svg { display: block; width: 100%; height: auto; }
-.acc-auth:has(.acc-code) .acc-auth__perks li { background: rgb(15 23 42 / 22%); box-shadow: none; border-radius: 12px; }
-.acc-auth:has(.acc-code) .acc-auth__perk-icon { color: #fff; background: linear-gradient(135deg, #0866ff, #38bdf8); }
-.acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(2) .acc-auth__perk-icon { background: linear-gradient(135deg, #31a24c, #00a3a3); }
-.acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(3) .acc-auth__perk-icon { background: linear-gradient(135deg, #ff7a00, #e4405f); }
+.acc-auth:has(.acc-code) .acc-auth__perks li { background: rgb(15 23 42 / 22%); box-shadow: none; border-radius: var(--radius-card); }
+.acc-auth:has(.acc-code) .acc-auth__perk-icon { color: var(--brand-soft-text); background: var(--brand-soft); }
+.acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(2) .acc-auth__perk-icon { background: var(--brand-soft); }
+.acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(3) .acc-auth__perk-icon { background: var(--brand-soft); }
 @media (max-width: 900px) { .acc-auth__art { display: none; } .acc-auth:has(.acc-code) .acc-auth__intro { padding: 18px; } }
 
 /* Sign in and sign up: both columns fill the first screen on desktop; the form stays first on phones. */
 .acc-standalone .acc-auth:has(.acc-code) { max-width: 1280px; gap: 28px; margin-block: clamp(20px, 4vh, 48px); grid-template-columns: minmax(0, 1fr) minmax(0, 460px); }
-.acc-auth:has(.acc-code) .acc-auth__intro { display: grid; align-content: center; gap: 4px; padding: clamp(24px, 3vw, 44px); border-radius: 20px; background: linear-gradient(130deg, #0756d6, #5b21b6 58%, #9d174d); }
+.acc-auth:has(.acc-code) .acc-auth__intro { display: grid; align-content: center; gap: 4px; padding: clamp(24px, 3vw, 44px); border-radius: var(--radius-card); background: var(--surface); }
 .acc-auth__art { width: min(100%, 470px); }
-.acc-auth:has(.acc-code) .acc-auth__headline { font-size: clamp(28px, 3vw, 42px); line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+.acc-auth:has(.acc-code) .acc-auth__headline { font-size: clamp(24px, 2.4vw, 28px); line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
 .acc-auth:has(.acc-code) .acc-auth__para { font-size: 17px; }
 .acc-auth:has(.acc-code) .acc-auth__perk-icon { background: #0756d6; }
 .acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(2) .acc-auth__perk-icon { background: #15803d; }
 .acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(3) .acc-auth__perk-icon { background: #be185d; }
 .acc-auth:has(.acc-code) .acc-auth__side { display: grid; align-content: space-between; gap: 16px; }
-.acc-auth:has(.acc-code) .acc-auth__card { padding: 28px; border: 0; border-radius: 20px; }
-.acc-auth:has(.acc-code) .acc-auth__card h1 { font-size: 28px; font-weight: 800; letter-spacing: -.015em; }
-.acc-auth__browse { display: grid; gap: 6px; padding: 22px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-card); }
+.acc-auth:has(.acc-code) .acc-auth__card { padding: 28px; border: 0; border-radius: var(--radius-card); }
+.acc-auth:has(.acc-code) .acc-auth__card h1 { font-size: 28px; font-weight: 700; letter-spacing: -.015em; }
+.acc-auth__browse { display: grid; gap: 6px; padding: 22px; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
 .acc-auth__browse :is(h2, p) { margin: 0; }
-.acc-auth__browse h2 { font-size: 18px; font-weight: 800; }
+.acc-auth__browse h2 { font-size: 18px; font-weight: 700; }
 .acc-auth__browse p { color: var(--text-2); }
 .acc-auth__browse div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
-.acc-auth__browse a { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 84px; padding: 10px 4px; border-radius: 14px; background: var(--surface-2); color: var(--text-1); font-size: 14px; font-weight: 700; text-align: center; }
+.acc-auth__browse a { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 84px; padding: 10px 4px; border-radius: var(--radius-card); background: var(--surface-2); color: var(--text-1); font-size: 14px; font-weight: 700; text-align: center; }
 .acc-auth__browse a:hover { background: var(--surface-3); }
 .acc-auth__browse svg { color: var(--brand-text); }
 .acc-auth__browse a:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }

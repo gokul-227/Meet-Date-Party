@@ -44,7 +44,7 @@
 .hfy-links a:hover { background: var(--surface-3); }
 .hfy-comms { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .hfy-comms a { display: flex; align-items: center; gap: 10px; color: var(--text-1); text-decoration: none; }
-.hfy-comms .hfy-dot { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-soft-text); font-weight: 800; flex: none; }
+.hfy-comms .hfy-dot { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-soft-text); font-weight: 700; flex: none; }
 .hfy-comms small { display: block; color: var(--text-2); }
 .hfy-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .hfy-muted { color: var(--text-2); margin: 0; }

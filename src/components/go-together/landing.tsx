@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ChevronDown, Handshake, ShieldCheck, UsersRound } from "lucide-react";
 import { PublicBar } from "@/components/public-bar";
 import { JoinBand, PublicFooter, nextQuery } from "@/components/public/kit";
-import { DatingDuoArt, FriendsOutArt, SafetyArt } from "@/components/artwork/scenes";
 import { ThisWeek, load } from "@/components/onboarding/landing-live";
 import { breadcrumbJsonLd, jsonLd } from "@/lib/seo";
 
@@ -59,9 +58,6 @@ export async function GoTogetherLanding() {
               <Link href="/ideas">outing ideas</Link> without an account.
             </p>
           </div>
-          <div className="pk-hero__art">
-            <FriendsOutArt />
-          </div>
         </section>
 
         <ul className="pk-cols pk-cols--3">
@@ -103,7 +99,6 @@ export async function GoTogetherLanding() {
               Read the safety guide
             </Link>
           </div>
-          <SafetyArt />
         </section>
 
         <section className="pk-section" aria-labelledby="gt-faq">
@@ -123,7 +118,7 @@ export async function GoTogetherLanding() {
           </div>
         </section>
 
-        <JoinBand title="Do not stay home because nobody is free" next={NEXT} art={<DatingDuoArt />}>
+        <JoinBand title="Do not stay home because nobody is free" next={NEXT}>
           Join with an email code, no password needed, and find company for your next plan.
         </JoinBand>
       </main>

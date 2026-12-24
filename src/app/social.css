@@ -75,7 +75,7 @@ body.mdp-noscroll {
 .mdp-brand__word {
   color: var(--brand-text);
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.6px;
   white-space: nowrap;
 }
@@ -1247,7 +1247,7 @@ body.mdp-noscroll {
   margin: 0 0 6px -3px;
   color: var(--brand-text);
   font-size: var(--fs-h1);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -.5px;
   line-height: 1.05;
 }
@@ -1562,13 +1562,13 @@ body.mdp-noscroll {
 
 /* Product wide colour and density pass for the shared signed-in shell. */
 .mdp-topbar { border-bottom: 1px solid var(--divider-soft); }
-.mdp-brand__mark { background: linear-gradient(145deg, #0866ff, #8b5cf6); box-shadow: 0 4px 12px rgb(8 102 255 / 26%); }
+.mdp-brand__mark { background: var(--brand-soft); box-shadow: var(--shadow-card); }
 .mdp-tab { transition: color .16s ease, background .16s ease; }
 .mdp-tabs .mdp-tab:hover { background: var(--bg-hover); color: var(--brand-soft-text); }
 .mdp-tabs .mdp-tab.is-active { color: var(--brand-soft-text); }
 .mdp-shortcuts .mdp-shortcut { min-height: 46px; border-radius: 10px; transition: background .16s ease, transform .16s ease; }
 .mdp-shortcuts .mdp-shortcut:hover { background: var(--surface-hover); transform: translateX(2px); }
-.mdp-shortcut .mdp-ico { width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, #0866ff 14%, var(--surface)); color: #0866ff; }
+.mdp-shortcut .mdp-ico { width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--brand) 14%, var(--surface)); color: var(--brand); }
 .mdp-shortcuts .mdp-shortcut:nth-child(6n + 2) .mdp-ico { background: color-mix(in srgb, #31a24c 14%, var(--surface)); color: #1f8a3c; }
 .mdp-shortcuts .mdp-shortcut:nth-child(6n + 3) .mdp-ico { background: color-mix(in srgb, #8b5cf6 14%, var(--surface)); color: #6d28d9; }
 .mdp-shortcuts .mdp-shortcut:nth-child(6n + 4) .mdp-ico { background: color-mix(in srgb, #ff7a00 14%, var(--surface)); color: #c65a00; }
@@ -1577,7 +1577,7 @@ body.mdp-noscroll {
 .mdp-module__cats a { min-height: 44px; border-radius: 10px; transition: background .16s ease, transform .16s ease; }
 .mdp-module__cats a:hover { background: var(--surface-hover); transform: translateX(2px); }
 /* --cat is the category's own colour (components/category-icons.tsx); the ink tokens keep it readable in both themes. */
-.mdp-category-glyph { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-right: 10px; border-radius: 9px; background: color-mix(in srgb, var(--cat, #0866ff) 15%, var(--surface)); color: color-mix(in srgb, var(--cat, #0866ff) var(--tint-ink), var(--tint-toward)); }
+.mdp-category-glyph { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-right: 10px; border-radius: 9px; background: color-mix(in srgb, var(--cat, var(--brand)) 15%, var(--surface)); color: color-mix(in srgb, var(--cat, var(--brand)) var(--tint-ink), var(--tint-toward)); }
 .mdp-module__create { border-radius: 10px; font-weight: 700; min-height: 42px; }
 /* Dark mode readability for coloured nav & rail glyphs */
 @media (prefers-color-scheme: dark) {
@@ -1598,7 +1598,7 @@ body.mdp-noscroll {
 /* Right rail promo card & richer section headers */
 .mdp-rail-section {
   background: var(--surface);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   padding: 14px;
   margin-bottom: 14px;
@@ -1621,13 +1621,13 @@ body.mdp-noscroll {
   display: grid;
   gap: 10px;
   padding: 16px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #0866ff 0%, #7c3aed 55%, #e4405f 100%);
-  color: #fff;
-  box-shadow: 0 8px 20px rgb(8 102 255 / 22%);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text-1);
+  box-shadow: var(--shadow-card);
   margin-bottom: 14px;
 }
-.mdp-rail-promo h2 { margin: 0; font-size: 17px; color: #fff; }
+.mdp-rail-promo h2 { margin: 0; font-size: 17px; color: var(--text-1); }
 .mdp-rail-promo p { margin: 0; font-size: 13px; line-height: 1.4; color: rgb(255 255 255 / 92%); }
 .mdp-rail-promo__art { width: 120px; margin: 0 auto; }
 .mdp-rail-promo__btn {
@@ -1641,10 +1641,10 @@ body.mdp-noscroll {
   color: #174ca8;
   font-weight: 700;
   font-size: 14px;
-  transition: transform .16s ease, box-shadow .16s ease;
+  transition: background-color .15s ease-out, box-shadow .15s ease-out;
 }
-.mdp-rail-promo__btn:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgb(0 0 0 / 16%); }
-.mdp-main .ui-card, .mdp-main .mdp-card { border-radius: 12px; }
+
+.mdp-main .ui-card, .mdp-main .mdp-card { border-radius: var(--radius-card); }
 .mdp-main :where(button, a, input, select, textarea):focus-visible { outline: 3px solid rgb(8 102 255 / 48%); outline-offset: 2px; }
 @media (min-width: 1100px) {
   .mdp-layout--wide .mdp-main, .mdp-layout--module .mdp-main { max-width: 1520px; }

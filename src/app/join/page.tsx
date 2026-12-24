@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, Heart, UsersRound } from "lucide-react";
-import { FriendsOutArt } from "@/components/artwork/scenes";
+
 import { CodeSignIn } from "@/components/account/code-sign-in";
 import { AuthGateProvider } from "@/components/auth-gate";
 import { PublicBar } from "@/components/public-bar";
@@ -48,9 +48,6 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
               <div className="pk-hero__copy">
                 <h1 id="join-h">{inviter && !own ? `${inviter.name} invited you to go out` : "Find things to do, together"}</h1>
                 <p className="pk-hero__lede">Meet-Date-Party shows what is on in your city and helps you make plans with friends or new people.</p>
-              </div>
-              <div className="pk-hero__art">
-                <FriendsOutArt />
               </div>
             </section>
             <section className="pk-card join-panel" aria-labelledby="join-panel-h">

@@ -14,7 +14,7 @@
 .acc-danger-btn.ui-btn--danger { background: var(--danger-solid); color: var(--on-danger); }
 .acc-danger-btn.ui-btn:hover:not(:disabled) { background: var(--danger-solid-hover); filter: none; }
 .acc-restore { max-width: 480px; margin: var(--space-8) auto; padding: 0 var(--space-4); }
-.acc-restore__brand { display: inline-flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); color: var(--brand-text); font-weight: 800; font-size: var(--fs-h3); text-decoration: none; }
+.acc-restore__brand { display: inline-flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); color: var(--brand-text); font-weight: 700; font-size: var(--fs-h3); text-decoration: none; }
 .acc-restore__card { padding: var(--space-6); border-radius: var(--radius-xl); box-shadow: var(--shadow-pop); }
 .acc-restore__card h1 { margin: 0 0 var(--space-2); font-size: var(--fs-h1); }
 .acc-restore__card .acc-form { margin-top: var(--space-4); }

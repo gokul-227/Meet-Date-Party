@@ -21,7 +21,7 @@
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
-:is(.pk-hero, .pk-band) :focus-visible { outline-color: #fff; }
+:is(.pk-hero, .pk-band) :focus-visible { outline-color: var(--brand); }
 
 /* Buttons on coloured surfaces */
 .pk-actions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -37,13 +37,13 @@
   font-size: 17px;
   font-weight: 700;
   text-decoration: none;
-  transition: transform .16s ease, background .16s ease;
+  transition: background-color .15s ease-out, box-shadow .15s ease-out, background .16s ease;
 }
-.pk-btn:hover { transform: translateY(-1px); }
-.pk-btn--white { background: #fff; color: #1e3a8a; box-shadow: 0 6px 18px rgb(0 0 0 / 18%); }
+
+.pk-btn--white { background: #fff; color: #1e3a8a; box-shadow: var(--shadow-card); }
 .pk-btn--white:hover { background: #eef4ff; }
-.pk-btn--ghost { color: #fff; border-color: rgb(255 255 255 / 60%); background: rgb(15 23 42 / 18%); }
-.pk-btn--ghost:hover { background: rgb(15 23 42 / 34%); }
+.pk-btn--ghost { color: var(--text-1); border-color: var(--divider); background: var(--surface-3); }
+.pk-btn--ghost:hover { background: var(--bg-pressed, var(--surface-hover)); }
 
 /* Hero */
 .pk-hero {
@@ -52,9 +52,9 @@
   align-items: center;
   gap: 32px;
   padding: clamp(24px, 4vw, 56px);
-  border-radius: 20px;
-  background: linear-gradient(120deg, #6d28d9, #9d174d 60%, #be123c);
-  color: #fff;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text-1);
   overflow: hidden;
 }
 .pk-hero__copy { display: grid; gap: 18px; justify-items: start; min-width: 0; }
@@ -65,16 +65,16 @@
   font-size: 13px;
   font-weight: 700;
 }
-.pk-hero h1 { font-size: clamp(32px, 4.4vw, 56px); line-height: 1.06; font-weight: 800; letter-spacing: -.025em; text-wrap: balance; }
+.pk-hero h1 { font-size: clamp(24px, 2.4vw, 28px); line-height: 1.06; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
 .pk-hero__lede { max-width: 56ch; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.5; }
 .pk-hero__note { font-size: 14px; }
-.pk-hero__note a { color: #fff; font-weight: 700; text-decoration: underline; }
+.pk-hero__note a { color: var(--brand-text); font-weight: 700; text-decoration: underline; }
 .pk-hero__art { width: 100%; max-width: 560px; justify-self: center; }
 
 /* Sections and cards */
 .pk-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .pk-section__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
-.pk-section__head h2, .pk-card > h2:not(.pk-card__title) { font-size: clamp(22px, 2vw, 28px); line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
+.pk-section__head h2, .pk-card > h2:not(.pk-card__title) { font-size: clamp(22px, 2vw, 28px); line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
 .pk-section__head a { color: var(--brand-text); font-weight: 700; }
 .pk-cols { display: grid; gap: 16px; }
 .pk-cols--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -86,7 +86,7 @@
   align-content: start;
   gap: 10px;
   padding: 22px;
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--shadow-card);
   min-width: 0;
@@ -99,11 +99,11 @@
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   color: #fff;
-  background: #0756d6;
+  background: var(--brand);
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .pk-ico--green { background: #15803d; }
 .pk-ico--pink { background: #be185d; }
@@ -132,12 +132,12 @@
 .pk-link:hover, .pk-section__head a:hover { text-decoration: underline; }
 .pk-safety { grid-template-columns: minmax(0, 1fr) minmax(0, 210px); align-items: center; gap: 20px; }
 .pk-safety > div { display: grid; gap: 16px; }
-.pk-safety h2 { font-size: clamp(22px, 2vw, 28px); line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
+.pk-safety h2 { font-size: clamp(22px, 2vw, 28px); line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
 .pk-faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-.pk-faq details { padding: 4px 18px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-card); }
+.pk-faq details { padding: 4px 18px; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
 .pk-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-weight: 700; cursor: pointer; list-style: none; }
 .pk-faq summary::-webkit-details-marker { display: none; }
-.pk-faq summary svg { flex: none; transition: transform .16s ease; }
+.pk-faq summary svg { flex: none; transition: background-color .15s ease-out, box-shadow .15s ease-out; }
 .pk-faq details[open] summary svg { transform: rotate(180deg); }
 .pk-faq details p { padding-bottom: 16px; color: var(--text-2); }
 
@@ -148,14 +148,14 @@
   align-items: center;
   gap: 24px;
   padding: clamp(24px, 3vw, 40px);
-  border-radius: 20px;
-  background: linear-gradient(115deg, #0756d6, #5b21b6 62%, #9d174d);
-  color: #fff;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text-1);
   overflow: hidden;
 }
 .pk-band__copy { display: grid; gap: 14px; justify-items: start; min-width: 0; }
-.pk-band h2 { margin: 0; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.15; font-weight: 800; letter-spacing: -.015em; color: #fff; }
-.pk-band p { margin: 0; max-width: 60ch; font-size: 16px; line-height: 1.5; color: #fff; }
+.pk-band h2 { margin: 0; font-size: clamp(24px, 2.4vw, 28px); line-height: 1.15; font-weight: 700; letter-spacing: -.015em; color: var(--text-1); }
+.pk-band p { margin: 0; max-width: 60ch; font-size: 16px; line-height: 1.5; color: var(--text-2); }
 .pk-band__art { width: 100%; max-width: 300px; justify-self: end; }
 
 /* Footer */
@@ -172,7 +172,7 @@
 }
 .pk-foot__brand { display: grid; gap: 12px; justify-items: start; align-content: start; }
 .pk-foot__brand p { max-width: 38ch; color: var(--text-2); }
-.pk-foot__logo { display: inline-flex; align-items: center; gap: 8px; color: var(--brand-text); font-size: 18px; font-weight: 800; }
+.pk-foot__logo { display: inline-flex; align-items: center; gap: 8px; color: var(--brand-text); font-size: 18px; font-weight: 700; }
 .pk-foot h2 { margin-bottom: 6px; font-size: 14px; font-weight: 700; }
 .pk-foot nav a { display: inline-flex; align-items: center; min-height: 30px; color: var(--text-2); text-decoration: none; }
 .pk-foot nav a:hover { color: var(--text-1); text-decoration: underline; }
@@ -197,7 +197,7 @@
 }
 @media (max-width: 760px) {
   .pk-main { gap: 20px; padding: 12px 12px 28px; }
-  .pk-hero { gap: 18px; border-radius: 16px; }
+  .pk-hero { gap: 18px; border-radius: var(--radius-card); }
   .pk-hero__copy { gap: 14px; }
   .pk-hero .pk-actions, .pk-band .pk-actions { width: 100%; }
   .pk-actions .pk-btn { flex: 1 1 130px; padding: 0 14px; }
@@ -216,7 +216,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .pk-btn, .pk-faq summary svg { transition: none; }
-  .pk-btn:hover { transform: none; }
+
 }
 
 /* Keep the end of the footer above the fixed phone bars (tab bar, then the sign-up bar on guide pages). */

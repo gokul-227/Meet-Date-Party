@@ -179,11 +179,8 @@ const DRAWINGS = {
 export type EmptyArtName = keyof typeof DRAWINGS;
 export const EMPTY_ART_NAMES = Object.keys(DRAWINGS) as EmptyArtName[];
 
-export function EmptyArt({ name }: { name: EmptyArtName }) {
-  return (
-    <svg className="mdp-art ui-empty__art" viewBox="0 0 160 112" aria-hidden="true">
-      <circle cx="80" cy="58" r="52" fill="var(--brand-soft)" />
-      {DRAWINGS[name]}
-    </svg>
-  );
+/** v4: decorative illustrations are retired (no artificial artwork); kept as a no-op so callers stay valid. */
+export function EmptyArt(_props: { name: EmptyArtName }) {
+  void _props;
+  return null;
 }

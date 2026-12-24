@@ -49,7 +49,7 @@
 .msg-list__title { display: flex; min-width: 0; align-items: center; gap: 10px; }
 .msg-list__title > div { display: grid; gap: 2px; }
 .msg-list__title small { color: var(--text-2); font-size: var(--fs-meta); }
-.msg-list__glyph { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: linear-gradient(135deg, #0866ff, #8b5cf6); color: white; }
+.msg-list__glyph { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: var(--brand-soft); color: var(--brand-soft-text); }
 .msg-search {
   display: flex;
   align-items: center;
@@ -504,15 +504,15 @@ a.msg-thread__who:hover {
 }
 
 /* Inbox surfaces keep the familiar conversation layout while adding clearer product colour. */
-.msg-inbox { border: 1px solid color-mix(in srgb, var(--brand) 13%, var(--divider-soft)); border-radius: 14px; box-shadow: 0 8px 24px rgb(20 50 90 / 8%); background: var(--surface); }
+.msg-inbox { border: 1px solid color-mix(in srgb, var(--brand) 13%, var(--divider-soft)); border-radius: 14px; box-shadow: var(--shadow-card); background: var(--surface); }
 .msg-list__head { background: linear-gradient(110deg, color-mix(in srgb, var(--brand) 11%, var(--surface)), var(--surface)); }
 .msg-convo { min-height: 72px; transition: background-color .16s ease, transform .16s ease; }
-.msg-convo:hover { transform: translateX(2px); }
-.msg-convo.is-active { box-shadow: inset 3px 0 #0866ff; }
+
+.msg-convo.is-active { box-shadow: inset 3px 0 var(--brand); }
 .msg:not(.is-mine) .msg__bubble { border: 1px solid color-mix(in srgb, #00a3a3 18%, var(--divider-soft)); }
-.msg.is-mine .msg__bubble { background: linear-gradient(120deg, #0866ff, #5148e5); color: #fff; }
+.msg.is-mine .msg__bubble { background: var(--brand); color: var(--on-brand); }
 .msg-composer { background: color-mix(in srgb, var(--brand) 4%, var(--surface)); }
-@media (prefers-reduced-motion: reduce) { .msg-convo { transition: none; } .msg-convo:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .msg-convo { transition: none; } }
 
 @media (max-width: 900px) {
   .msg-inbox {

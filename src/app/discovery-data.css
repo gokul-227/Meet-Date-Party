@@ -35,7 +35,7 @@
 .mdp-data-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 12px 0; }
 .mdp-data-stats div { background: var(--mdp-canvas); border-radius: 10px; padding: 10px 12px; }
 .mdp-data-stats dt { font-size: var(--fs-meta); color: var(--mdp-muted); font-weight: 600; }
-.mdp-data-stats dd { margin: 2px 0 0; font-size: 20px; font-weight: 800; }
+.mdp-data-stats dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; }
 .mdp-data-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; font-weight: 600; font-size: 14px; }
 .mdp-data-filters label { display: grid; gap: 4px; }
 .mdp-data-filters select { width: auto; min-width: 160px; padding: 8px 10px; }

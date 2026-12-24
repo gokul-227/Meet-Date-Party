@@ -26,18 +26,17 @@
   gap: 12px;
   justify-items: start;
 }
-.prc-head { border-radius: 14px; padding: clamp(24px, 4vw, 40px); background: linear-gradient(118deg, #0866ff, #5148e5 58%, #8b5cf6); color: #fff; }
-.prc-head :is(h1, p) { color: #fff; }
-.prc-head h1 { font-size: clamp(26px, 3vw, 34px); }
+.prc-head { border-radius: var(--radius-card); padding: clamp(24px, 4vw, 40px); background: var(--surface); color: var(--text-1); }
+.prc-head :is(h1, p) { color: var(--text-1); }
+.prc-head h1 { font-size: clamp(24px, 2.4vw, 28px); }
 .prc-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 .prc-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0 20px; }
-.prc-overview > div { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 14px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-card); }
+.prc-overview > div { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 14px; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
 .prc-overview > div > span:last-child { display: grid; gap: 2px; }
 .prc-overview small { color: var(--text-2); }
-.prc-overview__icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; color: #fff; background: #0866ff; font-weight: 800; font-size: 20px; }
-.prc-overview__green { background: #31a24c; } .prc-overview__pink { background: #e4405f; }
-.prc-help { display: flex; align-items: center; gap: 14px; margin: 20px 0; padding: 18px; border-radius: 14px; background: linear-gradient(110deg, #eaf2ff, #f3edff); }
-.prc-help__icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 13px; background: #0866ff; color: white; }
+.prc-overview__icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: var(--radius-card); color: var(--brand-soft-text); background: var(--brand-soft); font-weight: 700; font-size: 20px; }
+.prc-help { display: flex; align-items: center; gap: 14px; margin: 20px 0; padding: 18px; border-radius: var(--radius-card); background: var(--surface); }
+.prc-help__icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: var(--radius-card); background: var(--brand-soft); color: var(--brand-soft-text); }
 .prc-help > div { flex: 1; } .prc-help h2 { margin: 0 0 3px; font-size: 18px; } .prc-help p { margin: 0; color: var(--text-2); }
 @media (max-width: 680px) { .prc-overview { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .prc-help { align-items: flex-start; flex-wrap: wrap; } .prc-help > div { flex-basis: calc(100% - 60px); } }
@@ -120,11 +119,11 @@
   gap: 12px;
   min-width: 0;
 }
-.prc-card { border-radius: 12px; border-top: 4px solid #0866ff; transition: transform .18s ease, box-shadow .18s ease; }
-.prc-card:nth-child(4n + 2) { border-top-color: #31a24c; }
-.prc-card:nth-child(4n + 3) { border-top-color: #8b5cf6; }
-.prc-card:nth-child(4n) { border-top-color: #e4405f; }
-.prc-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(20 50 90 / 12%); }
+.prc-card { border-radius: var(--radius-card); transition: background-color .15s ease-out, box-shadow .15s ease-out; }
+
+
+
+
 @media (prefers-reduced-motion: reduce) { .prc-card { transition: none; } }
 .prc-card--rec {
   box-shadow: 0 0 0 2px var(--brand), var(--shadow-card);
@@ -344,50 +343,47 @@
   }
 }
 
-.prc-main .prc-head h1 { color: #fff; }
+.prc-main .prc-head h1 { color: var(--text-1); }
 
 /* Colourful header, plan accents and a two-column FAQ. Comes last so it wins over the base rules above. */
 .prc-main { max-width: 1400px; padding: 20px 20px 40px; }
-.prc-main .prc-head { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); align-items: center; gap: 28px; border-radius: 20px; background: linear-gradient(120deg, #0756d6, #5b21b6 60%, #9d174d); }
+.prc-main .prc-head { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); align-items: center; gap: 28px; border-radius: var(--radius-card); background: var(--surface); }
 .prc-head__copy { display: grid; gap: 16px; justify-items: start; min-width: 0; }
-.prc-main .prc-head h1 { font-size: clamp(32px, 4vw, 52px); line-height: 1.08; font-weight: 800; letter-spacing: -.025em; }
-.prc-main .prc-head .prc-lede { font-size: 17px; line-height: 1.5; color: #fff; }
+.prc-main .prc-head h1 { font-size: clamp(24px, 2.4vw, 28px); line-height: 1.08; font-weight: 700; letter-spacing: -.025em; }
+.prc-main .prc-head .prc-lede { font-size: 17px; line-height: 1.5; color: var(--text-2); }
 .prc-head__art { width: 100%; max-width: 400px; justify-self: center; }
-.prc-head .prc-toggle { border-radius: 12px; }
+.prc-head .prc-toggle { border-radius: var(--radius-card); }
 .prc-head .prc-toggle button { min-height: 44px; border-radius: 9px; }
-.prc-head .prc-toggle button:focus-visible { outline-color: #fff; }
+.prc-head .prc-toggle button:focus-visible { outline-color: var(--brand); }
 .prc-overview { margin: 0; gap: 16px; }
-.prc-overview > div { padding: 18px; border-radius: 16px; }
-.prc-overview__icon { width: 48px; height: 48px; border-radius: 14px; background: #0756d6; }
-.prc-overview__green { background: #15803d; }
-.prc-overview__pink { background: #be185d; }
+.prc-overview > div { padding: 18px; border-radius: var(--radius-card); }
+.prc-overview__icon { width: 48px; height: 48px; border-radius: var(--radius-card); background: var(--brand-soft); }
 .prc-overview b { font-size: 17px; }
 .prc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.prc-main .prc-card { --accent: #0756d6; position: relative; gap: 14px; padding: 26px 24px 24px; border: 0; border-radius: 18px; overflow: hidden; }
-.prc-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--accent); }
+.prc-main .prc-card { --accent: var(--brand); position: relative; gap: 14px; padding: 26px 24px 24px; border: 0; border-radius: var(--radius-card); overflow: hidden; }
 .prc-main .prc-card:nth-child(2) { --accent: #15803d; }
 .prc-main .prc-card:nth-child(3) { --accent: #7c3aed; }
 .prc-main .prc-card:nth-child(4) { --accent: #be185d; }
 .prc-main .prc-card:nth-child(5) { --accent: #c2410c; }
 .prc-main .prc-card:nth-child(6) { --accent: #334155; }
-.prc-card h2 { font-size: 24px; font-weight: 800; }
+.prc-card h2 { font-size: 24px; font-weight: 700; }
 .prc-card__tag { min-height: 2.8em; font-size: 15px; }
-.prc-price strong { font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
+.prc-price strong { font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
 .prc-list { gap: 11px; }
 .prc-list li { font-size: 15px; }
 .prc-card__cta .ui-btn { min-height: 46px; border-radius: 10px; }
-.prc-section { border-radius: 18px; padding: 24px; }
-.prc-section h2 { font-size: 24px; font-weight: 800; }
-.prc-main .prc-help { margin: 0; padding: 22px 24px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-card); }
+.prc-section { border-radius: var(--radius-card); padding: 24px; }
+.prc-section h2 { font-size: 24px; font-weight: 700; }
+.prc-main .prc-help { margin: 0; padding: 22px 24px; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
 .prc-help .ui-btn { min-height: 44px; }
 .prc-faq { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-.prc-faq details { padding: 14px 18px; border-radius: 12px; }
+.prc-faq details { padding: 14px 18px; border-radius: var(--radius-card); }
 @media (max-width: 960px) {
   .prc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 680px) {
   .prc-main { padding: 12px 12px 28px; gap: 16px; }
-  .prc-main .prc-head { grid-template-columns: minmax(0, 1fr); gap: 14px; border-radius: 16px; padding: 24px 20px; }
+  .prc-main .prc-head { grid-template-columns: minmax(0, 1fr); gap: 14px; border-radius: var(--radius-card); padding: 24px 20px; }
   .prc-head__art { max-width: 250px; }
   .prc-head .prc-toggle button { padding: 0 10px; }
   .prc-overview, .prc-grid, .prc-faq { grid-template-columns: minmax(0, 1fr); gap: 12px; }

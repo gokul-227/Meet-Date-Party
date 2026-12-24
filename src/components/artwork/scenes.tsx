@@ -332,6 +332,7 @@ export function SkylineArt({ seed, tone }: { seed: string; /** List position: ne
 /* ── Page heroes ──────────────────────────────────────────────────────────────────────────────────────── */
 
 /** Friends at an open-air night out. */
+/** Used only by the Open Graph share cards (og route); in-page artwork is retired in v4. */
 export function FriendsOutArt({ className }: { className?: string }) {
   return (
     <Art viewBox="0 0 520 360" label="Illustration: a group of friends at an open-air evening event" className={className}>
@@ -392,160 +393,29 @@ export function FriendsOutArt({ className }: { className?: string }) {
 }
 
 /** Two example dating cards. Deliberately without names, ages or photos: these are not real people. */
-export function DatingDuoArt({ className }: { className?: string }) {
-  return (
-    <Art viewBox="0 0 520 400" label="Illustration: two drawn dating profile cards, a heart between them and an event ticket" className={className}>
-      <circle cx="260" cy="200" r="176" fill="#fff" opacity=".1" />
-      <circle cx="260" cy="200" r="130" fill="#fff" opacity=".1" />
-      <g className="mdp-art-float">
-        <g transform="rotate(-8 160 190)">
-          <rect x="66" y="60" width="184" height="250" rx="24" fill="#fff" />
-          <path d="M66 84a24 24 0 0 1 24-24h136a24 24 0 0 1 24 24v148H66z" fill="#fcd34d" />
-          <circle cx="212" cy="98" r="18" fill="#fef3c7" />
-          <Person x={88} y={82} scale={1.45} skin="#8d5524" hair="#1c1917" style="curly" top="#0756d6" />
-          <rect x="66" y="232" width="184" height="10" fill="#fff" />
-          <rect x="84" y="250" width="92" height="11" rx="5.5" fill="#1e293b" />
-          <g>
-            <rect x="84" y="272" width="46" height="20" rx="10" fill="#dbeafe" />
-            <rect x="136" y="272" width="58" height="20" rx="10" fill="#dcfce7" />
-          </g>
-        </g>
-      </g>
-      <g className="mdp-art-float-delay">
-        <g transform="rotate(8 360 210)">
-          <rect x="270" y="84" width="184" height="250" rx="24" fill="#fff" />
-          <path d="M270 108a24 24 0 0 1 24-24h136a24 24 0 0 1 24 24v148H270z" fill="#67e8f9" />
-          <path d="M270 220q46-30 92 0t92-4v40H270z" fill="#22d3ee" />
-          <Person x={304} y={106} scale={1.45} skin="#ffdbac" hair="#7c2d12" style="long" top="#be123c" />
-          <rect x="270" y="256" width="184" height="10" fill="#fff" />
-          <rect x="288" y="274" width="80" height="11" rx="5.5" fill="#1e293b" />
-          <rect x="288" y="296" width="62" height="20" rx="10" fill="#fce7f3" />
-          <rect x="356" y="296" width="44" height="20" rx="10" fill="#fef3c7" />
-        </g>
-      </g>
-      <g className="mdp-art-heart">
-        <circle cx="260" cy="200" r="42" fill="#fff" />
-        <Heart x={231} y={174} s={2.42} />
-      </g>
-      <g transform="rotate(-5 250 356)">
-        <path d="M152 328h196a8 8 0 0 1 8 8v8a10 10 0 0 0 0 20v8a8 8 0 0 1-8 8H152a8 8 0 0 1-8-8v-8a10 10 0 0 0 0-20v-8a8 8 0 0 1 8-8z" fill="#fde047" />
-        <path d="M204 334v40" stroke="#a16207" strokeWidth="2" strokeDasharray="4 4" />
-        <path d="M172 365v-18l14-4v17" stroke="#713f12" strokeWidth="3" fill="none" />
-        <circle cx="169" cy="365" r="4" fill="#713f12" />
-        <circle cx="183" cy="360" r="4" fill="#713f12" />
-        <rect x="218" y="342" width="110" height="9" rx="4.5" fill="#713f12" />
-        <rect x="218" y="359" width="70" height="7" rx="3.5" fill="#a16207" />
-      </g>
-      <Spark x={60} y={50} s={1.4} />
-      <Spark x={470} y={56} s={1.1} fill="#fff" />
-      <Spark x={44} y={330} fill="#fff" />
-      <Heart x={452} y={352} s={1.1} fill="#fda4af" />
-      <Heart x={262} y={32} s={1.2} fill="#fda4af" />
-    </Art>
-  );
+/** v4: decorative in-page illustration retired; kept as a no-op so callers stay valid. */
+export function DatingDuoArt(_props: { className?: string }) {
+  void _props;
+  return null;
 }
 
 /** A folded city map with pins, a calendar and a ticket. */
-export function CityGuideArt({ className }: { className?: string }) {
-  return (
-    <Art viewBox="0 0 420 280" label="Illustration: a city map with pins, a calendar and a ticket" className={className}>
-      <g transform="rotate(-4 200 150)">
-        <path d="M40 70l106-26 106 26 106-26v168l-106 26-106-26-106 26z" fill="#f8fafc" />
-        <path d="M146 44v168M252 70v168" stroke="#cbd5e1" strokeWidth="2" />
-        <path d="M40 70l106-26v168L40 238z" fill="#dcfce7" />
-        <path d="M252 70l106-26v168l-106 26z" fill="#e0f2fe" />
-        <path d="M40 176q80-58 150-20t168-46" stroke="#38bdf8" strokeWidth="16" fill="none" opacity=".75" />
-        <path d="M60 112l290-28M96 62l40 152M220 66l20 166M300 62l22 156" stroke="#fff" strokeWidth="7" fill="none" />
-        <path d="M60 112l290-28" stroke="#e2e8f0" strokeWidth="2" fill="none" />
-        <path d="M108 142q52 48 102-12t108 24" stroke="#0756d6" strokeWidth="4" strokeDasharray="3 9" strokeLinecap="round" fill="none" />
-      </g>
-      {[
-        [104, 92, "#e11d48", "mdp-art-float"],
-        [204, 74, "#7c3aed", "mdp-art-float-delay"],
-        [306, 92, "#ea580c", "mdp-art-float-fast"],
-      ].map(([x, y, fill, cls]) => (
-        <g key={x} className={String(cls)}>
-          <path transform={`translate(${x} ${y})`} d="M0 48S-21 24-21 7a21 21 0 0 1 42 0C21 24 0 48 0 48z" fill={String(fill)} />
-          <circle cx={Number(x)} cy={Number(y) + 7} r="8" fill="#fff" />
-        </g>
-      ))}
-      <g transform="rotate(7 350 210)">
-        <rect x="306" y="160" width="88" height="90" rx="14" fill="#fff" />
-        <path d="M306 174a14 14 0 0 1 14-14h60a14 14 0 0 1 14 14v12h-88z" fill="#e11d48" />
-        <g fill="#cbd5e1">
-          <rect x="318" y="196" width="14" height="12" rx="3" />
-          <rect x="343" y="196" width="14" height="12" rx="3" fill="#0866ff" />
-          <rect x="368" y="196" width="14" height="12" rx="3" />
-          <rect x="318" y="218" width="14" height="12" rx="3" fill="#16a34a" />
-          <rect x="343" y="218" width="14" height="12" rx="3" />
-          <rect x="368" y="218" width="14" height="12" rx="3" fill="#f59e0b" />
-        </g>
-      </g>
-      <g transform="rotate(-10 80 226)">
-        <rect x="20" y="202" width="120" height="50" rx="9" fill="#fde047" />
-        <path d="M54 206v42" stroke="#a16207" strokeWidth="2" strokeDasharray="4 4" />
-        <Spark x={37} y={227} s={0.9} fill="#713f12" />
-        <rect x="66" y="216" width="60" height="8" rx="4" fill="#713f12" />
-        <rect x="66" y="232" width="38" height="6" rx="3" fill="#a16207" />
-      </g>
-      <Spark x={388} y={40} s={1.2} />
-      <Spark x={30} y={50} fill="#fff" />
-    </Art>
-  );
+/** v4: decorative in-page illustration retired; kept as a no-op so callers stay valid. */
+export function CityGuideArt(_props: { className?: string }) {
+  void _props;
+  return null;
 }
 
 /** An open gift with plan cards: every paid plan costs nothing during launch. */
-export function LaunchGiftArt({ className }: { className?: string }) {
-  return (
-    <Art viewBox="0 0 420 270" label="Illustration: an open gift box with plan cards marked zero euros" className={className}>
-      <ellipse cx="210" cy="248" rx="150" ry="12" fill="#000" opacity=".18" />
-      {[
-        [118, 66, -16, "#16a34a"],
-        [242, 62, 14, "#e11d48"],
-        [180, 34, -1, "#0756d6"],
-      ].map(([x, y, r, fill]) => (
-        <g key={x} transform={`rotate(${r} ${Number(x) + 34} ${Number(y) + 50})`}>
-          <rect x={x} y={y} width="82" height="112" rx="12" fill="#fff" />
-          <rect x={Number(x) + 12} y={Number(y) + 13} width="36" height="8" rx="4" fill={String(fill)} />
-          <text x={Number(x) + 41} y={Number(y) + 56} textAnchor="middle" fontFamily="system-ui" fontWeight="800" fontSize="29" fill="#0f172a">
-            €0
-          </text>
-          <path d={`M${Number(x) + 14} ${Number(y) + 74}h54M${Number(x) + 14} ${Number(y) + 88}h38`} stroke="#cbd5e1" strokeWidth="6" strokeLinecap="round" />
-        </g>
-      ))}
-      <path d="M112 156h196v76a14 14 0 0 1-14 14H126a14 14 0 0 1-14-14z" fill="#f59e0b" />
-      <path d="M112 156h196v22H112z" fill="#d97706" />
-      <rect x="192" y="156" width="36" height="90" fill="#be123c" />
-      <path d="M112 156l-24-24 92 0 14 24zM308 156l24-24-92 0-14 24z" fill="#fbbf24" />
-      <Spark x={70} y={70} s={1.5} />
-      <Spark x={356} y={60} s={1.2} fill="#fff" />
-      <Spark x={364} y={196} />
-      <Spark x={56} y={190} fill="#fff" />
-      <circle cx="96" cy="34" r="5" fill="#86efac" />
-      <circle cx="330" cy="22" r="5" fill="#7dd3fc" />
-    </Art>
-  );
+/** v4: decorative in-page illustration retired; kept as a no-op so callers stay valid. */
+export function LaunchGiftArt(_props: { className?: string }) {
+  void _props;
+  return null;
 }
 
 /** A shield with a check mark next to a chat bubble and a block sign. */
-export function SafetyArt({ className }: { className?: string }) {
-  return (
-    <Art viewBox="0 0 300 220" label="Illustration: a shield with a check mark between a chat bubble and a lock" className={className}>
-      <circle cx="150" cy="110" r="98" fill="#22c55e" opacity=".14" />
-      <path d="M150 24l66 24v52c0 44-28 74-66 92-38-18-66-48-66-92V48z" fill="#15803d" />
-      <path d="M150 24l66 24v52c0 44-28 74-66 92z" fill="#166534" />
-      <path d="M118 106l22 23 44-46" stroke="#fff" strokeWidth="14" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <g className="mdp-art-float">
-        <path d="M18 60h62a12 12 0 0 1 12 12v26a12 12 0 0 1-12 12H46l-16 14v-14H18A12 12 0 0 1 6 98V72a12 12 0 0 1 12-12z" fill="#0866ff" />
-        <path d="M22 78h52M22 92h34" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
-      </g>
-      <g className="mdp-art-float-delay">
-        <path d="M232 128v-12a18 18 0 0 1 36 0v12" stroke="#92400e" strokeWidth="8" fill="none" />
-        <rect x="220" y="126" width="60" height="48" rx="11" fill="#f59e0b" />
-        <circle cx="250" cy="147" r="6" fill="#713f12" />
-        <path d="M250 149v10" stroke="#713f12" strokeWidth="5" strokeLinecap="round" />
-      </g>
-      <Spark x={232} y={40} s={1.2} fill="#f59e0b" />
-    </Art>
-  );
+/** v4: decorative in-page illustration retired; kept as a no-op so callers stay valid. */
+export function SafetyArt(_props: { className?: string }) {
+  void _props;
+  return null;
 }
