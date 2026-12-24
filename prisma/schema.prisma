@@ -476,6 +476,8 @@ model Report {
   updatedAt  DateTime     @updatedAt
 
   @@index([status, createdAt])
+  @@index([targetType, targetId, status])
+  @@index([reporterId])
 }
 
 model AuditLog {
