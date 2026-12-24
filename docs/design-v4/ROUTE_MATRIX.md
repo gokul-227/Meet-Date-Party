@@ -14,7 +14,7 @@ Admin paths use the admin host, including root and short aliases. ANY requires m
 | `/things-to-do` | all | SEO landing index | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
 | `/things-to-do/[city]` | all | City SEO landing (404 unknown city, landing.tsx:63) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
 | `/things-to-do/[city]/[topic]` | all | City x topic SEO landing | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/discover` | all | Discovery hub | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
+| `/discover` | all | Discovery hub | Narrow mobile search and inconsistent spacing | Full-width mobile search, grouped suggestions | in-progress | search at seven widths | keyboard only | shell-search passed |
 | `/discover/search` | all | Unified search | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
 | `/cities` | all | City list | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
 | `/cities/[slug]` | all | City page | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |

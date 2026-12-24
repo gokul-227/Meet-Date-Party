@@ -2,6 +2,7 @@
 // App shell (see docs/design/REDESIGN.md): fixed 56px top bar, left shortcut sidebar, centre column, right rail,
 // and a bottom tab bar on phones. Layout patterns only; brand colours and icons are our own.
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
+import { SearchBox } from "./ui/search-box";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -259,10 +260,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
               <span className="mdp-brand__word">Meet-Date-Party</span>
             </Link>
           )}
-          <form className="mdp-search" action="/discover/search" role="search" aria-label="Whole site">
-            <Search size={16} aria-hidden="true" />
-            <input ref={searchRef} aria-label="Search Meet-Date-Party" name="q" placeholder="Search" />
-          </form>
+          <SearchBox key={user?.id ?? "guest"} viewerId={user?.id} inputRef={searchRef} />
           {!searchOpen && (
             <button className="mdp-round mdp-search-toggle" aria-label="Search" onClick={() => setSearchOpen(true)}>
               <Search size={20} />
