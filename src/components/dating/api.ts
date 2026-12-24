@@ -12,6 +12,11 @@ export class DatingApiError extends Error {
   }
 }
 
+/** Why loading the dating profile failed: the service is down or busy, or the person has no dating access. */
+export function profileLoadFailure(error: unknown): "unavailable" | "no-access" {
+  return error instanceof DatingApiError && error.retryable ? "unavailable" : "no-access";
+}
+
 const UNAVAILABLE = "Dating is temporarily unavailable. Please try again in a moment.";
 
 function friendlyMessage(status: number, serverError?: unknown): string {
