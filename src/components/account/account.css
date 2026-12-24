@@ -647,10 +647,10 @@
   font-size: 16px;
   letter-spacing: 40px;
   z-index: 1;
-  outline: none;
 }
 .acc-form .acc-otp input.acc-otp__input.acc-otp__input.acc-otp__input:focus-visible {
-  outline: none;
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 .acc-otp__box {
   display: grid;
@@ -678,7 +678,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;

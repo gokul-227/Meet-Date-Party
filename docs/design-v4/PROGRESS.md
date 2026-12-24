@@ -1,7 +1,7 @@
 # Meet Date Party v4
 
 ## Resume here
-Login and register entry layouts reviewed. Next verify code entry, resend, errors and return links with local fixtures, then check signed-in navigation. Restart the isolated cluster on port 55847 with localhost binding and source .local/env. Both servers stopped after verification.
+Next verify signed-in navigation with isolated local fixtures. Capture missing authenticated baseline states before changing those views. Restart the isolated cluster on port 55847 with localhost binding and source .local/env. Both servers stopped after verification.
 
 Shared raspberry tokens, signed-out landing layout, launch FAQ and two Playwright checks implemented. Shell search now offers grouped suggestions and clearable recent searches. The rail now keeps identity above section navigation and reserves duplicate primary tabs for the drawer. Discover now has a compact search header and neutral city shortcuts. Next check the signed-in rail and mobile navigation, then verify the populated landing preview, auth, core workflows, settings, legal and staff tools. Keep the matrix open until every relevant state is reviewed.
 
@@ -19,3 +19,5 @@ None so far.
 Discover checkpoint — reviewed signed-out empty hub captures in after/hub-*.png at seven widths and dark at 390 and 1440. No page overflow. Both discover-v4 Playwright tests passed against the local production build, including scoped header axe checks and encoded query submission. Lint passed with 19 warnings, typecheck and build passed, 877 serial unit tests passed. The local cluster in .local/v4pg is stopped. Populated, selected-city and signed-in states and full-page accessibility still need review.
 
 Auth checkpoint — Reviewed after/login-*.png and after/register-*.png at seven widths plus dark 390 and 1440. Fixed mobile brand duplication and desktop contrast. Four production Playwright tests passed with full-page axe checks. Lint passed with 19 warnings, typecheck and production build passed, 877 serial unit tests passed. No email sent or external OAuth exercised. Routes remain open.
+
+Code recovery checkpoint — Reviewed after/code-*.png on login across seven widths plus dark 390 and 1440. No overflow. Restored keyboard focus after rejected codes, associated errors with the field and increased recovery targets to 44px. Six production Playwright checks passed including axe, resend cooldown, address changes and return to discover on both entry routes. API responses were intercepted locally. Real session creation and OAuth remain open. Build and typecheck passed, lint had 19 warnings and all 877 serial unit tests passed.

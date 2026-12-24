@@ -1,7 +1,7 @@
 "use client";
 // Passwordless "Log in or sign up": Google/Microsoft, or a one-time 6-digit email code.
 // Used by /login, /register and the landing page card.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Mail } from "lucide-react";
@@ -76,8 +76,14 @@ export function CodeSignIn({
   const [resendAt, setResendAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const codeRef = useRef<HTMLInputElement>(null);
-  const shownError = error || initialError;
+  const errorId = useId();
+  const instructionsId = useId();
+  const shownError = error || (step === "email" ? initialError : "");
   const wait = Math.max(0, Math.ceil((resendAt - now) / 1000));
+
+  useEffect(() => {
+    if (step === "code" && !busy) codeRef.current?.focus();
+  }, [step, busy]);
 
   useEffect(() => {
     if (step !== "code" || wait === 0) return;
@@ -110,7 +116,6 @@ export function CodeSignIn({
       }
       onCodeRequested?.();
       setCode("");
-      setTimeout(() => codeRef.current?.focus(), 0);
     } catch (e) {
       setError((e as Error).message || "We couldn't send your code right now. Please try again.");
     } finally {
@@ -137,14 +142,13 @@ export function CodeSignIn({
       setError((e as Error).message || "That code didn't work. Please check it or request a new one.");
       setCode("");
       setBusy(false);
-      setTimeout(() => codeRef.current?.focus(), 0);
     }
   }
 
   return (
     <div className="acc-code">
       {shownError && (
-        <p role="alert" className="acc-error">
+        <p id={errorId} role="alert" className="acc-error">
           {shownError}
           {/suspended|deletion/i.test(shownError) && (
             <>
@@ -220,7 +224,7 @@ export function CodeSignIn({
             void verify(code);
           }}
         >
-          <p className="acc-code__sent">
+          <p id={instructionsId} className="acc-code__sent">
             Enter the 6-digit code we sent to <strong>{email}</strong>. It expires in 10 minutes.
           </p>
           <p className="acc-code__spam">
@@ -239,10 +243,13 @@ export function CodeSignIn({
                 maxLength={6}
                 required
                 aria-label="6-digit code"
+                aria-describedby={shownError ? `${instructionsId} ${errorId}` : instructionsId}
+                aria-invalid={Boolean(shownError)}
                 value={code}
                 disabled={busy}
                 onChange={(e) => {
                   const v = e.target.value.replace(/\D/g, "").slice(0, 6);
+                  setError("");
                   setCode(v);
                   if (v.length === 6) void verify(v);
                 }}
@@ -250,6 +257,7 @@ export function CodeSignIn({
                   const v = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
                   if (!v) return;
                   e.preventDefault();
+                  setError("");
                   setCode(v);
                   if (v.length === 6) void verify(v);
                 }}
@@ -274,6 +282,7 @@ export function CodeSignIn({
             <button
               type="button"
               className="acc-link"
+              disabled={busy}
               onClick={() => {
                 setStep("email");
                 setCode("");
