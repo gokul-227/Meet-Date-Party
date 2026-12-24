@@ -88,8 +88,13 @@ export function ThisWeek({ city, all, picks }: Live) {
       <section className="pub-panel pub-empty-panel">
         <div>
           <h2>No events listed in {city.name} this week</h2>
-          <p>Try browsing other lively cities or check upcoming listings.</p>
-          <Link className="ui-btn ui-btn--primary" href="/cities">Explore other cities</Link>
+          <p>Be one of the first here: start a plan others can join, or add an event or place you know.</p>
+          <Link className="ui-btn ui-btn--primary" href={`/go-together/new?city=${encodeURIComponent(city.slug)}`}>
+            Start a plan in {city.name}
+          </Link>{" "}
+          <Link className="ui-btn" href="/events/new">Add an event</Link>{" "}
+          <Link className="ui-btn" href="/venues/new">Add a place</Link>{" "}
+          <Link className="ui-btn" href="/cities">Explore other cities</Link>
         </div>
       </section>
     );
@@ -124,6 +129,8 @@ export function ThisWeek({ city, all, picks }: Live) {
 
 function LiveCities({ cities }: Pick<Live, "cities">) {
   const shown = cities.slice(0, 14);
+  // No city has events this week (launch): skip the section rather than show a heading over nothing.
+  if (!shown.length) return null;
   return (
     <section className="pub-week" aria-labelledby="pub-cities-h">
       <div className="pub-subhead">
@@ -136,7 +143,6 @@ function LiveCities({ cities }: Pick<Live, "cities">) {
         // Two even rows on wide screens instead of one orphan tile.
         style={{ "--cols": shown.length > 7 ? Math.ceil(shown.length / 2) : Math.max(shown.length, 4) } as React.CSSProperties}
       >
-        {!shown.length && <p>No cities to show yet.</p>}
         {shown.map((c, i) => (
           <Link key={c.slug} href={thingsToDoHref(c.slug)}>
             <span className="pk-sky"><SkylineArt seed={c.slug} tone={i} /></span>
