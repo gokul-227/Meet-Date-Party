@@ -129,6 +129,22 @@ export async function setSuspended(actor: Actor, id: string, suspended: boolean,
   return { ok: true };
 }
 
+/**
+ * Moderation without a suspension: removes a member's profile photo and the free text others see (display name back
+ * to the handle, bio, headline, company, profession, creator bio). The photo file stays for the audit trail.
+ */
+export async function clearProfile(actor: Actor, id: string, reason = "", via = "console") {
+  notSelf(actor, id);
+  const u = await target(id);
+  if (u.role === "ADMIN" && (actor.staffRole ?? "ADMIN") !== "OWNER") throw new HttpError(403, "Only an owner can change a staff profile.");
+  await audited(actor, "admin.user.clear-profile", id, via, async (tx) => {
+    await tx.user.update({ where: { id }, data: { avatarId: null, name: u.username } });
+    await tx.userProfile.updateMany({ where: { userId: id }, data: { bio: "", headline: "", company: "", profession: "" } });
+    await tx.creatorProfile.updateMany({ where: { userId: id }, data: { bio: "", coverId: null } });
+  }, `@${u.username} ${reason}`.trim());
+  return { ok: true };
+}
+
 export async function signOutEverywhere(actor: Actor, id: string, reason = "", via = "console") {
   const u = await target(id);
   const count = await audited(actor, "admin.user.signout", id, via, async (tx) => (await tx.session.deleteMany({ where: { userId: id } })).count, (n) => `@${u.username}: ${n} sessions ${reason}`.trim());
