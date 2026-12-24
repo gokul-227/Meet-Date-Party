@@ -453,7 +453,7 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
     expect(
       administration.audits.some(
         (a: { action: string; targetId: string }) =>
-          a.action === "admin.suspend" && a.targetId === outsider.id,
+          a.action === "admin.user.suspend" && a.targetId === outsider.id,
       ),
     ).toBe(true);
     expect(

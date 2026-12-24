@@ -14,9 +14,14 @@ for (const width of [1440, 390])
       await page.goto(path);
       await page.waitForLoadState("networkidle").catch(() => {});
       await expect(page.locator("h1"), path).toHaveCount(1);
-      expect(await page.locator('link[rel="canonical"]').getAttribute("href"), path).toMatch(path === "/" ? /:\d+\/?$/ : new RegExp(`${path}$`));
-      expect(await page.locator('meta[property="og:image"]').first().getAttribute("content"), path).toContain("/og/");
-      expect((await page.locator('meta[name="description"]').getAttribute("content"))!.length, path).toBeGreaterThan(50);
+      // Directory pages with no entries yet are noindex on purpose (thin content): no canonical or share card.
+      const robots = page.locator('meta[name="robots"]');
+      const noindex = (await robots.count()) > 0 && ((await robots.first().getAttribute("content")) ?? "").includes("noindex");
+      if (!noindex) {
+        expect(await page.locator('link[rel="canonical"]').getAttribute("href"), path).toMatch(path === "/" ? /:\d+\/?$/ : new RegExp(`${path}$`));
+        expect(await page.locator('meta[property="og:image"]').first().getAttribute("content"), path).toContain("/og/");
+        expect((await page.locator('meta[name="description"]').getAttribute("content"))!.length, path).toBeGreaterThan(50);
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
       const join = page.locator(":is(a, button):visible").filter({ hasText: /^(Join free|Email me a sign-in code)$/ }).first();
       await expect(join, path).toBeInViewport();
