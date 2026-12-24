@@ -19,20 +19,24 @@ import {
 } from "../social-logic";
 
 const outingInclude = {
-  host: { select: userCardSelect },
+  host: { select: { ...userCardSelect, suspended: true } },
   city: { select: { slug: true, name: true, timezone: true } },
   event: { select: { id: true, slug: true, title: true, startsAt: true } },
   venue: { select: { id: true, slug: true, name: true } },
-  members: { include: { user: { select: userCardSelect } }, orderBy: { createdAt: "asc" as const } },
+  members: { include: { user: { select: { ...userCardSelect, suspended: true } } }, orderBy: { createdAt: "asc" as const } },
 } satisfies Prisma.OutingInclude;
 type OutingFull = Prisma.OutingGetPayload<{ include: typeof outingInclude }>;
 
 const ANONYMOUS_HOST = { id: "", name: "A member", username: "", avatarId: null };
 
+const card = (u: { id: string; name: string; username: string; avatarId: string | null }) => ({ id: u.id, name: u.name, username: u.username, avatarId: u.avatarId });
+
 function present(o: OutingFull, viewer: User | null, blocked: Set<string>) {
   const isHost = viewer?.id === o.hostId;
   const mine = viewer ? o.members.find((m) => m.userId === viewer.id) : undefined;
-  const accepted = o.members.filter((m) => m.status === "ACCEPTED" && !blocked.has(m.userId));
+  // Suspended or deleted accounts disappear from every list at once, like blocked ones.
+  const shown = (m: OutingFull["members"][number]) => !blocked.has(m.userId) && !m.user.suspended;
+  const accepted = o.members.filter((m) => m.status === "ACCEPTED" && shown(m));
   return {
     id: o.id,
     kind: o.kind,
@@ -43,15 +47,15 @@ function present(o: OutingFull, viewer: User | null, blocked: Set<string>) {
     status: o.status,
     visibility: o.visibility,
     // Names and photos are for members. Visitors without an account see how many are going, not who.
-    host: viewer ? o.host : ANONYMOUS_HOST,
+    host: viewer ? card(o.host) : ANONYMOUS_HOST,
     city: o.city,
     event: o.event,
     venue: o.venue,
     size: 1 + o.members.filter((m) => m.status === "ACCEPTED").length,
-    members: viewer ? accepted.map((m) => ({ user: m.user, status: m.status })) : [],
+    members: viewer ? accepted.map((m) => ({ user: card(m.user), status: m.status })) : [],
     // Pending requests and invitations are only visible to the host.
     pending: isHost
-      ? o.members.filter((m) => !blocked.has(m.userId) && ["REQUESTED", "INVITED"].includes(m.status)).map((m) => ({ user: m.user, status: m.status, message: m.message, at: m.updatedAt }))
+      ? o.members.filter((m) => shown(m) && ["REQUESTED", "INVITED"].includes(m.status)).map((m) => ({ user: card(m.user), status: m.status, message: m.message, at: m.updatedAt }))
       : [],
     isHost,
     myStatus: isHost ? "HOST" : (mine?.status ?? null),
@@ -68,6 +72,7 @@ async function loadOuting(id: string) {
 /** Can the viewer see this outing at all? */
 async function canSee(o: OutingFull, viewer: User | null) {
   if (viewer?.role === "ADMIN" || viewer?.id === o.hostId) return true;
+  if (o.host.suspended) return false;
   if (viewer && (await isBlockedPair(viewer.id, o.hostId))) return false;
   if (o.visibility === "PUBLIC" && o.status !== "CANCELED") return true;
   return !!viewer && o.members.some((m) => m.userId === viewer.id && ["ACCEPTED", "INVITED", "REQUESTED"].includes(m.status));
@@ -427,7 +432,7 @@ async function goTogether(ctx: Ctx): Promise<Response | null> {
       db.outingMember.findMany({ where: { userId: user.id, status: "REQUESTED" }, include: { outing: { include: outingInclude } }, orderBy: { updatedAt: "desc" }, take: 50 }),
       db.outingMember.findMany({ where: { userId: user.id, status: "INVITED" }, include: { outing: { include: outingInclude } }, orderBy: { updatedAt: "desc" }, take: 50 }),
       db.outingMember.findMany({
-        where: { status: "REQUESTED", outing: { hostId: user.id, status: { in: ["OPEN", "FULL"] } }, userId: { notIn: [...blocked] } },
+        where: { status: "REQUESTED", outing: { hostId: user.id, status: { in: ["OPEN", "FULL"] } }, userId: { notIn: [...blocked] }, user: { suspended: false } },
         include: { user: { select: userCardSelect }, outing: { select: { id: true, title: true, startsAt: true } } },
         orderBy: { updatedAt: "desc" },
         take: 50,

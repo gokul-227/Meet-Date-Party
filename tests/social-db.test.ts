@@ -101,6 +101,25 @@ describe("outing state machine and chat sync", () => {
   });
 });
 
+describe("suspended accounts in outings", () => {
+  it("a suspended member disappears from member lists and a suspended host's outing is hidden", async () => {
+    const created = await call(B, "POST", "outings", { kind: "GROUP_OUTING", title: `${TAG} brunch`, citySlug, startsAt: new Date(Date.now() + 7200_000).toISOString(), maxSize: 5 });
+    const id = created.body.id;
+    outingIds.push(id);
+    await call(C, "POST", `outings/${id}/request`, {});
+    await call(B, "POST", `outings/${id}/respond`, { userId: C.id, action: "accept" });
+    expect((await call(A, "GET", `outings/${id}`)).body.members.map((m: { user: { id: string } }) => m.user.id)).toContain(C.id);
+    await db.user.update({ where: { id: C.id }, data: { suspended: true } });
+    const seen = await call(A, "GET", `outings/${id}`);
+    expect(seen.body.members.map((m: { user: { id: string } }) => m.user.id)).not.toContain(C.id);
+    expect(JSON.stringify(seen.body)).not.toContain("suspended");
+    await db.user.update({ where: { id: C.id }, data: { suspended: false } });
+    await db.user.update({ where: { id: B.id }, data: { suspended: true } });
+    expect((await call(A, "GET", `outings/${id}`)).status).toBe(404);
+    await db.user.update({ where: { id: B.id }, data: { suspended: false } });
+  });
+});
+
 describe("chat membership authorization", () => {
   it("only participants can read or post", async () => {
     const o = await db.outing.findFirstOrThrow({ where: { id: outingIds[0] } });
