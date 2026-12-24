@@ -13,6 +13,8 @@ import { svgDataUri } from "@/lib/svg-string";
 export const dynamic = "force-dynamic";
 
 const PANEL = 452;
+// v4: share cards use the solid brand raspberry (no gradients); the drawn panel stays so links still carry a picture.
+const BRAND = "#BA1C5E";
 function look(art: Card["art"]): { colors: [string, string]; src: string; width: number; height: number } {
   if (art.type === "topic")
     return { colors: TOPIC_COLORS[art.topic] ?? TOPIC_COLORS.OTHER, src: svgDataUri(<TopicArt topic={art.topic} bare />, 450, 400), width: 450, height: 400 };
@@ -30,24 +32,23 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
     // Malformed escape in the URL: the site card.
   }
   const c = await ogCard(path).catch(() => GENERIC);
-  const { colors, src, width, height } = look(c.art);
+  const { src, width, height } = look(c.art);
   const title = clipped(c.title, 84);
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: `linear-gradient(120deg, ${colors[0]} 0%, ${colors[1]} 100%)`, color: "#fff", fontFamily: "sans-serif" }}>
-        {c.art.type !== "skyline" && <div style={{ position: "absolute", right: -150, top: -60, width: 750, height: 750, borderRadius: 375, background: "rgba(255,255,255,0.08)", display: "flex" }} />}
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: BRAND, color: "#fff", fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 1200 - PANEL, height: 630, padding: "52px 28px 52px 60px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 28, WebkitTextStroke: "0.8px #fff" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 52, height: 52, borderRadius: 26, background: "#fff" }}>
               <svg width="28" height="26" viewBox="0 0 24 22">
-                <path d={HEART} fill={colors[0]} />
+                <path d={HEART} fill={BRAND} />
               </svg>
             </div>
             {SITE_NAME}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <div style={{ display: "flex", fontSize: 28, fontWeight: 700 }}>{clipped(c.kicker, 46)}</div>
-            <div style={{ display: "flex", fontSize: title.length > 56 ? 50 : title.length > 30 ? 60 : 72, fontWeight: 800, lineHeight: 1.08, letterSpacing: -1, WebkitTextStroke: "2.5px #fff" }}>{title}</div>
+            <div style={{ display: "flex", fontSize: title.length > 56 ? 50 : title.length > 30 ? 60 : 72, fontWeight: 700, lineHeight: 1.08, letterSpacing: -1, WebkitTextStroke: "2.5px #fff" }}>{title}</div>
             {c.lines.filter(Boolean).map((l) => (
               <div key={l} style={{ display: "flex", fontSize: 32, lineHeight: 1.25 }}>
                 {clipped(l, 78)}
@@ -62,7 +63,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
           {c.date && (
             <div style={{ position: "absolute", top: 52, right: 60, display: "flex", flexDirection: "column", alignItems: "center", width: 190, borderRadius: 24, overflow: "hidden", background: "#fff", color: "#111827", boxShadow: "0 10px 30px rgba(0,0,0,0.3)" }}>
               <div style={{ display: "flex", justifyContent: "center", width: 190, padding: "8px 0", background: "#e11d48", color: "#fff", fontSize: 28, fontWeight: 800 }}>{c.date.month}</div>
-              <div style={{ display: "flex", fontSize: 88, fontWeight: 800, lineHeight: 1.1, WebkitTextStroke: "3px #111827" }}>{c.date.day}</div>
+              <div style={{ display: "flex", fontSize: 88, fontWeight: 700, lineHeight: 1.1, WebkitTextStroke: "3px #111827" }}>{c.date.day}</div>
               <div style={{ display: "flex", fontSize: 24, fontWeight: 700, paddingBottom: 14, color: "#374151" }}>{c.date.weekday}</div>
             </div>
           )}

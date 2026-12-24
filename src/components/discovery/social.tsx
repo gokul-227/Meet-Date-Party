@@ -23,7 +23,7 @@ export function SocialModule(props: ModuleProps) {
   if (!props.me) return <SignInPrompt what={head === "saved" ? "see your saved items" : "use chats"} headingLevel={1} />;
   if (head === "videos") return <Videos />;
   if (head === "saved") return <Saved />;
-  if (head === "chats" && a) return <ChatPanel conversationId={a} />;
+  if (head === "chats" && a) return <ChatPanel conversationId={a} asPage />;
   return <Chats />;
 }
 

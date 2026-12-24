@@ -9,7 +9,9 @@ import { ErrorBox, Skeleton, type UserCard, ago } from "./soc-ui";
 type Msg = { id: string; body: string; deleted?: boolean; at: string; sender: UserCard; mine: boolean };
 type Page = { conversation: { id: string; kind: string; title: string; link: string | null; members: number }; items: Msg[]; nextCursor: string | null };
 
-export function ChatPanel({ conversationId, compact = false }: { conversationId: string; compact?: boolean }) {
+export function ChatPanel({ conversationId, compact = false, asPage = false }: { conversationId: string; compact?: boolean; asPage?: boolean }) {
+  // On /chats/[id] the chat title is the page heading; embedded in another page it is a section heading.
+  const Title = asPage ? "h1" : "h2";
   const [msgs, setMsgs] = useState<Msg[]>([]),
     [meta, setMeta] = useState<Page["conversation"] | null>(null),
     [cursor, setCursor] = useState<string | null>(null),
@@ -102,7 +104,7 @@ export function ChatPanel({ conversationId, compact = false }: { conversationId:
       {!compact && (
         <header className="soc-chat-head">
           <div>
-            <strong>{meta.title || "Group chat"}</strong>
+            <Title className="soc-chat-title">{meta.title || "Group chat"}</Title>
             <div className="mdp-muted">
               {meta.kind.toLowerCase()} chat · {meta.members} member{meta.members === 1 ? "" : "s"}
             </div>
