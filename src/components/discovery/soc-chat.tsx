@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { api } from "@/lib/client";
 import { ErrorBox, Skeleton, type UserCard, ago } from "./soc-ui";
+import { ReportButton } from "@/components/safety/report-or-block";
 
 type Msg = { id: string; body: string; deleted?: boolean; at: string; sender: UserCard; mine: boolean };
 type Page = { conversation: { id: string; kind: string; title: string; link: string | null; members: number }; items: Msg[]; nextCursor: string | null };
@@ -129,7 +130,12 @@ export function ChatPanel({ conversationId, compact = false, asPage = false }: {
             <div>
               {!m.mine && <div className="soc-msg-name">{m.sender.name}</div>}
               <div className="soc-bubble">{m.deleted ? <em>Message deleted</em> : m.body}</div>
-              <div className="soc-msg-time">{ago(m.at)}</div>
+              <div className="soc-msg-time">
+                {ago(m.at)}
+                {!m.mine && !m.deleted && (
+                  <ReportButton targetType="MESSAGE" targetId={m.id} person={m.sender} label="Report" className="soc-msg-report" onBlocked={() => setMsgs((list) => list.filter((x) => x.sender.id !== m.sender.id))} />
+                )}
+              </div>
             </div>
           </div>
         ))}

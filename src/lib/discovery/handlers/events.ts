@@ -1,5 +1,7 @@
 import { requirePermission } from "@/lib/admin/permissions";
 import { visiblePeer } from "../chat-access";
+import { notifyOnce } from "../social-core";
+import { assertAllowedText } from "../admin-moderation";
 import { plainEventText } from "@/lib/plain-event-text";
 // Events, organizers, artists and tickets API (Phase 7, nightlife guide for Phase 8).
 // Routes (all under /api):
@@ -482,6 +484,7 @@ async function createEvent(ctx: Ctx) {
   const u = signedIn(ctx);
   await rateLimit(`event-create:${u.id}`, 20, 3600);
   const input = await body(ctx.req, eventInput);
+  await assertAllowedText(input.title, input.description, input.venueName);
   assert(input.startsAt.getTime() > Date.now() - 86400000, 400, "The start time cannot be in the past.");
   const refs = await resolveRefs(u, input);
   const data = eventData(input, refs);
@@ -505,6 +508,7 @@ async function updateEvent(ctx: Ctx, e: FullEvent) {
   const u = requireManager(ctx, e);
   assert(e.status !== "CANCELED", 400, "Canceled events cannot be edited.");
   const input = await body(ctx.req, eventInput);
+  await assertAllowedText(input.title, input.description, input.venueName);
   const refs = await resolveRefs(u, { ...input, organizerId: input.organizerId === undefined ? e.organizerId : input.organizerId });
   const data = eventData(input, refs);
   let status = e.status;
@@ -599,7 +603,8 @@ async function rsvp(ctx: Ctx, key: string) {
   });
   await notify(result.promoted, "event.waitlist.promoted", `A spot opened up: you're going to ${e.title}.`, `/events/${e.slug}`);
   const owners = [e.createdById, e.organizer?.ownerId].filter((x): x is string => !!x && x !== u.id);
-  if (result.row.status === "PENDING_APPROVAL" && result.wasStatus !== "PENDING_APPROVAL") await notify(owners, "event.rsvp.request", `${u.name} asked to join ${e.title}.`, `/events/${e.slug}/manage`);
+  if (result.row.status === "PENDING_APPROVAL" && result.wasStatus !== "PENDING_APPROVAL")
+    for (const owner of new Set(owners)) await notifyOnce(owner, "event.rsvp.request", `${u.name} asked to join ${e.title}.`.slice(0, 300), `/events/${e.slug}/manage`);
   const r = result.row;
   return ok({ status: r.status, showAttendance: r.showAttendance, lookingForCompany: r.lookingForCompany, ticketCode: r.status === "GOING" ? r.ticketCode : null });
 }
@@ -651,6 +656,8 @@ async function inviteUsers(ctx: Ctx, e: FullEvent) {
   const users = await db.user.findMany({ where: { username: { in: usernames }, suspended: false }, select: { id: true, username: true } });
   const blocked = new Set(await blockedIds(u.id));
   const ok_ = users.filter((x) => !blocked.has(x.id) && x.id !== u.id);
+  // Every invitation notifies someone who did not ask for it: cap the people one member can invite per day.
+  if (ok_.length) await rateLimit(`event-invitees:${u.id}`, 200, 86400, "You have sent the maximum number of invitations for today. Try again tomorrow.", ok_.length);
   const created = await db.eventInvite.createManyAndReturn({ select: { userId: true }, data: ok_.map((x) => ({ eventId: e.id, userId: x.id, invitedBy: u.id })), skipDuplicates: true });
   await notify(created.map((x) => x.userId), "event.invite", `${u.name} invited you to ${e.title}.`, `/events/${e.slug}`);
   const found = new Set(ok_.map((x) => x.username));

@@ -63,6 +63,13 @@ describe("outing state machine", () => {
     expect(memberTransition("INVITED", "accept", open)).toBe("ACCEPTED");
     expect(memberTransition("REQUESTED", "invite", host)).toBe("ACCEPTED");
   });
+  it("a host's decline stands; an invitee who declined can still ask later", () => {
+    expect(memberTransition("REQUESTED", "decline", host)).toBe("DECLINED");
+    expect(() => memberTransition("DECLINED", "request", open)).toThrow(/declined/);
+    expect(memberTransition("DECLINED", "invite", host)).toBe("INVITED"); // the host may change their mind
+    expect(memberTransition("INVITED", "decline", open)).toBe("LEFT");
+    expect(memberTransition("LEFT", "request", open)).toBe("REQUESTED");
+  });
   it("rejects illegal transitions", () => {
     expect(() => memberTransition("REQUESTED", "accept", open)).toThrow(); // a requester cannot accept themselves
     expect(() => memberTransition(null, "request", { ...open, outingStatus: "FULL" })).toThrow(/full/);

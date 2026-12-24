@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Empty, Failure, Filter, Head, Kpi, Loading, Monogram, RowActions, Status, Table, money, useAdmin, when, who, words, type UserCard } from "./kit";
 
-const TYPES = [["", "All"], ["POST", "Posts"], ["EVENT", "Events"], ["VENUE", "Venues"], ["COMMUNITY", "Communities"], ["USER", "Users"], ["OUTING", "Outings"], ["STORY", "Stories"], ["MESSAGE", "Messages"]] as const;
+const TYPES = [["", "All"], ["POST", "Posts"], ["EVENT", "Events"], ["VENUE", "Venues"], ["COMMUNITY", "Communities"], ["USER", "Users"], ["OUTING", "Outings"], ["STORY", "Stories"], ["MESSAGE", "Messages"], ["COMMENT", "Comments"]] as const;
 const OUTCOME: Record<string, string> = { REMOVE_CONTENT: "Content removed", SUSPEND_USER: "Owner suspended", NONE: "Resolved, no action", DISMISSED: "Dismissed" };
 function Identity({ user }: { user: UserCard | undefined }) {
   return user ? <span className="adm-identity"><Monogram label={user.name || user.username} /><span>{who(user)}</span></span> : "—";

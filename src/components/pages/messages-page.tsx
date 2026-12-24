@@ -9,6 +9,7 @@ import { api as request } from "@/lib/client";
 import type { Account, Act, ActionResult, Conversation, Message, Page } from "@/lib/types";
 import { Avatar, Button, EmptyState, ErrorState, IconButton, ListSkeleton, Skeleton } from "../ui";
 import { upload } from "../workspace-forms";
+import { ReportButton } from "../safety/report-or-block";
 import { timeAgo } from "./time";
 import "./messages.css";
 
@@ -316,6 +317,16 @@ export function MessagesPage({
                   <Skeleton width={40} height={40} circle />
                   <Skeleton width={120} height={14} />
                 </span>
+              )}
+              {active && (
+                <ReportButton
+                  targetType="USER"
+                  targetId={active.other.id}
+                  person={active.other}
+                  label="Report"
+                  className="mdp-btn msg-thread__report"
+                  onBlocked={() => router.replace(pathname)}
+                />
               )}
             </header>
             <div className="msg-thread__body" role="log" aria-live="polite" aria-relevant="additions" aria-label="Messages">

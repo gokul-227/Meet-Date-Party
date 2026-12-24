@@ -2,15 +2,19 @@
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { ErrorBox, Skeleton, type UserCard, label, useAction, useApi } from "../soc-ui";
+import { ReportButton } from "@/components/safety/report-or-block";
 
 export function Members({
   slug,
   canManage,
   isOwner,
+  meId,
 }: {
   slug: string;
   canManage: boolean;
   isOwner: boolean;
+  /** Signed-in viewer: everyone else gets a Report or block button. */
+  meId?: string;
 }) {
   const [status, setStatus] = useState("ACTIVE");
   const { data, error, loading, reload } = useApi<{
@@ -62,6 +66,7 @@ export function Members({
               )}
               {m.headline && <div className="mdp-muted">{m.headline}</div>}
             </div>
+            {meId && m.user.id !== meId && <ReportButton targetType="USER" targetId={m.user.id} person={m.user} label="Report" onBlocked={reload} />}
             {canManage && m.role !== "OWNER" && (
               <div className="soc-row">
                 {m.status === "PENDING" && (

@@ -120,11 +120,13 @@ export function checkOrigin(req: Request) {
     "Cross-site request denied.",
   );
 }
-export async function rateLimit(key: string, max = 60, windowSeconds = 60, message = "Too many requests. Try again later.") {
+/** Counts `cost` units (default 1) against `key` and throws 429 once more than `max` were used in the window. */
+export async function rateLimit(key: string, max = 60, windowSeconds = 60, message = "Too many requests. Try again later.", cost = 1) {
   const now = new Date();
+  const units = Math.max(1, Math.trunc(cost));
   const rows = await db.$queryRaw<
     Array<{ count: number }>
-  >`INSERT INTO "RateLimit" ("key","count","expiresAt","updatedAt") VALUES (${key},1,${new Date(now.getTime() + windowSeconds * 1000)},${now}) ON CONFLICT ("key") DO UPDATE SET "count" = CASE WHEN "RateLimit"."expiresAt" < ${now} THEN 1 ELSE "RateLimit"."count" + 1 END, "expiresAt" = CASE WHEN "RateLimit"."expiresAt" < ${now} THEN ${new Date(now.getTime() + windowSeconds * 1000)} ELSE "RateLimit"."expiresAt" END, "updatedAt"=${now} RETURNING "count"`;
+  >`INSERT INTO "RateLimit" ("key","count","expiresAt","updatedAt") VALUES (${key},${units},${new Date(now.getTime() + windowSeconds * 1000)},${now}) ON CONFLICT ("key") DO UPDATE SET "count" = CASE WHEN "RateLimit"."expiresAt" < ${now} THEN ${units} ELSE "RateLimit"."count" + ${units} END, "expiresAt" = CASE WHEN "RateLimit"."expiresAt" < ${now} THEN ${new Date(now.getTime() + windowSeconds * 1000)} ELSE "RateLimit"."expiresAt" END, "updatedAt"=${now} RETURNING "count"`;
   assert(rows[0].count <= max, 429, message);
 }
 export async function audit(
@@ -277,4 +279,22 @@ export async function requireProductionCreatorApproval(
     403,
     "Creator verification must be approved before publishing or monetizing in production.",
   );
+}
+
+/**
+ * Hourly budget for reads that list other members (people search, networking directory, Go Together people), so one
+ * account cannot scrape every opted-in profile. Returns false once the budget is spent.
+ */
+export const PEOPLE_READS_PER_HOUR = 300;
+export async function peopleReadAllowed(userId: string) {
+  try {
+    await rateLimit("people-read:" + userId, PEOPLE_READS_PER_HOUR, 3600);
+    return true;
+  } catch (e) {
+    if (e instanceof HttpError && e.status === 429) return false;
+    throw e;
+  }
+}
+export async function requirePeopleRead(userId: string) {
+  assert(await peopleReadAllowed(userId), 429, "You have looked through a lot of profiles. Try again in an hour.");
 }

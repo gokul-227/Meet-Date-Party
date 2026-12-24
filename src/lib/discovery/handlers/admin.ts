@@ -15,7 +15,7 @@ import { priorityTargets, reportTargets } from "@/lib/admin/report-targets";
 import { cityMinEvents } from "@/lib/seo";
 import { adminV2Permission, requirePermission } from "@/lib/admin/permissions";
 
-export const REPORT_TARGETS = ["POST", "EVENT", "VENUE", "COMMUNITY", "USER", "OUTING", "STORY", "MESSAGE"] as const;
+export const REPORT_TARGETS = ["POST", "EVENT", "VENUE", "COMMUNITY", "USER", "OUTING", "STORY", "MESSAGE", "COMMENT"] as const;
 export type Target = (typeof REPORT_TARGETS)[number];
 const DAY = 86400000;
 const noteSchema = z.object({ note: z.string().trim().max(500).default("") });
@@ -193,6 +193,7 @@ export async function targetOwner(type: Target, id: string): Promise<string | nu
     case "OUTING": return (await db.outing.findUnique({ where: { id }, select: { hostId: true } }))?.hostId ?? null;
     case "STORY": return (await db.story.findUnique({ where: { id }, select: { authorId: true } }))?.authorId ?? null;
     case "MESSAGE": return (await db.message.findUnique({ where: { id }, select: { senderId: true } }))?.senderId ?? null;
+    case "COMMENT": return (await db.comment.findUnique({ where: { id }, select: { authorId: true } }))?.authorId ?? null;
   }
 }
 
@@ -212,6 +213,7 @@ export async function removeTarget(type: Target, id: string) {
     case "OUTING": await db.outing.update({ where: { id }, data: { status: "CANCELED" } }); break;
     case "STORY": await db.story.update({ where: { id }, data: { expiresAt: new Date() } }); break;
     case "MESSAGE": await db.message.update({ where: { id }, data: { body: "[removed by moderators]", mediaId: null } }); break;
+    case "COMMENT": await db.comment.deleteMany({ where: { id } }); break;
   }
 }
 

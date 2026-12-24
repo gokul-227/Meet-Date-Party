@@ -1,12 +1,13 @@
 import { can } from "@/lib/admin/permissions";
+import { assertAllowedText } from "../admin-moderation";
 // Go Out Together (PART 10): outings, membership state machine, outing chats and "find someone to go with".
 // Consent everywhere: only opted-in people are listed, blocks apply both ways, location is city-level only.
 import { z } from "zod";
 import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
-import { HttpError, assert, rateLimit } from "@/lib/security";
+import { HttpError, assert, peopleReadAllowed, rateLimit } from "@/lib/security";
 import { type Ctx, type Handler, ok, body, signedIn, q, idSchema } from "../http";
-import { blockedIds, isBlockedPair, notify, syncConversation, userCardSelect, visibleEvent, socialOutingWhere, emptyProfile } from "../social-core";
+import { blockedIds, isBlockedPair, notify, notifyOnce, syncConversation, userCardSelect, visibleEvent, socialOutingWhere, emptyProfile } from "../social-core";
 import {
   OUTING_KINDS,
   compatibility,
@@ -19,20 +20,24 @@ import {
 } from "../social-logic";
 
 const outingInclude = {
-  host: { select: userCardSelect },
+  host: { select: { ...userCardSelect, suspended: true } },
   city: { select: { slug: true, name: true, timezone: true } },
   event: { select: { id: true, slug: true, title: true, startsAt: true } },
   venue: { select: { id: true, slug: true, name: true } },
-  members: { include: { user: { select: userCardSelect } }, orderBy: { createdAt: "asc" as const } },
+  members: { include: { user: { select: { ...userCardSelect, suspended: true } } }, orderBy: { createdAt: "asc" as const } },
 } satisfies Prisma.OutingInclude;
 type OutingFull = Prisma.OutingGetPayload<{ include: typeof outingInclude }>;
 
 const ANONYMOUS_HOST = { id: "", name: "A member", username: "", avatarId: null };
 
+const card = (u: { id: string; name: string; username: string; avatarId: string | null }) => ({ id: u.id, name: u.name, username: u.username, avatarId: u.avatarId });
+
 function present(o: OutingFull, viewer: User | null, blocked: Set<string>) {
   const isHost = viewer?.id === o.hostId;
   const mine = viewer ? o.members.find((m) => m.userId === viewer.id) : undefined;
-  const accepted = o.members.filter((m) => m.status === "ACCEPTED" && !blocked.has(m.userId));
+  // Suspended or deleted accounts disappear from every list at once, like blocked ones.
+  const shown = (m: OutingFull["members"][number]) => !blocked.has(m.userId) && !m.user.suspended;
+  const accepted = o.members.filter((m) => m.status === "ACCEPTED" && shown(m));
   return {
     id: o.id,
     kind: o.kind,
@@ -43,15 +48,15 @@ function present(o: OutingFull, viewer: User | null, blocked: Set<string>) {
     status: o.status,
     visibility: o.visibility,
     // Names and photos are for members. Visitors without an account see how many are going, not who.
-    host: viewer ? o.host : ANONYMOUS_HOST,
+    host: viewer ? card(o.host) : ANONYMOUS_HOST,
     city: o.city,
     event: o.event,
     venue: o.venue,
     size: 1 + o.members.filter((m) => m.status === "ACCEPTED").length,
-    members: viewer ? accepted.map((m) => ({ user: m.user, status: m.status })) : [],
+    members: viewer ? accepted.map((m) => ({ user: card(m.user), status: m.status })) : [],
     // Pending requests and invitations are only visible to the host.
     pending: isHost
-      ? o.members.filter((m) => !blocked.has(m.userId) && ["REQUESTED", "INVITED"].includes(m.status)).map((m) => ({ user: m.user, status: m.status, message: m.message, at: m.updatedAt }))
+      ? o.members.filter((m) => shown(m) && ["REQUESTED", "INVITED"].includes(m.status)).map((m) => ({ user: card(m.user), status: m.status, message: m.message, at: m.updatedAt }))
       : [],
     isHost,
     myStatus: isHost ? "HOST" : (mine?.status ?? null),
@@ -68,6 +73,7 @@ async function loadOuting(id: string) {
 /** Can the viewer see this outing at all? */
 async function canSee(o: OutingFull, viewer: User | null) {
   if (viewer?.role === "ADMIN" || viewer?.id === o.hostId) return true;
+  if (o.host.suspended) return false;
   if (viewer && (await isBlockedPair(viewer.id, o.hostId))) return false;
   if (o.visibility === "PUBLIC" && o.status !== "CANCELED") return true;
   return !!viewer && o.members.some((m) => m.userId === viewer.id && ["ACCEPTED", "INVITED", "REQUESTED"].includes(m.status));
@@ -103,6 +109,7 @@ const createSchema = z.object({
 
 async function createOuting(user: User, data: z.infer<typeof createSchema>) {
   await rateLimit(`outing-create:${user.id}`, 20, 3600);
+  await assertAllowedText(data.title, data.description);
   assert(data.startsAt.getTime() > Date.now() - 60 * 60 * 1000, 400, "Pick a time in the future.");
   let cityId: string | undefined;
   if (data.eventId) {
@@ -172,8 +179,8 @@ async function act(initial: OutingFull, actor: User, subjectId: string, action: 
     return { o, next, current, isHost };
   });
   const href = `/outings/${o.id}`;
-  if (next === "REQUESTED") await notify(o.hostId, "outing", `${actor.name} asked to join "${o.title}".`, href);
-  if (next === "INVITED") await notify(subjectId, "outing", `${actor.name} invited you to "${o.title}".`, href);
+  if (next === "REQUESTED") await notifyOnce(o.hostId, "outing", `${actor.name} asked to join "${o.title}".`, href);
+  if (next === "INVITED") await notifyOnce(subjectId, "outing", `${actor.name} invited you to "${o.title}".`, href);
   if (next === "ACCEPTED" && isHost) await notify(subjectId, "outing", `You're in! ${actor.name} accepted you for "${o.title}".`, href);
   if (next === "ACCEPTED" && !isHost) await notify(o.hostId, "outing", `${actor.name} joined "${o.title}".`, href);
   if (next === "DECLINED" && isHost) await notify(subjectId, "outing", `Your request for "${o.title}" was declined.`, "/go-together");
@@ -232,6 +239,7 @@ async function listOutings(ctx: Ctx, extra: Prisma.OutingWhereInput = {}) {
 /** Compatible people for an event: opted-in + looking for company, or hosting an open outing for it. */
 async function companionsForEvent(ctx: Ctx, eventId: string) {
   const me = ctx.user;
+  if (me && !(await peopleReadAllowed(me.id))) return [];
   const blocked = await blockedIds(me?.id);
   const myProfile = me ? ((await db.userProfile.findUnique({ where: { userId: me.id } })) ?? emptyProfile) : emptyProfile;
   const rsvps = await db.eventRsvp.findMany({
@@ -280,7 +288,7 @@ const pick = (u: { id: string; name: string; username: string; avatarId: string 
 
 async function peopleInCity(ctx: Ctx, cityId: string) {
   const me = ctx.user;
-  if (!me) return [];
+  if (!me || !(await peopleReadAllowed(me.id))) return [];
   const blocked = await blockedIds(me.id);
   const myProfile = (await db.userProfile.findUnique({ where: { userId: me.id } })) ?? emptyProfile;
   const rows = await db.userProfile.findMany({
@@ -337,6 +345,7 @@ export const outingsHandler: Handler = async (ctx) => {
   if (b === "update") {
     assert(isHost, 403, "Only the host can edit this outing.");
     const d = await body(ctx.req, createSchema.partial().pick({ title: true, description: true, startsAt: true, maxSize: true, visibility: true }));
+    await assertAllowedText(d.title, d.description);
     await db.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM "Outing" WHERE id = ${o.id} FOR UPDATE`;
       if (d.maxSize !== undefined) {
@@ -359,6 +368,7 @@ export const outingsHandler: Handler = async (ctx) => {
   }
   if (b === "request") {
     const { message } = await body(ctx.req, z.object({ message: z.string().trim().max(500).default("") }));
+    await assertAllowedText(message);
     const status = await act(o, user, user.id, "request", message);
     return ok({ status });
   }
@@ -374,6 +384,7 @@ export const outingsHandler: Handler = async (ctx) => {
   if (b === "invite") {
     const d = await body(ctx.req, z.object({ username: z.string().trim().toLowerCase().min(1).max(40) }));
     assert(isHost, 403, "Only the host can invite.");
+    await rateLimit(`outing-invite:${user.id}`, 40, 86400, "You have sent the maximum number of invitations for today. Try again tomorrow.");
     const target = await db.user.findUnique({ where: { username: d.username } });
     assert(target && !target.suspended && target.id !== user.id, 404, "User not found.");
     return ok({ status: await act(o, user, target.id, "invite") });
@@ -426,7 +437,7 @@ async function goTogether(ctx: Ctx): Promise<Response | null> {
       db.outingMember.findMany({ where: { userId: user.id, status: "REQUESTED" }, include: { outing: { include: outingInclude } }, orderBy: { updatedAt: "desc" }, take: 50 }),
       db.outingMember.findMany({ where: { userId: user.id, status: "INVITED" }, include: { outing: { include: outingInclude } }, orderBy: { updatedAt: "desc" }, take: 50 }),
       db.outingMember.findMany({
-        where: { status: "REQUESTED", outing: { hostId: user.id, status: { in: ["OPEN", "FULL"] } }, userId: { notIn: [...blocked] } },
+        where: { status: "REQUESTED", outing: { hostId: user.id, status: { in: ["OPEN", "FULL"] } }, userId: { notIn: [...blocked] }, user: { suspended: false } },
         include: { user: { select: userCardSelect }, outing: { select: { id: true, title: true, startsAt: true } } },
         orderBy: { updatedAt: "desc" },
         take: 50,

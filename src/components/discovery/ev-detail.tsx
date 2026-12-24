@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CalendarDays, CalendarPlus, ExternalLink, Ticket, Users, Handshake, Settings, ScanLine, Repeat, ShieldAlert, MapPin } from "lucide-react";
 import { api } from "@/lib/client";
 import { SaveButton } from "./soc-ui";
+import { ReportButton } from "@/components/safety/report-or-block";
 import { ShareButton } from "@/components/share/share-button";
 import { AuthGate, GATE_REPLAYED_EVENT, GateButton, JoinCard, SignupTeaser, useGateReplayed, useGateToast } from "@/components/auth-gate";
 import { peekIntent, readIntentParam, stripIntentParam, toastForReplay } from "@/lib/auth-gate/intent";
@@ -352,6 +353,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               }
             />
             <SaveButton targetType="EVENT" targetId={e.id} name={target} />
+            {me && !e.canManage && <ReportButton targetType="EVENT" targetId={e.id} />}
             {e.canManage && (
               <>
                 <Link className="mdp-btn" href={`/events/${e.slug}/manage`}>

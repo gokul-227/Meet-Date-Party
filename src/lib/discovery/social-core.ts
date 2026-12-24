@@ -36,6 +36,18 @@ export async function notify(userId: string, type: string, text: string, href: s
 }
 
 /**
+ * Like/follow/reaction notifications are sent once per day for the same text: toggling a like or a follow on and
+ * off must not flood someone's notifications.
+ */
+export async function notifyOnce(userId: string, type: string, text: string, href: string, windowMs = 86_400_000) {
+  const recent = await db.notification.findFirst({
+    where: { userId, type, text, href, createdAt: { gt: new Date(Date.now() - windowMs) } },
+    select: { id: true },
+  });
+  if (!recent) await db.notification.create({ data: { userId, type, text, href } });
+}
+
+/**
  * Makes a context conversation (OUTING, EVENT, COMMUNITY) contain exactly `userIds` (when `exact`),
  * or at least them. Returns the conversation id.
  */

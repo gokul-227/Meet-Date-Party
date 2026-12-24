@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MessageCircle, Smile, ThumbsUp } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { ErrorBox, type UserCard, ago, label, useAction, useApi } from "./soc-ui";
+import { ReportButton } from "@/components/safety/report-or-block";
 
 const EMOJI: Record<string, string> = { LIKE: "👍", LOVE: "❤️", HAHA: "😆", WOW: "😮", SAD: "😢", ANGRY: "😠" };
 
@@ -21,7 +22,7 @@ export function SeeMore({ text, limit = 320 }: { text: string; limit?: number })
 }
 
 type Summary = { counts: Record<string, number>; total: number; mine: string | null };
-export function PostSocial({ postId, commentCount }: { postId: string; commentCount: number }) {
+export function PostSocial({ postId, commentCount, meId }: { postId: string; commentCount: number; meId?: string }) {
   const sum = useApi<Summary>(`social/reactions/${postId}`);
   const [who, setWho] = useState(false),
     [comments, setComments] = useState(false),
@@ -84,12 +85,12 @@ export function PostSocial({ postId, commentCount }: { postId: string; commentCo
           ))}
       </div>
       <ErrorBox error={act.error} />
-      {comments && <InlineComments postId={postId} onAdded={() => setAdded((n) => n + 1)} />}
+      {comments && <InlineComments postId={postId} meId={meId} onAdded={() => setAdded((n) => n + 1)} />}
     </div>
   );
 }
 
-function InlineComments({ postId, onAdded }: { postId: string; onAdded?: () => void }) {
+function InlineComments({ postId, meId, onAdded }: { postId: string; meId?: string; onAdded?: () => void }) {
   const { data, error, reload } = useApi<{ items: { id: string; body: string; author: UserCard; createdAt: string }[] }>(`social/comments/${postId}`);
   const act = useAction();
   const [text, setText] = useState("");
@@ -105,6 +106,9 @@ function InlineComments({ postId, onAdded }: { postId: string; onAdded?: () => v
               <div>{c.body}</div>
             </div>
             <span className="mdp-muted soc-small">{ago(c.createdAt)}</span>
+            {meId && c.author.id !== meId && (
+              <ReportButton targetType="COMMENT" targetId={c.id} person={c.author} label="Report" className="soc-msg-report" onBlocked={reload} />
+            )}
           </div>
         </div>
       ))}

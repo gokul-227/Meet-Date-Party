@@ -24,7 +24,7 @@ import {
   MapPin,
   Camera,
 } from "lucide-react";
-import { api, post, patch, remove, type Profile } from "./api";
+import { api, post, patch, remove, profileLoadFailure, type Profile } from "./api";
 import {
   IntentionPill,
   ProfileExtras,
@@ -44,7 +44,7 @@ import { Chats } from "./chat";
 import { Likes } from "./likes";
 import { Matches } from "./matches";
 import { Discover, Person } from "./discover";
-import { Empty } from "./parts";
+import { Empty, LoadError as LoadErrorCard } from "./parts";
 import { Preferences } from "./preferences";
 import { DatingShell } from "./shell";
 import { ProfileCardSkeleton } from "./skeleton";
@@ -56,12 +56,16 @@ function App() {
   const [me, setMe] = useState<Profile | null>(null),
     [ready, setReady] = useState(false),
     [revision, setRev] = useState(0),
-    [typing, setTyping] = useState("");
+    [typing, setTyping] = useState(""),
+    [unavailable, setUnavailable] = useState("");
   const socket = useRef<WebSocket | null>(null);
   const reload = useCallback(async () => {
     try {
       setMe(await api("/profile/me"));
-    } catch {
+      setUnavailable("");
+    } catch (e) {
+      // A dating outage is not "signed out": sending people to sign-in would loop back here.
+      setUnavailable(profileLoadFailure(e) === "unavailable" ? (e as Error).message : "");
       setMe(null);
     } finally {
       setReady(true);
@@ -111,6 +115,12 @@ function App() {
     return (
       <div className="loading">
         <ProfileCardSkeleton label="Loading your dating profile" />
+      </div>
+    );
+  if (unavailable && !me)
+    return (
+      <div className="loading">
+        <LoadErrorCard error={unavailable} onRetry={() => void reload()} />
       </div>
     );
   return (

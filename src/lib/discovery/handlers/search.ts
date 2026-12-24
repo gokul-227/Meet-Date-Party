@@ -7,7 +7,7 @@
 // both directions; 18+ events/venues need ?adult=1 AND a signed-in viewer; no coordinates of users are returned.
 import { Prisma, type User } from "@prisma/client";
 import { db } from "@/lib/db";
-import { HttpError } from "@/lib/security";
+import { HttpError, peopleReadAllowed } from "@/lib/security";
 import { ok, q, qInt, signedIn, type Ctx, type Handler } from "../http";
 import { EVENT_CATEGORIES, VENUE_CATEGORIES } from "../taxonomy";
 import { blockedIds } from "../events-data";
@@ -197,7 +197,7 @@ async function searchAll(ctx: Ctx) {
           .sort((a, b) => b.population - a.population)
           .map(({ _count, ...c }) => ({ id: c.id, slug: c.slug, name: c.name, countryCode: c.countryCode, eventCount: _count.events, venueCount: _count.venues, href: `/cities/${c.slug}` }));
       } else if (t === "people") {
-        results.people = ctx.user ? await searchPeople(ctx.user, query, limit, blocked) : [];
+        results.people = ctx.user && (await peopleReadAllowed(ctx.user.id)) ? await searchPeople(ctx.user, query, limit, blocked) : [];
       }
     }),
   );
