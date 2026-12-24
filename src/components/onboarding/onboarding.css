@@ -8,13 +8,13 @@
 .ob-progress span.is-on { background: var(--brand); }
 .ob-lede { color: var(--text-2); margin: 8px 0 16px; }
 .ob-muted { color: var(--text-2); font-weight: 400; }
-.ob-picked { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 18px; color: var(--brand-text); }
+.ob-picked { display: flex; flex-wrap: wrap; overflow-wrap: anywhere; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 18px; color: var(--brand-text); }
 .ob-picked strong { color: var(--text-1); }
 .ob-search { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: var(--radius-pill, 999px); padding: 10px 14px; margin-bottom: 12px; color: var(--text-2); }
 .ob-search input { flex: 1; border: 0; background: transparent; color: var(--text-1); font: inherit; outline: none; min-width: 0; }
 .ob-search:focus-within { outline: 2px solid var(--brand); }
 .ob-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.ob-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-1); font: inherit; font-weight: 600; cursor: pointer; }
+.ob-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; overflow-wrap: anywhere; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-1); font: inherit; font-weight: 600; cursor: pointer; }
 .ob-chip[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-soft-text); border-color: var(--brand); }
 .ob-opt { display: grid; grid-template-columns: auto auto 1fr; align-items: start; gap: 12px; padding: 14px; border-radius: var(--radius-lg); border: 1px solid var(--border); margin-bottom: 10px; cursor: pointer; }
 .ob-opt input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brand); }

@@ -47,6 +47,17 @@ test.describe("sign-up funnel improvements", () => {
 
       // Returns directly to /pricing instead of forcing the 3-step /welcome wizard.
       await expect(page).toHaveURL(/\/pricing/);
+
+      // A suggestion is not permission to store a home city.
+      await page.goto("/welcome");
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      const save = page.waitForRequest((req) => req.method() === "POST" && new URL(req.url()).pathname === "/api/profile/me");
+      await page.getByRole("button", { name: "Show my Home" }).click();
+      const payload = (await save).postDataJSON();
+      expect(payload).not.toHaveProperty("homeCitySlug");
+      expect(payload).not.toHaveProperty("showInGoTogether");
+      await expect(page).toHaveURL(/\/home$/);
     } finally {
       await db.user.deleteMany({ where: { email } }).catch(() => {});
       await db.$disconnect();

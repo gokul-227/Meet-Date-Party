@@ -9,6 +9,7 @@ import { api } from "@/lib/client";
 import { TOPICS } from "@/lib/things-to-do";
 import { readCity, writeCity, type CityChoice } from "@/components/discovery/shell-widgets";
 import { Button } from "@/components/ui";
+import { welcomePreferences } from "./preferences";
 import "./onboarding.css";
 
 type LiveCity = CityChoice & { week?: number };
@@ -20,7 +21,8 @@ export function Welcome({ name, next }: { name: string; next: string }) {
     [city, setCity] = useState<LiveCity | null>(null),
     [popular, setPopular] = useState<LiveCity[]>([]),
     [query, setQuery] = useState(""),
-    [results, setResults] = useState<LiveCity[]>([]),
+    [results, setResults] = useState<LiveCity[] | null>(null),
+    [searchFailed, setSearchFailed] = useState(false),
     [interests, setInterests] = useState<string[]>([]),
     [dating, setDating] = useState(false),
     [companion, setCompanion] = useState(false),
@@ -33,8 +35,8 @@ export function Welcome({ name, next }: { name: string; next: string }) {
     const stored = readCity()?.slug ?? "";
     api<{ suggested: LiveCity; popular: LiveCity[] }>(`cities/suggest?tz=${encodeURIComponent(tz)}&stored=${encodeURIComponent(stored)}&limit=12`)
       .then((r) => {
-        setCity((c) => c ?? r.suggested);
-        setPopular(r.popular);
+        const suggested = r.suggested;
+        setPopular(suggested.week ? [suggested, ...r.popular.filter((c) => c.slug !== suggested.slug)] : r.popular);
       })
       .catch(() => {
         setCityError("We couldn't load city suggestions right now. You can search or skip for now.");
@@ -46,7 +48,7 @@ export function Welcome({ name, next }: { name: string; next: string }) {
     const t = setTimeout(() => {
       api<LiveCity[]>(`cities?q=${encodeURIComponent(query.trim())}&limit=8`)
         .then((r) => live && setResults(r))
-        .catch(() => {});
+        .catch(() => live && setSearchFailed(true));
     }, 200);
     return () => {
       live = false;
@@ -59,8 +61,7 @@ export function Welcome({ name, next }: { name: string; next: string }) {
     setBusy(true);
     setError("");
     try {
-      const intents = [...(dating ? ["DATING"] : []), ...(companion ? ["EVENT_COMPANION", "FRIENDS"] : ["FRIENDS"])];
-      await api("profile/me", { homeCitySlug: city?.slug ?? null, interests, intents, ...(companion ? { showInGoTogether: true } : {}) });
+      await api("profile/me", welcomePreferences(city, interests, dating, companion));
       if (city) writeCity({ slug: city.slug, name: city.name, countryCode: city.countryCode, lat: city.lat, lng: city.lng, timezone: city.timezone });
       router.push(next);
       router.refresh();
@@ -69,7 +70,8 @@ export function Welcome({ name, next }: { name: string; next: string }) {
       setBusy(false);
     }
   }
-  const shown = query.trim().length >= 2 ? results : popular;
+  const searching = query.trim().length >= 2;
+  const shown = searching ? results ?? [] : popular;
 
   return (
     <main className="ob onboarding-layout" id="main-content">
@@ -86,28 +88,38 @@ export function Welcome({ name, next }: { name: string; next: string }) {
         {step === 0 && (
           <section aria-labelledby="ob-h">
             <h1 id="ob-h">Welcome{name ? `, ${name.split(" ")[0]}` : ""}! Where do you go out?</h1>
-            <p className="ob-lede">We use your city to show events, places and communities near you. Only the city is saved, never your exact location.</p>
+            <p className="ob-lede">Choose a city for local events and communities, or continue without one. Finishing saves your choice to your profile, never your exact location.</p>
             {city && (
-              <p className="ob-picked">
+              <div className="ob-picked">
                 <MapPin size={18} aria-hidden="true" /> <strong>{city.name}</strong>
                 {city.week ? <span className="ob-muted"> · {city.week} events this week</span> : null}
-              </p>
+                <Button variant="ghost" onClick={() => setCity(null)}>Remove city</Button>
+              </div>
             )}
             <label className="ob-search">
               <Search size={18} aria-hidden="true" />
               <span className="sr-only">Search for a city</span>
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search another city" autoComplete="off" />
+              <input value={query} onChange={(e) => {
+                setQuery(e.target.value);
+                setResults(null);
+                setSearchFailed(false);
+              }} placeholder="Search another city" autoComplete="off" />
             </label>
-            {cityError && (
+            {searching && !shown.length && (
+              <p role="status" className="ob-muted">
+                {searchFailed ? "City search failed. Edit your search to try again." : results ? "No cities found. Try a different spelling." : "Searching…"}
+              </p>
+            )}
+            {!searching && cityError && (
               <p role="status" className="ob-muted">
                 {cityError}
               </p>
             )}
-            <div className="ob-chips" role="group" aria-label={query.trim().length >= 2 ? "Matching cities" : "Popular cities"}>
+            <div className="ob-chips" role="group" aria-label={searching ? "Matching cities" : "Popular cities"}>
               {shown.map((c) => (
-                <button key={c.slug} type="button" className="ob-chip" aria-pressed={city?.slug === c.slug} onClick={() => setCity(c)}>
+                <button key={c.slug} type="button" className="ob-chip" aria-pressed={city?.slug === c.slug} onClick={() => setCity(city?.slug === c.slug ? null : c)}>
                   {city?.slug === c.slug && <Check size={16} aria-hidden="true" />}
-                  {c.name}
+                  {c.name}, {c.countryCode}
                 </button>
               ))}
             </div>
@@ -157,11 +169,11 @@ export function Welcome({ name, next }: { name: string; next: string }) {
         <div className="ob-actions">
           <div className="ob-actions__left">
             {step > 0 && (
-              <Button variant="ghost" onClick={() => setStep(step - 1)}>
+              <Button variant="ghost" disabled={busy} onClick={() => setStep(step - 1)}>
                 Back
               </Button>
             )}
-            <Button variant="ghost" onClick={() => router.push(next)}>
+            <Button variant="ghost" disabled={busy} onClick={() => router.push(next)}>
               Skip for now
             </Button>
           </div>
@@ -171,7 +183,7 @@ export function Welcome({ name, next }: { name: string; next: string }) {
             </Button>
           ) : (
             <Button variant="primary" size="lg" onClick={finish} disabled={busy}>
-              {busy ? "Saving…" : "Show my Home"}
+              {busy ? "Saving…" : next === "/home" ? "Show my Home" : "Save and continue"}
             </Button>
           )}
         </div>
