@@ -224,7 +224,7 @@ async function social(ctx: Ctx) {
     else {
       const added = await db.like.createMany({ data: [{ ...where.postId_userId, kind: d.kind }], skipDuplicates: true });
       if (!added.count) await db.like.updateMany({ where: where.postId_userId, data: { kind: d.kind } });
-      if (added.count && post.authorId !== user.id) await notifyOnce(post.authorId, "like", `${user.name} reacted to your post.`, postHref(post));
+      if (added.count && post.authorId !== user.id) await notifyOnce(post.authorId, "like", `${user.name} reacted to your post.`, postHref(post), undefined, user.id);
     }
     return ok(await reactionSummary(post.id, user.id));
   }

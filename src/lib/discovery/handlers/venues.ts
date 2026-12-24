@@ -26,7 +26,7 @@ import { distanceKm, idsInBox, idsNear, validBox, validNear } from "../geo";
 import { ADULT_VENUE_CATEGORIES, VENUE_CATEGORIES } from "../taxonomy";
 import { decodeOffset, encodeOffset } from "../events-dates";
 import { describeWeek, isOpenAt } from "../venues-hours";
-import { blockedIds, eventCard, eventCardInclude, isAdminUser, notify, notifyAdmins, personSelect, rsvpCounts } from "../events-data";
+import { blockedIds, eventCard, eventCardInclude, isAdminUser, isBlockedPair, notify, notifyAdmins, personSelect, rsvpCounts } from "../events-data";
 
 const CATEGORY_KEYS = VENUE_CATEGORIES.map(([k]) => k) as [VenueCategory, ...VenueCategory[]];
 const isAdultCategory = (c: string) => (ADULT_VENUE_CATEGORIES as readonly string[]).includes(c);
@@ -347,7 +347,7 @@ export const venuesHandler: Handler = async (ctx) => {
       assert(!existing?.removed, 403, "Your review was removed by a moderator and cannot be edited.");
       await db.venueReview.upsert({ where: { venueId_userId: { venueId: v.id, userId: u.id } }, update: input, create: { ...input, venueId: v.id, userId: u.id } });
       await recomputeRating(v.id);
-      if (!existing && v.claimedById && v.claimedById !== u.id) await notify([v.claimedById], "venue.review", `${u.name} reviewed ${v.name} (${input.rating}/5).`, `/venues/${v.slug}`);
+      if (!existing && v.claimedById && v.claimedById !== u.id && !(await isBlockedPair(u.id, v.claimedById))) await notify([v.claimedById], "venue.review", `${u.name} reviewed ${v.name} (${input.rating}/5).`, `/venues/${v.slug}`);
       return ok({ ok: true }, existing ? 200 : 201);
     }
     if (c === "mine" && d === "delete") {

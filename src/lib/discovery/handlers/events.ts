@@ -603,7 +603,7 @@ async function rsvp(ctx: Ctx, key: string) {
   await notify(result.promoted, "event.waitlist.promoted", `A spot opened up: you're going to ${e.title}.`, `/events/${e.slug}`);
   const owners = [e.createdById, e.organizer?.ownerId].filter((x): x is string => !!x && x !== u.id);
   if (result.row.status === "PENDING_APPROVAL" && result.wasStatus !== "PENDING_APPROVAL")
-    for (const owner of new Set(owners)) await notifyOnce(owner, "event.rsvp.request", `${u.name} asked to join ${e.title}.`.slice(0, 300), `/events/${e.slug}/manage`);
+    for (const owner of new Set(owners)) await notifyOnce(owner, "event.rsvp.request", `${u.name} asked to join ${e.title}.`.slice(0, 300), `/events/${e.slug}/manage`, undefined, u.id);
   const r = result.row;
   return ok({ status: r.status, showAttendance: r.showAttendance, lookingForCompany: r.lookingForCompany, ticketCode: r.status === "GOING" ? r.ticketCode : null });
 }

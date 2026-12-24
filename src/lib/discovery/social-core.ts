@@ -39,7 +39,9 @@ export async function notify(userId: string, type: string, text: string, href: s
  * Like/follow/reaction notifications are sent once per day for the same text: toggling a like or a follow on and
  * off must not flood someone's notifications.
  */
-export async function notifyOnce(userId: string, type: string, text: string, href: string, windowMs = 86_400_000) {
+export async function notifyOnce(userId: string, type: string, text: string, href: string, windowMs = 86_400_000, fromId?: string) {
+  // A notice caused by someone the recipient blocked (or who blocked them) is not delivered.
+  if (fromId && fromId !== userId && (await isBlockedPair(fromId, userId))) return;
   const recent = await db.notification.findFirst({
     where: { userId, type, text, href, createdAt: { gt: new Date(Date.now() - windowMs) } },
     select: { id: true },

@@ -115,6 +115,19 @@ describe("abuse limits", () => {
     expect(await db.notification.count({ where: { userId: me.id, type: "community" } })).toBe(1);
   });
 
+  it("a join request from someone the admin blocked does not reach the admin", async () => {
+    const blocked = others[1];
+    await db.userBlock.create({ data: { blockerId: me.id, blockedId: blocked.id } });
+    try {
+      const before = await db.notification.count({ where: { userId: me.id, type: "community" } });
+      await call(communitiesHandler, blocked, `communities/${TAG}-club/join`, {});
+      expect(await db.notification.count({ where: { userId: me.id, type: "community" } })).toBe(before);
+    } finally {
+      await call(communitiesHandler, blocked, `communities/${TAG}-club/leave`, {});
+      await db.userBlock.deleteMany({ where: { blockerId: me.id, blockedId: blocked.id } });
+    }
+  });
+
   it("guest-list requests notify the organizer once a day", async () => {
     const guest = others[2];
     for (let i = 0; i < 3; i++) {
