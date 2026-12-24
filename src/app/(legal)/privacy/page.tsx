@@ -23,7 +23,7 @@ export default function PrivacyPage() {
       </p>
 
       <h2>1. Controller and contact</h2>
-      <p>The controller is the operator of Meet-Date-Party, reachable at {mail}. See also the <Link href="/impressum">legal notice</Link>.</p>
+      <p>The controller is the operator of Meet-Date-Party, reachable at {mail}. See also <Link href="/impressum">Contact and legal notice</Link>.</p>
 
       <h2>2. Data we process and why</h2>
       <table>

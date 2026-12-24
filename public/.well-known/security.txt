@@ -1,0 +1,4 @@
+Contact: mailto:contact@meet-date-party.com
+Expires: 2027-12-24T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://meet-date-party.com/.well-known/security.txt

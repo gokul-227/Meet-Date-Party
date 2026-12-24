@@ -9,6 +9,7 @@ import { Button, Card } from "@/components/ui";
 import { api as request } from "@/lib/client";
 import { profileDestination } from "@/lib/login-redirect";
 import { oauthNext } from "@/lib/auth-messages";
+import { LEGAL_NOTICE_TITLE } from "@/lib/legal";
 import { forgetRef, splitRef } from "@/lib/invites";
 import { CodeSignIn } from "./code-sign-in";
 import type { Act } from "@/lib/types";
@@ -465,7 +466,8 @@ export function AuthPanel({
             <Link href="/terms">Terms</Link>
             <Link href="/privacy">Privacy</Link>
             <Link href="/safety">Safety</Link>
-            <Link href="/impressum">Impressum</Link>
+            <Link href="/help">Help</Link>
+            <Link href="/impressum">{LEGAL_NOTICE_TITLE}</Link>
           </nav>
           <p>Meet-Date-Party · 2026</p>
         </footer>

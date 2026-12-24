@@ -1,18 +1,20 @@
 import { pageMeta } from "@/lib/seo";
 import { LegalArticle } from "../legal-article";
-import { CONTACT_EMAIL } from "@/lib/legal";
+import { CONTACT_EMAIL, LEGAL_NOTICE_TITLE } from "@/lib/legal";
 
+// URL stays /impressum so existing links keep working; the page is titled "Contact and legal notice" (owner decision
+// 2026-12-24: it lists only the operator brand and the contact email).
 export const metadata = pageMeta(
-  "Legal notice (Impressum)",
-  "Legal notice (Impressum) for Meet-Date-Party: how to contact the operator and who is responsible for content.",
+  LEGAL_NOTICE_TITLE,
+  "Contact and legal notice for Meet-Date-Party: the operator, how to reach us and who is responsible for content.",
   "/impressum", undefined, "article", "/og/site",
 );
 
-export default function ImpressumPage() {
+export default function LegalNoticePage() {
   return (
-    <LegalArticle crumb={["Legal notice (Impressum)", "/impressum"]}>
-      <h1>Legal notice</h1>
-      <p className="updated">Impressum</p>
+    <LegalArticle crumb={[LEGAL_NOTICE_TITLE, "/impressum"]}>
+      <h1>{LEGAL_NOTICE_TITLE}</h1>
+      <p>Who runs Meet-Date-Party and how to reach us. Email is our only contact channel.</p>
       <h2>Service</h2>
       <p>Meet-Date-Party (meet-date-party.com) is an online platform for events, nightlife, communities, dating and creators.</p>
       <h2>Contact</h2>

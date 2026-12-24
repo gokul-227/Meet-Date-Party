@@ -417,20 +417,34 @@ html:has(.pub-bar) {
   .legal-nav h2 {
     display: none;
   }
+  /* Mobile: one scrollable row of chips (Facebook-mobile top tab row) instead of a tall grid. */
   .legal-nav ul {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    position: relative;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px;
+  }
+  .legal-nav ul::-webkit-scrollbar {
+    display: none;
+  }
+  .legal-nav li {
+    flex: none;
   }
   .legal-nav a {
-    gap: 4px;
-    padding: 4px;
+    gap: 6px;
+    padding: 4px 12px 4px 4px;
     min-height: 44px;
     font-size: var(--fs-small);
-    justify-content: center;
+    white-space: nowrap;
+    border-radius: 22px;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
   }
   .legal-nav__icon {
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
     flex: none;
   }
   .legal-nav__icon svg {
@@ -441,11 +455,6 @@ html:has(.pub-bar) {
   }
   .legal-foot {
     padding: 8px;
-  }
-}
-@media (max-width: 420px) {
-  .legal-nav a {
-    flex-direction: column;
   }
 }
 /* Contact form (contact/contact-form.tsx) */
@@ -1655,4 +1664,44 @@ body .gate-bar.gate-bar--invite {
   .acc-auth.acc-entry .acc-auth__intro { justify-items: center; gap: 8px; text-align: center; }
   .acc-auth.acc-entry .acc-auth__intro .acc-entry__value { font-size: 17px; }
   .acc-auth.acc-entry .acc-auth__card { padding: 16px; }
+}
+
+/* /cookies: inventory tables. Full table from 600px; below that each row stacks as a small card. */
+.legal-page .legal-table { margin: 0 0 var(--space-5); }
+.legal-page .legal-table table { display: table; table-layout: fixed; }
+.legal-page .legal-table caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-2);
+  padding: 0 0 8px;
+}
+.legal-page .legal-table thead th:first-child { width: 30%; }
+.legal-page .legal-table thead th:last-child { width: 28%; }
+.legal-page .legal-table tbody th { background: none; font-weight: 600; }
+.legal-page .legal-table code { overflow-wrap: anywhere; }
+@media (max-width: 599px) {
+  .legal-page .legal-table table,
+  .legal-page .legal-table tbody,
+  .legal-page .legal-table tr,
+  .legal-page .legal-table th,
+  .legal-page .legal-table td { display: block; width: auto; }
+  .legal-page .legal-table caption { display: block; }
+  .legal-page .legal-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .legal-page .legal-table tr { border: 1px solid var(--divider); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+  .legal-page .legal-table tbody th,
+  .legal-page .legal-table td { border: 0; padding: 4px 0; }
+  .legal-page .legal-table td::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    color: var(--text-2);
+  }
+}
+
+/* Help-centre style Q&A (/help): topic headings (h2) clearly above the questions (h3). */
+.legal-page article h2 + h3 { margin-top: var(--space-3); }
+.legal-page article h3 {
+  margin: var(--space-5) 0 var(--space-1);
+  font-size: var(--fs-body, 15px);
+  font-weight: 600;
 }

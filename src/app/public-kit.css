@@ -161,7 +161,7 @@
 .pk-foot ul { list-style: none; }
 .pk-foot__in {
   display: grid;
-  grid-template-columns: minmax(0, 1.8fr) repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.6fr) repeat(5, minmax(0, 1fr));
   gap: 24px;
   width: min(100%, 1400px);
   margin: 0 auto;
@@ -188,6 +188,9 @@
   .pk-cols--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pk-foot__in { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pk-foot__brand { grid-column: 1 / -1; }
+}
+@media (min-width: 640px) and (max-width: 1000px) {
+  .pk-foot__in { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
   .pk-foot nav a { min-height: 44px; }

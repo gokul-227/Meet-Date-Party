@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Heart } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal";
+
+const HELP_LINKS = new Set<string>(["/help", "/support", "/safety", "/community-guidelines", "/accessibility"]);
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { ThemeToggle } from "@/components/ui/theme";
 import { JoinActions } from "./join-actions";
@@ -49,7 +51,8 @@ const COLUMNS: [title: string, links: readonly (readonly [href: string, label: s
     ],
   ],
   ["Popular cities", POPULAR_CITIES.slice(0, 6).map(([slug, name]) => [thingsToDoHref(slug), name] as const)],
-  ["Meet-Date-Party", LEGAL_LINKS.map((l) => [l.href, l.label] as const)],
+  ["Help and safety", LEGAL_LINKS.filter((l) => HELP_LINKS.has(l.href)).map((l) => [l.href, l.label] as const)],
+  ["Company and legal", LEGAL_LINKS.filter((l) => !HELP_LINKS.has(l.href)).map((l) => [l.href, l.label] as const)],
 ];
 
 export function PublicFooter() {

@@ -1,9 +1,9 @@
-STATUS: REOPENED 2026-12-24 19:45 by coordinator. Do the two later sections of the product brief: "Added 2026-12-24 by coordinator: missing trust and compliance pages" (/help, /support, /community-guidelines, /cookies, /accessibility, security.txt) and "Owner decision ... no Impressum wording". Add their rows to ROUTE_MATRIX.md. Also answer your own two open questions as the coordinator decided: keep the labelled photo-less illustrations (they are the real cover fallback); do not merge the two guest layouts in this release. Mark this line complete again (STATUS then COMPLETE) only when done and tested.
+STATUS: COMPLETE
 
 # Meet Date Party v4
 
 ## Resume here
-All 177 ROUTE_MATRIX rows are reviewed and marked done (engine p2, 2026-12-24). If more work is wanted, start from "Follow-ups" in the final report at the end of this file.
+All 183 ROUTE_MATRIX rows are done (177 from engine p2, plus 6 trust/compliance rows and the /impressum rewording from engine p1, 2026-12-24 evening). If more work is wanted, start from "Follow-ups" in the reopen report at the end of this file.
 
 Local stack (all under gitignored `.local/`, never commit it): PostgreSQL cluster `.local/v4pg` on port 55847, databases `mdptest` (app) and `pairly` (dating). `npx tsx .local/fixtures.ts > .local/sessions.json` creates review cities, venues, events, communities, posts and two sessions (member, admin; cookie `fo_session`). On top of that this run added, through the app API or SQL on the local cluster only, one outing with its group chat, a creator profile for the admin fixture, dating enrolment for both fixtures and one dating match. `.local/rebuild.sh` builds and starts Next on 3482 with `ADMIN_HOST=127.0.0.1` (127.0.0.1 = admin host, localhost = public app). Dating service: tsx on 3089. `.local/frameproxy.cjs` (3483) strips frame headers so `.local/grid.js` can lay out same-origin iframes, wait for skeletons and run axe per frame. `.local/shot.sh` / `.local/cm.sh` crop the grid into `portfolio-program/evidence/mdp/after/<slug>-<width>.png`. Run the proxy as a background task; it is killed when started with nohup from a subshell.
 
@@ -24,13 +24,18 @@ Share cards (/og) use solid brand raspberry instead of a blue-to-pink gradient; 
 
 Decorative motion is off (floating art, pulsing dots, chart bar rise); skeleton shimmer stays because it signals loading.
 
+Trust pages (2026-12-24 reopen): /help, /support, /community-guidelines, /cookies and /accessibility live in the existing (legal) route group and use its layout; security.txt is a static file in public/.well-known (Expires 2027-12-24). The cookie inventory lives in src/lib/cookie-inventory.ts because Next rejects extra exports from page files; a unit test fails when a cookie or storage key in the code is missing from it. The dating service's own `sid` cookie is not listed: in production the dating service runs in unified mode, where its /auth routes are refused and `fo_session` is the only session. New paths are reserved usernames and cacheable at the edge like the other static legal pages. The mobile legal navigation became a scrolling chip row because 11 entries made the old 3-column grid push content below the fold. The public footer's last column was split in two.
+
+/impressum is titled "Contact and legal notice" (owner decision 2026-12-24 ~19:40) in its h1, metadata title, breadcrumb, legal nav, all footers (public, legal, social shell rail, auth) and the privacy policy link. The URL stays. There was no /legal alias, so none was added: it would shadow a possible member profile at /legal.
+
 Treat suggested cities as optional choices. Omit an unselected city from updates to preserve existing profile data.
 
 Use a disposable local PostgreSQL 18 cluster with PostGIS. Keep existing session, age and authorization gates.
 
 ## Questions for owner
-1. Drawn stand-in covers (events, places, communities, guides and profiles without a photo) are still colourful illustrations labelled "Illustration". Keep them, or switch to neutral covers? They are the live fallback and are unit-tested, so I left them.
-2. There are two guest shells: the public bar on marketing/auth pages and the social shell on listing pages. Both are calm now; merging them is a larger IA change, so it is not done.
+Both earlier questions were answered by the coordinator on 2026-12-24 19:45: keep the labelled drawn stand-in covers (they are the real cover fallback), and do not merge the two guest shells in this release.
+
+Open: reports on events, venues, communities and chat messages still go by email (there is no in-app Report button on those surfaces). The new help, support and guidelines pages describe that honestly. Adding in-app reporting there is a feature change, so it was not done in this reopen.
 
 ## Verification report
 0 of 177 entries closed. Reviewed landing screenshots at all seven widths and dark at 390 and 1440, with no horizontal overflow. Both landing Playwright tests passed. Shell search passed mobile and desktop Playwright checks for Escape, submission and history clearing. Reviewed all seven search screenshots on /discover after fixing the narrow mobile input. Reviewed grouped event and venue results at all seven widths using Playwright response fixtures (after/grouped-*.png). The desktop test checks both link targets and rail expansion. Live database matches still need verification. Used Next directly for browser tests because the separate dating migration failed during combined startup. Dating remains unverified. Lint passed with 19 warnings, typecheck and production build passed. Parallel Vitest runs encountered foreign key conflicts in events and social cleanup. All 877 tests across 79 files passed with `npm test -- --no-file-parallelism`. No live services used for verification.
@@ -80,3 +85,18 @@ Not run:
 - OSM map tiles are refused on localhost (provider policy), so maps show their fallback locally.
 
 Follow-ups (not required for completion): owner answers to the two questions above; one guest shell; seven-width captures for every route (now 390 + 1440 minimum plus overflow sweeps).
+
+
+## Reopen report (engine p1, 2026-12-24 evening)
+Result: 183 of 183 ROUTE_MATRIX rows done (6 new rows: /help, /support, /community-guidelines, /cookies, /accessibility, /.well-known/security.txt; /impressum reworded).
+
+Content sources: every statement was checked against the code before writing it. Sign-in is by email code or Google/Microsoft, sessions last 7 days (src/lib/security.ts), deletion has a 30-day restore window (account-deletion), report outcomes are remove content, suspend owner, resolve without action or dismiss, with a notification to the reporter and an audit entry (handlers/admin.ts). Cookies come from security.ts, oauth.ts, workos.ts and shell-widgets.tsx; storage keys come from the theme, search box, sign-up gate, banner and 18+ toggles. Cloudflare Web Analytics is cookie-less. No response times, staff, phone numbers or certifications are claimed.
+
+Verification:
+- Shared Chrome MCP, own background tab only: full-page captures of all six pages at 390 (dark) and 1440 (light), plus the public footer at 1440, in portfolio-program/evidence/mdp/after/{help,support,community-guidelines,cookies,accessibility,impressum}-{390.png,1440.jpeg} and public-footer-1440.jpeg. Reviewed them all. Fixed: the cookie table caption squeezed into one column on mobile, the tall 11-item mobile nav, help h2/h3 sizes too close, the long footer column, and a missing intro on the legal notice.
+- Overflow sweep in same-origin iframes at 360/390/768/1024/1280/1440/1920: 0 px on all 6 trust pages and on /, /pricing, /login, /register and /things-to-do (91 page×width checks). axe-core (wcag2a/2aa/21aa/22aa): 0 violations on every trust page at 360, 390, 768, 1440 and 1920, and on /pricing and /login at 768.
+- HTTP: all six routes 200; security.txt is served as text/plain with the four required fields; /impressum `<title>` is "Contact and legal notice | Meet-Date-Party" and the page has no "Impressum" text.
+- Lint 0 errors and 19 warnings (baseline), tsc clean, production build passes, 82 files / 901 unit tests pass serially against the local DB (new tests/trust-pages.test.tsx: 14 tests).
+
+Not run: Playwright e2e/axe browser suites (owner rule: no browser launches). Firefox/Safari.
+Follow-ups: in-app Report on events, venues, communities and chat messages (see Questions for owner).
