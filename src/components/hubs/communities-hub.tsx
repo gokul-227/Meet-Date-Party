@@ -318,7 +318,6 @@ export function CommunitiesHub({
               </button>
               {COMMUNITY_CATEGORIES.map((c) => {
                 const Icon = CATEGORY_ICONS[c] ?? Sparkles;
-                const cs = categoryStyle(c);
                 return (
                   <button
                     type="button"
@@ -326,13 +325,8 @@ export function CommunitiesHub({
                     className="hub-chip"
                     aria-pressed={category === c}
                     onClick={() => applyFilters({ category: c })}
-                    style={category === c ? { background: cs.color, color: "#fff" } : undefined}
                   >
-                    <span
-                      className="hub-chip-icon"
-                      aria-hidden="true"
-                      style={category === c ? { background: "rgba(255,255,255,0.22)", color: "#fff" } : { background: cs.gradient, color: "#fff" }}
-                    >
+                    <span className="hub-chip-icon" aria-hidden="true">
                       <Icon size={14} />
                     </span>
                     {hubLabel(c)}
@@ -503,31 +497,31 @@ export function CommunitiesHub({
             <h3>Explore more</h3>
             <nav className="hub-rail-links" aria-label="Shortcuts">
               <Link href="/events">
-                <span className="hub-rail-ico" style={{ background: "linear-gradient(135deg, #0866ff, #38bdf8)" }}>
+                <span className="hub-rail-ico">
                   <CalendarDays size={16} aria-hidden="true" />
                 </span>
                 <span>Upcoming events</span>
               </Link>
               <Link href="/nightlife">
-                <span className="hub-rail-ico" style={{ background: "linear-gradient(135deg, #8b5cf6, #e4405f)" }}>
+                <span className="hub-rail-ico">
                   <Music2 size={16} aria-hidden="true" />
                 </span>
                 <span>Nightlife &amp; clubs</span>
               </Link>
               <Link href="/dating/discover">
-                <span className="hub-rail-ico" style={{ background: "linear-gradient(135deg, #e4405f, #ff7a00)" }}>
+                <span className="hub-rail-ico">
                   <Heart size={16} aria-hidden="true" />
                 </span>
                 <span>Dating</span>
               </Link>
               <Link href="/chats">
-                <span className="hub-rail-ico" style={{ background: "linear-gradient(135deg, #31a24c, #00a3a3)" }}>
+                <span className="hub-rail-ico">
                   <MessagesSquare size={16} aria-hidden="true" />
                 </span>
                 <span>Group chats</span>
               </Link>
               <Link href="/cities">
-                <span className="hub-rail-ico" style={{ background: "linear-gradient(135deg, #0284c7, #00a3a3)" }}>
+                <span className="hub-rail-ico">
                   <Globe2 size={16} aria-hidden="true" />
                 </span>
                 <span>Browse cities</span>

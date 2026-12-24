@@ -543,8 +543,8 @@
 .ev-done__more { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-4) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--divider-soft); }
 .ev-checkin__bar { height: 8px; margin-top: var(--space-3); overflow: hidden; border-radius: 999px; background: var(--surface-2); }
 .ev-checkin__bar > span { display: block; height: 100%; border-radius: inherit; background: var(--success); transition: width .25s; }
-.ev-checkin__hint { display: flex; gap: 10px; align-items: flex-start; margin: var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-card); background: var(--brand-soft); color: var(--text-1); }
-.ev-checkin__hint svg { flex: none; margin-top: 2px; color: var(--brand-text); }
+.ev-checkin__hint { display: block; margin: var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-card); background: var(--surface-2); color: var(--text-1); }
+.ev-checkin__hint svg { display: inline-block; vertical-align: -4px; margin-right: 6px; color: var(--brand-text); }
 .ev-done__more a, .ev-checkin > p > a { color: var(--brand-text); font-weight: 600; }
 .ev-checkin .ev-log { margin: var(--space-3) 0; }
 @media (max-width: 600px) {

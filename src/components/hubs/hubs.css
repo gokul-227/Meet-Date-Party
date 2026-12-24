@@ -717,8 +717,9 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 9px;
-  color: #fff;
+  border-radius: 50%;
+  color: var(--brand-soft-text);
+  background: var(--brand-soft);
   flex: none;
 }
 .hub-rail-cities { display: flex; flex-wrap: wrap; gap: 6px; }

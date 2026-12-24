@@ -508,7 +508,7 @@ a.msg-thread__who:hover {
 .msg-convo { min-height: 72px; transition: background-color .16s ease, transform .16s ease; }
 
 .msg-convo.is-active { box-shadow: inset 3px 0 var(--brand); }
-.msg:not(.is-mine) .msg__bubble { border: 1px solid color-mix(in srgb, #00a3a3 18%, var(--divider-soft)); }
+.msg:not(.is-mine) .msg__bubble { border: 1px solid color-mix(in srgb, var(--divider) 100%, var(--divider-soft)); }
 .msg.is-mine .msg__bubble { background: var(--brand); color: var(--on-brand); }
 .msg-composer { background: color-mix(in srgb, var(--brand) 4%, var(--surface)); }
 @media (prefers-reduced-motion: reduce) { .msg-convo { transition: none; } }

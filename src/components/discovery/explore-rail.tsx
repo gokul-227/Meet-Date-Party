@@ -6,11 +6,11 @@ import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import "@/components/hubs/hubs.css";
 
 const LINKS = [
-  [Music2, "/nightlife", "Nightlife", "linear-gradient(135deg, #8b5cf6, #e4405f)"],
-  [Martini, "/venues", "Bars, clubs and places", "linear-gradient(135deg, #f7b928, #ff7a00)"],
-  [UsersRound, "/communities", "Communities", "linear-gradient(135deg, #31a24c, #00a3a3)"],
-  [Heart, "/dating/discover", "Dating", "linear-gradient(135deg, #e4405f, #ff7a00)"],
-  [Globe2, "/cities", "Browse cities", "linear-gradient(135deg, #0284c7, #00a3a3)"],
+  [Music2, "/nightlife", "Nightlife"],
+  [Martini, "/venues", "Bars, clubs and places"],
+  [UsersRound, "/communities", "Communities"],
+  [Heart, "/dating/discover", "Dating"],
+  [Globe2, "/cities", "Browse cities"],
 ] as const;
 
 export function ExploreRail() {
@@ -24,9 +24,9 @@ export function ExploreRail() {
       <section className="hub-rail-card">
         <h3>Explore more</h3>
         <nav className="hub-rail-links" aria-label="Shortcuts">
-          {LINKS.map(([Icon, href, label, background]) => (
+          {LINKS.map(([Icon, href, label]) => (
             <Link key={href} href={href}>
-              <span className="hub-rail-ico" style={{ background }}><Icon size={16} aria-hidden /></span>
+              <span className="hub-rail-ico"><Icon size={16} aria-hidden /></span>
               <span>{label}</span>
             </Link>
           ))}
