@@ -2,9 +2,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { DiscoverModule } from "@/components/discovery/discover";
 
+const city = vi.hoisted(() => vi.fn<() => { name: string; slug: string } | null>());
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("@/components/discovery/shell-widgets", () => ({
-  useCity: () => ({ name: "Berlin", slug: "berlin" }),
+  useCity: city,
+  CitySelector: () => null,
 }));
 vi.mock("@/components/discovery/soc-ui", () => ({
   ErrorBox: () => null,
@@ -15,10 +17,18 @@ vi.mock("@/components/discovery/soc-ui", () => ({
 }));
 
 it("offers alternatives and both submission paths without stacking empty event sections", () => {
+  city.mockReturnValue({ name: "Berlin", slug: "berlin-de" });
   const html = renderToStaticMarkup(<DiscoverModule route="/discover" segments={["discover"]} me={null} />);
   expect(html).toContain("No events listed in the next 30 days");
   expect(html).not.toMatch(/dsc-trend|dsc-cats/);
-  for (const href of ["/cities", "/events/new", "/venues/new", "/communities"]) {
+  for (const href of ["/go-together/new", "/cities", "/events/new", "/venues/new", "/communities"]) {
     expect(html).toContain(`href="${href}"`);
   }
+});
+
+it("does not suggest a local outing before a city is selected", () => {
+  city.mockReturnValue(null);
+  const html = renderToStaticMarkup(<DiscoverModule route="/discover" segments={["discover"]} me={null} />);
+  expect(html).not.toContain('href="/go-together/new"');
+  expect(html).toContain('href="/cities"');
 });

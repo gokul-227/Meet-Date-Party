@@ -273,6 +273,11 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
           )}
           {d.trending.length === 0 && d.upcoming.length === 0 && (
             <Empty art="calendar" title="No events listed in the next 30 days">
+              {city && (
+                <p>
+                  Have a plan of your own? <Link href="/go-together/new">Start an outing</Link> in {city.name}.
+                </p>
+              )}
               <Link className="mdp-btn" href="/cities">Browse other cities</Link>{" "}
               <AuthGate action="create" title="Sign up to submit an event" payload={{ kind: "nav", href: "/events/new" }}>
                 <Link className="mdp-btn" href="/events/new">Submit an event</Link>
