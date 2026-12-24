@@ -77,7 +77,21 @@ test.describe("sign-up funnel improvements", () => {
       const visibility = page.getByRole("checkbox", { name: /Find people to go with/ });
       await expect(visibility).toBeChecked();
       await visibility.uncheck();
+      const dating = page.getByRole("checkbox", { name: /open to dating/ });
+      // Hold the save so even a fast local response exercises the pending state.
+      let resume!: () => void;
+      const gate = new Promise<void>((resolve) => { resume = resolve; });
+      await page.route("**/api/profile/me", async (route) => {
+        if (route.request().method() === "POST") await gate;
+        await route.continue();
+      });
       await page.getByRole("button", { name: "Show my Home" }).click();
+      try {
+        await expect(visibility).toBeDisabled();
+        await expect(dating).toBeDisabled();
+      } finally {
+        resume();
+      }
       await expect(page).toHaveURL(/\/home$/);
       expect(await db.userProfile.findUniqueOrThrow({ where: { userId: member.id } })).toMatchObject({
         interests: ["jazz"], intents: ["TRAVEL"], showInGoTogether: false,

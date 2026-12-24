@@ -152,7 +152,7 @@ export function Welcome({ name, next, saved }: { name: string; next: string; sav
             <h1 id="ob-h" ref={heading} tabIndex={-1}>How do you want to meet people?</h1>
             <p className="ob-lede">Both are optional and you can change them any time in Settings.</p>
             <label className="ob-opt">
-              <input type="checkbox" checked={companion} onChange={(e) => setCompanion(e.target.checked)} />
+              <input type="checkbox" disabled={busy} checked={companion} onChange={(e) => setCompanion(e.target.checked)} />
               <Handshake size={22} aria-hidden="true" />
               <span>
                 <strong>Find people to go with</strong>
@@ -160,7 +160,7 @@ export function Welcome({ name, next, saved }: { name: string; next: string; sav
               </span>
             </label>
             <label className="ob-opt">
-              <input type="checkbox" checked={dating} onChange={(e) => setDating(e.target.checked)} />
+              <input type="checkbox" disabled={busy} checked={dating} onChange={(e) => setDating(e.target.checked)} />
               <Heart size={22} aria-hidden="true" />
               <span>
                 <strong>I&apos;m open to dating</strong>
