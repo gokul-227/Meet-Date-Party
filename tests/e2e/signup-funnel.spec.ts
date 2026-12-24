@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { seedCode } from "./code-login";
+import { requestCodeInUi, seedCode } from "./code-login";
 
 try {
   process.loadEnvFile();
@@ -26,10 +26,7 @@ test.describe("sign-up funnel improvements", () => {
     const email = `funnel_${suffix}@example.test`;
     try {
       await page.goto("/register?next=%2Fpricing");
-      await page.getByLabel("Email address", { exact: true }).fill(email);
-      await page.getByRole("button", { name: "Email me a sign-in code" }).click();
-
-      await expect(page.getByLabel("6-digit code")).toBeVisible();
+      await requestCodeInUi(page, email);
       await expect(page.getByText(/spam or junk folder/i)).toBeVisible();
       await expect(page.getByText(/Resend code in \d+s/i)).toBeVisible();
 

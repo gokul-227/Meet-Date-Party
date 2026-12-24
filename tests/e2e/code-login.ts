@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { expect, type APIRequestContext } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 try {
   process.loadEnvFile();
@@ -71,4 +71,20 @@ export async function signUpWithCode(ctx: APIRequestContext, email: string, user
   });
   expect(done.status(), await done.text()).toBe(200);
   return done.json();
+}
+
+/**
+ * Asks for a sign-in code through the form. Typing can land before hydration (the value is then
+ * reset and the form says the address is invalid), so retry until the code step shows.
+ */
+export async function requestCodeInUi(page: Page, email: string) {
+  const code = page.getByLabel("6-digit code", { exact: true });
+  await expect(async () => {
+    if (!(await code.isVisible())) {
+      await page.getByLabel("Email address", { exact: true }).fill(email);
+      await page.getByRole("button", { name: "Email me a sign-in code" }).click();
+    }
+    await expect(code).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  return code;
 }

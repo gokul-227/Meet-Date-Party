@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { requestCodeInUi } from "./code-login";
 
 for (const route of ["/login", "/register"]) {
   for (const colorScheme of ["light", "dark"] as const) {
@@ -36,10 +37,8 @@ for (const route of ["/login", "/register"]) {
     );
     await page.goto(route + "?next=%2Fdiscover");
     const email = page.getByLabel("Email address");
-    await email.fill("contact@meet-date-party.com");
     const send = page.getByRole("button", { name: "Email me a sign-in code" });
-    await send.click();
-    const code = page.getByLabel("6-digit code", { exact: true });
+    const code = await requestCodeInUi(page, "contact@meet-date-party.com");
     const resend = page.getByRole("button", { name: /Resend code/ });
     await expect(resend).toBeDisabled();
     await code.fill("123456");

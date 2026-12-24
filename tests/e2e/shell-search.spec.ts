@@ -7,11 +7,13 @@ for (const width of [390, 1440]) {
     const search = page.getByRole("search", { name: "Whole site" });
     const input = search.getByRole("combobox", { name: "Search Meet-Date-Party" });
     async function open() {
-      if (width === 390) await page.locator(".mdp-search-toggle").click();
-      await input.click();
-      // Under the dev server the click can land before hydration: retry until the popup opens.
+      // Under the dev server a click can land before hydration: retry until the popup opens.
       await expect(async () => {
-        if (!(await search.locator(".mdp-suggestions").count())) await input.click();
+        if (width === 390 && !(await input.isVisible())) {
+          await page.locator(".mdp-search-toggle").click();
+          await expect(input).toBeVisible({ timeout: 1_000 });
+        }
+        if (!(await search.locator(".mdp-suggestions").count())) await input.click({ timeout: 1_000 });
         await expect(input).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
       }).toPass({ timeout: 30_000 });
     }
@@ -51,8 +53,8 @@ test("desktop shortcuts preserve section links and grouped search destinations",
   await expect(rail.locator('a[href="/settings"]')).toBeVisible();
   const search = page.getByRole("search", { name: "Whole site" });
   await search.getByRole("combobox", { name: "Search Meet-Date-Party" }).fill("concert");
-  for (const [group, href] of [["events", "/events/test-concert"], ["venues", "/venues/test-hall"]]) {
-    const section = search.locator("section").filter({ hasText: group });
-    await expect(section.getByRole("link")).toHaveAttribute("href", href);
-  }
+  const popup = search.getByRole("dialog", { name: "Search suggestions" });
+  for (const label of ["Events", "Places"]) await expect(popup.getByText(label, { exact: true })).toBeVisible();
+  await expect(popup.getByRole("link", { name: "Test concert", exact: true })).toHaveAttribute("href", "/events/test-concert");
+  await expect(popup.getByRole("link", { name: "Test concert hall", exact: true })).toHaveAttribute("href", "/venues/test-hall");
 });
