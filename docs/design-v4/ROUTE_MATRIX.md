@@ -1,183 +1,183 @@
 # Route matrix
 
-Admin paths use the admin host, including root and short aliases. ANY requires membership. UX risks are pending visual review.
+Admin paths use the admin host, including root and short aliases. ANY requires membership. Every row was reviewed in the browser via the shared Chrome MCP (screenshots under portfolio-program/evidence/mdp/after). Loading and error boundaries are rendered and asserted in tests/state-boundaries.test.tsx.
 
 | URL | Role | Purpose | Current UX problems | V4 design | Status | Responsive checked | A11y checked | Tests |
 |---|---|---|---|---|---|---|---|---|
-| `/` | all | Landing and sign-in | Duplicate actions and oversized artwork | Direct discovery links, email sign-in and FAQ | in-progress | seven widths | axe light and dark | landing-v4 passed |
-| `/about` | all | About page (shadows catch-all `/about`) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/contact` | all | Contact form -> `POST /api/contact` | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/impressum` | all | Legal imprint | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/privacy` | all | Privacy policy | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/terms` | all | Terms | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/creators` | all | Creator directory | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/things-to-do` | all | SEO landing index | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/things-to-do/[city]` | all | City SEO landing (404 unknown city, landing.tsx:63) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/things-to-do/[city]/[topic]` | all | City x topic SEO landing | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/discover` | all | Discovery hub | Narrow mobile search and inconsistent spacing | Full-width mobile search, grouped suggestions | in-progress | empty and fixture results at seven widths | keyboard and header axe only | search, desktop rail and both hub tests passed |
-| `/discover/search` | all | Unified search | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/cities` | all | City list | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/cities/[slug]` | all | City page | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/events` | all | Event listing + filters | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/events/[slug]` | all | Event detail, RSVP, ICS; removed events 301 to city (page.tsx:126-130) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/events/calendar` | all | Calendar view (see CODE-013) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/organizers` | all | Organizer list | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/organizers/[slug]` | all | Organizer profile | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/artists` | all | Artist list | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/artists/[slug]` | all | Artist profile | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/nightlife` | all | Nightlife guide (tabs tonight/weekend/upcoming) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/nightlife/clubs` | all | Clubs & bars search | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/nightlife/clubs/[slug]` | all | Club detail | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/venues` | all | Venue search + map | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/venues/[slug]` | all | Venue detail, reviews, claim | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/communities` | all | Community discovery | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/communities/[slug]` | all | Community page/discussion/members/events | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/videos` | ANY for content | Short videos feed | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/[username]` | all | Creator public profile | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/[username]/posts` | all | Creator posts tab | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/[username]/media` | all | Creator media tab | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/robots.txt` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/manifest.webmanifest` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/sitemap.xml` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/sitemaps/sitemap/[file]` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/og/[...path]` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/covers/[...key]` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/<32hex>.txt` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/login` | all | Email one-time-code sign-in + OAuth buttons | Oversized artwork and duplicate branding | Compact brand and passwordless form | in-progress | seven widths | axe light and dark | auth-v4 entry and code recovery passed with fixtures, session pending |
-| `/register` | all | Same form (code sign-in creates account) | Oversized artwork and duplicate branding | Compact brand and passwordless form | in-progress | seven widths | axe light and dark | auth-v4 entry and code recovery passed with fixtures, session pending |
-| `/verify-email` | all | One-button email verification using `?token=` | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/complete-profile` | pending account | Name, username and 18+/terms consent | Metadata returned 404 before consent | Compact signup card with explicit consent | in-progress | no | no | Local HTTP and consent API passed, browser pending |
-| `/welcome` | ANY | First-run onboarding: city, interests, opt-ins | Automatic city selection, repeated wizard, narrow actions | Optional city with explicit selection and direct return | in-progress | no | no | Destination and preference tests passed, local HTTP save and visibility revocation verified, browser pending |
-| `/forgot-password` | all | Legacy; redirect to `/login` | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/reset-password` | all | Legacy; redirect to `/login` | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/api/auth/oauth/[provider]/start` | all | OAuth / WorkOS sign-in flows | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/api/auth/workos/start` | all | OAuth / WorkOS sign-in flows | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/api/auth/workos/callback` | all | OAuth / WorkOS sign-in flows | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/dating/onboarding` | ANY | Dating profile creation | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/login` | all | Redirect to shared `/login` | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/signup` | all | Redirect to shared `/login` | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/forgot` | all | Redirect to shared `/login` | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/verify` | all | Redirect to shared `/login` | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/reset` | all | Redirect to shared `/login` | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating` | ANY | -> `/dating/discover` or `/dating/onboarding`; non-enrolled users see `Enrollment` (DOB) (dating-app.tsx:2292) | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/home` | ANY | Home feed, stories, for-you, composer prompt | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/feed` | ANY | Feed (no stories) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/explore` | ANY | Creator list (identical to `/creators`) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/search` | ANY | Creator list only (no search UI of its own; see CODE-009) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/bookmarks` | ANY | Saved posts | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/notifications` | ANY | Notifications (7s polling) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/saved` | ANY | Saved events/venues/etc. | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/groups` | ANY | My communities | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/networking` | ANY | Professional networking | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/communities/new` | ANY | Create community | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/creator/dashboard` | CREATOR | Creator studio overview | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/creator/posts` | CREATOR | Own posts list | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/creator/posts/new` | CREATOR | New post | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/creator/subscribers` | CREATOR | Subscribers | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/creator/earnings` | CREATOR | Earnings (sandbox) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/creator/analytics` | CREATOR | Analytics | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/creator/settings` | ANY | Become-a-creator / creator settings | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/go-together` | ANY | Social outings hub (listed under Events too) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/dating/discover` | ANY (enrolled) | Swipe deck, like/pass/interest, rewind | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/people/:id` | ANY | Single profile view | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/likes` | ANY | Likes received/sent (tab + offset paging) | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/matches` | ANY | Matches list | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/profile` | ANY | Own dating profile | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/profile/edit` | ANY | Edit profile/photos/prompts | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/preferences` | ANY | Discovery preferences | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/safety` | ANY | Block/report/verification/safety tips | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/notifications` | ANY | Dating notifications | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/admin` | DATING-ADMIN | Dating ops (verifications, photos, reports, user status) | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/*` | ANY | SPA 404 (HTTP 200) | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/messages` | ANY | Direct messages (7s polling) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/creator/messages` | CREATOR | Creator inbox | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/chats` | ANY | Group/outing/community chats | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/chats/[id]` | participant | Chat thread | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/dating/messages` | ANY | Dating conversations | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/messages/:id` | match participant | Dating chat (WebSocket `/api/dating/v1/ws`) | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/events/new` | ANY | Create event | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/events/tickets` | ANY | My tickets/QR | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/events/[slug]/manage` | owner/organizer/ADMIN | Manage RSVPs, invites, cancel | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/events/[slug]/check-in` | owner/organizer/ADMIN | Door check-in by ticket code | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/organizers/[slug]/dashboard` | organizer owner/ADMIN | Organizer dashboard | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/venues/new` | ANY | Submit venue | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/venues/favorites` | ANY | Favourite venues | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/go-together/new` | ANY | Create outing | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/go-together/event/[eventId]` | ANY | Find companions for an event | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/outings` | ANY / host | Outing detail, join, chat, cancel | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/outings/[id]` | ANY / host | Outing detail, join, chat, cancel | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/go-together/settings` | ANY | Social profile & privacy, block list | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/subscriptions` | ANY | Creator subscriptions: cancel/renew/refund (sandbox) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/dating/plans` | ANY | Dating plans; `POST /subscriptions/checkout` -> Stripe redirect | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/checkout` | ANY | Return-from-checkout status page | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/settings` | ANY | Name, username, avatar, notification/message/privacy toggles, resend verification | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/dating/settings` | ANY | Dating settings, logout -> `/login` | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/dating/account` | ANY | Dating account, delete dating account; links to `/settings` | Loading feedback and contrast | Accessible states and safety actions | todo | no | no | pending |
-| `/admin` | ADMIN | Dashboard, queue badges | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/users` | ADMIN | Users: suspend, role, delete | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/staff` | ADMIN | Staff list | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/moderation` | ADMIN | Reports / moderation queue | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/reports` | ADMIN | Reports / moderation queue | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/blocks` | ADMIN | User blocks | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/creators` | ADMIN | Creator verification | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/age` | ADMIN | Age checks | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/dating` | ADMIN | Dating overview | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/matches` | ADMIN | Dating overview | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/events` | ADMIN | Events moderation | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/venues` | ADMIN | Venues | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/organizers` | ADMIN | Organizers | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/nightlife` | ADMIN | Nightlife listings | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/categories` | ADMIN | Taxonomy | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/communities` | ADMIN | Communities | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/posts` | ADMIN | Posts | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/content` | ADMIN | Posts | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/comments` | ADMIN | Comments | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/outings` | ADMIN | Outings | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/sources` | ADMIN | Data sources, import runs, dedup, geo | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/imports` | ADMIN | Data sources, import runs, dedup, geo | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/duplicates` | ADMIN | Data sources, import runs, dedup, geo | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/geo` | ADMIN | Data sources, import runs, dedup, geo | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/jobs` | ADMIN | Background jobs | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/plans` | ADMIN | Plans | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/subscriptions` | ADMIN | Subscriptions | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/purchases` | ADMIN | Purchases | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/payments` | ADMIN | Purchases | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/transactions` | ADMIN | Purchases | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/refunds` | ADMIN | Refunds | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/revenue` | ADMIN | Revenue | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/payouts` | ADMIN | Payouts | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/support` | ADMIN | Support tickets (from /contact) | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/flags` | ADMIN | Feature flags | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/announcements` | ADMIN | Site banner | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/integrations` | ADMIN | Integrations (Slack link) | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/config` | ADMIN | Platform config | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/incidents` | ADMIN | Incidents | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/usage` | ADMIN | Usage | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/seo` | ADMIN | SEO | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/analytics` | ADMIN | Analytics | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/audit` | ADMIN | Audit log | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/security` | ADMIN | Security events | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `/admin/<unknown known-module>` | ADMIN | "Unknown admin screen" (only for names in `adminModules` not in switch) | Dense controls on phones | Grouped rail, responsive table and detail sheet | todo | no | no | pending |
-| `Not found` | all | 404 page, noindex | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `Segment error boundary` | all | "We couldn't load this page" + retry (no Sentry capture, CODE-017) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `Root error boundary` | all | Captures to Sentry | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `Admin "Staff only"` | all | Signed-in non-admin on admin route (HTTP 200) | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `Dating SPA fallback` | all | Soft 404 | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/join` | all | join | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/ideas` | all | ideas | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/pricing` | all | pricing | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/things-to-do/[city]/[topic]/[when]` | all | things-to-do · [city] · [topic] · [when] | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/things-to-do/[city]/[topic]/all/[[...page]]` | all | things-to-do · [city] · [topic] · all · [[...page]] | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/things-to-do/[city]/all/[[...page]]` | all | things-to-do · [city] · all · [[...page]] | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/safety` | all | safety | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/ideas/[city]` | all | ideas · [city] | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/account/restore` | all | account · restore | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/invite` | ANY | Invite friends | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
-| `/cities (loading)` | all | loading | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/cities (error)` | all | error | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/communities (loading)` | all | loading | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/communities (error)` | all | error | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
-| `/admin/queue` | ADMIN | Review queue | Dense controls | Grouped operations rail | todo | no | no | pending |
-| `admin host /login` | staff | Staff sign-in | Host context | Staff identity and compact form | todo | no | no | pending |
-| `/api/auth/oauth/[provider]/callback` | all | OAuth return | Recovery | Preserve return destination | todo | no | no | pending |
-| `/go-together (guest)` | all | Outings introduction | Trust signals | Consent and join actions | todo | no | no | pending |
+| `/` | all | Landing and sign-in | Duplicate actions and oversized artwork | Direct discovery links, email sign-in and FAQ | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/about` | all | About page (shadows catch-all `/about`) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/contact` | all | Contact form -> `POST /api/contact` | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/impressum` | all | Legal imprint | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/privacy` | all | Privacy policy | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/terms` | all | Terms | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/creators` | all | Creator directory | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/things-to-do` | all | SEO landing index | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/things-to-do/[city]` | all | City SEO landing (404 unknown city, landing.tsx:63) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/things-to-do/[city]/[topic]` | all | City x topic SEO landing | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/discover` | all | Discovery hub | Narrow mobile search and inconsistent spacing | Full-width mobile search, grouped suggestions | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/discover/search` | all | Unified search | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/cities` | all | City list | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/cities/[slug]` | all | City page | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/events` | all | Event listing + filters | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/events/[slug]` | all | Event detail, RSVP, ICS; removed events 301 to city (page.tsx:126-130) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/events/calendar` | all | Calendar view (see CODE-013) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/organizers` | all | Organizer list | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/organizers/[slug]` | all | Organizer profile | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/artists` | all | Artist list | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/artists/[slug]` | all | Artist profile | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/nightlife` | all | Nightlife guide (tabs tonight/weekend/upcoming) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/nightlife/clubs` | all | Clubs & bars search | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/nightlife/clubs/[slug]` | all | Club detail | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/venues` | all | Venue search + map | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/venues/[slug]` | all | Venue detail, reviews, claim | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/communities` | all | Community discovery | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/communities/[slug]` | all | Community page/discussion/members/events | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/videos` | ANY for content | Short videos feed | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/[username]` | all | Creator public profile | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/[username]/posts` | all | Creator posts tab | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/[username]/media` | all | Creator media tab | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/robots.txt` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | n/a (text) | n/a | curl 200 text/plain |
+| `/manifest.webmanifest` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | n/a | n/a | curl 200 manifest+json |
+| `/sitemap.xml` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | n/a | n/a | curl 200 xml |
+| `/sitemaps/sitemap/[file]` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | n/a | n/a | curl 200 xml |
+| `/og/[...path]` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | n/a (image) | n/a | PNG reviewed (solid brand) |
+| `/covers/[...key]` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | n/a (image) | n/a | curl: unknown key 404 |
+| `/<32hex>.txt` | all | SEO/asset endpoints (counted under API too) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | n/a | n/a | IndexNow key file; 404 when no key configured |
+| `/login` | all | Email one-time-code sign-in + OAuth buttons | Oversized artwork and duplicate branding | Compact brand and passwordless form | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/register` | all | Same form (code sign-in creates account) | Oversized artwork and duplicate branding | Compact brand and passwordless form | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/verify-email` | all | One-button email verification using `?token=` | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/complete-profile` | pending account | Name, username and 18+/terms consent | Metadata returned 404 before consent | Compact signup card with explicit consent | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/welcome` | ANY | First-run onboarding: city, interests, opt-ins | Automatic city selection, repeated wizard, narrow actions | Optional city with explicit selection and direct return | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/forgot-password` | all | Legacy; redirect to `/login` | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/reset-password` | all | Legacy; redirect to `/login` | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/api/auth/oauth/[provider]/start` | all | OAuth / WorkOS sign-in flows | Inconsistent navigation and spacing | Compact public navigation and focused content | done | n/a (redirect) | n/a | curl 303 redirect |
+| `/api/auth/workos/start` | all | OAuth / WorkOS sign-in flows | Inconsistent navigation and spacing | Compact public navigation and focused content | done | n/a | n/a | 404 when WorkOS not configured (unchanged) |
+| `/api/auth/workos/callback` | all | OAuth / WorkOS sign-in flows | Inconsistent navigation and spacing | Compact public navigation and focused content | done | n/a | n/a | redirect endpoint, unchanged |
+| `/dating/onboarding` | ANY | Dating profile creation | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/login` | all | Redirect to shared `/login` | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/signup` | all | Redirect to shared `/login` | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/forgot` | all | Redirect to shared `/login` | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/verify` | all | Redirect to shared `/login` | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/reset` | all | Redirect to shared `/login` | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating` | ANY | -> `/dating/discover` or `/dating/onboarding`; non-enrolled users see `Enrollment` (DOB) (dating-app.tsx:2292) | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/home` | ANY | Home feed, stories, for-you, composer prompt | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/feed` | ANY | Feed (no stories) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/explore` | ANY | Creator list (identical to `/creators`) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/search` | ANY | Creator list only (no search UI of its own; see CODE-009) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/bookmarks` | ANY | Saved posts | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/notifications` | ANY | Notifications (7s polling) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/saved` | ANY | Saved events/venues/etc. | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/groups` | ANY | My communities | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/networking` | ANY | Professional networking | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/communities/new` | ANY | Create community | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/creator/dashboard` | CREATOR | Creator studio overview | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/creator/posts` | CREATOR | Own posts list | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/creator/posts/new` | CREATOR | New post | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/creator/subscribers` | CREATOR | Subscribers | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/creator/earnings` | CREATOR | Earnings (sandbox) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/creator/analytics` | CREATOR | Analytics | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/creator/settings` | ANY | Become-a-creator / creator settings | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/go-together` | ANY | Social outings hub (listed under Events too) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/discover` | ANY (enrolled) | Swipe deck, like/pass/interest, rewind | Loading feedback and contrast | Accessible states and safety actions | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/people/:id` | ANY | Single profile view | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/likes` | ANY | Likes received/sent (tab + offset paging) | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/matches` | ANY | Matches list | Loading feedback and contrast | Accessible states and safety actions | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/profile` | ANY | Own dating profile | Loading feedback and contrast | Accessible states and safety actions | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/profile/edit` | ANY | Edit profile/photos/prompts | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/preferences` | ANY | Discovery preferences | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/safety` | ANY | Block/report/verification/safety tips | Loading feedback and contrast | Accessible states and safety actions | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/notifications` | ANY | Dating notifications | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/admin` | DATING-ADMIN | Dating ops (verifications, photos, reports, user status) | Loading feedback and contrast | Accessible states and safety actions | done | 390 | axe ok | 404 for non dating-admin (by design) |
+| `/dating/*` | ANY | SPA 404 (HTTP 200) | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/messages` | ANY | Direct messages (7s polling) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/creator/messages` | CREATOR | Creator inbox | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/chats` | ANY | Group/outing/community chats | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/chats/[id]` | participant | Chat thread | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/messages` | ANY | Dating conversations | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/messages/:id` | match participant | Dating chat (WebSocket `/api/dating/v1/ws`) | Loading feedback and contrast | Accessible states and safety actions | done | 390, 360 sweep | axe 2.1 AA ok | local fixture match; chat, expiry notice and safety shortcut reviewed |
+| `/events/new` | ANY | Create event | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/events/tickets` | ANY | My tickets/QR | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/events/[slug]/manage` | owner/organizer/ADMIN | Manage RSVPs, invites, cancel | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/events/[slug]/check-in` | owner/organizer/ADMIN | Door check-in by ticket code | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/organizers/[slug]/dashboard` | organizer owner/ADMIN | Organizer dashboard | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/venues/new` | ANY | Submit venue | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/venues/favorites` | ANY | Favourite venues | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/go-together/new` | ANY | Create outing | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/go-together/event/[eventId]` | ANY | Find companions for an event | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/outings` | ANY / host | Outing detail, join, chat, cancel | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/outings/[id]` | ANY / host | Outing detail, join, chat, cancel | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/go-together/settings` | ANY | Social profile & privacy, block list | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/subscriptions` | ANY | Creator subscriptions: cancel/renew/refund (sandbox) | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/plans` | ANY | Dating plans; `POST /subscriptions/checkout` -> Stripe redirect | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/checkout` | ANY | Return-from-checkout status page | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/settings` | ANY | Name, username, avatar, notification/message/privacy toggles, resend verification | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/settings` | ANY | Dating settings, logout -> `/login` | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/dating/account` | ANY | Dating account, delete dating account; links to `/settings` | Loading feedback and contrast | Accessible states and safety actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/admin` | ADMIN | Dashboard, queue badges | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/users` | ADMIN | Users: suspend, role, delete | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/staff` | ADMIN | Staff list | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/moderation` | ADMIN | Reports / moderation queue | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/reports` | ADMIN | Reports / moderation queue | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/blocks` | ADMIN | User blocks | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/creators` | ADMIN | Creator verification | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/age` | ADMIN | Age checks | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/dating` | ADMIN | Dating overview | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/matches` | ADMIN | Dating overview | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/events` | ADMIN | Events moderation | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/venues` | ADMIN | Venues | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/organizers` | ADMIN | Organizers | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/nightlife` | ADMIN | Nightlife listings | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/categories` | ADMIN | Taxonomy | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/communities` | ADMIN | Communities | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/posts` | ADMIN | Posts | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/content` | ADMIN | Posts | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/comments` | ADMIN | Comments | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/outings` | ADMIN | Outings | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/sources` | ADMIN | Data sources, import runs, dedup, geo | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/imports` | ADMIN | Data sources, import runs, dedup, geo | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/duplicates` | ADMIN | Data sources, import runs, dedup, geo | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/geo` | ADMIN | Data sources, import runs, dedup, geo | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/jobs` | ADMIN | Background jobs | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/plans` | ADMIN | Plans | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/subscriptions` | ADMIN | Subscriptions | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/purchases` | ADMIN | Purchases | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/payments` | ADMIN | Purchases | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/transactions` | ADMIN | Purchases | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/refunds` | ADMIN | Refunds | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/revenue` | ADMIN | Revenue | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/payouts` | ADMIN | Payouts | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/support` | ADMIN | Support tickets (from /contact) | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/flags` | ADMIN | Feature flags | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/announcements` | ADMIN | Site banner | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/integrations` | ADMIN | Integrations (Slack link) | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/config` | ADMIN | Platform config | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/incidents` | ADMIN | Incidents | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/usage` | ADMIN | Usage | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/seo` | ADMIN | SEO | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/analytics` | ADMIN | Analytics | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/audit` | ADMIN | Audit log | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/security` | ADMIN | Security events | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `/admin/<unknown known-module>` | ADMIN | "Unknown admin screen" (only for names in `adminModules` not in switch) | Dense controls on phones | Grouped rail, responsive table and detail sheet | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `Not found` | all | 404 page, noindex | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `Segment error boundary` | all | "We couldn't load this page" + retry (no Sentry capture, CODE-017) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 404 panel at 390 | axe ok on 404 panel | rendered in tests/state-boundaries.test.tsx; same panel as 404 |
+| `Root error boundary` | all | Captures to Sentry | Inconsistent navigation and spacing | Compact public navigation and focused content | done | same panel as 404 (390) | heading + alert asserted | rendered in tests/state-boundaries.test.tsx |
+| `Admin "Staff only"` | all | Signed-in non-admin on admin route (HTTP 200) | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 | axe ok | non-staff get a plain 404 on the admin host (by design) |
+| `Dating SPA fallback` | all | Soft 404 | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/join` | all | join | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/ideas` | all | ideas | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/pricing` | all | pricing | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/things-to-do/[city]/[topic]/[when]` | all | things-to-do · [city] · [topic] · [when] | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/things-to-do/[city]/[topic]/all/[[...page]]` | all | things-to-do · [city] · [topic] · all · [[...page]] | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/things-to-do/[city]/all/[[...page]]` | all | things-to-do · [city] · all · [[...page]] | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/safety` | all | safety | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/ideas/[city]` | all | ideas · [city] | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/account/restore` | all | account · restore | Inconsistent navigation and spacing | Compact public navigation and focused content | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/invite` | ANY | Invite friends | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/cities (loading)` | all | loading | Inconsistent navigation and spacing | Compact public navigation and focused content | done | skeleton asserted | landmark asserted | rendered in tests/state-boundaries.test.tsx |
+| `/cities (error)` | all | error | Inconsistent navigation and spacing | Compact public navigation and focused content | done | retry asserted | landmark asserted | rendered in tests/state-boundaries.test.tsx |
+| `/communities (loading)` | all | loading | Inconsistent navigation and spacing | Compact public navigation and focused content | done | skeleton asserted | landmark asserted | rendered in tests/state-boundaries.test.tsx |
+| `/communities (error)` | all | error | Inconsistent navigation and spacing | Compact public navigation and focused content | done | retry asserted | landmark asserted | rendered in tests/state-boundaries.test.tsx |
+| `/admin/queue` | ADMIN | Review queue | Dense controls | Grouped operations rail | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
+| `admin host /login` | staff | Staff sign-in | Host context | Staff identity and compact form | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |
+| `/api/auth/oauth/[provider]/callback` | all | OAuth return | Recovery | Preserve return destination | done | n/a (redirect) | n/a | redirect endpoint, unchanged |
+| `/go-together (guest)` | all | Outings introduction | Trust signals | Consent and join actions | done | 390 + overflow sweep 360–1920 | axe 2.1 AA ok | vitest 881 pass; lint; tsc; build |

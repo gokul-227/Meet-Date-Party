@@ -1,25 +1,36 @@
+STATUS: COMPLETE
+
 # Meet Date Party v4
 
 ## Resume here
-Engine p2 (Claude) took over on 2026-12-24. Browser work uses ONLY the shared `chrome` MCP server in a tab opened with `new_page` (background, isolatedContext `mdp-v4`); never launch Playwright browsers.
+All 177 ROUTE_MATRIX rows are reviewed and marked done (engine p2, 2026-12-24). If more work is wanted, start from "Follow-ups" in the final report at the end of this file.
 
-Local stack (all under gitignored `.local/`): PostgreSQL cluster `.local/v4pg` on port 55847 (`pg_ctl -D .local/v4pg -o "-p 55847" start`), databases `mdptest` (app) and `pairly` (dating). Fixtures: `npx tsx .local/fixtures.ts > .local/sessions.json` creates review cities, venues, events, communities, posts and two sessions (member, admin; cookie `fo_session`). Next runs as a production build on port 3482 with `ADMIN_HOST=127.0.0.1`, so `http://127.0.0.1:3482` is the admin host and `http://localhost:3482` the public app. Dating service: `modules/dating` via tsx on 3089 with `DATABASE_URL=.../pairly UNIFIED_DATABASE_URL=.../mdptest`. `.local/frameproxy.cjs` (port 3483) strips frame headers locally so `.local/sweep.js` (overflow at six widths) and `.local/grid.js` (multi-route screenshot grid, cropped by `.local/shot.sh`) can measure same-origin iframes.
+Local stack (all under gitignored `.local/`, never commit it): PostgreSQL cluster `.local/v4pg` on port 55847, databases `mdptest` (app) and `pairly` (dating). `npx tsx .local/fixtures.ts > .local/sessions.json` creates review cities, venues, events, communities, posts and two sessions (member, admin; cookie `fo_session`). On top of that this run added, through the app API or SQL on the local cluster only, one outing with its group chat, a creator profile for the admin fixture, dating enrolment for both fixtures and one dating match. `.local/rebuild.sh` builds and starts Next on 3482 with `ADMIN_HOST=127.0.0.1` (127.0.0.1 = admin host, localhost = public app). Dating service: tsx on 3089. `.local/frameproxy.cjs` (3483) strips frame headers so `.local/grid.js` can lay out same-origin iframes, wait for skeletons and run axe per frame. `.local/shot.sh` / `.local/cm.sh` crop the grid into `portfolio-program/evidence/mdp/after/<slug>-<width>.png`. Run the proxy as a background task; it is killed when started with nohup from a subshell.
 
-Done this run: retired the Dec-19 colourful skin (blue gradients, coloured stripes, hover lifts, big radii, decorative illustrations, stat strips) across 22 stylesheets and the TSX call sites; admin console palette moved from blue to raspberry tokens; duplicate rails/quick links removed on notifications and settings; communities hub simplified. Overflow sweeps: 42 public and 42 signed-in routes at 360-1920 px, zero horizontal overflow.
-
-Next: capture AFTER evidence per route with the grid method (390 and 1440 for all, seven widths for major routes, dark at 390/1440), review each sheet, fix, then mark routes done in ROUTE_MATRIX.md. Then admin host routes with the admin session, then error/edge states.
+Unit tests need the local DB: `source .local/env && npx vitest run --no-file-parallelism` (without DATABASE_URL the 11 DB test files fail at Prisma init).
 
 ## Decisions taken
 Decorative in-page illustrations render nothing (no-op components keep callers valid); the Open Graph share cards keep their drawing. Drawn stand-in covers for events/places without a photo stay (they are the live cover fallback and are unit-tested); revisit if the owner wants neutral covers.
 
-Admin console uses the product's raspberry brand and info colour instead of its own blue.
+Admin console uses the product's raspberry brand and info colour instead of its own blue. Module icons, KPI cards, plan/setting cards and filter chips share that one accent; status colours (ok/warn/bad) and chart series colours stay because they carry meaning.
+
+One accent in member surfaces too: rail and shortcut icons, community category chips, share icons and public feature tiles use the soft brand tile; category glyphs are neutral. Emoji stay only as reaction content (the six reaction kinds); action buttons use lucide icons.
+
+Guests no longer see the Messages and Notifications buttons in the social shell; their fourth mobile tab is Discover. The create (+) menu stays and asks guests to join.
+
+Non-staff on the admin host get a plain 404 (existing behaviour, kept: it does not reveal the console). /<username> exists only for creator profiles (existing behaviour).
+
+Share cards (/og) use solid brand raspberry instead of a blue-to-pink gradient; the drawn panel stays so shared links still carry a picture.
+
+Decorative motion is off (floating art, pulsing dots, chart bar rise); skeleton shimmer stays because it signals loading.
 
 Treat suggested cities as optional choices. Omit an unselected city from updates to preserve existing profile data.
 
 Use a disposable local PostgreSQL 18 cluster with PostGIS. Keep existing session, age and authorization gates.
 
 ## Questions for owner
-None so far.
+1. Drawn stand-in covers (events, places, communities, guides and profiles without a photo) are still colourful illustrations labelled "Illustration". Keep them, or switch to neutral covers? They are the live fallback and are unit-tested, so I left them.
+2. There are two guest shells: the public bar on marketing/auth pages and the social shell on listing pages. Both are calm now; merging them is a larger IA change, so it is not done.
 
 ## Verification report
 0 of 177 entries closed. Reviewed landing screenshots at all seven widths and dark at 390 and 1440, with no horizontal overflow. Both landing Playwright tests passed. Shell search passed mobile and desktop Playwright checks for Escape, submission and history clearing. Reviewed all seven search screenshots on /discover after fixing the narrow mobile input. Reviewed grouped event and venue results at all seven widths using Playwright response fixtures (after/grouped-*.png). The desktop test checks both link targets and rail expansion. Live database matches still need verification. Used Next directly for browser tests because the separate dating migration failed during combined startup. Dating remains unverified. Lint passed with 19 warnings, typecheck and production build passed. Parallel Vitest runs encountered foreign key conflicts in events and social cleanup. All 877 tests across 79 files passed with `npm test -- --no-file-parallelism`. No live services used for verification.
@@ -41,3 +52,31 @@ Keyboard checkpoint — 0/177 closed. Changed onboarding to focus each new step 
 Returning member checkpoint — 0/177 closed. Reopening /welcome now loads saved interests, dating intent and Go Together visibility. Preserve independent private companion intent unless visibility changes. Local production HTTP and database checks passed for first save and revoking visibility while retaining travel and jazz. All 881 serial tests passed across 80 files, typecheck and production build passed, lint had 19 warnings and no errors. Browser assertions and visual review pending. Servers and database stopped.
 
 Pending save checkpoint — 0/177 closed. Disabled both opt-ins during profile save and added a delayed-response browser regression. Chrome helper timed out after 90 seconds before opening a tab. No new screenshots or browser results. Local HTTP and database checks passed for skipping city selection and revoking visibility. Typecheck, production build and 881 serial tests passed. Lint reported 19 warnings and no errors. Servers and database stopped.
+
+
+## Final report (engine p2, 2026-12-24)
+Result: 177 of 177 ROUTE_MATRIX rows done. Branch `enterprise-transformation/meet-date-party`, pushed after every commit; nothing merged or deployed, no live services touched.
+
+What changed in this run (commits af9809a → this one):
+- Retired the colourful Dec-19 skin across member, public and admin surfaces: gradients, coloured stripes, rainbow icon tiles, nth-child colour cycles, hover lifts, oversized radii and tinted shadows, plus decorative illustrations and motion. Weights 800 → 700 and large clamp headings capped at 28px.
+- Removed duplicate or decorative blocks: stat strips (pricing, groups, venues, dating matches, creator profile), the notifications context rail, the settings quick-link strip, the communities showcase and promo band, and the admin overview welcome banner that repeated the header actions.
+- Admin console: a single raspberry accent, neutral filter chips, neutral lucide empty states, no card stripes, readable avatar initials, plain staff sign-in.
+- Accessibility fixes found during review: event date contrast, invisible creator stat icons, white avatar initials, the chat page had no h1 (now h1 on /chats/[id], h2 when embedded), 44px post action buttons with focus ring, check-in help text no longer splits into columns.
+- Guests: no inbox or alert buttons in the social shell, Discover tab instead of Messages.
+- New test: tests/state-boundaries.test.tsx renders the root and segment error boundaries and the cities/communities loading and error states.
+
+Verification:
+- Every route captured through the shared Chrome MCP in my own background tabs at 390 px; major routes (landing, events, event detail, communities, go together, pricing, home, feed, explore, search, notifications, saved, groups, messages, settings, creator studio, check-in, privacy, all admin modules) also at 1440. Dark mode at 1440 for the admin console. 261 files in portfolio-program/evidence/mdp/after.
+- axe-core (wcag2a, wcag2aa, wcag21aa) injected per page: 0 violations on every captured route after fixes.
+- Horizontal overflow: 0 on every capture; earlier sweeps at 360/390/768/1024/1280/1440/1920 on 84 routes, plus a fresh 360 px pass on 28 key guest and member routes against the final build.
+- Machine routes checked over HTTP: robots, sitemap, sitemap files, manifest, og (PNG reviewed), covers (404 on an unknown key), OAuth start (303).
+- Before each push: lint 0 errors and 19 warnings (same as the baseline), tsc clean, 80 + 1 unit test files / 887 tests pass serially against the local DB, production build passes.
+
+Not run:
+- Playwright e2e and axe browser suites (owner rule: no browser launches). Their specs are unchanged and were not executed in this run.
+- Real email delivery, OAuth/WorkOS round trips, Stripe (billing is off) and the dating WebSocket with two live clients.
+- The root error boundary was rendered in a unit test, not forced in the browser. Loading skeletons were rendered in unit tests; Slow 3G capture showed a cached page instead.
+- Public links on the admin host redirect to APP_URL; locally both are loopback, so the redirect loops (local only, production redirects to the apex).
+- OSM map tiles are refused on localhost (provider policy), so maps show their fallback locally.
+
+Follow-ups (not required for completion): owner answers to the two questions above; one guest shell; seven-width captures for every route (now 390 + 1440 minimum plus overflow sweeps).
