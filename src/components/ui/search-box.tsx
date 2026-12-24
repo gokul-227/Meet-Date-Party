@@ -5,15 +5,16 @@ import Link from "next/link";
 import { useEffect, useState, type RefObject } from "react";
 import { api } from "@/lib/client";
 
-const groups = [
-  "events",
-  "venues",
-  "communities",
-  "cities",
-  "people",
-  "artists",
-  "organizers",
-] as const;
+// Suggestions cover the four public groups only: fewer queries per keystroke pause, and people are
+// found on the full results page (signed-in only).
+const groups = ["events", "venues", "communities", "cities"] as const;
+const labels: Record<(typeof groups)[number], string> = {
+  events: "Events",
+  venues: "Places",
+  communities: "Communities",
+  cities: "Cities",
+};
+const POPUP_ID = "mdp-search-suggestions";
 type Hit = { id: string; href: string | null; name?: string; title?: string };
 type Matches = { results: Partial<Record<(typeof groups)[number], Hit[]>> };
 const destination = (q: string) =>
@@ -25,14 +26,16 @@ function Suggestions({ query }: { query: string }) {
   useEffect(() => {
     let live = true;
     const timer = setTimeout(() => {
-      api<Matches>("search?limit=2&q=" + encodeURIComponent(query))
+      api<Matches>(
+        "search?limit=2&type=" + groups.join(",") + "&q=" + encodeURIComponent(query),
+      )
         .then((data) => {
           if (live) setMatches(data);
         })
         .catch(() => {
           if (live) setFailed(true);
         });
-    }, 250);
+    }, 350);
     return () => {
       live = false;
       clearTimeout(timer);
@@ -55,11 +58,11 @@ function Suggestions({ query }: { query: string }) {
         if (!rows?.length) return null;
         return (
           <section key={group}>
-            <strong>{group}</strong>
+            <strong>{labels[group]}</strong>
             {rows.map((row) => (
               <Link
                 key={row.id}
-                href={row.href ?? destination(query) + "&type=people"}
+                href={row.href ?? destination(query) + "&type=" + group}
               >
                 {row.title ?? row.name}
               </Link>
@@ -129,6 +132,11 @@ export function SearchBox({
       <Search size={16} aria-hidden="true" />
       <input
         ref={inputRef}
+        role="combobox"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={POPUP_ID}
+        aria-autocomplete="list"
         aria-label="Search Meet-Date-Party"
         name="q"
         placeholder="Search"
@@ -144,6 +152,9 @@ export function SearchBox({
       />
       {open && (
         <div
+          id={POPUP_ID}
+          role="dialog"
+          aria-label="Search suggestions"
           className="mdp-suggestions"
           onMouseDown={(event) => event.preventDefault()}
           onClick={(event) => {

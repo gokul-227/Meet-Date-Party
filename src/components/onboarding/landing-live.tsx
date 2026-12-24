@@ -68,10 +68,10 @@ export async function load() {
 }
 
 const PERKS = [
-  [CalendarDays, "#0756d6", "Save events and get reminders"],
-  [UsersRound, "#15803d", "Join city communities and chats"],
-  [Music2, "#86198f", "Find nightlife, bars and clubs"],
-  [Compass, "#c2410c", "Make a plan and invite others"],
+  [CalendarDays, "Save events and get reminders"],
+  [UsersRound, "Join city communities and chats"],
+  [Music2, "Find nightlife, bars and clubs"],
+  [Compass, "Make a plan and invite others"],
 ] as const;
 
 const STEPS = [
@@ -183,9 +183,9 @@ export async function LandingLive() {
         <section className="pub-panel pub-perks" aria-labelledby="pub-perks-h">
           <h2 id="pub-perks-h">What you can do for free</h2>
           <ul>
-            {PERKS.map(([Icon, color, label]) => (
+            {PERKS.map(([Icon, label]) => (
               <li key={label}>
-                <span style={{ background: color }}><Icon size={20} aria-hidden /></span>
+                <span style={{ background: "var(--brand-soft)", color: "var(--brand-soft-text)" }}><Icon size={20} aria-hidden /></span>
                 {label}
               </li>
             ))}

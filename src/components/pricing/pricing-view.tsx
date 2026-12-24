@@ -238,8 +238,8 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
 
       {!signedIn && (
         <JoinBand title="Start free today">
-          Every paid plan is free during launch and we do not ask for card details. Join with an email code and explore
-          your city.
+          Every paid plan is free during launch and we do not ask for card details. We will tell you before billing
+          starts. Join with an email code and explore your city.
         </JoinBand>
       )}
     </div>

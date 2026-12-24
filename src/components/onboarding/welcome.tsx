@@ -94,7 +94,7 @@ export function Welcome({ name, next, saved }: { name: string; next: string; sav
         {step === 0 && (
           <section aria-labelledby="ob-h">
             <h1 id="ob-h" ref={heading} tabIndex={-1}>Welcome{name ? `, ${name.split(" ")[0]}` : ""}! Where do you go out?</h1>
-            <p className="ob-lede">Choose a city for local events and communities, or continue without one. Finishing saves your choice to your profile, never your exact location.</p>
+            <p className="ob-lede">Choose a city for local events and communities, or continue without one. Finishing saves a city you pick to your profile, never your exact location. Your saved home city stays unless you pick another here or in Settings.</p>
             {city && (
               <div className="ob-picked">
                 <MapPin size={18} aria-hidden="true" /> <strong>{city.name}</strong>
