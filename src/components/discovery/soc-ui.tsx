@@ -14,6 +14,11 @@ export type UserCard = {
   avatarId: string | null;
 };
 
+/** A failed refresh can retain the current results, but never relabel another query's results. */
+export function retainedResults<T>(previous: { key: string | null; data: T | null }, path: string | null) {
+  return path && previous.key?.startsWith(path + "#") ? previous.data : null;
+}
+
 /** GET helper with loading, error and reload. Pass null to skip. */
 export function useApi<T>(path: string | null) {
   const [tick, setTick] = useState(0);
@@ -44,7 +49,7 @@ export function useApi<T>(path: string | null) {
           live &&
           setRes((r) => ({
             key,
-            data: r.data,
+            data: retainedResults(r, path),
             error: e.message || "Something went wrong.",
           })),
       );
@@ -59,11 +64,11 @@ export function useApi<T>(path: string | null) {
   );
   const loading = !!key && res.key !== key;
   // Keep showing previous data while reloading the same resource; drop it when the path changes.
-  const samePath = res.key?.split("#")[0] === path;
+  const data = retainedResults(res, path);
   return {
-    data: samePath ? res.data : null,
+    data,
     error: loading ? "" : res.error,
-    loading: loading && !(samePath && res.data),
+    loading: loading && !data,
     reload,
     setData,
   };

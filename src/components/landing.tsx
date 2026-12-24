@@ -16,6 +16,7 @@ import { oauthErrorMessage, oauthNext } from "@/lib/auth-messages";
 import { PublicFooter } from "./public/kit";
 import "@/app/landing.css";
 import { CodeSignIn } from "./account/code-sign-in";
+import { LANDING_FAQ } from "@/lib/landing-faq";
 
 export default function Landing({
   oauthProviders = [],
@@ -136,18 +137,19 @@ export default function Landing({
         </nav>
         <section className="pub-panel pub-faq" aria-labelledby="questions">
           <h2 id="questions">Before you join</h2>
-          <details>
-            <summary>What does it cost?</summary>
-            <p>All plans are free during launch. <Link href="/pricing">Compare plans</Link></p>
-          </details>
-          <details>
-            <summary>Can I browse without an account?</summary>
-            <p>Yes. Explore events and communities first. Sign in to save events or join a group.</p>
-          </details>
-          <details>
-            <summary>Who can join?</summary>
-            <p>You must be 18 or older. Read our <Link href="/safety">safety guide</Link> before meeting in person.</p>
-          </details>
+          {LANDING_FAQ.map((f) => {
+            const [before, after = ""] = f.a.split("{link}");
+            return (
+              <details key={f.q}>
+                <summary>{f.q}</summary>
+                <p>
+                  {before}
+                  {"link" in f && <Link href={f.link.href}>{f.link.label}</Link>}
+                  {after}
+                </p>
+              </details>
+            );
+          })}
         </section>
       </main>
       <PublicFooter />
