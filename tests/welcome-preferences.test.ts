@@ -13,3 +13,15 @@ it("keeps city, dating and companion choices independent", () => {
     interests: [], intents: ["EVENT_COMPANION", "FRIENDS"], showInGoTogether: true,
   });
 });
+
+it("revokes visibility on opt-out and retains unrelated preferences", () => {
+  const saved = { interests: ["jazz"], intents: ["TRAVEL", "EVENT_COMPANION", "DATING"], showInGoTogether: true };
+  expect(welcomePreferences(null, saved.interests, false, false, saved)).toEqual({
+    interests: ["jazz"], intents: ["TRAVEL"], showInGoTogether: false,
+  });
+});
+
+it("keeps a private companion intent private on revisit", () => {
+  const saved = { interests: [], intents: ["EVENT_COMPANION"], showInGoTogether: false };
+  expect(welcomePreferences(null, [], false, false, saved)).toEqual({ interests: [], intents: saved.intents });
+});

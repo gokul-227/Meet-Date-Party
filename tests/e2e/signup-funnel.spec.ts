@@ -65,6 +65,23 @@ test.describe("sign-up funnel improvements", () => {
       expect(payload).not.toHaveProperty("homeCitySlug");
       expect(payload).not.toHaveProperty("showInGoTogether");
       await expect(page).toHaveURL(/\/home$/);
+
+      const member = await db.user.findUniqueOrThrow({ where: { email } });
+      await db.userProfile.update({
+        where: { userId: member.id },
+        data: { interests: ["jazz"], intents: ["TRAVEL", "EVENT_COMPANION"], showInGoTogether: true },
+      });
+      await page.goto("/welcome");
+      await forward.click();
+      await forward.click();
+      const visibility = page.getByRole("checkbox", { name: /Find people to go with/ });
+      await expect(visibility).toBeChecked();
+      await visibility.uncheck();
+      await page.getByRole("button", { name: "Show my Home" }).click();
+      await expect(page).toHaveURL(/\/home$/);
+      expect(await db.userProfile.findUniqueOrThrow({ where: { userId: member.id } })).toMatchObject({
+        interests: ["jazz"], intents: ["TRAVEL"], showInGoTogether: false,
+      });
     } finally {
       await db.user.deleteMany({ where: { email } }).catch(() => {});
       await db.$disconnect();

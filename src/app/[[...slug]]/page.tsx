@@ -314,7 +314,11 @@ export default async function Page({
     if (!user) redirect("/login?next=/welcome");
     const next = (await searchParams).next;
     const target = welcomeDestination(typeof next === "string" ? next : undefined);
-    return <Welcome name={user.name} next={target} />;
+    const saved = await db.userProfile.findUnique({
+      where: { userId: user.id },
+      select: { interests: true, intents: true, showInGoTogether: true },
+    });
+    return <Welcome name={user.name} next={target} saved={saved} />;
   }
   if (route === "/login" || route === "/register") {
     const sp = await searchParams;

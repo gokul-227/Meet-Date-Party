@@ -9,13 +9,13 @@ import { api } from "@/lib/client";
 import { TOPICS } from "@/lib/things-to-do";
 import { readCity, writeCity, type CityChoice } from "@/components/discovery/shell-widgets";
 import { Button } from "@/components/ui";
-import { welcomePreferences } from "./preferences";
+import { welcomePreferences, type SavedPreferences } from "./preferences";
 import "./onboarding.css";
 
 type LiveCity = CityChoice & { week?: number };
 const STEPS = ["Your city", "Your interests", "How you want to meet"];
 
-export function Welcome({ name, next }: { name: string; next: string }) {
+export function Welcome({ name, next, saved }: { name: string; next: string; saved: SavedPreferences | null }) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(0);
@@ -25,9 +25,9 @@ export function Welcome({ name, next }: { name: string; next: string }) {
     [query, setQuery] = useState(""),
     [results, setResults] = useState<LiveCity[] | null>(null),
     [searchFailed, setSearchFailed] = useState(false),
-    [interests, setInterests] = useState<string[]>([]),
-    [dating, setDating] = useState(false),
-    [companion, setCompanion] = useState(false),
+    [interests, setInterests] = useState(saved?.interests ?? []),
+    [dating, setDating] = useState(saved?.intents.includes("DATING") ?? false),
+    [companion, setCompanion] = useState(saved?.showInGoTogether ?? false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [cityError, setCityError] = useState("");
@@ -68,7 +68,7 @@ export function Welcome({ name, next }: { name: string; next: string }) {
     setBusy(true);
     setError("");
     try {
-      await api("profile/me", welcomePreferences(city, interests, dating, companion));
+      await api("profile/me", welcomePreferences(city, interests, dating, companion, saved));
       if (city) writeCity({ slug: city.slug, name: city.name, countryCode: city.countryCode, lat: city.lat, lng: city.lng, timezone: city.timezone });
       router.push(next);
       router.refresh();
@@ -136,9 +136,10 @@ export function Welcome({ name, next }: { name: string; next: string }) {
           <section aria-labelledby="ob-h">
             <h1 id="ob-h" ref={heading} tabIndex={-1}>What are you into?</h1>
             <p className="ob-lede">Pick a few. We use them to put the right events at the top of your Home.</p>
+            {interests.length >= 30 && <p role="status">You have 30 interests. Remove one here or in Settings to add another.</p>}
             <div className="ob-chips" role="group" aria-label="Interests">
               {TOPICS.map((t) => (
-                <button key={t.slug} type="button" className="ob-chip" aria-pressed={interests.includes(t.slug)} onClick={() => toggle(t.slug)}>
+                <button key={t.slug} type="button" className="ob-chip" disabled={interests.length >= 30 && !interests.includes(t.slug)} aria-pressed={interests.includes(t.slug)} onClick={() => toggle(t.slug)}>
                   {interests.includes(t.slug) && <Check size={16} aria-hidden="true" />}
                   {t.label}
                 </button>
