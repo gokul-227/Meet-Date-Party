@@ -188,7 +188,7 @@ function CompleteProfileForm({
           name="name"
           type="text"
           autoComplete="name"
-          placeholder="How should people call you?"
+          placeholder="What should we call you?"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -355,9 +355,10 @@ export function AuthPanel({
       <VerifyEmail />
     );
   const isSignIn = route === "/login" || route === "/register";
+  const compact = isSignIn || route === "/complete-profile";
   const nextQ = next && next !== "/home" ? "?next=" + encodeURIComponent(next) : "";
   return (
-    <div className={isSignIn ? "acc-auth acc-entry" : "acc-auth"}>
+    <div className={compact ? "acc-auth acc-entry" : "acc-auth"}>
       <div className="acc-auth__intro">
         <Link href="/" className="acc-auth__brand" aria-label="Meet-Date-Party home">
           <span className="acc-auth__logo" aria-hidden="true">
@@ -365,11 +366,13 @@ export function AuthPanel({
           </span>
           <span>
             <b>Meet-Date-Party</b>
-            {!isSignIn && <small>Go out. Meet people. Fall for someone.</small>}
+            {!compact && <small>Go out. Meet people. Fall for someone.</small>}
           </span>
         </Link>
-        {isSignIn ? (
-          <p className="acc-entry__value">Find local events and meet people who want to go too.</p>
+        {compact ? (
+          <p className="acc-entry__value">
+            {isSignIn ? "Find local events and meet people who want to go too." : "Choose how people will see your name when you join an event or community."}
+          </p>
         ) : (
           <>
             <div className="acc-auth__art"><FriendsOutArt /></div>

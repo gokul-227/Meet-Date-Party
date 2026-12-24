@@ -95,7 +95,7 @@ const adminModules = new Set([
   "imports", "duplicates", "moderation", "age", "payments", "payouts", "analytics", "seo", "geo", "categories",
   "config", "audit", "integrations",
 ]);
-const noindexRoutes = new Set(["/login", "/register", "/verify-email", "/welcome"]);
+const noindexRoutes = new Set(["/login", "/register", "/verify-email", "/complete-profile", "/welcome"]);
 // Per-route metadata (SEO): real titles for public discovery pages, noindex for private, auth and admin pages.
 // Page titles for app routes that have no entity-specific metadata (LIVE-007). Layout adds "| Meet-Date-Party".
 const ROUTE_TITLES: Record<string, string> = {

@@ -37,6 +37,10 @@ test.describe("sign-up funnel improvements", () => {
       await page.getByLabel("6-digit code").fill(code);
 
       await expect(page).toHaveURL(/\/complete-profile\?next=%2Fpricing/);
+      // Resolve metadata before streaming so a creator fallback cannot silently return a 404.
+      const pending = await page.request.get(page.url(), { headers: { "User-Agent": "Twitterbot" } });
+      expect(pending.status()).toBe(200);
+      expect(await pending.text()).toMatch(/<meta name="robots" content="noindex/);
       await page.getByLabel("Your name").fill("Funnel Tester");
       await page.getByRole("checkbox", { name: /I am 18 or older/i }).check();
       await page.getByRole("button", { name: "Continue" }).click();
