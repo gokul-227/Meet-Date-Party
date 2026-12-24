@@ -1,4 +1,5 @@
 import { RelatedGuides } from "@/components/related-guides";
+import { landingFaqJsonLd } from "@/lib/landing-faq";
 import { AdminConsole, AuthScreen, DiscoveryExperience, Experience, Landing, StaffLogin, Welcome } from "@/components/lazy-entries";
 import { loginRedirect, safeNextPath, welcomeDestination } from "@/lib/login-redirect";
 import { oauthErrorMessage } from "@/lib/auth-messages";
@@ -365,6 +366,7 @@ export default async function Page({
     if (await viewer()) redirect("/home");
     return (
       <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(landingFaqJsonLd()) }} />
         <Landing oauthProviders={enabledProviders()}>
           <LandingLive />
         </Landing>
