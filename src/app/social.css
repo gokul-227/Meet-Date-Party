@@ -899,6 +899,7 @@ body.mdp-noscroll {
 }
 /* The left column already carries the legal links on desktop. */
 @media (min-width: 1101px) {
+  .mdp-drawer-tabs,
   .mdp-global.is-folded,
   .mdp-main > footer.legal {
     display: none;
@@ -1563,13 +1564,8 @@ body.mdp-noscroll {
 .mdp-topbar { border-bottom: 1px solid var(--divider-soft); }
 .mdp-brand__mark { background: linear-gradient(145deg, #0866ff, #8b5cf6); box-shadow: 0 4px 12px rgb(8 102 255 / 26%); }
 .mdp-tab { transition: color .16s ease, background .16s ease; }
-.mdp-tab:hover { background: color-mix(in srgb, #0866ff 12%, transparent); color: #0866ff; }
-.mdp-tab.is-active { color: #0866ff; }
-.mdp-tabs .mdp-tab:nth-child(2):hover, .mdp-tabs .mdp-tab:nth-child(2).is-active { color: #218838; border-bottom-color: #31a24c; background: color-mix(in srgb, #31a24c 12%, transparent); }
-.mdp-tabs .mdp-tab:nth-child(3):hover, .mdp-tabs .mdp-tab:nth-child(3).is-active { color: #d93055; border-bottom-color: #e4405f; background: color-mix(in srgb, #e4405f 12%, transparent); }
-.mdp-tabs .mdp-tab:nth-child(4):hover, .mdp-tabs .mdp-tab:nth-child(4).is-active { color: #7546d8; border-bottom-color: #8b5cf6; background: color-mix(in srgb, #8b5cf6 12%, transparent); }
-.mdp-tabs .mdp-tab:nth-child(5):hover, .mdp-tabs .mdp-tab:nth-child(5).is-active { color: #c65a00; border-bottom-color: #ff7a00; background: color-mix(in srgb, #ff7a00 12%, transparent); }
-.mdp-tabs .mdp-tab:nth-child(6):hover, .mdp-tabs .mdp-tab:nth-child(6).is-active { color: #007f79; border-bottom-color: #00a3a3; background: color-mix(in srgb, #00a3a3 12%, transparent); }
+.mdp-tabs .mdp-tab:hover { background: var(--bg-hover); color: var(--brand-soft-text); }
+.mdp-tabs .mdp-tab.is-active { color: var(--brand-soft-text); }
 .mdp-shortcuts .mdp-shortcut { min-height: 46px; border-radius: 10px; transition: background .16s ease, transform .16s ease; }
 .mdp-shortcuts .mdp-shortcut:hover { background: var(--surface-hover); transform: translateX(2px); }
 .mdp-shortcut .mdp-ico { width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, #0866ff 14%, var(--surface)); color: #0866ff; }
@@ -1585,13 +1581,6 @@ body.mdp-noscroll {
 .mdp-module__create { border-radius: 10px; font-weight: 700; min-height: 42px; }
 /* Dark mode readability for coloured nav & rail glyphs */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .mdp-tabs .mdp-tab.is-active,
-  :root:not([data-theme="light"]) .mdp-tab:hover { color: #82baff; }
-  :root:not([data-theme="light"]) .mdp-tabs .mdp-tab:nth-child(2):is(:hover, .is-active) { color: #6ee7b7; }
-  :root:not([data-theme="light"]) .mdp-tabs .mdp-tab:nth-child(3):is(:hover, .is-active) { color: #fda4af; }
-  :root:not([data-theme="light"]) .mdp-tabs .mdp-tab:nth-child(4):is(:hover, .is-active) { color: #c4b5fd; }
-  :root:not([data-theme="light"]) .mdp-tabs .mdp-tab:nth-child(5):is(:hover, .is-active) { color: #fdba74; }
-  :root:not([data-theme="light"]) .mdp-tabs .mdp-tab:nth-child(6):is(:hover, .is-active) { color: #5eead4; }
   :root:not([data-theme="light"]) .mdp-shortcut .mdp-ico { color: #82baff; }
   :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n + 2) .mdp-ico { color: #6ee7b7; }
   :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n + 3) .mdp-ico { color: #c4b5fd; }
@@ -1599,13 +1588,6 @@ body.mdp-noscroll {
   :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n + 5) .mdp-ico { color: #fda4af; }
   :root:not([data-theme="light"]) .mdp-shortcuts .mdp-shortcut:nth-child(6n) .mdp-ico { color: #5eead4; }
 }
-:root[data-theme="dark"] .mdp-tabs .mdp-tab.is-active,
-:root[data-theme="dark"] .mdp-tab:hover { color: #82baff; }
-:root[data-theme="dark"] .mdp-tabs .mdp-tab:nth-child(2):is(:hover, .is-active) { color: #6ee7b7; }
-:root[data-theme="dark"] .mdp-tabs .mdp-tab:nth-child(3):is(:hover, .is-active) { color: #fda4af; }
-:root[data-theme="dark"] .mdp-tabs .mdp-tab:nth-child(4):is(:hover, .is-active) { color: #c4b5fd; }
-:root[data-theme="dark"] .mdp-tabs .mdp-tab:nth-child(5):is(:hover, .is-active) { color: #fdba74; }
-:root[data-theme="dark"] .mdp-tabs .mdp-tab:nth-child(6):is(:hover, .is-active) { color: #5eead4; }
 :root[data-theme="dark"] .mdp-shortcut .mdp-ico { color: #82baff; }
 :root[data-theme="dark"] .mdp-shortcuts .mdp-shortcut:nth-child(6n + 2) .mdp-ico { color: #6ee7b7; }
 :root[data-theme="dark"] .mdp-shortcuts .mdp-shortcut:nth-child(6n + 3) .mdp-ico { color: #c4b5fd; }

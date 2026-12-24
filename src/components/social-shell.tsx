@@ -110,7 +110,7 @@ export type SocialShellProps = {
 };
 
 type Dest = { label: string; href: string; icon: LucideIcon; match?: string };
-/** Centre tabs in the top bar (also the order of the first sidebar shortcuts). The first three match the phone
+/** Centre tabs in the top bar. The first three match the phone
  *  bottom bar (Home, Events, Dating); Messages and Notifications sit in the header on every width. */
 const TABS: Dest[] = [
   { label: "Home", href: "/home", icon: Home },
@@ -230,7 +230,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
     { label: "Dating membership", href: "/dating/plans", icon: Sparkles },
     { label: "Safety center", href: "/dating/safety", icon: ShieldCheck },
   ];
-  const mainList = more ? [...TABS, ...MORE] : [...TABS, ...MORE.slice(0, 3)];
+  const mainList = more ? MORE : MORE.filter((d, index) => index < 5 || isActive(route, d));
 
   return (
     <AuthGateProvider signedIn={!!user} pending={!!authPending && !user}>
@@ -413,6 +413,19 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
       {drawer && <div className="mdp-scrim" onClick={() => setDrawer(false)} aria-hidden="true" />}
       <div className="mdp-layout">
         <aside className={"mdp-left-sidebar" + (drawer ? " mdp-mobile-open" : "")} aria-label="Shortcuts">
+          {user ? (
+            <Link className="mdp-shortcut" href={profileHref}>
+              <Avatar user={user} size={36} />
+              <span className="mdp-shortcut__label">{user.name}</span>
+            </Link>
+          ) : authPending ? null : (
+            <Link className="mdp-shortcut" href="/register">
+              <span className="mdp-ico" aria-hidden="true">
+                <Users size={20} />
+              </span>
+              <span className="mdp-shortcut__label">Create your account</span>
+            </Link>
+          )}
           {menu && (
             <>
               <ModuleNav m={menu} route={route} signedIn={!!user} />
@@ -427,19 +440,11 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           )}
           <div className={"mdp-global" + (menu && !everything ? " is-folded" : "")}>
           <nav aria-label="All destinations" className="mdp-shortcuts">
-            {user ? (
-              <Link className="mdp-shortcut" href={profileHref}>
-                <Avatar user={user} size={36} />
-                <span className="mdp-shortcut__label">{user.name}</span>
-              </Link>
-            ) : authPending ? null : (
-              <Link className="mdp-shortcut" href="/register">
-                <span className="mdp-ico" aria-hidden="true">
-                  <Users size={20} />
-                </span>
-                <span className="mdp-shortcut__label">Create your account</span>
-              </Link>
-            )}
+            <div className="mdp-drawer-tabs">
+              {TABS.map((d) => (
+                <ShortcutLink key={d.href} d={d} route={route} count={countFor(d.href)} />
+              ))}
+            </div>
             {mainList.map((d) => (
               <ShortcutLink key={d.href} d={d} route={route} count={countFor(d.href)} />
             ))}
