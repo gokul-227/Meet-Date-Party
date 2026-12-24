@@ -3,7 +3,7 @@
 // Next assets, media and static files are served there. The public host is passed through untouched.
 // Authorization is NOT done here: every admin page and admin-v2 API checks the session role server-side.
 import { NextResponse, type NextRequest } from "next/server";
-import { adminHostDecision, hostOnly, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
+import { adminHostDecision, hostOnly, statusPageRoute, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
 import { edgeCacheControl, SESSION_COOKIES } from "@/lib/edge-cache";
 
 export function proxy(request: NextRequest) {
@@ -20,6 +20,18 @@ export function proxy(request: NextRequest) {
   if (hostOnly(host)?.startsWith("www.")) {
     const apex = (process.env.APP_URL || "https://meet-date-party.com").replace(/\/+$/, "");
     return NextResponse.redirect(apex + request.nextUrl.pathname + request.nextUrl.search, 301);
+  }
+  if (hostOnly(host) === hostOnly(adminHost)) {
+    const status = statusPageRoute(request.nextUrl.pathname);
+    if (status === "redirect") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/status/mdp";
+      return NextResponse.redirect(url, 302);
+    }
+    if (status === "proxy" && request.method === "GET") {
+      const upstream = (process.env.STATUS_PAGE_UPSTREAM || "http://uptime-kuma:3001").replace(/\/+$/, "");
+      return NextResponse.rewrite(new URL(request.nextUrl.pathname + request.nextUrl.search, upstream));
+    }
   }
   const decision = adminHostDecision(host, request.nextUrl.pathname, adminHost);
   if (decision.kind === "next") {

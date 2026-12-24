@@ -42,3 +42,15 @@ export function adminHostDecision(host: string | null | undefined, pathname: str
   }
   return { kind: "notFound" };
 }
+
+/**
+ * Public status page on the admin host (owner decision 2026-12-25): /status opens the Uptime Kuma status page "mdp".
+ * Only the paths that page loads are proxied, so the Kuma dashboard, login and socket are never reachable.
+ * Returns "redirect" for /status, "proxy" for a status-page path, or null for everything else.
+ */
+const STATUS_PROXY = /^\/(?:status\/mdp|assets\/[\w.-]+|api\/status-page\/(?:heartbeat\/)?mdp(?:\/manifest\.json)?|api\/entry-page|docker-latest-warning\.js)$/;
+export function statusPageRoute(pathname: string): "redirect" | "proxy" | null {
+  if (pathname === "/status" || pathname === "/status/") return "redirect";
+  return STATUS_PROXY.test(pathname) ? "proxy" : null;
+}
+

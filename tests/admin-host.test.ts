@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { adminHostDecision } from "@/lib/discovery/admin-host";
+import { adminHostDecision, statusPageRoute } from "@/lib/discovery/admin-host";
 import { screenText, parseTerms } from "@/lib/discovery/admin-moderation";
 import { validateSetting } from "@/lib/discovery/admin-config";
 
@@ -64,3 +64,19 @@ describe("platform settings allow-list", () => {
     expect(validateSetting("database.url", "x").ok).toBe(false);
   });
 });
+
+describe("statusPageRoute (public status page on the admin host)", () => {
+  it("redirects /status to the product's status page", () => {
+    expect(statusPageRoute("/status")).toBe("redirect");
+    expect(statusPageRoute("/status/")).toBe("redirect");
+  });
+  it("proxies only the paths the status page loads", () => {
+    for (const p of ["/status/mdp", "/assets/index-BBxTfFCS.js", "/api/status-page/mdp", "/api/status-page/heartbeat/mdp", "/api/status-page/mdp/manifest.json", "/api/entry-page", "/docker-latest-warning.js"])
+      expect(statusPageRoute(p)).toBe("proxy");
+  });
+  it("never exposes the monitor dashboard or other products' pages", () => {
+    for (const p of ["/dashboard", "/status/rap", "/api/status-page/asm", "/socket.io/", "/settings/general", "/assets/../x", "/api/console/users", "/admin"])
+      expect(statusPageRoute(p)).toBeNull();
+  });
+});
+
