@@ -251,7 +251,7 @@ export function CommunityPage({
               </Empty>
             )}
           {tab === "discussion" && c.canSee && (
-            <Discussion slug={slug} canPost={active} />
+            <Discussion slug={slug} canPost={active} meId={me?.id} />
           )}
           {tab === "members" && !me && (
             <section className="mdp-card">

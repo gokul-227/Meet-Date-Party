@@ -17,7 +17,7 @@ export async function reportTargets(list: { type: string; id: string | null }[])
     out.set(`${type}:${id}`, { label: clip(label) || "Photo or video without text", href, ownerId: owner?.id ?? null, owner: owner?.username ?? null });
   const where = (type: string) => ({ id: { in: ids(type) } });
   const some = <T>(type: string, read: () => Promise<T[]>): Promise<T[]> => (ids(type).length ? read() : Promise.resolve([]));
-  const [posts, events, venues, communities, users, outings, stories, messages] = await Promise.all([
+  const [posts, events, venues, communities, users, outings, stories, messages, comments] = await Promise.all([
     some("POST", () => db.post.findMany({ where: where("POST"), select: { id: true, body: true, author: person } })),
     some("EVENT", () => db.event.findMany({ where: where("EVENT"), select: { id: true, slug: true, title: true, createdBy: person } })),
     some("VENUE", () => db.venue.findMany({ where: where("VENUE"), select: { id: true, slug: true, name: true, claimedBy: person } })),
@@ -26,6 +26,7 @@ export async function reportTargets(list: { type: string; id: string | null }[])
     some("OUTING", () => db.outing.findMany({ where: where("OUTING"), select: { id: true, title: true, host: person } })),
     some("STORY", () => db.story.findMany({ where: where("STORY"), select: { id: true, text: true, author: person } })),
     some("MESSAGE", () => db.message.findMany({ where: where("MESSAGE"), select: { id: true, body: true, sender: person } })),
+    some("COMMENT", () => db.comment.findMany({ where: where("COMMENT"), select: { id: true, body: true, author: person } })),
   ]);
   for (const p of posts) add("POST", p.id, p.body, null, p.author);
   for (const e of events) add("EVENT", e.id, e.title, `/events/${e.slug}`, e.createdBy);
@@ -35,6 +36,7 @@ export async function reportTargets(list: { type: string; id: string | null }[])
   for (const o of outings) add("OUTING", o.id, o.title, `/go-together/${o.id}`, o.host);
   for (const s of stories) add("STORY", s.id, s.text, null, s.author);
   for (const m of messages) add("MESSAGE", m.id, m.body, null, m.sender);
+  for (const c of comments) add("COMMENT", c.id, c.body, null, c.author);
   return out;
 }
 

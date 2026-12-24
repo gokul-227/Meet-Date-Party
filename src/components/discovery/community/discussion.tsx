@@ -1,10 +1,11 @@
 "use client";
+import { ReportButton } from "@/components/safety/report-or-block";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { PostSocial, SeeMore } from "../soc-post";
 import { Empty, ErrorBox, Skeleton, type UserCard, ago, label, useAction, useApi } from "../soc-ui";
 
-export function Discussion({ slug, canPost }: { slug: string; canPost: boolean }) {
+export function Discussion({ slug, canPost, meId }: { slug: string; canPost: boolean; meId?: string }) {
   const { data, error, loading, reload } = useApi<{
     items: {
       id: string;
@@ -83,9 +84,10 @@ export function Discussion({ slug, canPost }: { slug: string; canPost: boolean }
                   Delete
                 </button>
               )}
+              {meId && !p.mine && <ReportButton targetType="POST" targetId={p.id} person={p.author} onBlocked={reload} />}
             </div>
             <SeeMore text={p.body} />
-            <PostSocial postId={p.id} commentCount={p.commentCount} />
+            <PostSocial postId={p.id} commentCount={p.commentCount} meId={meId} />
           </article>
         ))
       )}
