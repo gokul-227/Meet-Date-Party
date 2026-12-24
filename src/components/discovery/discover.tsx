@@ -275,7 +275,7 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
             <Empty art="calendar" title="No events listed in the next 30 days">
               {city && (
                 <p>
-                  Have a plan of your own? <Link href="/go-together/new">Start an outing</Link> in {city.name}.
+                  Have a plan of your own? <Link href={`/go-together/new?city=${encodeURIComponent(city.slug)}`}>Start an outing</Link> in {city.name}.
                 </p>
               )}
               <Link className="mdp-btn" href="/cities">Browse other cities</Link>{" "}

@@ -18,27 +18,37 @@ export function NewOuting({ me }: { me: ModuleProps["me"] }) {
   // Prefilled by an idea (/ideas/<city>, planHref): a title and, when the idea names a place, its slug.
   const venueSlug = eventId ? null : params.get("venue");
   const place = useApi<{ id: string; slug: string; name: string }>(venueSlug ? `venues/${encodeURIComponent(venueSlug)}` : null);
+  const slug = eventId ? null : params.get("city");
+  const destination = useApi<{ slug: string; name: string }>(slug ? `cities/${encodeURIComponent(slug)}` : null);
   if (!me) return <SignInPrompt what="create an outing" headingLevel={1} />;
+  if (slug && destination.loading) return <Skeleton />;
+  if (slug && !destination.data)
+    return <ErrorBox error={destination.error || "City not found."} onRetry={destination.reload} />;
   if ((eventId && ev.loading) || (venueSlug && place.loading)) return <Skeleton />;
   if (eventId && !ev.data)
     return (
       <ErrorBox error={ev.error || "Event not found."} onRetry={ev.reload} />
     );
-  return <OutingForm eventId={eventId} event={ev.data?.event ?? null} venue={place.data} title={params.get("title") ?? ""} />;
+  return <OutingForm key={slug} destination={slug ? destination.data : null} eventId={eventId} event={ev.data?.event ?? null} venue={place.data} title={params.get("title") ?? ""} />;
 }
 
 export function OutingForm({
   eventId,
   event,
+  destination,
   venue = null,
   title = "",
 }: {
   eventId: string | null;
   event: { title: string; startsAt: string } | null;
+  destination?: { slug: string; name: string } | null;
   venue?: { id: string; slug: string; name: string } | null;
   title?: string;
 }) {
-  const city = useCity();
+  const selected = useCity();
+  const [changeCity, setChangeCity] = useState(false);
+  const preset = !changeCity && destination;
+  const city = preset || selected;
   const act = useAction();
   const [form, setForm] = useState(() => {
     let startsAt = "";
@@ -96,7 +106,8 @@ export function OutingForm({
           Place: <Link href={`/venues/${venue.slug}`}>{venue.name}</Link>
         </p>
       )}
-      {!eventId && <CityField name={city?.name} />}
+      {!eventId && <CityField name={city?.name} locked={!!preset} />}
+      {preset && <button type="button" onClick={() => setChangeCity(true)}>Change city</button>}
       <form className="mdp-form" onSubmit={submit}>
         <label>
           Type
