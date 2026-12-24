@@ -1245,13 +1245,13 @@ html[data-scheme="dark"] .adm-login {
 /* Colour and information density across every staff module. */
 .adm-shell {
   --accent-blue: var(--brand);
-  --accent-green: #31a24c;
-  --accent-purple: #8b5cf6;
-  --accent-orange: #ff7a00;
-  --accent-red: #f02849;
-  --accent-teal: #00a3a3;
-  --accent-pink: #e4405f;
-  --accent-amber: #e69500;
+  --accent-green: var(--brand);
+  --accent-purple: var(--brand);
+  --accent-orange: var(--brand);
+  --accent-red: var(--brand);
+  --accent-teal: var(--brand);
+  --accent-pink: var(--brand);
+  --accent-amber: var(--brand);
 }
 .adm-accent-blue { --adm-accent: var(--accent-blue); }
 .adm-accent-green { --adm-accent: var(--accent-green); }
@@ -1270,26 +1270,13 @@ html[data-scheme="dark"] .adm-login {
   background: color-mix(in srgb, var(--adm-accent, var(--brand)) 14%, var(--surface));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--adm-accent, var(--brand)) 18%, transparent);
 }
-.adm-nav a:nth-child(1) { --adm-accent: var(--brand); }
-.adm-nav a:nth-child(2) { --adm-accent: #f02849; }
-.adm-nav a:nth-child(3) { --adm-accent: #8b5cf6; }
-.adm-nav a:nth-child(4) { --adm-accent: #31a24c; }
-.adm-nav a:nth-child(5) { --adm-accent: #ff7a00; }
-.adm-nav a:nth-child(6) { --adm-accent: #00a3a3; }
-.adm-nav a:nth-child(7) { --adm-accent: #e4405f; }
-.adm-nav a:nth-child(8) { --adm-accent: var(--brand); }
-.adm-nav a:nth-child(9) { --adm-accent: #e69500; }
-.adm-nav a:nth-child(10) { --adm-accent: #8b5cf6; }
-.adm-nav a:nth-child(11) { --adm-accent: #00a3a3; }
 .adm-nav a[aria-current] {
   color: color-mix(in srgb, var(--adm-accent, var(--brand)) 55%, var(--text-1));
   background: color-mix(in srgb, var(--adm-accent, var(--brand)) 12%, var(--surface));
-  box-shadow: inset 3px 0 0 var(--adm-accent, var(--brand));
 }
 .adm-nav a[aria-current] > span {
   color: #fff;
   background: var(--adm-accent, var(--brand));
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--adm-accent, var(--brand)) 35%, transparent);
 }
 html[data-scheme="dark"] .adm-nav a > span {
   background: color-mix(in srgb, var(--adm-accent, var(--brand)) 22%, var(--surface));
@@ -1308,7 +1295,6 @@ html[data-scheme="dark"] .adm-nav a[aria-current] > span {
 .adm-brand__mark {
   background: var(--brand-soft);
   color: var(--brand-soft-text);
-  box-shadow: 0 3px 10px rgba(8, 102, 255, 0.3);
 }
 .adm-tools .adm-theme-btn {
   display: inline-grid;
@@ -1329,7 +1315,6 @@ html[data-scheme="dark"] .adm-nav a[aria-current] > span {
   gap: 6px;
   padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--kpi-accent) 18%, var(--divider));
-  border-left: 4px solid var(--kpi-accent);
   background: var(--surface);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
@@ -1339,17 +1324,6 @@ html[data-scheme="dark"] .adm-nav a[aria-current] > span {
 
   box-shadow: var(--shadow-card);
 }
-.adm-kpi2:nth-child(4n+2), .adm-kpi:nth-child(4n+2) { --kpi-accent: #31a24c; }
-.adm-kpi2:nth-child(4n+3), .adm-kpi:nth-child(4n+3) { --kpi-accent: #8b5cf6; }
-.adm-kpi2:nth-child(4n+4), .adm-kpi:nth-child(4n+4) { --kpi-accent: #ff7a00; }
-.adm-kpi2.adm-accent-blue { --kpi-accent: var(--brand); }
-.adm-kpi2.adm-accent-green { --kpi-accent: #31a24c; }
-.adm-kpi2.adm-accent-purple { --kpi-accent: #8b5cf6; }
-.adm-kpi2.adm-accent-orange { --kpi-accent: #ff7a00; }
-.adm-kpi2.adm-accent-red { --kpi-accent: #f02849; }
-.adm-kpi2.adm-accent-teal { --kpi-accent: #00a3a3; }
-.adm-kpi2.adm-accent-pink { --kpi-accent: #e4405f; }
-.adm-kpi2.adm-accent-amber { --kpi-accent: #e69500; }
 .adm-kpi2.adm-tone-ok { --kpi-accent: #22a34a; }
 .adm-kpi2.adm-tone-warn { --kpi-accent: #e68a00; }
 .adm-kpi2.adm-tone-bad { --kpi-accent: #f02849; }
@@ -1420,7 +1394,6 @@ html[data-scheme="dark"] .adm-kpi strong {
   box-shadow: var(--shadow-card);
 }
 .adm-shell .mdp-page-head {
-  border-top: 3px solid var(--adm-accent, var(--brand));
   border-radius: var(--radius-card);
 }
 .adm-card-head {
@@ -1459,7 +1432,6 @@ html[data-scheme="dark"] .adm-card-tile {
 .adm-overview-card {
   display: flex;
   flex-direction: column;
-  border-top: 3px solid var(--adm-accent, var(--brand));
   gap: 8px;
 }
 .adm-overview-card__body {
@@ -1590,22 +1562,15 @@ html[data-scheme="dark"] .adm-card-tile {
   border-radius: 10px;
   padding: 9px 12px;
   border-top: 0;
-  border-left: 3px solid var(--adm-accent, var(--brand));
   background: var(--surface-2);
   text-decoration: none;
 }
 .adm-preview:hover { background: var(--surface-hover); }
-.adm-preview:nth-of-type(3n+2) { --adm-accent: #31a24c; }
-.adm-preview:nth-of-type(3n) { --adm-accent: #8b5cf6; }
 
 /* Right context rail */
 .adm-side > section {
-  border-top: 3px solid var(--adm-accent, var(--brand));
   border-radius: var(--radius-card);
 }
-.adm-side > section:nth-child(3n+2) { --adm-accent: #31a24c; }
-.adm-side > section:nth-child(3n) { --adm-accent: #ff7a00; }
-.adm-side > section:nth-child(4n) { --adm-accent: #8b5cf6; }
 .adm-side ul { display: grid; gap: 6px; }
 .adm-side__event {
   border-top: 0;
@@ -1736,7 +1701,7 @@ html[data-scheme="dark"] .adm-shell .adm-subnav a[aria-current] {
   background: var(--surface-2);
   border: 1px dashed color-mix(in srgb, var(--adm-accent, var(--brand)) 28%, var(--divider));
 }
-.adm-empty-compact svg { width: 46px; height: 46px; flex: none; }
+.adm-empty-compact svg { width: 18px; height: 18px; flex: none; }
 .adm-empty-compact p { margin: 0; font-size: 13px; color: var(--text-2); }
 
 /* Identity avatars & deterministic listing marks */
@@ -1748,25 +1713,15 @@ html[data-scheme="dark"] .adm-shell .adm-subnav a[aria-current] {
   height: 34px;
   flex: none;
   border-radius: 50%;
-  color: #fff;
+  color: var(--brand-soft-text);
   font-weight: 700;
   font-size: 14px;
   background: var(--brand-soft);
-  box-shadow: 0 2px 6px rgba(8, 102, 255, 0.2);
 }
 .adm-monogram--lg { width: 48px; height: 48px; font-size: 19px; }
-.adm-mono-0 { background: var(--surface); }
-.adm-mono-1 { background: var(--surface); }
-.adm-mono-2 { background: var(--surface); }
-.adm-mono-3 { background: var(--surface); }
-.adm-mono-4 { background: var(--surface); }
-.adm-mono-5 { background: var(--surface); }
 .adm-listing-mark { width: 40px; height: 40px; border-radius: 11px; font-size: 16px; }
 
 /* Charts: columns, donut & colourful horizontal bars */
-.adm-chart-grid > .adm-chart { border-top: 3px solid var(--adm-accent, var(--brand)); }
-.adm-chart-grid > .adm-chart:nth-child(3n+2) { --adm-accent: #31a24c; }
-.adm-chart-grid > .adm-chart:nth-child(3n) { --adm-accent: #8b5cf6; }
 .adm-chart svg rect {
   fill: var(--adm-accent, var(--brand));
   transform-box: fill-box;
@@ -1786,7 +1741,6 @@ html[data-scheme="dark"] .adm-shell .adm-subnav a[aria-current] {
 .adm-donut-card {
   display: grid;
   gap: 12px;
-  border-top: 3px solid var(--adm-accent, #8b5cf6);
 }
 .adm-donut-wrap {
   display: flex;
@@ -1858,27 +1812,16 @@ html[data-scheme="dark"] .adm-title-icon {
 }
 @media (max-width: 640px) { .adm-title-icon { width: 40px; height: 40px; border-radius: var(--radius-card); } .adm-title-group { gap: 9px; } }
 
-/* Filter chips */
-.adm-shell .mdp-chips > :nth-child(6n+1) { --adm-chip: var(--brand); }
-.adm-shell .mdp-chips > :nth-child(6n+2) { --adm-chip: #31a24c; }
-.adm-shell .mdp-chips > :nth-child(6n+3) { --adm-chip: #8b5cf6; }
-.adm-shell .mdp-chips > :nth-child(6n+4) { --adm-chip: #ff7a00; }
-.adm-shell .mdp-chips > :nth-child(6n+5) { --adm-chip: #e4405f; }
-.adm-shell .mdp-chips > :nth-child(6n) { --adm-chip: #00a3a3; }
+/* Filter chips: neutral until pressed, pressed = brand soft (same as the member app). */
 .adm-shell .mdp-chip:not([aria-pressed="true"]) {
-  color: color-mix(in srgb, var(--adm-chip, var(--brand)) 55%, var(--text-1));
-  background: color-mix(in srgb, var(--adm-chip, var(--brand)) 10%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--adm-chip, var(--brand)) 24%, var(--divider));
-}
-html[data-scheme="dark"] .adm-shell .mdp-chip:not([aria-pressed="true"]) {
-  color: color-mix(in srgb, var(--adm-chip, var(--brand)) 50%, #fff);
-  background: color-mix(in srgb, var(--adm-chip, var(--brand)) 18%, var(--surface));
+  color: var(--text-1);
+  background: var(--surface-2);
+  border: 1px solid var(--divider);
 }
 .adm-shell .mdp-chip[aria-pressed="true"] {
-  color: #fff;
-  /* White text needs a darker ground than the accent itself. */
-  background: color-mix(in srgb, var(--adm-chip, var(--brand)) 72%, #000);
-  border: 1px solid var(--adm-chip, var(--brand));
+  color: var(--brand-soft-text, var(--brand-text));
+  background: var(--brand-soft);
+  border: 1px solid var(--brand);
 }
 
 /* Plan catalogue cards (Billing > Plans) */
@@ -1897,24 +1840,16 @@ html[data-scheme="dark"] .adm-shell .mdp-chip:not([aria-pressed="true"]) {
   box-shadow: var(--shadow-card);
   border-top: 4px solid var(--adm-accent, var(--brand));
 }
-.adm-plan-card:nth-child(4n+2) { --adm-accent: #31a24c; }
-.adm-plan-card:nth-child(4n+3) { --adm-accent: #8b5cf6; }
-.adm-plan-card:nth-child(4n+4) { --adm-accent: #ff7a00; }
 .adm-shell .adm-plan-card h2 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .adm-plan-card__price { font-size: 24px; font-weight: 700; color: color-mix(in srgb, var(--adm-accent, var(--brand)) 88%, var(--text-1)); font-variant-numeric: tabular-nums; }
 .adm-plan-card__sub { font-size: 13px; color: var(--text-2); margin: 0; }
 
 /* Staff tier cards */
-.adm-tiers > div { border-top: 3px solid var(--adm-accent, #00a3a3); }
-.adm-tiers > div:nth-child(2) { --adm-accent: #8b5cf6; }
+
 .adm-tiers > div:nth-child(3) { --adm-accent: var(--brand); }
-.adm-tiers > div:nth-child(4) { --adm-accent: #ff7a00; }
 
 /* Setting editor cards */
 .adm-settings > * { border-top: 3px solid var(--adm-accent, var(--brand)); }
-.adm-settings > :nth-child(4n+2) { --adm-accent: #31a24c; }
-.adm-settings > :nth-child(4n+3) { --adm-accent: #8b5cf6; }
-.adm-settings > :nth-child(4n+4) { --adm-accent: #ff7a00; }
 
 /* SEO & health key-value tiles */
 .adm-stat-tiles {
@@ -1926,13 +1861,9 @@ html[data-scheme="dark"] .adm-shell .mdp-chip:not([aria-pressed="true"]) {
   padding: 12px 14px;
   border-radius: 10px;
   background: var(--surface-2);
-  border-left: 3px solid var(--adm-accent, var(--brand));
   display: grid;
   gap: 3px;
 }
-.adm-stat-tile:nth-child(4n+2) { --adm-accent: #31a24c; }
-.adm-stat-tile:nth-child(4n+3) { --adm-accent: #8b5cf6; }
-.adm-stat-tile:nth-child(4n+4) { --adm-accent: #ff7a00; }
 .adm-stat-tile span { font-size: 12px; color: var(--text-2); font-weight: 600; }
 .adm-stat-tile strong { font-size: 18px; color: var(--text-1); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
@@ -2082,3 +2013,9 @@ html[data-scheme="dark"] .adm-login {
 @media (max-width: 699px) {
   .adm-shell .adm-table thead th:not(:has(.adm-sort)) { display: none; }
 }
+
+/* Empty states: neutral lucide icon tile (v4). */
+.adm-empty-ico { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: var(--text-2); background: var(--surface-3); }
+.adm-empty-ico--sm { width: 32px; height: 32px; flex: none; }
+/* v4: no decorative motion in the console (chart bars still render, just without the rise). */
+.adm-welcome, .adm-welcome__dot, .adm-welcome__art, .adm-empty-art, .adm-chart svg rect { animation: none; }

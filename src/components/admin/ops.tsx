@@ -44,33 +44,6 @@ export function AdminDashboard() {
         <Button href="/admin/sources">Manage sources</Button>
         <Button size="sm" onClick={() => { queue.reload(); people.reload(); imports.reload(); k.reload(); c.reload(); h.reload(); fetch("/api/health").then((r) => setApi(`${r.status} ${r.ok ? "OK" : "DOWN"}`)).catch(() => setApi("unreachable")); }}>Refresh</Button>
       </Head>
-      <div className="adm-welcome">
-        <div className="adm-welcome__copy">
-          <span className="adm-welcome__eyebrow"><span className="adm-welcome__dot" aria-hidden="true" />MEET-DATE-PARTY · STAFF CONSOLE</span>
-          <h2>Good work starts with a clear view.</h2>
-          <p>Review community reports, check incoming listings and keep the platform running smoothly.</p>
-          <div className="adm-welcome__actions">
-            <Button href="/admin/queue" variant="primary">Open moderation queue</Button>
-            <Button href="/admin/events">Review events</Button>
-            <Button href="/admin/users">People</Button>
-          </div>
-        </div>
-        <svg className="adm-welcome__art" viewBox="0 0 220 150" role="img" aria-label="Colourful dashboard cards and a rising activity chart">
-          <circle cx="169" cy="42" r="29" fill="#ffd166" />
-          <circle cx="181" cy="31" r="5" fill="#fff" opacity="0.8" />
-          <circle cx="24" cy="118" r="10" fill="#34d399" opacity="0.85" />
-          <rect x="22" y="28" width="142" height="99" rx="15" fill="#fff" opacity="0.96" />
-          <rect x="36" y="42" width="52" height="9" rx="4.5" fill="#dbe8ff" />
-          <rect x="36" y="58" width="31" height="6" rx="3" fill="#c7d2e3" />
-          <rect x="37" y="94" width="17" height="21" rx="5" fill="#31a24c" />
-          <rect x="62" y="81" width="17" height="34" rx="5" fill="#0866ff" />
-          <rect x="87" y="69" width="17" height="46" rx="5" fill="#8b5cf6" />
-          <rect x="112" y="57" width="17" height="58" rx="5" fill="#ff7a00" />
-          <path d="M34 87c22-13 34-1 48-15s28-10 48-27" fill="none" stroke="#0866ff" strokeWidth="3" strokeLinecap="round" strokeDasharray="5 5" />
-          <circle cx="187" cy="102" r="17" fill="#f02849" />
-          <path d="m179 102 6 6 11-13" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </div>
       <div className="adm-chart-grid">
         <Card pad className="adm-overview-card adm-accent-red">
           <div className="adm-card-head">

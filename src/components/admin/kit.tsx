@@ -4,7 +4,7 @@ import { Fragment, Children, cloneElement, createContext, isValidElement, useCon
 import { api } from "@/lib/client";
 import type { Permission } from "@/lib/admin/permissions";
 import { Button, EmptyState, ErrorState, Modal, Skeleton } from "@/components/ui";
-import { Activity, BarChart3, CalendarDays, CircleDollarSign, Database, LayoutDashboard, Newspaper, Settings, Shield, ShieldAlert, TrendingDown, TrendingUp, Users } from "lucide-react";
+import { Activity, BarChart3, Inbox, CalendarDays, CircleDollarSign, Database, LayoutDashboard, Newspaper, Settings, Shield, ShieldAlert, TrendingDown, TrendingUp, Users } from "lucide-react";
 
 export type Accent = "blue" | "green" | "purple" | "orange" | "red" | "teal" | "pink" | "amber";
 
@@ -31,18 +31,11 @@ export function Monogram({ label, shape = "round", size = "md" }: { label: strin
 }
 
 export function EmptyIllustration({ compact = false }: { compact?: boolean }) {
+  // One icon set (lucide) in a neutral tile; the drawn multi-colour picture was retired in v4.
   return (
-    <svg className={compact ? undefined : "adm-empty-art"} viewBox="0 0 88 76" role="img" aria-label="Empty state illustration">
-      <circle cx="68" cy="18" r="10" fill="#ffd166" />
-      <circle cx="18" cy="22" r="5" fill="#c4b5fd" />
-      <circle cx="72" cy="54" r="4" fill="#6ee7b7" />
-      <rect x="14" y="22" width="60" height="42" rx="10" fill="#e7f0ff" stroke="#b9d4ff" strokeWidth="1.5" />
-      <rect x="24" y="31" width="24" height="5" rx="2.5" fill="#93c5fd" />
-      <rect x="24" y="40" width="16" height="4" rx="2" fill="#bfdbfe" />
-      <path d="M18 47h15l5 7h12l5-7h15v9a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6z" fill="#0866ff" />
-      <circle cx="58" cy="36" r="11" fill="#31a24c" />
-      <path d="m53 36 3.5 3.5 7-7.5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <span className={compact ? "adm-empty-ico adm-empty-ico--sm" : "adm-empty-ico"} aria-hidden="true">
+      <Inbox size={compact ? 18 : 24} />
+    </span>
   );
 }
 

@@ -135,3 +135,7 @@
     animation: none !important;
   }
 }
+
+/* v4: decorative motion is retired; drawn covers stay still for everyone. */
+.mdp-art-float, .mdp-art-float-delay, .mdp-art-float-fast, .mdp-art-pulse, .mdp-art-twinkle, .mdp-art-twinkle-2,
+.mdp-art-heart, .mdp-art-eq, .mdp-grad-animated { animation: none; }
