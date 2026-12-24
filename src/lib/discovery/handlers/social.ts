@@ -7,7 +7,7 @@ import { notifyModeration } from "@/lib/slack";
 import { z } from "zod";
 import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
-import { HttpError, assert, canRead, canViewProfile, rateLimit } from "@/lib/security";
+import { HttpError, assert, canRead, canViewProfile, rateLimit, requirePeopleRead } from "@/lib/security";
 import { feed } from "@/lib/queries";
 import { readMedia } from "@/lib/storage";
 import { type Ctx, type Handler, ok, body, signedIn, q, idSchema } from "../http";
@@ -298,6 +298,7 @@ async function social(ctx: Ctx) {
   if (a === "people" && ctx.method === "GET") {
     // Professional directory: only people who opted in with openToNetworking. City-level location only.
     const user = signedIn(ctx);
+    await requirePeopleRead(user.id);
     const blocked = await blockedIds(user.id);
     const where: Prisma.UserProfileWhereInput = { openToNetworking: true, user: { suspended: false }, userId: { notIn: [...blocked, user.id] } };
     const profession = q(ctx, "profession");

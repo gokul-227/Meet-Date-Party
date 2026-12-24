@@ -4,7 +4,7 @@ import { can } from "@/lib/admin/permissions";
 import { z } from "zod";
 import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
-import { HttpError, assert, rateLimit } from "@/lib/security";
+import { HttpError, assert, peopleReadAllowed, rateLimit } from "@/lib/security";
 import { type Ctx, type Handler, ok, body, signedIn, q, idSchema } from "../http";
 import { blockedIds, isBlockedPair, notify, notifyOnce, syncConversation, userCardSelect, visibleEvent, socialOutingWhere, emptyProfile } from "../social-core";
 import {
@@ -237,6 +237,7 @@ async function listOutings(ctx: Ctx, extra: Prisma.OutingWhereInput = {}) {
 /** Compatible people for an event: opted-in + looking for company, or hosting an open outing for it. */
 async function companionsForEvent(ctx: Ctx, eventId: string) {
   const me = ctx.user;
+  if (me && !(await peopleReadAllowed(me.id))) return [];
   const blocked = await blockedIds(me?.id);
   const myProfile = me ? ((await db.userProfile.findUnique({ where: { userId: me.id } })) ?? emptyProfile) : emptyProfile;
   const rsvps = await db.eventRsvp.findMany({
@@ -285,7 +286,7 @@ const pick = (u: { id: string; name: string; username: string; avatarId: string 
 
 async function peopleInCity(ctx: Ctx, cityId: string) {
   const me = ctx.user;
-  if (!me) return [];
+  if (!me || !(await peopleReadAllowed(me.id))) return [];
   const blocked = await blockedIds(me.id);
   const myProfile = (await db.userProfile.findUnique({ where: { userId: me.id } })) ?? emptyProfile;
   const rows = await db.userProfile.findMany({

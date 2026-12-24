@@ -280,3 +280,21 @@ export async function requireProductionCreatorApproval(
     "Creator verification must be approved before publishing or monetizing in production.",
   );
 }
+
+/**
+ * Hourly budget for reads that list other members (people search, networking directory, Go Together people), so one
+ * account cannot scrape every opted-in profile. Returns false once the budget is spent.
+ */
+export const PEOPLE_READS_PER_HOUR = 300;
+export async function peopleReadAllowed(userId: string) {
+  try {
+    await rateLimit("people-read:" + userId, PEOPLE_READS_PER_HOUR, 3600);
+    return true;
+  } catch (e) {
+    if (e instanceof HttpError && e.status === 429) return false;
+    throw e;
+  }
+}
+export async function requirePeopleRead(userId: string) {
+  assert(await peopleReadAllowed(userId), 429, "You have looked through a lot of profiles. Try again in an hour.");
+}

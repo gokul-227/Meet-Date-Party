@@ -12,6 +12,9 @@ import type { Ctx } from "@/lib/discovery/http";
 import { eventsHandler } from "@/lib/discovery/handlers/events";
 import { outingsHandler } from "@/lib/discovery/handlers/outings";
 import { communitiesHandler } from "@/lib/discovery/handlers/communities";
+import { searchHandler } from "@/lib/discovery/handlers/search";
+import { socialHandler } from "@/lib/discovery/handlers/social";
+import { PEOPLE_READS_PER_HOUR } from "@/lib/security";
 
 const TAG = "abl" + Math.random().toString(36).slice(2, 8);
 let me: User, others: User[] = [];
@@ -119,6 +122,26 @@ describe("abuse limits", () => {
       expect((await call(eventsHandler, guest, `events/${approvalEventId}/rsvp`, { status: "NONE" })).status).toBe(200);
     }
     expect(await db.notification.count({ where: { userId: me.id, type: "event.rsvp.request" } })).toBe(1);
+  });
+
+  it("limits how many member listings one account can read per hour", async () => {
+    await db.userProfile.create({ data: { userId: others[0].id, openToNetworking: true, headline: "findable" } });
+    const get = async (h: typeof eventsHandler, route: string) => {
+      const url = new URL("http://localhost/api/" + route);
+      const path = url.pathname.slice(5).split("/");
+      try {
+        const r = await h({ req: new Request(url), method: "GET", path, route: path.join("/"), url, user: me });
+        return { status: r!.status, body: await r!.json() };
+      } catch (e) {
+        if (e instanceof HttpError) return { status: e.status, body: null };
+        throw e;
+      }
+    };
+    const search = () => get(searchHandler, `search?q=${TAG}&type=people`);
+    expect((await search()).body.results.people.map((p: { id: string }) => p.id)).toContain(others[0].id);
+    await preload(`people-read:${me.id}`, PEOPLE_READS_PER_HOUR);
+    expect((await search()).body.results.people).toEqual([]);
+    expect((await get(socialHandler, "social/people")).status).toBe(429);
   });
 
   it("caps outing invitations per day", async () => {
