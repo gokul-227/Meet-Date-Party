@@ -50,8 +50,15 @@ test.describe("sign-up funnel improvements", () => {
 
       // A suggestion is not permission to store a home city.
       await page.goto("/welcome");
-      await page.getByRole("button", { name: "Continue", exact: true }).click();
-      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      const forward = page.getByRole("button", { name: "Continue", exact: true });
+      const heading = page.getByRole("heading", { level: 1 });
+      await forward.click();
+      await expect(heading).toBeFocused();
+      await page.getByRole("button", { name: "Back", exact: true }).click();
+      await expect(heading).toBeFocused();
+      await forward.click();
+      await forward.click();
+      await expect(heading).toBeFocused();
       const save = page.waitForRequest((req) => req.method() === "POST" && new URL(req.url()).pathname === "/api/profile/me");
       await page.getByRole("button", { name: "Show my Home" }).click();
       const payload = (await save).postDataJSON();
