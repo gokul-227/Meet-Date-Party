@@ -47,7 +47,7 @@ Admin paths use the admin host, including root and short aliases. ANY requires m
 | `/register` | all | Same form (code sign-in creates account) | Oversized artwork and duplicate branding | Compact brand and passwordless form | in-progress | seven widths | axe light and dark | auth-v4 entry and code recovery passed with fixtures, session pending |
 | `/verify-email` | all | One-button email verification using `?token=` | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
 | `/complete-profile` | pending account | Name, username and 18+/terms consent | Metadata returned 404 before consent | Compact signup card with explicit consent | in-progress | no | no | Local HTTP and consent API passed, browser pending |
-| `/welcome` | ANY | First-run onboarding: city, interests, opt-ins | Action visibility on narrow screens | Contextual shortcuts and mobile tabs | todo | no | no | pending |
+| `/welcome` | ANY | First-run onboarding: city, interests, opt-ins | Repeated wizard after signup, narrow actions | Single pass with direct return | in-progress | no | no | Signup destination unit checks passed, browser pending |
 | `/forgot-password` | all | Legacy; redirect to `/login` | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
 | `/reset-password` | all | Legacy; redirect to `/login` | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |
 | `/api/auth/oauth/[provider]/start` | all | OAuth / WorkOS sign-in flows | Inconsistent navigation and spacing | Compact public navigation and focused content | todo | no | no | pending |

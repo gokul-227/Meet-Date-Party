@@ -13,3 +13,15 @@ export function loginRedirect(path: string | null | undefined): string {
   const next = safeNextPath(path);
   return next ? "/login?next=" + encodeURIComponent(next) : "/login";
 }
+
+// A visit to /welcome can itself trigger sign-up. Never repeat the wizard on exit.
+export function welcomeDestination(path: string | undefined): string {
+  const next = safeNextPath(path);
+  return next && !/^\/(welcome|complete-profile)\/?([?#]|$)/.test(next) ? next : "/home";
+}
+
+export function profileDestination(path: string): string {
+  const next = safeNextPath(path);
+  if (!next || next === "/home" || /^\/complete-profile\/?([?#]|$)/.test(next)) return "/welcome?next=%2Fhome";
+  return next;
+}

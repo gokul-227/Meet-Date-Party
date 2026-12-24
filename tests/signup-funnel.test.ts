@@ -1,3 +1,4 @@
+import { profileDestination, welcomeDestination } from "@/lib/login-redirect";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { confirmCopyFor } from "@/lib/auth-gate/intent";
@@ -158,7 +159,16 @@ describe("sign-up funnel architecture invariants", () => {
     const auth = readFileSync("src/components/account/auth.tsx", "utf8");
     expect(auth).toContain('name="name"');
     expect(auth).toContain('name="consent" required');
-    expect(auth).toContain('next && next !== "/home" && next !== "/welcome" ? next');
+    expect(auth).toContain("onDone(profileDestination(next))");
+    for (const path of ["/pricing", "/events/one?intent=rsvp", "/welcome?next=%2Fsaved"]) {
+      expect(profileDestination(path)).toBe(path);
+    }
+    expect(profileDestination("/home")).toBe("/welcome?next=%2Fhome");
+    expect(profileDestination("/welcome")).toBe("/welcome");
+    for (const path of ["/welcome", "/welcome?next=/welcome", "/complete-profile", "//external", undefined]) {
+      expect(welcomeDestination(path)).toBe("/home");
+    }
+    expect(welcomeDestination("/saved")).toBe("/saved");
 
     const apiRoute = readFileSync("src/app/api/[...path]/route.ts", "utf8");
     expect(apiRoute).toContain('route === "auth/providers"');

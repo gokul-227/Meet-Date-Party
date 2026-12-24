@@ -1,6 +1,6 @@
 import { RelatedGuides } from "@/components/related-guides";
 import { AdminConsole, AuthScreen, DiscoveryExperience, Experience, Landing, StaffLogin, Welcome } from "@/components/lazy-entries";
-import { loginRedirect, safeNextPath } from "@/lib/login-redirect";
+import { loginRedirect, safeNextPath, welcomeDestination } from "@/lib/login-redirect";
 import { oauthErrorMessage } from "@/lib/auth-messages";
 import { CONSOLE_SCREENS } from "@/lib/admin/routes";
 import { permissionsOf, staffTier } from "@/lib/admin/permissions";
@@ -313,7 +313,7 @@ export default async function Page({
     const user = await viewer();
     if (!user) redirect("/login?next=/welcome");
     const next = (await searchParams).next;
-    const target = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/home";
+    const target = welcomeDestination(typeof next === "string" ? next : undefined);
     return <Welcome name={user.name} next={target} />;
   }
   if (route === "/login" || route === "/register") {

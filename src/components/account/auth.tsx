@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, CircleCheck, Compass, Heart, MailCheck, MailWarning, PartyPopper, Ticket, Users } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { api as request } from "@/lib/client";
+import { profileDestination } from "@/lib/login-redirect";
 import { oauthNext } from "@/lib/auth-messages";
 import { forgetRef, splitRef } from "@/lib/invites";
 import { CodeSignIn } from "./code-sign-in";
@@ -162,9 +163,7 @@ function CompleteProfileForm({
           if (ref && inviter && useInvite) payload.ref = ref;
           await request("auth/oauth/complete", payload);
           forgetRef();
-          // Resume a specific event/action/page directly; only go through skippable /welcome from default /home.
-          const target = next && next !== "/home" && next !== "/welcome" ? next : `/welcome?next=${encodeURIComponent(next || "/home")}`;
-          onDone(target);
+          onDone(profileDestination(next));
         } catch (err) {
           onError((err as Error).message || "Could not finish sign-up. Please try again.");
           setBusy(false);
