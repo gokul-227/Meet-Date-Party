@@ -46,6 +46,8 @@ const config: NextConfig = {
       {
         source: "/:path*",
         headers: [
+          // HTTPS only, every subdomain (Cloudflare terminates TLS for all of them).
+          { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "same-origin" },
           { key: "X-Frame-Options", value: "DENY" },
