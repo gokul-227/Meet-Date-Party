@@ -1,4 +1,4 @@
-STATUS: COMPLETE
+STATUS: REOPENED 2026-12-24 19:45 by coordinator. Do the two later sections of the product brief: "Added 2026-12-24 by coordinator: missing trust and compliance pages" (/help, /support, /community-guidelines, /cookies, /accessibility, security.txt) and "Owner decision ... no Impressum wording". Add their rows to ROUTE_MATRIX.md. Also answer your own two open questions as the coordinator decided: keep the labelled photo-less illustrations (they are the real cover fallback); do not merge the two guest layouts in this release. Mark this line complete again (STATUS then COMPLETE) only when done and tested.
 
 # Meet Date Party v4
 
