@@ -5,6 +5,7 @@ import { RemoteImg } from "@/components/remote-img";
 import { coverAlt, outingCover, wideCover } from "@/lib/media/covers";
 import { GateButton } from "@/components/auth-gate";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
 import type { ModuleProps } from "../router";
@@ -13,9 +14,11 @@ import { ErrorBox, OUTING_KIND_LABELS, SaveButton, Skeleton, useAction, useApi, 
 import { ShareButton } from "@/components/share/share-button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { type Outing } from "./types";
+import { ReportButton } from "@/components/safety/report-or-block";
 
 export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) {
   const askConfirm = useConfirm();
+  const router = useRouter();
   const { data: o, error, loading, reload } = useApi<Outing>(`outings/${id}`);
   const act = useAction();
   const [message, setMessage] = useState(""),
@@ -25,6 +28,8 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
     return <ErrorBox error={error || "Outing not found."} onRetry={reload} />;
   const cover = outingCover(o);
   const live = o.status === "OPEN" || o.status === "FULL";
+  // After a block the outing (or the person) disappears for both sides.
+  const leaveAfterBlock = () => router.replace("/go-together");
   async function go(path: string, data: unknown = {}) {
     if (await act.run(`outings/${id}/${path}`, data)) reload();
   }
@@ -164,6 +169,7 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
                 />
               ) : null)}
             <SaveButton targetType="OUTING" targetId={o.id} name={o.title} />
+            {me && !o.isHost && <ReportButton targetType="OUTING" targetId={o.id} person={o.host.username ? o.host : null} onBlocked={leaveAfterBlock} />}
           </div>
         </div>
       </header>
@@ -187,11 +193,13 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
               <span className="soc-grow">
                 {o.host.name} <span className="mdp-badge">Host</span>
               </span>
+              {me && !o.isHost && o.host.username && <ReportButton targetType="USER" targetId={o.host.id} person={o.host} label="Report" onBlocked={leaveAfterBlock} />}
             </div>
             {o.members.map((m) => (
               <div key={m.user.id} className="soc-row soc-line">
                 <Avatar user={m.user} />
                 <span className="soc-grow">{m.user.name}</span>
+                {me && m.user.id !== me.id && <ReportButton targetType="USER" targetId={m.user.id} person={m.user} label="Report" onBlocked={reload} />}
                 {o.isHost && live && (
                   <button
                     className="mdp-btn"
@@ -218,6 +226,7 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
                         <div className="mdp-muted">“{m.message}”</div>
                       )}
                     </div>
+                    <ReportButton targetType="USER" targetId={m.user.id} person={m.user} label="Report" onBlocked={reload} />
                     {m.status === "REQUESTED" && (
                       <div className="soc-answer">
                         <button

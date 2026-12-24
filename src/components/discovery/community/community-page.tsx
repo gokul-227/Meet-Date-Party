@@ -27,6 +27,7 @@ import {
 import { ShareButton } from "@/components/share/share-button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { type Community } from "./types";
+import { ReportButton } from "@/components/safety/report-or-block";
 import { Discussion } from "./discussion";
 import { Members } from "./members";
 import { CommunityEvents, NextCommunityEvents } from "./events";
@@ -163,6 +164,7 @@ export function CommunityPage({
               note={c.visibility === "PRIVATE" ? "This community is private. People with the link can ask to join." : undefined}
             />
             <SaveButton targetType="COMMUNITY" targetId={c.id} name={c.name} />
+            {me && c.myRole !== "OWNER" && <ReportButton targetType="COMMUNITY" targetId={c.id} />}
           </div>
         </div>
         <div
@@ -267,6 +269,7 @@ export function CommunityPage({
               slug={slug}
               canManage={!!c.canManage}
               isOwner={c.myRole === "OWNER"}
+              meId={me.id}
             />
           )}
           {tab === "events" && <CommunityEvents slug={slug} />}
