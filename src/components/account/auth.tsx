@@ -357,7 +357,7 @@ export function AuthPanel({
   const isSignIn = route === "/login" || route === "/register";
   const nextQ = next && next !== "/home" ? "?next=" + encodeURIComponent(next) : "";
   return (
-    <div className="acc-auth">
+    <div className={isSignIn ? "acc-auth acc-entry" : "acc-auth"}>
       <div className="acc-auth__intro">
         <Link href="/" className="acc-auth__brand" aria-label="Meet-Date-Party home">
           <span className="acc-auth__logo" aria-hidden="true">
@@ -365,45 +365,51 @@ export function AuthPanel({
           </span>
           <span>
             <b>Meet-Date-Party</b>
-            <small>Go out. Meet people. Fall for someone.</small>
+            {!isSignIn && <small>Go out. Meet people. Fall for someone.</small>}
           </span>
         </Link>
-        <div className="acc-auth__art"><FriendsOutArt /></div>
-        <p className="acc-auth__headline">
-          Meet people near you.
-        </p>
-        <p className="acc-auth__para">
-          Find local events, make plans with friends or meet someone for a date.
-        </p>
-        <ul className="acc-auth__perks">
-          <li>
-            <span className="acc-auth__perk-icon" aria-hidden="true">
-              <CalendarDays size={22} />
-            </span>
-            <span>
-              <b>Discover events and nightlife</b>
-              <small>Concerts, parties, workshops and venues in your city.</small>
-            </span>
-          </li>
-          <li>
-            <span className="acc-auth__perk-icon" aria-hidden="true">
-              <Users size={22} />
-            </span>
-            <span>
-              <b>Go out together</b>
-              <small>Join communities and find people who want to go to the same event.</small>
-            </span>
-          </li>
-          <li>
-            <span className="acc-auth__perk-icon" aria-hidden="true">
-              <PartyPopper size={22} />
-            </span>
-            <span>
-              <b>Date on your own terms</b>
-              <small>Meet people who share your plans, with safety tools built in.</small>
-            </span>
-          </li>
-        </ul>
+        {isSignIn ? (
+          <p className="acc-entry__value">Find local events and meet people who want to go too.</p>
+        ) : (
+          <>
+            <div className="acc-auth__art"><FriendsOutArt /></div>
+            <p className="acc-auth__headline">
+              Meet people near you.
+            </p>
+            <p className="acc-auth__para">
+              Find local events, make plans with friends or meet someone for a date.
+            </p>
+            <ul className="acc-auth__perks">
+              <li>
+                <span className="acc-auth__perk-icon" aria-hidden="true">
+                  <CalendarDays size={22} />
+                </span>
+                <span>
+                  <b>Discover events and nightlife</b>
+                  <small>Concerts, parties, workshops and venues in your city.</small>
+                </span>
+              </li>
+              <li>
+                <span className="acc-auth__perk-icon" aria-hidden="true">
+                  <Users size={22} />
+                </span>
+                <span>
+                  <b>Go out together</b>
+                  <small>Join communities and find people who want to go to the same event.</small>
+                </span>
+              </li>
+              <li>
+                <span className="acc-auth__perk-icon" aria-hidden="true">
+                  <PartyPopper size={22} />
+                </span>
+                <span>
+                  <b>Date on your own terms</b>
+                  <small>Meet people who share your plans, with safety tools built in.</small>
+                </span>
+              </li>
+            </ul>
+          </>
+        )}
       </div>
       <div className="acc-auth__side">
         <Card className="acc-auth__card" aria-labelledby="acc-auth-title">
