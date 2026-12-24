@@ -31,6 +31,8 @@
 .hfy-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .hfy-head h2 { font-size: 18px; margin: 0; }
 .hfy-head a { color: var(--brand-text); font-weight: 600; white-space: nowrap; }
+/* 44px tap area without moving the row: padding grows the target, the negative margin gives the space back. */
+.hfy-head a { display: inline-block; padding-block: 12px; margin-block: -12px; }
 .hfy-evs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 /* Four events: two rows of two instead of three and a lone one. */
 @media (min-width: 721px) { .hfy .hfy-evs:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

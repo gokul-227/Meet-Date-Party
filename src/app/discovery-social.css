@@ -17,6 +17,8 @@
 .soc-center { text-align: center; }
 .soc-link { background: none; border: 0; color: var(--brand-text); font-weight: 600; cursor: pointer; padding: 0; text-decoration: none; }
 .soc-link:hover { text-decoration: underline; background: none; }
+/* Section "See all" links: 44px tap area, same layout. */
+.soc-between > a.soc-link { display: inline-block; padding-block: 12px; margin-block: -12px; }
 .soc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .soc-narrow { max-width: var(--feed-w); margin: 0 auto; width: 100%; }
 .soc-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
