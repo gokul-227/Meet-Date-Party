@@ -2,6 +2,8 @@
 
 Admin paths use the admin host, including root and short aliases. ANY requires membership. Every row was reviewed in the browser via the shared Chrome MCP (screenshots under portfolio-program/evidence/mdp/after). Loading and error boundaries are rendered and asserted in tests/state-boundaries.test.tsx.
 
+How to read this table: most rows share one of a few problem/design pairs because routes of the same family (public directory, member hub, settings, admin) got the same layout change. Those columns describe the family change, not a separate finding per route. Use the table as a checklist and the screenshots as the evidence for each route. The "vitest 881 pass" figure was recorded when the table was written. Later runs have more tests (901 at release, with 15 tests that need a database run in CI).
+
 | URL | Role | Purpose | Current UX problems | V4 design | Status | Responsive checked | A11y checked | Tests |
 |---|---|---|---|---|---|---|---|---|
 | `/` | all | Landing and sign-in | Duplicate actions and oversized artwork | Direct discovery links, email sign-in and FAQ | done | 390, 1440 + overflow sweep 360–1920 | axe 2.1 AA ok + dark | vitest 881 pass; lint; tsc; build |
