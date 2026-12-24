@@ -7,6 +7,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { fileTypeFromBuffer } from "file-type";
 import sharp from "sharp";
+import { stripMp4Metadata } from "./media/video-metadata";
 import { db } from "./db";
 import { assert, token, HttpError, canRead, canViewProfile, isBlockedEitherWay } from "./security";
 import { explicitVisible, isExplicit } from "./discovery/adult-content";
@@ -66,7 +67,12 @@ export async function storeMedia(user: User, file: File, purpose: string) {
     400,
     "Profile images must be images.",
   );
-  const buffer = type.mime.startsWith("image/") ? await sanitizeImage(original, type.mime) : original;
+  // Location and device metadata never reach storage: images are re-encoded, MP4 metadata boxes are blanked.
+  const buffer = type.mime.startsWith("image/")
+    ? await sanitizeImage(original, type.mime)
+    : type.mime === "video/mp4"
+      ? stripMp4Metadata(original)
+      : original;
   const key = token() + "." + type.ext;
   if (process.env.MEDIA_DRIVER === "s3") {
     assert(process.env.S3_BUCKET, 503, "Storage is not configured.");
