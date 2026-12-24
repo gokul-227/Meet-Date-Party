@@ -26,6 +26,6 @@ async function main(){
  await db.notification.upsert({where:{id:'notification-welcome'},update:{},create:{id:'notification-welcome',userId:'user-alex',type:'welcome',text:'Welcome to your little corner of the internet. Find a creator you love.',href:'/explore'}});
  const c=await db.conversation.upsert({where:{pairKey:'user-alex:user-maya'},update:{},create:{id:'conversation-welcome',pairKey:'user-alex:user-maya',participants:{create:[{userId:'user-alex'},{userId:'user-maya'}]}}});
  await db.message.upsert({where:{id:'message-welcome'},update:{},create:{id:'message-welcome',conversationId:c.id,senderId:'user-maya',body:'Hey Alex! Welcome to my studio. I’m glad you’re here. What kind of creative work do you enjoy?'}});
- console.log('Seeded fictional FollowersOnly accounts and original artwork. Password is documented in README for local development.');
+ console.log('Seeded fictional FollowersOnly accounts and original artwork. Sign in with an email code; locally the code is written to .local/mail (see README).');
 }
 main().finally(()=>db.$disconnect());
