@@ -1838,7 +1838,6 @@ html[data-scheme="dark"] .adm-title-icon {
   border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--shadow-card);
-  border-top: 4px solid var(--adm-accent, var(--brand));
 }
 .adm-shell .adm-plan-card h2 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .adm-plan-card__price { font-size: 24px; font-weight: 700; color: color-mix(in srgb, var(--adm-accent, var(--brand)) 88%, var(--text-1)); font-variant-numeric: tabular-nums; }
@@ -1849,7 +1848,7 @@ html[data-scheme="dark"] .adm-title-icon {
 .adm-tiers > div:nth-child(3) { --adm-accent: var(--brand); }
 
 /* Setting editor cards */
-.adm-settings > * { border-top: 3px solid var(--adm-accent, var(--brand)); }
+
 
 /* SEO & health key-value tiles */
 .adm-stat-tiles {
