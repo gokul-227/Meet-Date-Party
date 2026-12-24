@@ -5,6 +5,7 @@ import { directAccess, visiblePeer } from "@/lib/discovery/chat-access";
 import { limitFor } from "@/lib/discovery/admin-moderation";
 import { assertSelfConfirmAllowed, selfConfirmAllowed } from "@/lib/payments";
 import { recordReferral } from "@/lib/invites-server";
+import { notifyOnce } from "@/lib/discovery/social-core";
 import { legacyActionPermission, requirePermission } from "@/lib/admin/permissions";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
@@ -830,7 +831,7 @@ async function handler(
               ? await db.like.createMany({ data: [data], skipDuplicates: true })
               : await db.bookmark.createMany({ data: [data], skipDuplicates: true });
             if (added.count && path[2] === "like" && post.authorId !== user.id)
-              await notification(
+              await notifyOnce(
                 post.authorId,
                 "like",
                 `${user.name} liked your post.`,
@@ -885,7 +886,7 @@ async function handler(
           await db.follow.create({
             data: { followerId: user.id, followedId: creatorId },
           });
-          await notification(
+          await notifyOnce(
             creatorId,
             "follow",
             `${user.name} followed you.`,

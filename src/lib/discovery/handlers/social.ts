@@ -12,7 +12,7 @@ import { feed } from "@/lib/queries";
 import { readMedia } from "@/lib/storage";
 import { type Ctx, type Handler, ok, body, signedIn, q, idSchema } from "../http";
 import { INTENTS, MUSIC_GENRES } from "../taxonomy";
-import { blockedIds, isBlockedPair, notify, notifyNewMessage, syncConversation, userCardSelect, verified, visibleEvent, socialEventWhere, socialOutingWhere } from "../social-core";
+import { blockedIds, isBlockedPair, notify, notifyOnce, notifyNewMessage, syncConversation, userCardSelect, verified, visibleEvent, socialEventWhere, socialOutingWhere } from "../social-core";
 import { REACTION_KINDS, STORY_TTL_MS, storyActive } from "../social-logic";
 
 const tags = (max: number) => z.array(z.string().trim().toLowerCase().min(1).max(40)).max(max).transform((xs) => [...new Set(xs)]);
@@ -222,7 +222,7 @@ async function social(ctx: Ctx) {
     else {
       const added = await db.like.createMany({ data: [{ ...where.postId_userId, kind: d.kind }], skipDuplicates: true });
       if (!added.count) await db.like.updateMany({ where: where.postId_userId, data: { kind: d.kind } });
-      if (added.count && post.authorId !== user.id) await notify(post.authorId, "like", `${user.name} reacted to your post.`, postHref(post));
+      if (added.count && post.authorId !== user.id) await notifyOnce(post.authorId, "like", `${user.name} reacted to your post.`, postHref(post));
     }
     return ok(await reactionSummary(post.id, user.id));
   }
