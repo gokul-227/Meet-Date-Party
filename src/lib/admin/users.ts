@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
 import { notifySecurity } from "@/lib/slack";
 import { purgeUser } from "@/lib/account/deletion";
+import { datingAgeLock, liftDatingAgeLock } from "@/lib/account/dating";
 import { type Actor, audited, ci, notSelf, paged, paging, writeAudit } from "./core";
 import type { StaffRole } from "./permissions";
 
@@ -93,7 +94,7 @@ export async function userDetail(id: string) {
     },
   });
   if (!u) throw new HttpError(404, "User not found.");
-  const [lastSession, subscriptions, audience, purchases, tips, reportsAgainst, audits, slack] = await Promise.all([
+  const [lastSession, subscriptions, audience, purchases, tips, reportsAgainst, audits, slack, ageLock] = await Promise.all([
     db.session.findFirst({ where: { userId: id }, orderBy: { createdAt: "desc" }, select: { createdAt: true, expiresAt: true } }),
     db.subscription.findMany({ where: { subscriberId: id }, take: 20, orderBy: { createdAt: "desc" }, select: { id: true, status: true, priceCents: true, currency: true, currentPeriodEnd: true, renew: true, creator: { select: { username: true } } } }),
     db.subscription.count({ where: { creatorId: id, status: "ACTIVE" } }),
@@ -102,8 +103,13 @@ export async function userDetail(id: string) {
     db.report.count({ where: { targetType: "USER", targetId: id } }),
     db.auditLog.findMany({ where: { targetId: id }, orderBy: { createdAt: "desc" }, take: 20, include: { actor: { select: { username: true } } } }),
     db.slackIdentity.count({ where: { userId: id } }),
+    datingAgeLock(id).catch(() => null),
   ]);
-  return { user: masked(u), lastSession, entitlements: { subscriptions, purchases, tips, activeSubscribers: audience }, reportsAgainst, audits, slackLinks: slack };
+  return {
+    user: masked(u), lastSession, entitlements: { subscriptions, purchases, tips, activeSubscribers: audience }, reportsAgainst, audits, slackLinks: slack,
+    // OD-1: set when the member gave an under-18 birth date in dating; MODERATOR+ can lift it after review.
+    datingAgeLockedAt: ageLock || null,
+  };
 }
 
 async function target(id: string) {
@@ -142,6 +148,15 @@ export async function clearProfile(actor: Actor, id: string, reason = "", via = 
     await tx.userProfile.updateMany({ where: { userId: id }, data: { bio: "", headline: "", company: "", profession: "" } });
     await tx.creatorProfile.updateMany({ where: { userId: id }, data: { bio: "", coverId: null } });
   }, `@${u.username} ${reason}`.trim());
+  return { ok: true };
+}
+
+/** OD-1: lift the dating lock set by an under-18 birth date (e.g. a proven typo), after review. Audited. */
+export async function liftDatingAgeLockFor(actor: Actor, id: string, reason = "", via = "console") {
+  notSelf(actor, id);
+  const u = await target(id);
+  if (!(await liftDatingAgeLock(id))) throw new HttpError(409, "This member's dating is not locked.");
+  await writeAudit(actor, "admin.user.dating-age-unlock", id, `@${u.username} ${reason}`.trim(), via);
   return { ok: true };
 }
 

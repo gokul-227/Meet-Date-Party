@@ -44,6 +44,7 @@ await query(await readFile("migrations/002_unified_identity.sql", "utf8"));
 await query(await readFile("migrations/003_intentions_prompts_safety.sql", "utf8"));
 await query(await readFile("migrations/004_account_deletion.sql", "utf8"));
 await query(await readFile("migrations/005_shared_blocks.sql", "utf8"));
+await query(await readFile("migrations/006_age_gate_locks.sql", "utf8"));
 const password = "ControlledIdentity!2026";
 async function person(
   email = "social-" + randomUUID() + "@example.test",
@@ -142,6 +143,28 @@ test("adult enrollment persists an explicit identity mapping; birthday and concu
   );
   assert.ok(u.email_verified);
   assert.equal(u.role, "user");
+  assert.equal((await unifiedBootstrap(p.req)).enrollmentRequired, false);
+});
+test("an under-18 birth date locks dating for the account; retrying with an adult date is refused", async () => {
+  const p = await person();
+  const minor = new Date();
+  minor.setUTCFullYear(minor.getUTCFullYear() - 15);
+  await rejected(() => enrollUnified(p.req, minor.toISOString().slice(0, 10)), 403);
+  await rejected(() => enrollUnified(p.req, "1990-06-01"), 403);
+  const boot = await unifiedBootstrap(p.req);
+  assert.match(String(boot.ageLocked), /only for adults aged 18 and over/);
+  assert.equal(
+    (await query("SELECT count(*) n FROM identity_links WHERE fo_user_id=$1", [p.id])).rows[0].n,
+    "0",
+  );
+  // Typos (today's date: age 0) only ask to check the date and do not lock.
+  const typo = await person();
+  await rejected(() => enrollUnified(typo.req, new Date().toISOString().slice(0, 10)), 400);
+  assert.equal((await unifiedBootstrap(typo.req)).ageLocked, null);
+  await enrollUnified(typo.req, "1990-06-01");
+  // After staff lift the lock, the adult date is accepted.
+  await query("DELETE FROM age_gate_locks WHERE fo_user_id=$1", [p.id]);
+  await enrollUnified(p.req, "1990-06-01");
   assert.equal((await unifiedBootstrap(p.req)).enrollmentRequired, false);
 });
 test("new enrollment with an existing matching email creates a separate identity instead of taking over data", async () => {

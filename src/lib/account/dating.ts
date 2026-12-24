@@ -42,6 +42,10 @@ export async function hideDatingProfile(foUserId: string) {
  * personal profile fields are cleared now. The sweep cancels Stripe subscriptions, deletes photos and blanks messages.
  */
 export async function markDatingDeleted(foUserId: string) {
+  // The under-18 lock names only this account; it has no use once the account is gone.
+  await datingPool()?.query("DELETE FROM age_gate_locks WHERE fo_user_id=$1", [foUserId]).catch((e) => {
+    if ((e as { code?: string }).code !== "42P01") throw e;
+  });
   const id = await datingUserId(foUserId);
   if (!id) return false;
   const p = datingPool()!;
@@ -86,4 +90,27 @@ export async function exportDating(foUserId: string) {
     reportsFiled: await rows("SELECT id,target_id,reason,status,created_at FROM reports WHERE reporter_id=$1"),
     subscriptions: await rows("SELECT id,plan,status,expires_at,created_at FROM subscriptions WHERE user_id=$1"),
   };
+}
+
+/**
+ * Under-18 dating lock (owner decision OD-1). `null` when the dating database is not configured or has no lock table
+ * yet; otherwise when the lock was set, or false when there is none.
+ */
+export async function datingAgeLock(foUserId: string): Promise<Date | false | null> {
+  const p = datingPool();
+  if (!p) return null;
+  try {
+    const r = await p.query("SELECT created_at FROM age_gate_locks WHERE fo_user_id=$1", [foUserId]);
+    return r.rows[0] ? new Date(r.rows[0].created_at) : false;
+  } catch (e) {
+    if ((e as { code?: string }).code === "42P01") return null;
+    throw e;
+  }
+}
+
+/** Lift the under-18 lock after staff review. True when a lock was removed. */
+export async function liftDatingAgeLock(foUserId: string) {
+  const p = datingPool();
+  if (!p) return false;
+  return ((await p.query("DELETE FROM age_gate_locks WHERE fo_user_id=$1", [foUserId])).rowCount ?? 0) > 0;
 }

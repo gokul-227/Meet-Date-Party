@@ -45,6 +45,7 @@ erDiagram
 | `billing_events` | Unique provider event ID for webhook idempotency |
 | `reports`, `blocks` | Moderation reports; unique directional block with self-block prevention |
 | `moderation_actions`, `audit_events` | Auditable actor/action/target records; moderation reason |
+| `age_gate_locks` | Shared accounts locked out of dating after an under-18 birth date (account id and time only); lifted by MODERATOR+ staff in the console, audited |
 | `verification_records` | Extension point for verification workflow; automatic identity verification is not implemented |
 | `interests`, `user_interests` | Normalized taxonomy extension; current profile API stores selected interests in `profiles.interests` |
 | `schema_migrations` | Migration filename and applied timestamp |

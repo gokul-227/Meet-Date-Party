@@ -1549,12 +1549,14 @@ export default function DatingApp({ socialUser }: { socialUser: SocialUser }) {
   const [ready, setReady] = useState(false),
     [enroll, setEnroll] = useState(false),
     [pending, setPending] = useState<string | null>(null),
+    [locked, setLocked] = useState<string | null>(null),
     [error, setError] = useState("");
   const bootstrap = useCallback(async () => {
     try {
       const d = await api("/unified/me");
       setEnroll(d.enrollmentRequired);
       setPending(d.pendingDeletion?.scheduledFor ?? null);
+      setLocked(d.ageLocked ?? null);
       setReady(true);
       setError("");
     } catch (e: any) {
@@ -1604,6 +1606,11 @@ export default function DatingApp({ socialUser }: { socialUser: SocialUser }) {
                     Restore my dating profile
                   </button>
                 </p>
+              </div>
+            ) : locked ? (
+              <div className="dating-enroll" role="status">
+                <h1>Dating is not available on this account</h1>
+                <p>{locked}</p>
               </div>
             ) : (
               <Enrollment onDone={() => void bootstrap()} />

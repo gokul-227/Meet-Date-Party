@@ -153,6 +153,7 @@ export async function unifiedBootstrap(r: FastifyRequest) {
   const identity = await sharedIdentity(r),
     user = await mapped(identity);
   const pending = user ? undefined : await pendingDeletion(identity.id);
+  const locked = !user && !pending && (await ageLocked(identity.id));
   if (
     !user &&
     !pending &&
@@ -165,6 +166,8 @@ export async function unifiedBootstrap(r: FastifyRequest) {
     reject(403, "Your dating profile is suspended");
   return {
     enrollmentRequired: !user && !pending,
+    // Under-18 lock (OD-1): the client shows AGE_LOCK_MESSAGE instead of the birth-date form.
+    ageLocked: locked ? AGE_LOCK_MESSAGE : null,
     // Grace period running: the client offers "Restore my dating profile" (POST /unified/restore).
     pendingDeletion: pending ? { scheduledFor: pending.deletion_scheduled_for } : null,
     datingUserId: user?.id ?? null,
@@ -176,10 +179,26 @@ export async function unifiedBootstrap(r: FastifyRequest) {
     },
   };
 }
+export const AGE_LOCK_MESSAGE =
+  "Dating on Meet-Date-Party is only for adults aged 18 and over. If you entered your birth date by mistake, contact contact@meet-date-party.com.";
+/** True when an under-18 birth date locked dating for this shared account (owner decision OD-1). */
+export async function ageLocked(foUserId: string) {
+  return Boolean((await query("SELECT 1 FROM age_gate_locks WHERE fo_user_id=$1", [foUserId])).rowCount);
+}
 export async function enrollUnified(r: FastifyRequest, dob: string) {
   const identity = await sharedIdentity(r);
-  if (!Number.isInteger(age(dob)) || age(dob) < 18 || age(dob) > 100)
-    reject(400, "Dating is available to adults aged 18 and over");
+  if ((await query("SELECT 1 FROM identity_links WHERE fo_user_id=$1", [identity.id])).rowCount)
+    reject(409, "A dating profile is already linked to this account");
+  if (await ageLocked(identity.id)) reject(403, AGE_LOCK_MESSAGE);
+  const years = age(dob);
+  // A plausible minor's date (13-17) locks the account: retrying with an older date must not work. Dates that give
+  // 0-12 or over 100 are most likely typos (today's date, a wrong year) and only ask to check the date.
+  if (Number.isInteger(years) && years >= 13 && years < 18) {
+    await query("INSERT INTO age_gate_locks(fo_user_id) VALUES($1) ON CONFLICT DO NOTHING", [identity.id]);
+    reject(403, AGE_LOCK_MESSAGE);
+  }
+  if (!Number.isInteger(years) || years < 18 || years > 100)
+    reject(400, "Please check your date of birth. Dating is available to adults aged 18 and over.");
   return transaction(async (q) => {
     await q("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [
       "unified:" + identity.id,
