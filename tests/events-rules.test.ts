@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canViewEvent, canRsvp, canManage, submissionStatus, decideRsvp, approvalStatus, pickPromotions, validRrule, describeRrule, repeatChoices, ticketCode, normalizeTicketCode, type AccessEvent } from "@/lib/discovery/events-rules";
+import { canViewEvent, canRsvp, canManage, submissionStatus, editNeedsReview, decideRsvp, approvalStatus, pickPromotions, validRrule, describeRrule, repeatChoices, ticketCode, normalizeTicketCode, type AccessEvent } from "@/lib/discovery/events-rules";
 import { presetRange, monthRange, encodeDateCursor, decodeDateCursor, decodeOffset, zonedParts } from "@/lib/discovery/events-dates";
 import { buildIcs, foldLine } from "@/lib/discovery/events-ics";
 import { randomBytes } from "node:crypto";
@@ -171,5 +171,29 @@ describe("repeat choices in the event form", () => {
       expect(validRrule(rule)).toBe(true);
       expect(label).toBeTruthy();
     }
+  });
+});
+
+describe("editNeedsReview (OD-4)", () => {
+  const ev = { isAdult: false, category: "social", visibility: "PUBLIC" as const, title: "Brunch", description: "Hi", imageUrl: null, venueId: null, venueName: "Garden", status: "PUBLISHED" as const };
+  it("sends content edits of a published public event back to review only when every event is reviewed", () => {
+    expect(editNeedsReview(ev, { ...ev, title: "Something else" }, false, true)).toBe(true);
+    expect(editNeedsReview(ev, { ...ev, description: "Changed" }, false, true)).toBe(true);
+    expect(editNeedsReview(ev, { ...ev, imageUrl: "https://example.test/x.jpg" }, false, true)).toBe(true);
+    expect(editNeedsReview(ev, { ...ev, venueName: "Elsewhere" }, false, true)).toBe(true);
+    expect(editNeedsReview(ev, { ...ev, title: "Something else" }, false, false)).toBe(false);
+    expect(editNeedsReview(ev, { ...ev, description: "" }, false, true)).toBe(true);
+    expect(editNeedsReview({ ...ev, description: null }, { ...ev, description: "" }, false, true)).toBe(false);
+  });
+  it("never for staff, unpublished or invitation-only events, or edits that leave reviewed fields alone", () => {
+    expect(editNeedsReview(ev, { ...ev, title: "X" }, true, true)).toBe(false);
+    expect(editNeedsReview({ ...ev, status: "PENDING_REVIEW" }, { ...ev, title: "X" }, false, true)).toBe(false);
+    expect(editNeedsReview({ ...ev, visibility: "PRIVATE" }, { ...ev, visibility: "PRIVATE", title: "X" }, false, true)).toBe(false);
+    expect(editNeedsReview(ev, { ...ev }, false, true)).toBe(false);
+  });
+  it("keeps the earlier rule: becoming adult-only or public needs review", () => {
+    expect(editNeedsReview(ev, { ...ev, isAdult: true }, false, false)).toBe(true);
+    expect(editNeedsReview({ ...ev, visibility: "PRIVATE" }, ev, false, true)).toBe(true);
+    expect(editNeedsReview({ ...ev, visibility: "PRIVATE" }, ev, false, false)).toBe(false);
   });
 });

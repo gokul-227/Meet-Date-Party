@@ -64,6 +64,22 @@ export function submissionStatus(input: { isAdult: boolean; category: string; vi
   return "PUBLISHED";
 }
 
+type ReviewedFields = { isAdult: boolean; category: string; visibility: Visibility; title: string; description?: string | null; imageUrl?: string | null; venueId?: string | null; venueName?: string | null };
+/**
+ * Whether an edit sends a PUBLISHED event back to review. Staff edits never do. Changing what made an event need
+ * review (adult, category, visibility) does whenever the new version needs review. With "Review new events first"
+ * on, a public event whose title, description, image or venue changes is reviewed again too (owner decision OD-4),
+ * so an approved event cannot be swapped for something else afterwards. Guests keep their RSVPs.
+ */
+export function editNeedsReview(before: ReviewedFields & { status: EventStatusT }, after: ReviewedFields, viewerIsAdmin: boolean, reviewAll = false): boolean {
+  if (viewerIsAdmin || before.status !== "PUBLISHED") return false;
+  if (submissionStatus(after, false, reviewAll) !== "PENDING_REVIEW") return false;
+  const same = (a?: string | null, b?: string | null) => (a ?? "") === (b ?? "");
+  const gate = before.isAdult !== after.isAdult || before.category !== after.category || before.visibility !== after.visibility;
+  const content = !same(before.title, after.title) || !same(before.description, after.description) || !same(before.imageUrl, after.imageUrl) || !same(before.venueId, after.venueId) || !same(before.venueName, after.venueName);
+  return gate || (reviewAll && after.visibility === "PUBLIC" && content);
+}
+
 /** Statuses that take a capacity seat. */
 export const SEAT_STATUSES: RsvpStatusT[] = ["GOING"];
 export const ACTIVE_STATUSES: RsvpStatusT[] = ["INTERESTED", "GOING", "WAITLIST", "PENDING_APPROVAL"];

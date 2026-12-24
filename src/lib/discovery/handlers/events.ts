@@ -31,7 +31,7 @@ import { idsNear, validNear } from "../geo";
 import { EVENT_CATEGORY_SLUGS, MUSIC_GENRES, NIGHTLIFE_CATEGORIES, NIGHTLIFE_VENUE_CATEGORIES, qualifiesForNightlife } from "../taxonomy";
 import { asPreset, decodeDateCursor, decodeOffset, encodeDateCursor, encodeOffset, monthRange, presetRange, safeTimezone } from "../events-dates";
 import { setting } from "@/lib/platform-settings";
-import { ACTIVE_STATUSES, approvalStatus, canManage, canRsvp, canViewEvent, decideRsvp, describeRrule, normalizeTicketCode, pickPromotions, submissionStatus, ticketCode, validRrule, type AccessFacts } from "../events-rules";
+import { ACTIVE_STATUSES, approvalStatus, canManage, canRsvp, canViewEvent, decideRsvp, describeRrule, normalizeTicketCode, pickPromotions, editNeedsReview, submissionStatus, ticketCode, validRrule, type AccessFacts } from "../events-rules";
 import { buildIcs } from "../events-ics";
 import { blockedIds, eventCard, eventCardInclude, isAdminUser, isBlockedPair, notify, notifyAdmins, personSelect, rsvpCounts, sourceBadge } from "../events-data";
 
@@ -512,8 +512,7 @@ async function updateEvent(ctx: Ctx, e: FullEvent) {
   const refs = await resolveRefs(u, { ...input, organizerId: input.organizerId === undefined ? e.organizerId : input.organizerId });
   const data = eventData(input, refs);
   let status = e.status;
-  const needsReview = submissionStatus({ isAdult: data.isAdult, category: data.category, visibility: data.visibility }, isAdminUser(u)) === "PENDING_REVIEW";
-  if (needsReview && e.status === "PUBLISHED" && !(e.isAdult === data.isAdult && e.category === data.category && e.visibility === data.visibility)) status = "PENDING_REVIEW";
+  if (editNeedsReview(e, data, isAdminUser(u), await setting("events.requireReview", false))) status = "PENDING_REVIEW";
   let inviteRaw: string | null = null;
   let inviteToken = e.inviteToken;
   if (data.visibility === "PUBLIC") inviteToken = null;
