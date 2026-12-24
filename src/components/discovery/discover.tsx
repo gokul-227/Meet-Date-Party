@@ -2,7 +2,7 @@
 // Discover hub (phase 15): /discover (hub for the selected city), /discover/search?q= (tabbed global search),
 // /cities (featured cities) and /cities/:slug (hub for one city; readable aliases such as /cities/zurich-ch are
 // replaced by the canonical URL the API returns).
-import { GateButton, JoinCard } from "@/components/auth-gate";
+import { AuthGate, GateButton, JoinCard } from "@/components/auth-gate";
 import { thingsToDoHref } from "@/lib/things-to-do";
 import "@/app/discovery-discover.css";
 import Link from "next/link";
@@ -241,7 +241,7 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
 
       {d && (
         <>
-          {(d.trending.length > 0 || d.upcoming.length === 0) && (
+          {d.trending.length > 0 && (
           <section aria-labelledby="dsc-trend">
             <div className="dsc-head">
               <h2 id="dsc-trend">
@@ -249,15 +249,11 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
               </h2>
               <Link href={city ? `/events?city=${city.slug}` : "/events"}>See all events</Link>
             </div>
-            {d.trending.length ? (
               <div className="mdp-grid">
                 {d.trending.map((e) => (
                   <EventTile key={e.id} e={e} />
                 ))}
               </div>
-            ) : (
-              <Empty art="calendar" title="Nothing is trending yet">Trending is ranked by RSVPs from the last 7 days. It fills in as people RSVP to events.</Empty>
-            )}
           </section>
           )}
 
@@ -276,11 +272,15 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
             </section>
           )}
           {d.trending.length === 0 && d.upcoming.length === 0 && (
-            <Empty art="calendar" title="No upcoming events here yet">
-              Events arrive from organizer submissions and administrator imports. <Link href="/events/new">Submit an event</Link>
+            <Empty art="calendar" title="No events listed in the next 30 days">
+              <Link className="mdp-btn" href="/cities">Browse other cities</Link>{" "}
+              <AuthGate action="create" title="Sign up to submit an event" payload={{ kind: "nav", href: "/events/new" }}>
+                <Link className="mdp-btn" href="/events/new">Submit an event</Link>
+              </AuthGate>
             </Empty>
           )}
 
+          {d.totalUpcoming > 0 && (
           <section aria-labelledby="dsc-cats">
             <div className="dsc-head">
               <h2 id="dsc-cats">Browse by category</h2>
@@ -290,6 +290,7 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
             </div>
             <CategoryBrowser categories={d.categories} />
           </section>
+          )}
 
           {me && (
             <section aria-labelledby="dsc-recs">
@@ -329,8 +330,15 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
                     </Link>
                   ))}
                 </div>
+              ) : city ? (
+                <>
+                  <p className="mdp-muted">No places listed in {city.name} yet.</p>
+                  <AuthGate action="create" title="Sign up to add a place" payload={{ kind: "nav", href: "/venues/new" }}>
+                    <Link className="mdp-btn" href="/venues/new">Add a place</Link>
+                  </AuthGate>
+                </>
               ) : (
-                <p className="mdp-muted">{city ? "No places imported for this city yet. Places come from OpenStreetMap imports and owner submissions." : "Choose a city to browse places."}</p>
+                <p className="mdp-muted">Choose a city to browse places.</p>
               )}
             </div>
             <div className="mdp-card">
