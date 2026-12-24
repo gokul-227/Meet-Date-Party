@@ -1,15 +1,13 @@
 import { test, expect } from "@playwright/test";
 import { testPng } from "./test-image";
-import { codeLogin, seedCode, signUpWithCode } from "./code-login";
+import { codeLogin, requestCodeInUi, seedCode, signUpWithCode } from "./code-login";
 const origin = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 const credentials = { email: "alex@followersonly.test" };
 test("subscriber signs in through UI, reads feed and updates profile", async ({
   page,
 }) => {
   await page.goto("/login");
-  await page.getByLabel("Email address", { exact: true }).fill(credentials.email);
-  await page.getByRole("button", { name: "Email me a sign-in code" }).click();
-  await expect(page.getByLabel("6-digit code")).toBeVisible();
+  await requestCodeInUi(page, credentials.email);
   // Replace the mailed code with a known one (newest code wins), then type it.
   const code = await seedCode(credentials.email);
   await page.getByLabel("6-digit code").fill(code);

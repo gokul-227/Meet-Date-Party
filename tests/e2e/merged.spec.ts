@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
 import pg from "pg";
-import { codeLogin, seedCode } from "./code-login";
+import { codeLogin, requestCodeInUi, seedCode } from "./code-login";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 try {
@@ -106,9 +106,7 @@ test("one shared login opens dating enrollment and preserves creator navigation"
 }) => {
   a = await social("alpha");
   await page.goto("/login");
-  await page.getByLabel("Email address", { exact: true }).fill(a.email);
-  await page.getByRole("button", { name: "Email me a sign-in code" }).click();
-  await expect(page.getByLabel("6-digit code")).toBeVisible();
+  await requestCodeInUi(page, a.email);
   await page.getByLabel("6-digit code").fill(await seedCode(a.email));
   await expect(page).toHaveURL(/home/);
   await page.goto("/dating/discover");
