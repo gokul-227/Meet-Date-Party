@@ -141,8 +141,7 @@
 .ev-stamp b { font-size: 20px; }
 
 /* ---- City listing header + controls ---- */
-.ev-cityhead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--space-5); position: relative; overflow: hidden; }
-.ev-cityhead::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--brand); }
+.ev-cityhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--space-5); position: relative; overflow: hidden; }
 .ev-cityhead h1 { margin: 2px 0 0; font-size: var(--fs-h1); line-height: 1.1; letter-spacing: -.01em; }
 .ev-cityhead p { margin: 0; }
 .ev-citybadge { width: 64px; height: 64px; border-radius: var(--radius-lg); display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-soft-text); font-size: 28px; font-weight: 700; }
@@ -381,7 +380,6 @@
 
 /* ---- Nightlife (follows the site theme; no forced dark palette) ---- */
 .nl-head { background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--space-5); position: relative; overflow: hidden; }
-.nl-head::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--brand); }
 .nl-head h1 { margin: 2px 0 0; font-size: var(--fs-h1); line-height: 1.1; }
 .nl-kicker { color: var(--brand-text); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: var(--fs-small); margin: 0; }
 .nl-sub { color: var(--text-2); margin: var(--space-1) 0 0; }
@@ -411,7 +409,7 @@
 /* Phones */
 @media (max-width: 720px) {
   .ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap { gap: var(--space-2); }
-  .ev-cityhead { grid-template-columns: auto minmax(0, 1fr); padding: var(--space-4); }
+  .ev-cityhead { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
   .ev-cityhead .ev-actions { grid-column: 1 / -1; }
   .ev-cityhead .ev-actions .mdp-btn { flex: 1 1 auto; }
   .ev-citybadge { width: 48px; height: 48px; font-size: 22px; }
@@ -496,7 +494,7 @@
 .ev-side .hub-btn { justify-content: center; }
 @media (max-width: 1180px) { .ev-columns { grid-template-columns: minmax(0, 1fr); } }
 .ev-badges .ev-srcbadge { display: block; line-height: 1.5; }
-:is(.ev-page, .vn-page) .mdp-page-head .mdp-kicker { color: rgb(255 255 255 / 92%); }
+:is(.ev-page, .vn-page) .mdp-page-head .mdp-kicker { color: var(--text-2); }
 :is(.ev-page, .vn-page) .mdp-page-head .mdp-btn.mdp-primary { background: #fff; color: #0b57d0; }
 :is(.ev-page, .vn-page) .mdp-page-head .mdp-btn.mdp-primary:hover { background: #eaf3ff; }
 

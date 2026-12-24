@@ -261,9 +261,9 @@
 @media (max-width: 650px) { .groups-stats { gap: 8px; } .groups-stats > div { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; } }
 .soc-start-community { display: flex; justify-content: space-between; align-items: center; gap: 18px; overflow: hidden; padding: clamp(20px, 4vw, 36px); border-radius: var(--radius-card); background: var(--brand-soft); color: var(--brand-soft-text); }
 .soc-start-community h2 { margin: 4px 0; color: var(--text-1); font-size: 24px; }
-.soc-start-community p { margin: 0 0 14px; color: rgb(255 255 255 / 90%); }
+.soc-start-community p { margin: 0 0 14px; color: var(--text-2); }
 .soc-start-community .mdp-btn { background: #fff; color: #075b8d; }
-.soc-start-community-art { display: flex; align-items: center; gap: 8px; color: rgb(255 255 255 / 75%); font-size: clamp(24px, 2.4vw, 28px); }
+.soc-start-community-art { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: clamp(24px, 2.4vw, 28px); }
 @media (prefers-reduced-motion: reduce) { .soc-category-card { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .soc-page .mdp-tile, .soc-page .ui-card { transition: none; } }
 
@@ -301,7 +301,7 @@
 .mk-page { display: grid; gap: var(--space-4); max-width: 1120px; margin-inline: auto; }
 .mk-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: 18px 28px; border-radius: var(--radius-card); color: var(--text-1); background: var(--surface); }
 .mk-head h1 { margin: 0; font-size: clamp(24px, 2.4vw, 28px); color: var(--text-1); }
-.mk-head p { margin: 4px 0 0; color: rgb(255 255 255 / 92%); max-width: 52ch; }
+.mk-head p { margin: 4px 0 0; color: var(--text-2); max-width: 52ch; }
 .mk-head .mdp-art { width: 148px; flex: none; --brand-soft: rgb(255 255 255 / 16%); }
 .mk-cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-4); align-items: start; }
 .mk-form { display: grid; gap: var(--space-4); min-width: 0; }

@@ -505,7 +505,6 @@ a.msg-thread__who:hover {
 
 /* Inbox surfaces keep the familiar conversation layout while adding clearer product colour. */
 .msg-inbox { border: 1px solid color-mix(in srgb, var(--brand) 13%, var(--divider-soft)); border-radius: 14px; box-shadow: var(--shadow-card); background: var(--surface); }
-.msg-list__head { background: linear-gradient(110deg, color-mix(in srgb, var(--brand) 11%, var(--surface)), var(--surface)); }
 .msg-convo { min-height: 72px; transition: background-color .16s ease, transform .16s ease; }
 
 .msg-convo.is-active { box-shadow: inset 3px 0 var(--brand); }

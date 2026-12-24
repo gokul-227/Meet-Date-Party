@@ -1562,12 +1562,11 @@ body.mdp-noscroll {
 
 /* Product wide colour and density pass for the shared signed-in shell. */
 .mdp-topbar { border-bottom: 1px solid var(--divider-soft); }
-.mdp-brand__mark { background: var(--brand-soft); box-shadow: var(--shadow-card); }
 .mdp-tab { transition: color .16s ease, background .16s ease; }
 .mdp-tabs .mdp-tab:hover { background: var(--bg-hover); color: var(--brand-soft-text); }
 .mdp-tabs .mdp-tab.is-active { color: var(--brand-soft-text); }
 .mdp-shortcuts .mdp-shortcut { min-height: 46px; border-radius: 10px; transition: background .16s ease, transform .16s ease; }
-.mdp-shortcuts .mdp-shortcut:hover { background: var(--surface-hover); transform: translateX(2px); }
+.mdp-shortcuts .mdp-shortcut:hover { background: var(--surface-hover); }
 .mdp-shortcut .mdp-ico { width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--brand) 14%, var(--surface)); color: var(--brand); }
 .mdp-shortcuts .mdp-shortcut:nth-child(6n + 2) .mdp-ico { background: color-mix(in srgb, #31a24c 14%, var(--surface)); color: #1f8a3c; }
 .mdp-shortcuts .mdp-shortcut:nth-child(6n + 3) .mdp-ico { background: color-mix(in srgb, #8b5cf6 14%, var(--surface)); color: #6d28d9; }
@@ -1575,7 +1574,7 @@ body.mdp-noscroll {
 .mdp-shortcuts .mdp-shortcut:nth-child(6n + 5) .mdp-ico { background: color-mix(in srgb, #e4405f 14%, var(--surface)); color: #d93055; }
 .mdp-shortcuts .mdp-shortcut:nth-child(6n) .mdp-ico { background: color-mix(in srgb, #00a3a3 14%, var(--surface)); color: #007f79; }
 .mdp-module__cats a { min-height: 44px; border-radius: 10px; transition: background .16s ease, transform .16s ease; }
-.mdp-module__cats a:hover { background: var(--surface-hover); transform: translateX(2px); }
+.mdp-module__cats a:hover { background: var(--surface-hover); }
 /* --cat is the category's own colour (components/category-icons.tsx); the ink tokens keep it readable in both themes. */
 .mdp-category-glyph { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-right: 10px; border-radius: 9px; background: color-mix(in srgb, var(--cat, var(--brand)) 15%, var(--surface)); color: color-mix(in srgb, var(--cat, var(--brand)) var(--tint-ink), var(--tint-toward)); }
 .mdp-module__create { border-radius: 10px; font-weight: 700; min-height: 42px; }
@@ -1628,7 +1627,7 @@ body.mdp-noscroll {
   margin-bottom: 14px;
 }
 .mdp-rail-promo h2 { margin: 0; font-size: 17px; color: var(--text-1); }
-.mdp-rail-promo p { margin: 0; font-size: 13px; line-height: 1.4; color: rgb(255 255 255 / 92%); }
+.mdp-rail-promo p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--text-2); }
 .mdp-rail-promo__art { width: 120px; margin: 0 auto; }
 .mdp-rail-promo__btn {
   display: inline-flex;
@@ -1637,15 +1636,15 @@ body.mdp-noscroll {
   min-height: 40px;
   padding: 0 14px;
   border-radius: 8px;
-  background: #fff;
-  color: #174ca8;
+  background: var(--surface-3);
+  color: var(--text-1);
   font-weight: 700;
   font-size: 14px;
   transition: background-color .15s ease-out, box-shadow .15s ease-out;
 }
 
 .mdp-main .ui-card, .mdp-main .mdp-card { border-radius: var(--radius-card); }
-.mdp-main :where(button, a, input, select, textarea):focus-visible { outline: 3px solid rgb(8 102 255 / 48%); outline-offset: 2px; }
+.mdp-main :where(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (min-width: 1100px) {
   .mdp-layout--wide .mdp-main, .mdp-layout--module .mdp-main { max-width: 1520px; }
 }

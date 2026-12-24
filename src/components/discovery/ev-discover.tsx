@@ -136,9 +136,6 @@ export function EventsDiscover({ me }: ModuleProps) {
   return (
     <div className="ev-page">
       <header className="ev-cityhead">
-        <span className="ev-citybadge" aria-hidden>
-          {(city?.name ?? "W").slice(0, 1)}
-        </span>
         <div>
           <p className="mdp-kicker">What&apos;s on</p>
           <h1>{city ? `Events in ${city.name}` : "Events in every city"}</h1>

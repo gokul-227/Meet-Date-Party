@@ -7,12 +7,12 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-.ntf-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); align-items: start; gap: 18px; }
+.ntf-layout { display: grid; grid-template-columns: minmax(0, 680px); justify-content: center; align-items: start; gap: 18px; }
 .ntf-main { min-width: 0; }
 .ntf-context { display: grid; gap: 14px; position: sticky; top: calc(var(--topbar-h) + 18px); }
 .ntf-context__intro { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: var(--radius-card); background: var(--surface); color: var(--text-1); }
 .ntf-context__intro > div { display: grid; gap: 3px; }
-.ntf-context__intro span { color: rgb(255 255 255 / 90%); font-size: var(--fs-meta); }
+.ntf-context__intro span { color: var(--text-2); font-size: var(--fs-meta); }
 .ntf-context__icon { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: var(--radius-card); background: rgb(255 255 255 / 20%); }
 .ntf {
   width: 100%;

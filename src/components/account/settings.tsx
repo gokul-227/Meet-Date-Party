@@ -250,11 +250,6 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
   return (
     <>
       <PageHead icon={<Settings size={24} />} title="Settings" sub={"Signed in as " + me.email} />
-      <nav className="set-overview" aria-label="Settings sections">
-        <a href="#profile"><span className="set-overview-icon set-overview-blue" aria-hidden="true"><UserX size={18} /></span><span><b>Profile &amp; privacy</b><small>Update how others see you</small></span></a>
-        <a href="#notifications"><span className="set-overview-icon set-overview-pink" aria-hidden="true"><Heart size={18} /></span><span><b>Notifications</b><small>Choose what reaches your inbox</small></span></a>
-        <a href="#privacy"><span className="set-overview-icon set-overview-purple" aria-hidden="true"><ShieldCheck size={18} /></span><span><b>Account &amp; safety</b><small>Manage access and account data</small></span></a>
-      </nav>
       <div className="set-main">
         <PreferencesForm key={JSON.stringify(prefsOf(me))} me={me} act={act} blocked={<BlockedPeople />} />
         <Section

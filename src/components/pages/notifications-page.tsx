@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Bell, CheckCheck, Heart, HeartHandshake, MessageCircle, Sparkles, Star, UserPlus } from "lucide-react";
 import type { Act, NotificationDTO } from "@/lib/types";
 import { Button, Card, EmptyState, ListSkeleton, Tabs } from "../ui";
-import { SuggestedCommunities, SuggestedEvents } from "../suggestions";
 import { timeAgo } from "./time";
 import "./notifications.css";
 
@@ -147,11 +146,6 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
       )}
     </Card>
     </div>
-    <aside className="ntf-context" aria-label="Explore Meet-Date-Party">
-      <div className="ntf-context__intro"><span className="ntf-context__icon" aria-hidden="true"><HeartHandshake size={21} /></span><div><b>Make a plan</b><span>Find events and communities for your next free evening.</span></div></div>
-      <SuggestedEvents limit={3} />
-      <SuggestedCommunities limit={3} />
-    </aside>
     </div>
   );
 }

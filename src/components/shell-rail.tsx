@@ -55,7 +55,7 @@ export function ShellRightRail({ user }: { user: SocialUser | null }) {
     : (creators.data ?? []).slice(0, 6).map((c) => ({ ...c, href: "/" + c.username }));
   return (
     <>
-      <div className="mdp-rail-promo mdp-grad-animated">
+      <div className="mdp-rail-promo">
         <h2>Bring people together</h2>
         <p>Host an event or launch a free community in your city today.</p>
         <Link className="mdp-rail-promo__btn" href="/communities/new">

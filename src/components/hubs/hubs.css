@@ -676,7 +676,7 @@
 }
 .hub-promo-band__copy { display: grid; gap: 10px; justify-items: start; }
 .hub-promo-band h2 { margin: 0; color: var(--text-1); font-size: 22px; }
-.hub-promo-band p { margin: 0; color: rgb(255 255 255 / 92%); max-width: 520px; }
+.hub-promo-band p { margin: 0; color: var(--text-2); max-width: 520px; }
 .hub-promo-band__art { width: 100%; max-width: 190px; justify-self: end; }
 
 .hub-rail-promo {
@@ -690,7 +690,7 @@
 }
 .hub-rail-promo__art { width: 130px; margin: 0 auto; }
 .hub-rail-promo h3 { margin: 0; color: var(--text-1); font-size: 17px; }
-.hub-rail-promo p { margin: 0; font-size: 13px; color: rgb(255 255 255 / 92%); line-height: 1.4; }
+.hub-rail-promo p { margin: 0; font-size: 13px; color: var(--text-2); line-height: 1.4; }
 .hub-rail-card {
   display: grid;
   gap: 10px;
@@ -712,7 +712,7 @@
   color: var(--text-1);
   transition: background .15s ease, transform .15s ease;
 }
-.hub-rail-links a:hover { background: var(--surface-hover); transform: translateX(2px); }
+.hub-rail-links a:hover { background: var(--surface-hover); }
 .hub-rail-ico {
   display: grid;
   place-items: center;
