@@ -5,6 +5,8 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
     environment: "node",
+    // Database suites share a schema, including global cleanup and retention jobs.
+    fileParallelism: false,
     restoreMocks: true,
   },
 });
