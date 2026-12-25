@@ -2,7 +2,7 @@
 // and a visitor who switches the invite off is not reported. Needs the dev server and its database (docs/implementation).
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { seedCode } from "./code-login";
+import { requestCodeInUi, seedCode } from "./code-login";
 
 const db = new PrismaClient();
 const TAG = "e2einv" + Date.now().toString(36);
@@ -16,10 +16,9 @@ test.afterAll(async () => {
 
 async function signUp(page: Page, who: string, opts: { tell?: boolean } = {}) {
   const email = `${TAG}_${who}@example.test`;
-  await page.getByLabel("Email address").first().fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in code" }).first().click();
-  await page.getByLabel("6-digit code").waitFor();
-  await page.getByLabel("6-digit code").fill(await seedCode(email));
+  // Retries until the form is hydrated and the code field appears (see code-login.ts).
+  const code = await requestCodeInUi(page, email);
+  await code.fill(await seedCode(email));
   await page.waitForURL((u) => u.pathname === "/complete-profile");
   await page.getByRole("textbox", { name: "Your name" }).fill(`${who} Example`);
   if (opts.tell === false) await page.getByLabel(/^Tell /).uncheck();
