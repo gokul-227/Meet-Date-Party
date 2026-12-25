@@ -104,3 +104,13 @@ See [public repository boundaries](docs/SECURITY.md). Fresh local environments g
 Dating uses the shared city directory. Standalone installations need a trusted `DATING_CITY_CATALOG` JSON array of city names and public reference points as shown in the module example. The synthetic entries are for local testing only.
 
 Custom feeds require an exact origin in `IMPORT_EXTRA_ORIGINS` on the app and worker. Use comma-separated public HTTPS origins without paths or trailing slashes. Review the destination and configure the final URL directly. Imports refuse redirects.
+
+### Return visits
+
+Members can opt into weekly Home counts in Settings. Analytics shows first-visit cohorts
+(Monday UTC) and the share returning the following week. Withdrawal clears the member's
+contribution. The local report works without external delivery.
+
+Set POSTHOG_KEY (production Compose also accepts POSTHOG_KEY_MDP) for optional server-side
+EU reporting of completed RSVP, going and interested gates. Delivery is best effort.
+Verify receipt separately in the EU project before relying on counts.

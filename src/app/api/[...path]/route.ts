@@ -515,6 +515,7 @@ async function handler(
             username: usernameFormat,
             emailNotifications: z.boolean(),
             allowMessages: z.boolean(),
+            measureReturns: z.boolean().optional(),
             privateProfile: z.boolean(),
             avatarId: id.nullable().optional(),
           })
@@ -544,11 +545,15 @@ async function handler(
                   emailNotifications: data.emailNotifications,
                   allowMessages: data.allowMessages,
                   privateProfile: data.privateProfile,
+                  measureReturns: data.measureReturns,
+                  ...(data.measureReturns === false && { firstHomeWeek: null, returnedNextWeek: false }),
                 },
                 update: {
                   emailNotifications: data.emailNotifications,
                   allowMessages: data.allowMessages,
                   privateProfile: data.privateProfile,
+                  measureReturns: data.measureReturns,
+                  ...(data.measureReturns === false && { firstHomeWeek: null, returnedNextWeek: false }),
                 },
               },
             },

@@ -6,7 +6,9 @@ import { db } from "@/lib/db";
 import { HttpError, hash, rateLimit } from "@/lib/security";
 import { clientIp } from "@/lib/login-code";
 import { GATE_ACTIONS } from "@/lib/auth-gate/intent";
-import { admin, body, ok, qInt, type Handler } from "../http";
+import { captureConversion, cohorts, countHome } from "../conversion";
+import { requirePermission } from "@/lib/admin/permissions";
+import { signedIn, body, ok, qInt, type Handler } from "../http";
 
 const input = z.object({
   type: z.enum(["shown", "started", "completed", "prompt_shown", "prompt_clicked"]),
@@ -16,6 +18,8 @@ const input = z.object({
 });
 
 export type GateStats = {
+  cohorts: Awaited<ReturnType<typeof cohorts>>;
+  configured: boolean;
   days: number;
   totals: { shown: number; started: number; completed: number; promptShown: number; promptClicked: number };
   byAction: { action: string; shown: number; started: number; completed: number; conversion: number }[];
@@ -45,6 +49,8 @@ export async function gateStats(days: number): Promise<GateStats> {
     }
   }
   return {
+    cohorts: await cohorts(since),
+    configured: Boolean(process.env.POSTHOG_KEY?.trim()),
     days,
     totals,
     byAction: [...actions.entries()]
@@ -57,8 +63,12 @@ export async function gateStats(days: number): Promise<GateStats> {
 
 export const gateHandler: Handler = async (ctx) => {
   if (ctx.path[0] !== "gate-events") return null;
+  if (ctx.method === "POST" && ctx.route === "gate-events/home") {
+    await countHome(signedIn(ctx).id);
+    return ok({ ok: true });
+  }
   if (ctx.method === "GET" && ctx.path[1] === "stats" && ctx.path.length === 2) {
-    admin(ctx);
+    requirePermission(signedIn(ctx), "platform.read");
     return ok(await gateStats(qInt(ctx, "days", 30, 1, 365)));
   }
   if (ctx.method === "POST" && ctx.path.length === 1) {
@@ -70,7 +80,9 @@ export const gateHandler: Handler = async (ctx) => {
       throw e;
     }
     const v = await body(ctx.req, input);
-    await db.gateEvent.create({ data: { type: v.type, action: v.action, path: v.path.split("?")[0], method: v.method } });
+    if (["dating", "message"].includes(v.action)) return ok({ ok: true }, 202);
+    await db.gateEvent.create({ data: { type: v.type, action: v.action, path: "", method: v.method } });
+    await captureConversion(v.type, v.action);
     return ok({ ok: true }, 202);
   }
   return null;

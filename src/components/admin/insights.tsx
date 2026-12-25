@@ -33,7 +33,17 @@ function Bars({ rows, label }: { rows: { key: string; value: number }[]; label: 
   );
 }
 
+const cohortLabels = {
+  title: "Next-week Home visits",
+  description: "Grouped by first opted-in Home visit, Monday UTC. Only current participants count.",
+  partial: "Still collecting",
+  empty: "No opted-in visits in this period.",
+  setup: "PostHog EU needs setup",
+  pending: "PostHog EU configured · delivery unverified",
+};
 type GateStats = {
+  configured: boolean;
+  cohorts: { week: string; members: number; returns: number; partial: boolean }[];
   totals: { shown: number; started: number; completed: number; promptShown: number; promptClicked: number };
   byAction: { action: string; shown: number; started: number; completed: number; conversion: number }[];
   byMethod: { method: string; count: number }[];
@@ -54,6 +64,17 @@ function GateFunnel({ days }: { days: string }) {
               <Kpi key={k} accent={accent} label={k} value={typeof v === "number" ? v.toLocaleString("en-GB") : v} />
             ))}
           </div>
+          <h3>{cohortLabels.title}</h3>
+          <p>{cohortLabels.description}</p>
+          {data.cohorts.map(row => (
+            <p key={row.week}>
+              {row.week} <meter aria-label={row.week} value={row.returns} max={row.members} />{" "}
+              {row.returns} / {row.members} ({pct(row.returns, row.members)})
+              {row.partial && " · " + cohortLabels.partial}
+            </p>
+          ))}
+          {!data.cohorts.length && <Empty>{cohortLabels.empty}</Empty>}
+          <p className="mdp-muted">{data.configured ? cohortLabels.pending : cohortLabels.setup}</p>
           {!data.byAction.length ? (
             <Empty>No gate impressions in this period.</Empty>
           ) : (

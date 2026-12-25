@@ -126,6 +126,11 @@ export default function Experience({
   const toast = useToast();
   const [reporting, setReporting] = useState<Post | null>(null);
   const [commentBusy, setCommentBusy] = useState("");
+  useEffect(() => {
+    if (route === "/home" && me?.settings?.measureReturns) {
+      void fetch("/api/gate-events/home", { method: "POST", referrerPolicy: "no-referrer" }).catch(() => {});
+    }
+  }, [route, me?.id, me?.settings?.measureReturns]);
   const auth = AUTH_ROUTES.includes(route);
   // Account pages render their own header card and loading state (components/account).
   const accountPage =

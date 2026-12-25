@@ -90,15 +90,19 @@ it("names the group, not its members, in a community's structured data", () => {
 });
 
 it("skips counting a busy address quietly instead of failing in the visitor's browser", async () => {
+  const start = new Date();
   const call = () => {
     const url = new URL("http://localhost/api/gate-events");
     const req = new Request(url, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.77", "cf-connecting-ip": "198.51.100.77" }, body: JSON.stringify({ type: "prompt_shown", action: "other", path: `/${TAG}` }) });
     return gateHandler({ req, method: "POST", path: ["gate-events"], route: "gate-events", url, user: null } as never);
   };
   for (let i = 0; i < 123; i++) expect((await call())!.status).toBe(202);
-  const rows = await db.gateEvent.count({ where: { path: `/${TAG}` } });
+  const where = { createdAt: { gte: start }, action: "other", type: "prompt_shown" };
+  const rows = await db.gateEvent.count({ where });
+  expect(rows).toBeGreaterThan(0);
+  expect(await db.gateEvent.count({ where: { ...where, path: { not: "" } } })).toBe(0);
   expect(rows).toBeLessThanOrEqual(120);
-  await db.gateEvent.deleteMany({ where: { path: `/${TAG}` } });
+  await db.gateEvent.deleteMany({ where });
 });
 
 describe("nothing moves after the first paint", () => {

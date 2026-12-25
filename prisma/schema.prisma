@@ -155,6 +155,12 @@ model SubscriberProfile {
 }
 
 model UserSettings {
+  measureReturns   Boolean @default(false)
+  firstHomeWeek    DateTime? @db.Date
+  returnedNextWeek Boolean @default(false)
+
+  @@index([firstHomeWeek])
+
   id                 String   @id @default(cuid())
   userId             String   @unique
   user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
