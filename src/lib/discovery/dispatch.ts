@@ -54,6 +54,7 @@ const owners: Record<string, Handler> = {
 };
 
 export async function discoveryDispatch(req: Request, path: string[]): Promise<Response | null> {
+  if (!Object.hasOwn(owners, path[0])) return null;
   const handler = owners[path[0] ?? ""];
   if (!handler) return null;
   const ctx: Ctx = {

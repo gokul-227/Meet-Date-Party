@@ -103,3 +103,24 @@ describe("clear answers", () => {
     expect(headers.find((h) => h.key === "Permissions-Policy")!.value).toContain("camera=(self)");
   });
 });
+
+describe("profile and creator GET dispatch", () => {
+  const get = (path: string) => GET(new Request("http://localhost/api/" + path), {
+    params: Promise.resolve({ path: path.split("/") }),
+  });
+
+  it("reserves me for discovery and keeps legacy usernames readable", async () => {
+    expect((await get("profile/me")).status).toBe(200);
+    const profile = await get("profile/" + free.username);
+    expect(profile.status).toBe(200);
+    expect((await profile.json()).creator.username).toBe(free.username);
+    expect((await get("creator/tiers")).status).toBe(403);
+  });
+
+  it("returns 404 for unknown paths including trailing segments", async () => {
+    for (const path of ["profile/me/extra", "profile/" + free.username + "/extra",
+      "creator/unknown", "creator/earnings-v2/extra", "unknown", "constructor"]) {
+      expect((await get(path)).status, path).toBe(404);
+    }
+  });
+});

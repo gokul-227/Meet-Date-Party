@@ -153,7 +153,7 @@ async function handler(
           }),
         );
       }
-      if (path[0] === "profile" && path[1]) {
+      if (path.length === 2 && path[0] === "profile" && path[1]) {
         const creators = await creatorCards(user, "", "", false, path[1]);
         const creator = creators[0];
         assert(creator, 404, "Creator not found.");
