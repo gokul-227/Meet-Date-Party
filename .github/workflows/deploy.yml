@@ -25,7 +25,9 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
-    runs-on: ubuntu-latest
+    # Native arm64 runner (free for public repositories): the image targets the arm64 VM, and building under
+    # qemu emulation on x64 crashed Next.js static generation with SIGILL (2026-12-25).
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     env:
       SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -41,9 +43,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         if: steps.tip.outputs.is_tip == 'true'
         with: {persist-credentials: false, ref: "${{ env.SHA }}"}
-      - uses: docker/setup-qemu-action@29109295f81e9208d7d86ff1c6c12d2833863392 # v3
-        if: steps.tip.outputs.is_tip == 'true'
-        with: {platforms: arm64}
       - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3
         if: steps.tip.outputs.is_tip == 'true'
       - uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3
