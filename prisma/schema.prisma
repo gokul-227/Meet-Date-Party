@@ -468,7 +468,22 @@ model Notification {
   @@index([createdAt])
 }
 
+model ReportAppeal {
+  reportId           String   @id
+  report             Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  originalReviewerId String
+  reason             String
+  createdAt          DateTime @default(now())
+  reviewerId         String?
+  decision           String?
+  decidedAt          DateTime?
+
+  @@index([decision, createdAt])
+}
+
 model Report {
+  reviewerId String?
+  appeal     ReportAppeal?
   id         String       @id @default(cuid())
   targetType String       @default("POST")
   targetId   String?

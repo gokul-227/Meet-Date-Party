@@ -216,7 +216,7 @@ export async function exportUser(userId: string) {
     db.story.findMany({ where: { authorId: userId } }),
     db.venueReview.findMany({ where }),
     db.userBlock.findMany({ where: { blockerId: userId }, select: { blockedId: true, createdAt: true } }),
-    db.report.findMany({ where: { reporterId: userId }, select: { id: true, targetType: true, targetId: true, reason: true, status: true, createdAt: true } }),
+    db.report.findMany({ where: { reporterId: userId }, select: { appeal: { select: { reason: true, decision: true, createdAt: true, decidedAt: true } }, id: true, targetType: true, targetId: true, reason: true, status: true, createdAt: true } }),
     db.subscription.findMany({ where: { subscriberId: userId } }),
     db.subscription.findMany({ where: { creatorId: userId }, select: { id: true, status: true, priceCents: true, currency: true, createdAt: true } }),
     db.paymentTransaction.findMany({ where, select: { id: true, subscriptionId: true, provider: true, amountCents: true, currency: true, status: true, createdAt: true } }),

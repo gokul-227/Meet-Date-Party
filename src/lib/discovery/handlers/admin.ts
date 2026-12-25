@@ -255,7 +255,7 @@ async function reports(ctx: Ctx, me: User, id?: string, action?: string) {
     }
   }
   const resolution = `${action === "resolve" ? data.action : "DISMISSED"}${data.note ? ": " + data.note : ""}`;
-  await db.report.update({ where: { id }, data: { status: action === "resolve" ? "RESOLVED" : "DISMISSED", resolution } });
+  await db.report.update({ where: { id }, data: { reviewerId: me.id, status: action === "resolve" ? "RESOLVED" : "DISMISSED", resolution } });
   await audit(me.id, `admin.report.${action}`, id, `${type}:${targetId ?? ""} ${resolution}`);
   await notify(r.reporterId, "report", `Your report was reviewed: ${action === "resolve" ? "action taken" : "no action needed"}.`, "/notifications");
   return ok({ ok: true });

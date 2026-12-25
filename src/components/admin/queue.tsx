@@ -1,7 +1,8 @@
 "use client";
+import { Appeals } from "../appeals";
 // Unified moderation queue: one read-only list over the three report stores (src/lib/admin/queue.ts).
 // Each row links to the screen that acts on it; this view never changes a report.
-import { Head, Empty, Failure, Kpi, Loading, Monogram, Select, Status, Table, Toolbar, useAdmin, when, words } from "./kit";
+import { Can, Head, Empty, Failure, Kpi, Loading, Monogram, Select, Status, Table, Toolbar, useAdmin, when, words } from "./kit";
 import { Button } from "@/components/ui";
 import { useState } from "react";
 import type { QueueRow } from "@/lib/admin/queue";
@@ -16,6 +17,7 @@ export function AdminQueue() {
   return (
     <section>
       <Head title="Moderation queue" sub="Up to 100 recent reports. Choose Review to take action." />
+      <Can p="reports.manage"><Appeals review /></Can>
       <Toolbar>
         <Select
           label="Status"

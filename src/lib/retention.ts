@@ -32,8 +32,8 @@ const rules: Rule[] = [
     key: "reports",
     days: RETENTION_DAYS.reports,
     ids: async (before, take) =>
-      (await db.report.findMany({ where: { status: { not: "OPEN" }, updatedAt: { lt: before } }, select: { id: true }, take })).map((r) => r.id),
-    remove: (ids) => db.report.deleteMany({ where: { id: { in: ids }, status: { not: "OPEN" } } }),
+      (await db.report.findMany({ where: { status: { not: "OPEN" }, NOT: { appeal: { is: { decision: null } } }, updatedAt: { lt: before } }, select: { id: true }, take })).map((r) => r.id),
+    remove: (ids) => db.report.deleteMany({ where: { id: { in: ids }, status: { not: "OPEN" }, NOT: { appeal: { is: { decision: null } } } } }),
   },
   {
     key: "staffAudit",

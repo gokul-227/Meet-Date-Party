@@ -1262,6 +1262,7 @@ async function handler(
             await tx.report.update({
               where: { id: data.targetId },
               data: {
+                reviewerId: user.id,
                 status: data.action === "resolve" ? "RESOLVED" : "DISMISSED",
                 resolution: data.note,
               },

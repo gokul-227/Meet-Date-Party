@@ -114,3 +114,11 @@ contribution. The local report works without external delivery.
 Set POSTHOG_KEY (production Compose also accepts POSTHOG_KEY_MDP) for optional server-side
 EU reporting of completed RSVP, going and interested gates. Delivery is best effort.
 Verify receipt separately in the EU project before relying on counts.
+
+### Report appeals
+
+Settings lists recent decisions on reports you filed. Submit one reason per closed
+report. For older cases without a recorded reviewer, use Support. In Moderation queue,
+a different moderator can uphold the decision or reopen the report for another review.
+Reopening leaves any existing enforcement in place. Pending cases stay out of closed
+report cleanup. The decision and reviewer are recorded with the case.

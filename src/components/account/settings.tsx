@@ -1,4 +1,5 @@
 "use client";
+import { Appeals } from "../appeals";
 // /settings: profile, notifications, privacy, blocked people, appearance, sign-in & email, billing, data & account.
 // Same API calls as before: POST settings (one payload for profile + toggles), GET/POST blocks, auth/resend,
 // account export/delete (AccountSection). Nothing here changes what the server does.
@@ -259,6 +260,9 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
     <>
       <PageHead icon={<Settings size={24} />} title="Settings" sub={"Signed in as " + me.email} />
       <div className="set-main">
+        <Section id="appeals" title="Report decisions" hint="Your 50 most recent report decisions. A different moderator reviews each appeal.">
+          <Appeals key={me.id} />
+        </Section>
         <PreferencesForm key={JSON.stringify(prefsOf(me))} me={me} act={act} blocked={<BlockedPeople />} />
         <Section
           id="appearance"

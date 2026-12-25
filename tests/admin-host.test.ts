@@ -80,3 +80,11 @@ describe("statusPageRoute (public status page on the admin host)", () => {
   });
 });
 
+
+it("keeps staff review and analytics separate from member endpoints", () => {
+  for (const route of ["/api/appeals/review", "/api/gate-events/stats"]) {
+    expect(adminHostDecision("meet-date-party.com", route, H).kind).toBe("notFound");
+    expect(adminHostDecision(H, route, H).kind).toBe("next");
+  }
+  expect(adminHostDecision("meet-date-party.com", "/api/appeals", H).kind).toBe("next");
+});

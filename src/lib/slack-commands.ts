@@ -274,7 +274,7 @@ command("reports resolve", "<id> <NONE|REMOVE_CONTENT|SUSPEND_USER> [note]", "Re
   }
   const note = a.slice(2).join(" ");
   const resolution = `${action}${note ? ": " + note : ""}`;
-  await db.report.update({ where: { id: r.id }, data: { status: "RESOLVED", resolution } });
+  await db.report.update({ where: { id: r.id }, data: { reviewerId: c.user.id, status: "RESOLVED", resolution } });
   await audit(c.user.id, "admin.report.resolve", r.id, via(`${type}:${targetId ?? ""} ${resolution}`));
   return `:white_check_mark: Report ${r.id} resolved (${action}).`;
 }, { confirm: true, minArgs: 2, aliases: ["moderation resolve"] });
@@ -284,7 +284,7 @@ command("reports dismiss", "<id> [note]", "Dismiss a report", async (c, a) => {
   if (!r) throw new UsageError("Report not found.");
   if (r.status !== "OPEN") throw new UsageError("Report is already closed.");
   const note = a.slice(1).join(" ");
-  await db.report.update({ where: { id: r.id }, data: { status: "DISMISSED", resolution: `DISMISSED${note ? ": " + note : ""}` } });
+  await db.report.update({ where: { id: r.id }, data: { reviewerId: c.user.id, status: "DISMISSED", resolution: `DISMISSED${note ? ": " + note : ""}` } });
   await audit(c.user.id, "admin.report.dismiss", r.id, via(note || DEFAULT_REASON));
   return `Report ${r.id} dismissed.`;
 }, { minArgs: 1 });

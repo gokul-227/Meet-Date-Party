@@ -15,7 +15,7 @@ export function hostOnly(host: string | null | undefined) {
 }
 
 /** SEC-008: staff APIs. On any host other than ADMIN_HOST they answer 404 (the server-side role checks stay too). */
-const ADMIN_API = /^\/api\/(?:console|admin-v2|admin-sources|admin|dating\/v1\/admin)(?:\/|$)/i;
+const ADMIN_API = /^\/api\/(?:appeals\/review|gate-events\/stats|console|admin-v2|admin-sources|admin|dating\/v1\/admin)(?:\/|$)/i;
 export const isAdminApi = (pathname: string) => ADMIN_API.test(pathname);
 
 export function adminHostDecision(host: string | null | undefined, pathname: string, adminHost = DEFAULT_ADMIN_HOST): HostDecision {
