@@ -59,6 +59,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run typecheck:dating
+      - run: node --test scripts/release-baseline.test.mjs
       - run: npm test
       - run: npm run test:dating
       - run: npm run build

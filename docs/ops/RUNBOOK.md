@@ -54,3 +54,9 @@ Exercise rollback quarterly and after the first two deploys. Test a restore mont
 ## 3. Local and staging
 
 `compose.yaml` at the repo root is a fresh staging stack (PostGIS social-db, dating-db, app, worker) for a disposable environment. It never imports the workstation databases.
+
+### Pull request regression checklist
+
+- Run `node --test scripts/release-baseline.test.mjs` for seed instructions, report indexes and themed actions.
+- Check the verify job runs both `npm test` (including site headers and database cases) and `npm run test:dating` against disposable databases.
+- Confirm a temporary reversal of a covered change fails its check. Restore it before submitting.
