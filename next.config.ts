@@ -62,6 +62,18 @@ const config: NextConfig = {
           },
         ],
       },
+      {
+        // The public status page (Uptime Kuma, proxied by src/proxy.ts on the admin host only) needs 'unsafe-eval'.
+        // Later rules override earlier ones for the same header, so only that one document gets this policy.
+        source: "/status/mdp",
+        has: [{ type: "host", value: process.env.ADMIN_HOST || "admin.meet-date-party.com" }],
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'",
+          },
+        ],
+      },
     ];
   },
 };
