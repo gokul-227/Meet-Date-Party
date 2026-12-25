@@ -1,5 +1,6 @@
 // Shared building blocks of the signed-out pages: the closing sign-up band and the site footer.
 // Server- and client-safe. Copy stays factual: no user counts, ratings or testimonials.
+import { FooterUpdates } from "@/components/footer-updates";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Heart } from "lucide-react";
@@ -65,6 +66,7 @@ export function PublicFooter() {
           </span>
           <p>Local events, communities, outings and optional dating in one account. Free during launch.</p>
           <ThemeToggle />
+          <FooterUpdates />
         </div>
         {COLUMNS.map(([title, links]) => (
           <nav key={title} aria-label={title}>

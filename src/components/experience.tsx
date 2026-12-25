@@ -1,5 +1,6 @@
 "use client";
 
+import { FooterUpdates } from "@/components/footer-updates";
 import { HomeForYou } from "@/components/onboarding/home-for-you";
 import { useEffect, useEffectEvent, useState } from "react";
 import Link from "next/link";
@@ -714,6 +715,7 @@ export default function Experience({
         <MessagesPage rows={data.conversations ?? []} me={me} act={act} loading={busy} />
       )}
       <footer className="legal">
+        <FooterUpdates />
         <Link href="/pricing">Pricing</Link>
         {LEGAL_LINKS.map((l) => (
           <Link key={l.href} href={l.href}>
