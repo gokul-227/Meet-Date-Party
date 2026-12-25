@@ -80,6 +80,7 @@ async function post(ctx: Ctx, me: Actor, mod: string, id?: string, action?: stri
     case "users:unsuspend": return users.setSuspended(me, need(), false, await why());
     case "users:signout": return users.signOutEverywhere(me, need(), await why());
     case "users:clear-profile": return users.clearProfile(me, need(), await why());
+    case "users:dating-unlock": return users.liftDatingAgeLockFor(me, need(), await why());
     case "users:role": {
       const b = await body(ctx.req, reason.extend({ role: z.enum(["SUBSCRIBER", "CREATOR", "ADMIN"]), staffRole: z.enum(STAFF_ROLES).optional() }));
       // Only an OWNER may grant, change or remove staff access (SEC-007).

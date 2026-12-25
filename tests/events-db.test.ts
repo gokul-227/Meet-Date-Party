@@ -187,6 +187,47 @@ describe("events API (database)", () => {
     expect(await db.notification.count({ where: { userId: users.owner.id, type: "event.changed" } })).toBe(0);
   });
 
+  it("with review on, a member's content edit to a published public event goes back to review; RSVPs stay", async () => {
+    if (!dbReady) return;
+    const key = "events.requireReview";
+    const prior = await db.platformSetting.findUnique({ where: { key } });
+    const review = (on: boolean) => db.platformSetting.upsert({ where: { key }, create: { key, value: on }, update: { value: on } });
+    try {
+      const base = { title: `${P} Garden Brunch`, category: "social", startsAt: future(7), city: `${P}-city`, venueName: "Garden", isFree: true, visibility: "PUBLIC" };
+      const created = await ev(users.owner, "POST", "events", base);
+      expect(created.status).toBeLessThan(300);
+      const { id } = created.data as { id: string };
+      await db.event.update({ where: { id }, data: { status: "PUBLISHED" } });
+      expect((await ev(users.alice, "POST", `events/${id}/rsvp`, { status: "GOING" })).status).toBeLessThan(300);
+      const queued = () => db.notification.count({ where: { userId: users.admin.id, type: "event.review", text: { contains: "Garden Brunch" } } });
+      const before = await queued();
+
+      // Review off: edits publish at once (unchanged behaviour).
+      await review(false);
+      const off = await ev(users.owner, "POST", `events/${id}/update`, { ...base, description: "Bring a hat" });
+      expect((off.data as { status: string }).status).toBe("PUBLISHED");
+
+      // Review on: a time-only edit stays published, a title change goes back to review.
+      await review(true);
+      const timeOnly = await ev(users.owner, "POST", `events/${id}/update`, { ...base, description: "Bring a hat", startsAt: future(8) });
+      expect((timeOnly.data as { status: string }).status).toBe("PUBLISHED");
+      const retitled = await ev(users.owner, "POST", `events/${id}/update`, { ...base, description: "Bring a hat", startsAt: future(8), title: `${P} Garden Brunch (new)` });
+      expect((retitled.data as { status: string }).status).toBe("PENDING_REVIEW");
+      expect((await db.event.findUniqueOrThrow({ where: { id } })).status).toBe("PENDING_REVIEW");
+      expect(await db.eventRsvp.count({ where: { eventId: id, userId: users.alice.id, status: "GOING" } })).toBe(1);
+      expect(await queued()).toBe(before + 1);
+
+      // Staff edits never send an event back to review.
+      await db.event.update({ where: { id }, data: { status: "PUBLISHED" } });
+      await review(true);
+      const staff = await ev(users.admin, "POST", `events/${id}/update`, { ...base, title: `${P} Garden Brunch (staff)` });
+      expect((staff.data as { status: string }).status).toBe("PUBLISHED");
+    } finally {
+      if (prior) await db.platformSetting.update({ where: { key }, data: { value: prior.value as never } });
+      else await db.platformSetting.deleteMany({ where: { key } });
+    }
+  });
+
   it("approval flow, adult review queue, adult gating and blocks", async () => {
     if (!dbReady) return;
     const { owner, alice, bob, admin } = users;

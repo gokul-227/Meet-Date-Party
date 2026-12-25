@@ -179,8 +179,8 @@ async function act(initial: OutingFull, actor: User, subjectId: string, action: 
     return { o, next, current, isHost };
   });
   const href = `/outings/${o.id}`;
-  if (next === "REQUESTED") await notifyOnce(o.hostId, "outing", `${actor.name} asked to join "${o.title}".`, href);
-  if (next === "INVITED") await notifyOnce(subjectId, "outing", `${actor.name} invited you to "${o.title}".`, href);
+  if (next === "REQUESTED") await notifyOnce(o.hostId, "outing", `${actor.name} asked to join "${o.title}".`, href, undefined, actor.id);
+  if (next === "INVITED") await notifyOnce(subjectId, "outing", `${actor.name} invited you to "${o.title}".`, href, undefined, actor.id);
   if (next === "ACCEPTED" && isHost) await notify(subjectId, "outing", `You're in! ${actor.name} accepted you for "${o.title}".`, href);
   if (next === "ACCEPTED" && !isHost) await notify(o.hostId, "outing", `${actor.name} joined "${o.title}".`, href);
   if (next === "DECLINED" && isHost) await notify(subjectId, "outing", `Your request for "${o.title}" was declined.`, "/go-together");

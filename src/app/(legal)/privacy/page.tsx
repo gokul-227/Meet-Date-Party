@@ -15,7 +15,7 @@ export default function PrivacyPage() {
   return (
     <LegalArticle crumb={["Privacy Policy", "/privacy"]}>
       <h1>Privacy Policy</h1>
-      <p className="updated">Last updated: 20 December 2026</p>
+      <p className="updated">Last updated: 25 December 2026</p>
       <p>
         This policy explains which personal data Meet-Date-Party (&quot;we&quot;) processes when you use
         meet-date-party.com, why, on which legal basis under the EU General Data Protection Regulation (GDPR), who
@@ -90,11 +90,14 @@ export default function PrivacyPage() {
           organizer pages and communities you created available to their members. The same 30-day grace period applies
           when you delete only your dating profile; you can restore it from the dating page.
         </li>
-        <li>Messages and content: until you or the other party delete them, or your account is deleted (when you delete your account, the text of messages you sent is erased and the other person sees &quot;Message deleted&quot;).</li>
+        <li>Messages and content: kept until you or the other party delete them, or your account is deleted (when you delete your account, the text of messages you sent is erased and the other person sees &quot;Message deleted&quot;).</li>
         <li>Invite links and who joined through them: until one of the two accounts is deleted. You can replace your link at any time under Invite friends.</li>
         <li>Sign-in codes: expire after 10 minutes. Email verification links: after 24 hours.</li>
-        <li>Server and security logs: up to 30 days, longer only to investigate a specific incident.</li>
-        <li>Reports and moderation records: up to 12 months after the case is closed, longer if needed for legal claims.</li>
+        <li>Server request logs: up to 30 days, longer only to investigate a specific incident.</li>
+        <li>Sign-in and security records (sign-in events and expired sign-in codes): 1 year.</li>
+        <li>Notifications in the app: 6 months.</li>
+        <li>Safety reports and moderation records: 2 years after the report is handled (open reports are kept until a moderator handles them).</li>
+        <li>Staff audit log (actions taken by our team in the admin console): 3 years.</li>
         <li>Payment and invoice records (payments, payouts, tips, purchases, subscriptions): as required by tax and commercial law (up to 10 years), linked only to the anonymous placeholder after your account is deleted.</li>
       </ul>
 

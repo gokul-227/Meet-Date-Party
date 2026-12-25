@@ -141,7 +141,7 @@ export const communitiesHandler: Handler = async (ctx) => {
     await syncChat(c);
     if (status === "PENDING") {
       const admins = await db.communityMember.findMany({ where: { communityId: c.id, status: "ACTIVE", role: { in: ["OWNER", "ADMIN"] } }, select: { userId: true } });
-      for (const a of admins) await notifyOnce(a.userId, "community", `${user.name} asked to join ${c.name}.`, `/communities/${c.slug}?tab=members`);
+      for (const a of admins) await notifyOnce(a.userId, "community", `${user.name} asked to join ${c.name}.`, `/communities/${c.slug}?tab=members`, undefined, user.id);
     }
     return ok({ status });
   }

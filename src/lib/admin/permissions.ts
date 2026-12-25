@@ -65,7 +65,7 @@ const CONSOLE_GET: Record<string, Permission> = {
   audit: "audit.read", security: "audit.read",
 };
 const CONSOLE_POST: Record<string, Permission> = {
-  "users:suspend": "users.suspend", "users:unsuspend": "users.suspend", "users:clear-profile": "content.moderate", "users:signout": "users.signout", "users:role": "users.role",
+  "users:suspend": "users.suspend", "users:unsuspend": "users.suspend", "users:clear-profile": "content.moderate", "users:dating-unlock": "users.suspend", "users:signout": "users.signout", "users:role": "users.role",
   "users:delete": "users.delete", "users:revoke-subscription": "billing.manage", "users:reveal": "users.pii", "users:bulk": "users.suspend", "users:export": "users.export",
   "users:staff-role": "staff.manage", "users:step-up": "dashboard.read",
   "creators:approve": "content.moderate", "creators:reject": "content.moderate", "blocks:remove": "content.moderate",

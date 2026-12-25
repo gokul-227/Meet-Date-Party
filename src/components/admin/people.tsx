@@ -15,6 +15,7 @@ type Detail = {
   reportsAgainst: number;
   audits: { id: string; action: string; detail: string; createdAt: string; actor: { username: string } | null }[];
   slackLinks: number;
+  datingAgeLockedAt: string | null;
 };
 
 const TIERS = [["SUPPORT", "Support (read, tickets, sign-outs)"], ["MODERATOR", "Moderator (+ suspend, content, reports)"], ["ADMIN", "Admin (+ billing, platform, data, delete)"], ["OWNER", "Owner (+ manage staff)"]] as const;
@@ -54,6 +55,7 @@ function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
         <dt>Content</dt><dd>{u._count.posts} posts · {u._count.comments} comments · {u._count.eventsCreated} events · {u._count.communitiesOwned} communities</dd>
         <dt>Reports against</dt><dd>{data.reportsAgainst}</dd>
         <dt>Slack links</dt><dd>{data.slackLinks}</dd>
+        {data.datingAgeLockedAt && <><dt>Dating</dt><dd>Dating locked (under-18 date) since {when(data.datingAgeLockedAt)}</dd></>}
       </dl>
       <h3>Actions</h3>
       {self ? <p className="mdp-muted">This is your own account. Another staff member has to change it.</p> : (
@@ -61,6 +63,7 @@ function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
         {perms.can("users.suspend") && (u.suspended
           ? <Button size="sm" onClick={() => ask({ title: `Unsuspend @${u.username}?`, consequences: ["They can sign in again.", "Their content becomes visible again where it was not removed separately."], path: `${base}/unsuspend`, reason: "required", label: "Unsuspend" })}>Unsuspend</Button>
           : <Button size="sm" onClick={() => ask({ title: `Suspend @${u.username}?`, consequences: ["All their sessions end now, on every device.", "They cannot sign in until unsuspended.", "Nothing is deleted; this is reversible."], path: `${base}/suspend`, danger: true, reason: "required", label: "Suspend account" })}>Suspend</Button>)}
+        {perms.can("users.suspend") && data.datingAgeLockedAt && <Button size="sm" onClick={() => ask({ title: `Unlock dating for @${u.username}?`, consequences: ["They entered a birth date under 18 when setting up dating.", "Only unlock after checking the date was a mistake and they are an adult.", "They can set up a dating profile again; the unlock is recorded in the audit log."], path: `${base}/dating-unlock`, danger: true, reason: "required", label: "Unlock dating" })}>Unlock dating</Button>}
         {perms.can("content.moderate") && <Button size="sm" onClick={() => ask({ title: `Clear @${u.username}'s profile?`, consequences: ["Removes their profile photo and creator cover.", "Resets their display name to the handle and empties bio, headline, company and profession.", "The account stays active; they can edit their profile again."], path: `${base}/clear-profile`, label: "Clear profile" })}>Clear profile</Button>}
         {perms.can("users.signout") && <Button size="sm" onClick={() => ask({ title: `Sign @${u.username} out everywhere?`, consequences: [`Ends ${u._count.sessions} active session(s).`, "They can sign in again with an email code."], path: `${base}/signout`, label: "Sign out" })}>Sign out everywhere</Button>}
         {(perms.can("users.role") || perms.can("staff.manage")) && (
