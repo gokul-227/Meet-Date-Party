@@ -121,13 +121,13 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
       {(t.tiers.length > 0 || t.subscription?.active) && (
       <section className="mdp-card" aria-labelledby="cx-tiers">
         <div className="mdp-page-head"><h2 id="cx-tiers">Membership tiers</h2><span className="cx-sandbox">{t.paymentsOpen === false || t.sandboxCheckout === false ? "Opening soon" : "Test payments"}</span></div>
-        {t.subscription?.active && <p>You are subscribed at {money(t.subscription.priceCents)}/month. Tier changes apply after your current period ends.</p>}
+        {t.subscription?.active && <p>You are subscribed{t.sandboxCheckout ? ` at ${money(t.subscription.priceCents)}/month` : ""}. Tier changes apply after your current period ends.</p>}
         {t.tiers.length > 0 && (
           <div className="cx-tiers">
             {t.tiers.map((tier) => (
               <article key={tier.id} className={`cx-tier ${tier.unlocked ? "cx-on" : ""}`}>
                 <h3>{tier.name}</h3>
-                <div className="cx-price">{money(tier.priceCents, tier.currency)} <small>/ month</small></div>
+                {t.sandboxCheckout && <div className="cx-price">{money(tier.priceCents, tier.currency)} <small>/ month</small></div>}
                 {tier.benefits && <p className="cx-benefits">{tier.benefits}</p>}
                 {tier.unlocked ? (
                   <span className="mdp-badge">Included in your subscription</span>
@@ -162,7 +162,7 @@ function VisitorPanel({ t, signedIn, reload }: { t: TiersResp; signedIn: boolean
           <ul className="cx-locked">
             {locked.data?.posts.map((p) => (
               <li key={p.id}>
-                <p>{p.preview || "Locked post"}<br /><small className="mdp-muted">{p.tier ? `${p.tier.name} tier` : ""}{p.tier && p.ppvPriceCents ? " or " : ""}{t.sandboxCheckout && p.ppvPriceCents ? `${money(p.ppvPriceCents)} to unlock` : ""}</small></p>
+                <p>{p.preview || "Locked post"}<br /><small className="mdp-muted">{p.tier ? `${p.tier.name} tier` : ""}{t.sandboxCheckout && p.tier && p.ppvPriceCents ? " or " : ""}{t.sandboxCheckout && p.ppvPriceCents ? `${money(p.ppvPriceCents)} to unlock` : ""}</small></p>
                 {p.unlocked ? (
                   <button className="mdp-btn" disabled={!!busy} onClick={() => run(p.id, async () => { const r = await api<{ body: string }>(`ppv/${p.id}`); setOpened({ ...opened, [p.id]: r.body }); })}>Read</button>
                 ) : !t.sandboxCheckout ? <span>Purchases are unavailable during launch.</span> : !signedIn ? (

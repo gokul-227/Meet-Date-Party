@@ -1,3 +1,4 @@
+import { stripeTestKey } from "./launch";
 import Stripe from "stripe";
 export type PaidPlan = "plus" | "premium";
 export type BillingMode = "live" | "sandbox";
@@ -39,7 +40,7 @@ export class BillingUnavailableError extends Error {
     super("Billing is not configured");
   }
 }
-/** PAYMENT_MODE=live enables real charges; anything else is sandbox. */
+/** Legacy mode parser. The adapter rejects live mode. */
 export function billingMode(env: Record<string, string | undefined> = process.env): BillingMode {
   return env.PAYMENT_MODE === "live" ? "live" : "sandbox";
 }
@@ -78,8 +79,8 @@ export class StripeBillingProvider implements BillingProvider {
     private prices: Record<PaidPlan, string | undefined>,
     readonly mode: BillingMode = "sandbox",
   ) {
-    if (!keyMatchesMode(key, mode)) throw new BillingUnavailableError();
-    this.name = mode === "live" ? "stripe-live" : "stripe-sandbox";
+    if (process.env.NODE_ENV === "production" || mode !== "sandbox" || !keyMatchesMode(key, mode)) throw new BillingUnavailableError();
+    this.name = "stripe-sandbox";
     this.stripe = new Stripe(key);
   }
   async checkout(customer: CheckoutCustomer, plan: PaidPlan, origin: string) {
@@ -122,7 +123,7 @@ export class StripeBillingProvider implements BillingProvider {
 export const StripeSandboxProvider = StripeBillingProvider;
 export function billingProvider(): BillingProvider {
   return new StripeBillingProvider(
-    process.env.STRIPE_SECRET_KEY || "",
+    stripeTestKey() || "",
     process.env.STRIPE_WEBHOOK_SECRET,
     {
       plus: process.env.STRIPE_PLUS_PRICE,

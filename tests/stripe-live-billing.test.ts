@@ -68,7 +68,7 @@ describe("PAYMENT_MODE live vs sandbox", () => {
     expect(() => new StripeBillingProvider("", secret, prices, "sandbox")).toThrow(BillingUnavailableError);
   });
   it("tags checkout session and subscription with app metadata and uses APP_URL", async () => {
-    const provider = new StripeBillingProvider("sk_live_unit", secret, prices, "live");
+    const provider = new StripeBillingProvider("sk_test_unit", secret, prices, "sandbox");
     let params: Stripe.Checkout.SessionCreateParams | undefined;
     (provider as unknown as { stripe: { checkout: { sessions: { create: (p: Stripe.Checkout.SessionCreateParams) => Promise<{ url: string }> } } } }).stripe = {
       checkout: { sessions: { create: async (p) => ((params = p), { url: "https://checkout.stripe.com/x" }) } },
@@ -81,7 +81,7 @@ describe("PAYMENT_MODE live vs sandbox", () => {
     } finally {
       process.env = prev;
     }
-    expect(provider.name).toBe("stripe-live");
+    expect(provider.name).toBe("stripe-sandbox");
     expect(params?.metadata).toMatchObject({ app: APP_TAG, userId: "u1", plan: "plus" });
     expect(params?.subscription_data?.metadata).toMatchObject({ app: APP_TAG, plan: "plus" });
     expect(params?.line_items).toEqual([{ price: "price_plus", quantity: 1 }]);

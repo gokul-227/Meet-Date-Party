@@ -1,3 +1,4 @@
+import { stripeTestKey } from "../../modules/dating/src/server/launch";
 // /mdp subcommands: the admin console, from Slack (mirrors RAP app/domains/slack/commands.py).
 //
 // Each handler runs as the linked ADMIN account against the same tables and rules as the admin console
@@ -103,11 +104,11 @@ async function findSource(ref: string) {
   return s;
 }
 
-// ── Stripe (live, read-mostly; refunds need confirmation) ──
+// ── Stripe (test mode, read-mostly; refunds need confirmation) ──
 
 async function stripe<T>(path: string, form?: Record<string, string>): Promise<T> {
-  const key = process.env.STRIPE_SECRET_KEY || process.env.STRIPE_LIVE_KEY;
-  if (!key) throw new UsageError("Stripe is not configured (STRIPE_SECRET_KEY).");
+  const key = stripeTestKey();
+  if (!key) throw new UsageError("Test billing needs setup.");
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: form ? "POST" : "GET",
     headers: { Authorization: `Bearer ${key}`, ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
@@ -397,7 +398,7 @@ command("jobs run", "", "Start the refresh job now (Retry)", async (c) => {
   return `:arrow_forward: Refresh job ${run.id} started.`;
 }, { aliases: ["jobs retry"] });
 
-// ═════════════════════════ Billing (Stripe live) ═════════════════════════
+// ═════════════════════════ Billing (Stripe test mode) ═════════════════════════
 
 type StripeList<T> = { data: T[]; has_more: boolean };
 
@@ -431,7 +432,7 @@ command("billing revenue", "", "Revenue: Stripe charges in the last 30 days, MDP
   return kv(":moneybag: Revenue (30 days)", out);
 }, { aliases: ["revenue"] });
 
-command("billing refund", "<charge or payment_intent id> [amount cents] [reason]", "Refund through Stripe (live)", async (c, a) => {
+command("billing refund", "<charge or payment_intent id> [amount cents] [reason]", "Refund through Stripe (test mode)", async (c, a) => {
   const id = a[0]!;
   if (!/^(ch|py|pi)_[A-Za-z0-9]+$/.test(id)) throw new UsageError("Give a Stripe charge (ch_…) or payment intent (pi_…) id.");
   const amount = a[1] && /^\d+$/.test(a[1]) ? a[1] : undefined;

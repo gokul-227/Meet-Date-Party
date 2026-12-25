@@ -1,3 +1,4 @@
+import { sandboxAllowed, stripeTestKey } from "./launch.ts";
 import {unifiedEnabled,unifiedUser,unifiedBootstrap,enrollUnified,sharedEligibleIds,unifiedRestore,shareBlock,shareUnblock,mirrorToBell,staffUser,memberOrStaff,staffLog,type BellContext} from "./unified.ts";
 import Fastify, { type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
@@ -148,7 +149,7 @@ async function plan(user: string) {
 }
 /** Paid limits are off during launch, as the pricing page says; PLAN_LIMITS_ENFORCED=true turns them on. */
 async function canInterest(user: string) {
-  return process.env.PLAN_LIMITS_ENFORCED !== "true" || (await plan(user)) !== "free";
+  return !sandboxAllowed() || process.env.PLAN_LIMITS_ENFORCED !== "true" || (await plan(user)) !== "free";
 }
 export async function profiles(
   q: typeof query,
@@ -927,7 +928,7 @@ export async function buildApp(
       "/likes/" + direction,
       async (r: FastifyRequest, _p: any, u: any) => {
         const [limit, offset] = page(r);
-        if (direction === "received" && (await plan(u.id)) !== "premium") {
+        if (direction === "received" && sandboxAllowed() && process.env.PLAN_LIMITS_ENFORCED === "true" && (await plan(u.id)) !== "premium") {
           return {
             gated: true,
             count: (
@@ -1390,7 +1391,7 @@ export async function buildApp(
         [u.id],
       )
     ).rows,
-    billingConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
+    billingConfigured: Boolean(stripeTestKey() && process.env.STRIPE_PLUS_PRICE && process.env.STRIPE_PREMIUM_PRICE && process.env.STRIPE_WEBHOOK_SECRET),
   }));
   route(
     "POST",

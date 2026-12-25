@@ -15,6 +15,8 @@ import {
 import { JoinBand } from "@/components/public/kit";
 import "./pricing.css";
 
+const preview = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_PLAN_PREVIEW === "true";
+
 function PlanPriceBlock({
   plan,
   cycle,
@@ -30,6 +32,7 @@ function PlanPriceBlock({
       </div>
     );
   }
+  if (!preview) return <div className="prc-price"><strong>{plan.launchFree ? "Free during launch" : "Free forever"}</strong></div>;
   const cents = cycle === "yearly" ? plan.yearlyCents! : plan.monthlyCents!;
   const suffix = cycle === "yearly" ? "/year" : "/month";
   if (cents === 0) {
@@ -67,7 +70,7 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
           we&apos;ll tell you clearly before any charge starts. All prices are
           in euros (EUR).
         </p>
-        <div
+        {preview && <div
           className="prc-toggle"
           role="group"
           aria-label="Billing interval"
@@ -86,7 +89,7 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
           >
             Yearly (2 months free)
           </button>
-        </div>
+        </div>}
         </div>
       </header>
 
@@ -143,7 +146,7 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
         <div className="prc-table-wrap" role="group" aria-label="Plan comparison table, scrolls sideways" tabIndex={0}>
           <table className="prc-table">
             <caption>
-              Standard EUR prices shown for reference ({cycle === "yearly" ? "yearly — 2 months free" : "monthly"}). Every paid plan is free during launch.
+              Every paid plan is free during launch.
             </caption>
             <thead>
               <tr>
@@ -158,7 +161,7 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
                     <span className="prc-table__sub">
                       {plan.contactOnly
                         ? "Contact us"
-                        : cycle === "yearly"
+                        : !preview ? "Included" : cycle === "yearly"
                           ? plan.yearlyCents === 0
                             ? "€0"
                             : `${formatEur(plan.yearlyCents!)}/yr`
@@ -178,7 +181,7 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
                     key={plan.id}
                     className={plan.recommended ? "is-rec" : undefined}
                   >
-                    {plan.contactOnly ? "Free during launch" : "€0"}
+                    {plan.contactOnly ? "Free during launch" : "Included"}
                   </td>
                 ))}
               </tr>

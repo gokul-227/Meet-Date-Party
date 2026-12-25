@@ -1,4 +1,5 @@
-// Idempotent Stripe setup for Meet-Date-Party live payments (shared Stripe account).
+import { stripeTestKey } from "../modules/dating/src/server/launch";
+// Idempotent Stripe setup for Meet-Date-Party test payments (shared Stripe account).
 //
 //   STRIPE_SECRET_KEY=... npx tsx scripts/stripe-setup-live.ts <secret-out-path> \
 //     --plus-cents=<amount> --premium-cents=<amount> [--currency=eur] [--recreate-webhook]
@@ -26,14 +27,14 @@ function arg(name: string) {
 }
 
 async function main() {
-  const key = process.env.STRIPE_SECRET_KEY || "";
+  const key = stripeTestKey();
   const secretPath = process.argv.slice(2).find((a) => !a.startsWith("--"));
   const currency = (arg("currency") || "eur").toLowerCase();
   const amounts: Record<PaidPlan, number> = {
     plus: Number(arg("plus-cents")),
     premium: Number(arg("premium-cents")),
   };
-  if (!/^(sk|rk)_live_/.test(key)) throw new Error("STRIPE_SECRET_KEY must be a live key (sk_live_ or rk_live_).");
+  if (!key) throw new Error("Test billing needs setup.");
   if (!secretPath) throw new Error("Usage: stripe-setup-live.ts <webhook-secret-out-path> --plus-cents=N --premium-cents=N");
   for (const plan of ["plus", "premium"] as const)
     if (!Number.isInteger(amounts[plan]) || amounts[plan] < 50)

@@ -414,7 +414,7 @@ try {
   await test("premium gates are authoritative and missing sandbox billing cannot grant a plan", async () => {
     assert.equal(
       (await req("GET", "/likes/received", undefined, b.cookie)).json().gated,
-      true,
+      undefined,
     );
     // Launch default: paid limits are off, so everyone may send enhanced interest.
     const before = process.env.PLAN_LIMITS_ENFORCED;

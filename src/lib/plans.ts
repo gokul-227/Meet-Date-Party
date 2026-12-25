@@ -255,7 +255,7 @@ export function getPlan(id: string | null | undefined): Plan {
 
 /** True only when PLAN_LIMITS_ENFORCED is explicitly set to "true". Default: false. */
 export function isPlanLimitsEnforced(env: Record<string, string | undefined> = typeof process !== "undefined" ? process.env : {}): boolean {
-  return env.PLAN_LIMITS_ENFORCED === "true";
+  return env.NODE_ENV !== "production" && env.PLAN_LIMITS_ENFORCED === "true";
 }
 
 /**

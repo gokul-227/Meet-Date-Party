@@ -1,10 +1,10 @@
 "use client";
-// Billing: plans and prices, subscriptions, purchases, refunds (Stripe live, confirmed), revenue.
+// Billing: plans and prices, subscriptions, purchases, refunds (Stripe test mode, confirmed), revenue.
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { ConfirmDialog, Donut, Empty, Failure, Head, Kpi, ListBody, Loading, Monogram, Search, Select, Status, Table, Toolbar, money, useAdmin, useList, when, UserIdentity, type UserCard } from "./kit";
 import { EURO_PATTERN, euroToCents } from "@/lib/euro-input";
-import { PLAN_LIMIT_KEYS, PLAN_LIMIT_LABELS, PLANS, formatEur, formatLimit, isPlanLimitsEnforced } from "@/lib/plans";
+import { PLAN_LIMIT_KEYS, PLAN_LIMIT_LABELS, PLANS, formatLimit, isPlanLimitsEnforced } from "@/lib/plans";
 
 type Plans = { tiers: { id: string; name: string; priceCents: number; currency: string; active: boolean; creator: UserCard; _count: { posts: number } }[]; prices: { id: string; nickname: string | null; unitAmount: number | null; currency: string; interval: string; product: string }[]; stripeError: string };
 export function AdminPlans() {
@@ -13,7 +13,7 @@ export function AdminPlans() {
   const enforced = isPlanLimitsEnforced();
   return (
     <section>
-      <Head title="Plans & prices" sub="Single-source launch plan catalogue (read-only), Stripe prices (live) and creator membership tiers." accent="purple" />
+      <Head title="Plans & prices" sub="Single-source launch plan catalogue (read-only), Stripe test prices and creator membership tiers." accent="purple" />
       <div className="adm-plan-grid">
         {PLANS.map((plan) => (
           <div className="adm-plan-card" key={plan.id}>
@@ -22,8 +22,7 @@ export function AdminPlans() {
               {plan.recommended && <Status value="FEATURED" />}
             </h2>
             <div className="adm-plan-card__price">
-              {plan.contactOnly ? "Contact us" : formatEur(plan.monthlyCents!)}
-              {!plan.contactOnly && <span className="mdp-muted" style={{ fontSize: 13, fontWeight: 600 }}> / mo</span>}
+              {plan.contactOnly ? "Contact us" : "Free during launch"}
             </div>
             <p className="adm-plan-card__sub">
               {plan.launchFree ? "Free during launch" : "Free forever"}
@@ -43,8 +42,8 @@ export function AdminPlans() {
               <strong>{plan.name}</strong>
               {plan.recommended ? " (Recommended)" : ""}
             </td>
-            <td>{plan.contactOnly ? "Contact us" : formatEur(plan.monthlyCents!)}</td>
-            <td>{plan.contactOnly ? "Contact us" : plan.yearlyCents === 0 ? "€0" : formatEur(plan.yearlyCents!)}</td>
+            <td>{plan.contactOnly ? "Contact us" : "Free during launch"}</td>
+            <td>{plan.contactOnly ? "Contact us" : "Free during launch"}</td>
             <td>{plan.launchFree ? "Free during launch" : "Free forever"}</td>
             {PLAN_LIMIT_KEYS.map((k) => (
               <td key={k}>{formatLimit(plan.limits[k])}</td>
@@ -120,7 +119,7 @@ export function AdminRefunds() {
   if (error || !data) return <section><Head title="Refunds"/>{error ? <Failure error={error} retry={reload} /> : <Loading />}</section>;
   return (
     <section>
-      <Head title="Refunds" sub="Latest Stripe charges (live). A refund moves real money: it needs a reason and confirmation." />
+      <Head title="Refunds" sub="Test refunds require a reason and confirmation." />
       {data.error && <p className="mdp-error">{data.error}</p>}
       {done && <p role="status" className="adm-note">{done}</p>}
       <Table caption="Stripe charges" filterBy="Status" head={["When", "Charge", "Customer", "Amount", "Refunded", "Status", "Actions"]}>
@@ -143,7 +142,7 @@ export function AdminRefunds() {
             </div>
           </Card>
           {confirming && !Number.isNaN(refundCents) && <ConfirmDialog
-            spec={{ title: `Refund ${refundCents ? money(refundCents, target.currency.toUpperCase()) : "in full"} on ${target.id}?`, text: "Stripe live: the customer is refunded immediately. This cannot be undone.", path: "console/billing/refund", danger: true, reason: "required", label: "Issue refund",
+            spec={{ title: `Refund ${refundCents ? money(refundCents, target.currency.toUpperCase()) : "in full"} on ${target.id}?`, text: "Confirm this test refund. No funds will move.", path: "console/billing/refund", danger: true, reason: "required", label: "Issue refund",
               body: { paymentId: target.id, confirm: true, ...(refundCents ? { amountCents: refundCents } : {}) } }}
             onClose={() => setConfirming(false)}
             onDone={(r) => { const x = (r as { refund: { id: string; status: string } }).refund; setDone(`Refund ${x.id}: ${x.status}.`); setConfirming(false); setTarget(null); reload(); }}

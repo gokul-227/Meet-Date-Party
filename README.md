@@ -62,6 +62,8 @@ There are no passwords. Local sign-in codes and verification messages are writte
 
 ## Billing
 
+Production stays free during launch. Dating, admin, Slack and Stripe setup require a non-production sandbox with PAYMENT_MODE=sandbox and a Stripe test key. The local plan comparison preview uses NEXT_PUBLIC_PLAN_PREVIEW=true. Production ignores both settings.
+
 All billing is **sandbox only**. Checkout creates a pending transaction. Explicit sandbox confirmation produces an HMAC-signed provider event; only verified provider events grant subscription access and affect financial records. No card entry, charge or real payout occurs. Cancellation preserves access to the paid-through date; sandbox renewal preferences do not create automatic real charges. Refunds are test-mode events. The provider interface deliberately refuses production billing until a real provider and its lifecycle are implemented and approved.
 
 Webhook endpoint: `POST /api/webhooks/payments`, HMAC-SHA256 over the exact JSON request bytes in `x-fo-signature`, using `PAYMENT_WEBHOOK_SECRET`. Events include `id`, `transactionId`, `type` and millisecond `timestamp`; replay IDs and stale timestamps are checked. Signing secrets must stay server-side.
