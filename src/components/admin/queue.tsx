@@ -7,7 +7,9 @@ import { Button } from "@/components/ui";
 import { useState } from "react";
 import type { QueueRow } from "@/lib/admin/queue";
 
-type Data = { rows: QueueRow[]; datingAvailable: boolean; openSocialByType: Record<string, number>; openDating: number };
+type Data = {
+  cases: { key: string; type: string; label: string; reports: number; reporters: number; reasons: string[] }[];
+  rows: QueueRow[]; datingAvailable: boolean; openSocialByType: Record<string, number>; openDating: number };
 const SOURCE_LABEL: Record<string, string> = { legacy: "Post report (legacy)", social: "Social report", dating: "Dating safety" };
 
 export function AdminQueue() {
@@ -74,6 +76,18 @@ export function AdminQueue() {
             <p className="adm-note" role="status">
               Dating reports are not available here (dating database not configured or unreachable). Open Dating safety once the service is back.
             </p>
+          )}
+          {!!data.cases.length && (
+            <section className="mdp-card">
+              <h2>Repeated reports in the last 24 hours</h2>
+              <p>Open reports from at least two people about the same subject. Review the latest reasons before acting.</p>
+              {data.cases.map(group => (
+                <details key={group.key}>
+                  <summary>{words(group.type)} · {group.label} — {group.reports} reports from {group.reporters} people</summary>
+                  <ul>{group.reasons.map((reason, i) => <li key={i}>{reason}</li>)}</ul>
+                </details>
+              ))}
+            </section>
           )}
           <Table caption="Reports from all stores" head={["Received", "Source", "Target", "Reason", "Reporter", "Status", "Actions"]}>
             {!data.rows.length ? (

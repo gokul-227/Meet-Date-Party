@@ -3,6 +3,7 @@
 //   2. reports-v2            — Report rows from POST /api/reports-v2 (targetType + targetId)
 //   3. dating safety reports — `reports` table in the dating database (DATING_DATABASE_URL)
 // The stores are unchanged; actions stay where they are (admin-v2 reports for 1+2, dating admin for 3).
+import { repeatCases } from "./triage";
 import pg from "pg";
 import { db } from "@/lib/db";
 import { priorityTargets, reportTargets } from "./report-targets";
@@ -99,6 +100,7 @@ export async function moderationQueue(f: { status?: string; source?: string; tak
   const rows = [...socialRows, ...dating.rows].sort((a, b) => Number(b.priority) - Number(a.priority) || b.createdAt.localeCompare(a.createdAt)).slice(0, take);
   return {
     rows,
+    cases: wantSocial ? await repeatCases(f.source) : [],
     datingAvailable: dating.available,
     openSocialByType: Object.fromEntries(counts.map((c) => [c.targetType, c._count])),
     openDating,

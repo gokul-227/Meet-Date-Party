@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { repeatCases } from "@/lib/admin/triage";
 import { moderationQueue } from "@/lib/admin/queue";
 import { priorityTargets, reportTargets } from "@/lib/admin/report-targets";
 import { minPayoutCents } from "@/lib/discovery/creator-earnings";
@@ -51,6 +52,16 @@ describe("reports in the staff console", () => {
     expect(t.get(`POST:${postId}`)).toMatchObject({ label: `${P} spam text`, owner: `${P}a` });
     expect(t.get(`USER:${users[2]}`)?.label).toBe(`${P} c (@${P}c)`);
     expect(t.size).toBe(2);
+  });
+  it("groups a burst once, expires it and leaves enforcement to staff", async () => {
+    if (!ready) return;
+    const key = "POST:" + postId;
+    const { cases } = await moderationQueue({ source: "social", take: 1 });
+    expect(cases.filter(c => c.key === key)).toMatchObject([{ reports: 2, reporters: 2 }]);
+    expect(await repeatCases("legacy")).not.toContainEqual(expect.objectContaining({ key }));
+    expect(await repeatCases("social", new Date(Date.now() + 86401000))).not.toContainEqual(expect.objectContaining({ key }));
+    expect((await db.user.findUniqueOrThrow({ where: { id: users[0] } })).suspended).toBe(false);
+    expect((await db.post.findUniqueOrThrow({ where: { id: postId } })).removed).toBe(false);
   });
   it("puts content with enough open reports first", async () => {
     if (!ready) return;

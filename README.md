@@ -122,3 +122,8 @@ report. For older cases without a recorded reviewer, use Support. In Moderation 
 a different moderator can uphold the decision or reopen the report for another review.
 Reopening leaves any existing enforcement in place. Pending cases stay out of closed
 report cleanup. The decision and reviewer are recorded with the case.
+
+Moderation queue groups open social and legacy reports about the same subject from
+at least two distinct reporters in a rolling 24-hour window. Staff see up to 50 groups
+and the three latest reasons per group. Counts expire at query time and never trigger
+enforcement. Individual reports remain available in the queue.
