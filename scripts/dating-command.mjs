@@ -13,7 +13,7 @@ const args =
     : command === "seed"
       ? ["scripts/seed.ts"]
       : command === "test"
-        ? ["--test", "tests/backend.test.ts", "tests/unified.test.ts", "tests/discovery-equivalence.test.ts"]
+        ? ["--test", "tests/backend.test.ts", "tests/unified.test.ts", "tests/discovery-equivalence.test.ts", "tests/retention.test.ts"]
         : null;
 if (!args) throw new Error("Expected migrate, seed or test");
 const child = spawn(
