@@ -133,3 +133,8 @@ enforcement. Individual reports remain available in the queue.
 Use Manage event → Skip one occurrence to exclude a date in the event time zone.
 The event page lists exclusions. Fresh calendar downloads carry local recurrence
 times and EXDATE entries. Previously downloaded files do not update automatically.
+
+On My calendar, create a private subscription URL to follow public, non-adult
+events marked Going. Only the token hash is stored. Rotation and revocation
+invalidate the link. Treat it as a secret and exclude query strings from logs.
+Calendar clients choose when to refresh and may retain downloaded copies.

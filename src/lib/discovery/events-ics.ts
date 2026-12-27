@@ -4,6 +4,7 @@ import { safeTimezone } from "./events-dates";
 import { wallClock } from "./occurrences";
 
 export type IcsEvent = {
+  sequence?: number;
   timezone?: string;
   skipped?: string[];
   id: string;
@@ -40,20 +41,16 @@ export function foldLine(line: string) {
   return parts.join("\r\n ");
 }
 
-export function buildIcs(e: IcsEvent) {
+function entry(e: IcsEvent) {
   const end = e.endsAt ?? new Date(e.startsAt.getTime() + 3 * 3600000);
   const zone = e.recurrence && e.timezone ? safeTimezone(e.timezone) : "UTC";
   const suffix = zone === "UTC" ? "" : `;TZID=${zone}`;
   const local = (d: Date) => suffix ? stamp(wallClock(d, zone)).slice(0, -1) : stamp(d);
   const start = local(e.startsAt);
   const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//Meet-Date-Party//Events//EN",
-    "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     `UID:${e.id}@meet-date-party`,
+    `SEQUENCE:${e.sequence ?? 0}`,
     `DTSTAMP:${stamp(e.updatedAt)}`,
     `DTSTART${suffix}:${start}`,
     `DTEND${suffix}:${local(end)}`,
@@ -65,7 +62,24 @@ export function buildIcs(e: IcsEvent) {
     e.recurrence ? `RRULE:${e.recurrence.replace(/^RRULE:/, "")}` : "",
     `STATUS:${e.status === "CANCELED" ? "CANCELLED" : "CONFIRMED"}`,
     "END:VEVENT",
-    "END:VCALENDAR",
+
   ].filter(Boolean);
+  return lines;
+}
+
+export function buildCalendar(events: IcsEvent[]) {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Meet-Date-Party//Events//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    ...events.flatMap(entry),
+    "END:VCALENDAR",
+  ];
   return lines.map(foldLine).join("\r\n") + "\r\n";
+}
+
+export function buildIcs(e: IcsEvent) {
+  return buildCalendar([e]);
 }

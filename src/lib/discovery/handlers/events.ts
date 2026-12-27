@@ -962,7 +962,7 @@ export const eventsHandler: Handler = async (ctx) => {
       const { e } = await viewable(ctx, a, q(ctx, "invite", 128));
       const venue = e.venueId ? await db.venue.findUnique({ where: { id: e.venueId }, select: { name: true, address: true } }) : null;
       const ics = buildIcs({
-        timezone: e.timezone, skipped: await skipped(e),
+        sequence: e.calendarSequence, timezone: e.timezone, skipped: await skipped(e),
         id: e.id,
         title: e.title,
         description: plainEventText(e.description),

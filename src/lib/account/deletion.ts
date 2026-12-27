@@ -32,6 +32,7 @@ export async function requestDeletion(userId: string, now = new Date()) {
   const scheduledFor = new Date(now.getTime() + GRACE_DAYS * DAY);
   await db.$transaction([
     db.user.update({ where: { id: userId, role: u.role, deletedAt: null, deletionRequestedAt: null, suspended: u.suspended }, data: { deletionRequestedAt: now, deletionScheduledFor: scheduledFor, suspended: true, suspendedBeforeDeletion: u.suspended } }),
+    db.calendarFeed.deleteMany({ where: { userId } }),
     db.session.deleteMany({ where: { userId } }),
     db.accountToken.deleteMany({ where: { userId } }),
     db.subscription.updateMany({ where: { subscriberId: userId, renew: true }, data: { renew: false } }),
