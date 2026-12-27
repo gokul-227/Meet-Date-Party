@@ -249,7 +249,8 @@ export function isPlanId(v: unknown): v is PlanId {
 }
 
 export function getPlan(id: string | null | undefined): Plan {
-  if (id === "premium") return PLAN_BY_ID.pro;
+  if (id === "premium" || id === "mdp_dating_premium_monthly") return PLAN_BY_ID.pro;
+  if (id === "mdp_dating_plus_monthly") return PLAN_BY_ID.plus;
   return isPlanId(id) ? PLAN_BY_ID[id] : PLAN_BY_ID.free;
 }
 
@@ -312,3 +313,21 @@ export const PRICING_FAQ: readonly { q: string; a: string }[] = [
 ];
 
 export const PRICING_CONTACT_EMAIL = CONTACT_EMAIL;
+
+export const PLAN_CATALOGUE_VERSION = 1;
+
+export function planReference(code: string | null | undefined, version = PLAN_CATALOGUE_VERSION) {
+  const plan = getPlan(version === PLAN_CATALOGUE_VERSION ? code : null);
+  return { version: PLAN_CATALOGUE_VERSION, id: plan.id, name: plan.name };
+}
+
+/** Public launch response deliberately projects only fields needed by plan selectors. */
+export function launchCatalogue() {
+  return {
+    version: PLAN_CATALOGUE_VERSION,
+    billing: false,
+    plans: PLANS.map(({ id, name, contactOnly }) => ({
+      id, name, contactOnly: !!contactOnly, limits: { ...LAUNCH_FULL_ACCESS },
+    })),
+  };
+}

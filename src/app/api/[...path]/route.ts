@@ -7,6 +7,7 @@ import { assertSelfConfirmAllowed, selfConfirmAllowed } from "@/lib/payments";
 import { recordReferral } from "@/lib/invites-server";
 import { notifyOnce } from "@/lib/discovery/social-core";
 import { legacyActionPermission, requirePermission } from "@/lib/admin/permissions";
+import { launchCatalogue } from "@/lib/plans";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -123,6 +124,7 @@ async function handler(
     // (never a 404 that reveals whether an id exists). See tests/auth-gate-server.test.ts.
     if (mutating && !ANONYMOUS_MUTATIONS.has(route) && !(await viewer()))
       throw new HttpError(401, "Please sign up or log in to continue.");
+    if (!mutating && route === "plans") return NextResponse.json(launchCatalogue());
     const discovered = await discoveryDispatch(req, path);
     if (discovered) return discovered;
     if (req.method === "GET") {

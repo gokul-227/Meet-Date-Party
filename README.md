@@ -138,3 +138,8 @@ On My calendar, create a private subscription URL to follow public, non-adult
 events marked Going. Only the token hash is stored. Rotation and revocation
 invalidate the link. Treat it as a secret and exclude query strings from logs.
 Calendar clients choose when to refresh and may retain downloaded copies.
+
+GET /api/plans returns the versioned launch catalogue and effective access without
+prices or checkout. Version 1 maps historical dating Premium to Pro. Unknown
+references fall back to Free with full launch access. The existing monthly and
+yearly preview remains local only.

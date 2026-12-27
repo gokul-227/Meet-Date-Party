@@ -1387,7 +1387,7 @@ export async function buildApp(
     entitlements: (await query("SELECT * FROM entitlements")).rows,
     history: (
       await query(
-        "SELECT id,plan,status,expires_at,created_at FROM subscriptions WHERE user_id=$1 ORDER BY created_at DESC",
+        "SELECT id,plan,catalogue_version,status,expires_at,created_at FROM subscriptions WHERE user_id=$1 ORDER BY created_at DESC",
         [u.id],
       )
     ).rows,
