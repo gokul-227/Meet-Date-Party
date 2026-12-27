@@ -1,6 +1,11 @@
 // RFC 5545 iCalendar builder for a single event (download via GET /api/events/:id/ics).
 
+import { safeTimezone } from "./events-dates";
+import { wallClock } from "./occurrences";
+
 export type IcsEvent = {
+  timezone?: string;
+  skipped?: string[];
   id: string;
   title: string;
   description: string;
@@ -37,6 +42,10 @@ export function foldLine(line: string) {
 
 export function buildIcs(e: IcsEvent) {
   const end = e.endsAt ?? new Date(e.startsAt.getTime() + 3 * 3600000);
+  const zone = e.recurrence && e.timezone ? safeTimezone(e.timezone) : "UTC";
+  const suffix = zone === "UTC" ? "" : `;TZID=${zone}`;
+  const local = (d: Date) => suffix ? stamp(wallClock(d, zone)).slice(0, -1) : stamp(d);
+  const start = local(e.startsAt);
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -46,8 +55,9 @@ export function buildIcs(e: IcsEvent) {
     "BEGIN:VEVENT",
     `UID:${e.id}@meet-date-party`,
     `DTSTAMP:${stamp(e.updatedAt)}`,
-    `DTSTART:${stamp(e.startsAt)}`,
-    `DTEND:${stamp(end)}`,
+    `DTSTART${suffix}:${start}`,
+    `DTEND${suffix}:${local(end)}`,
+    ...(e.recurrence ? e.skipped ?? [] : []).map(day => `EXDATE${suffix}:${day.replaceAll("-", "")}${start.slice(8)}`),
     `SUMMARY:${icsEscape(e.title)}`,
     e.description ? `DESCRIPTION:${icsEscape(e.description.slice(0, 2000))}` : "",
     e.location ? `LOCATION:${icsEscape(e.location)}` : "",

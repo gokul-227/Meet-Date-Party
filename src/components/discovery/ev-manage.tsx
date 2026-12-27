@@ -94,6 +94,21 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
 
       {tab === "overview" && (
         <>
+          {e.recurrence && e.status !== "CANCELED" && (
+            <form className="mdp-card" onSubmit={event => {
+              event.preventDefault();
+              const date = String(new FormData(event.currentTarget).get("date"));
+              void act(async () => {
+                await api(`events/${encodeURIComponent(slug)}/skip`, { date });
+                return `Skipped ${date} in the series and calendar download.`;
+              });
+            }}>
+              <h2>Skip one occurrence</h2>
+              <label>Event date ({e.timezone}) <input type="date" name="date" required /></label>
+              <button type="submit" className="mdp-btn" disabled={busy}>Skip date</button>
+              {!!e.skipped?.length && <p>Skipped dates — {e.skipped.join(", ")}</p>}
+            </form>
+          )}
           <DashStats
             items={[
               ["Going", data.stats.capacity ? `${c.GOING ?? 0} of ${data.stats.capacity}` : (c.GOING ?? 0), Users],

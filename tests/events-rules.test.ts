@@ -197,3 +197,16 @@ describe("editNeedsReview (OD-4)", () => {
     expect(editNeedsReview({ ...ev, visibility: "PRIVATE" }, ev, false, false)).toBe(false);
   });
 });
+
+it("keeps local start time and skips only the selected Sunday across DST", async () => {
+  const { occursOn } = await import("@/lib/discovery/occurrences");
+  const series = { recurrence: "FREQ=WEEKLY;COUNT=3", startsAt: new Date("2027-03-21T18:00:00Z"), timezone: "Europe/Berlin" };
+  expect(occursOn(series, "2027-03-28")).toBe(true);
+  expect(occursOn(series, "2027-03-29")).toBe(false);
+  expect(occursOn(series, "2027-04-04")).toBe(true);
+  expect(occursOn(series, "2027-04-11")).toBe(false);
+  const ics = buildIcs({ ...series, id: "series", title: "Series", description: "", endsAt: null, location: "", url: "",
+    status: "PUBLISHED", updatedAt: series.startsAt, skipped: ["2027-03-28"] });
+  expect(ics).toContain("DTSTART;TZID=Europe/Berlin:20270321T190000");
+  expect(ics.match(/EXDATE.*/g)).toEqual(["EXDATE;TZID=Europe/Berlin:20270328T190000"]);
+});

@@ -762,7 +762,16 @@ enum EventStatus {
   REJECTED
 }
 
+model EventExclusion {
+  eventId String
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  day     DateTime @db.Date
+
+  @@id([eventId, day])
+}
+
 model Event {
+  exclusions EventExclusion[]
   id              String                                @id @default(cuid())
   slug            String                                @unique
   title           String

@@ -116,6 +116,12 @@ describe("events API (database)", () => {
     expect(status).toBe("PUBLISHED");
     const invite = new URL("http://x" + inviteUrl).searchParams.get("invite")!;
     const stored = await db.event.findUnique({ where: { slug } });
+    const date = new Intl.DateTimeFormat("sv-SE", { timeZone: stored!.timezone }).format(stored!.startsAt);
+    const skip = `events/${slug}/skip`;
+    expect((await ev(alice, "POST", skip, { date })).status).toBe(403);
+    expect((await ev(owner, "POST", skip, { date: "invalid" })).status).toBe(400);
+    for (let i = 0; i < 2; i++) expect((await ev(owner, "POST", skip, { date })).status).toBe(200);
+    expect(await db.eventExclusion.count({ where: { eventId: stored!.id } })).toBe(1);
     expect(stored!.inviteToken).not.toBe(invite); // hashed at rest
 
     // Private: hidden from strangers, from listings and from signed-out viewers; token or invite grants access.

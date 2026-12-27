@@ -127,3 +127,9 @@ Moderation queue groups open social and legacy reports about the same subject fr
 at least two distinct reporters in a rolling 24-hour window. Staff see up to 50 groups
 and the three latest reasons per group. Counts expire at query time and never trigger
 enforcement. Individual reports remain available in the queue.
+
+### Recurring events
+
+Use Manage event → Skip one occurrence to exclude a date in the event time zone.
+The event page lists exclusions. Fresh calendar downloads carry local recurrence
+times and EXDATE entries. Previously downloaded files do not update automatically.
