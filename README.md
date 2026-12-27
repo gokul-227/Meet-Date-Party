@@ -143,3 +143,7 @@ GET /api/plans returns the versioned launch catalogue and effective access witho
 prices or checkout. Version 1 maps historical dating Premium to Pro. Unknown
 references fall back to Free with full launch access. The existing monthly and
 yearly preview remains local only.
+
+Event distance pagination uses distance, start time and event ID to resolve ties.
+The nearest-candidate window remains capped at 1,000. Only the requested page
+loads full event cards. Keep the opaque cursor with the same search filters.

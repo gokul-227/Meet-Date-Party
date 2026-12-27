@@ -351,3 +351,25 @@ it("rotates calendar links and updates a cancellation under the original UID", a
   await call(calendarFeed, alice, "POST", "calendar-feed/revoke");
   expect((await get(link)).status).toBe(404);
 });
+
+it("loads distinct event pages for equal PostGIS distances", async () => {
+  if (!dbReady) return;
+  const startsAt = new Date(future(2));
+  const prefix = P + "-near";
+  const make = (i: number) => ({
+    id: prefix + i, title: prefix + i, slug: prefix + i, category: "music", cityId,
+    timezone: "Europe/Berlin", startsAt, lat: 52.52, lng: 13.405,
+  });
+  const path = `events?city=${P}-city&sort=distance&limit=2&q=${prefix}`;
+  try {
+    await db.event.createMany({ data: [1, 2, 3, 4].map(make) });
+    const first = (await ev(null, "GET", path)).data as { items: { id: string }[]; nextCursor: string };
+    expect(first.items.map(item => item.id)).toEqual([prefix + 1, prefix + 2]);
+    await db.event.create({ data: make(0) });
+    const second = (await ev(null, "GET", path + "&cursor=" + first.nextCursor)).data as typeof first;
+    expect(second.items.map(item => item.id)).toEqual([prefix + 3, prefix + 4]);
+    expect(second.nextCursor).toBeNull();
+  } finally {
+    await db.event.deleteMany({ where: { cityId, id: { startsWith: prefix } } });
+  }
+});
