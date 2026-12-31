@@ -1,4 +1,5 @@
 "use client";
+import { Appeals } from "../appeals";
 // /settings: profile, notifications, privacy, blocked people, appearance, sign-in & email, billing, data & account.
 // Same API calls as before: POST settings (one payload for profile + toggles), GET/POST blocks, auth/resend,
 // account export/delete (AccountSection). Nothing here changes what the server does.
@@ -27,13 +28,14 @@ function Section({ id, title, hint, children }: { id: string; title: string; hin
   );
 }
 
-type Prefs = { name: string; username: string; avatarId: string | null; emailNotifications: boolean; allowMessages: boolean; privateProfile: boolean };
+type Prefs = { name: string; username: string; avatarId: string | null; emailNotifications: boolean; allowMessages: boolean; measureReturns: boolean; privateProfile: boolean };
 const prefsOf = (me: Account): Prefs => ({
   name: me.name,
   username: me.username,
   avatarId: me.avatarId,
   emailNotifications: me.settings?.emailNotifications ?? true,
   allowMessages: me.settings?.allowMessages ?? true,
+  measureReturns: me.settings?.measureReturns ?? false,
   privateProfile: me.settings?.privateProfile ?? false,
 });
 
@@ -133,6 +135,13 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
             name="allowMessages"
             checked={v.allowMessages}
             onChange={(e) => set("allowMessages", e.target.checked)}
+          />
+          <Switch
+            label="Count my return visits"
+            hint="Save the week you first open Home after opting in and whether you return the next week. Staff see totals only. Turning this off clears your counts."
+            name="measureReturns"
+            checked={v.measureReturns}
+            onChange={(e) => set("measureReturns", e.target.checked)}
           />
           <Switch
             label="Private profile"
@@ -251,6 +260,9 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
     <>
       <PageHead icon={<Settings size={24} />} title="Settings" sub={"Signed in as " + me.email} />
       <div className="set-main">
+        <Section id="appeals" title="Report decisions" hint="Your 50 most recent report decisions. A different moderator reviews each appeal.">
+          <Appeals key={me.id} />
+        </Section>
         <PreferencesForm key={JSON.stringify(prefsOf(me))} me={me} act={act} blocked={<BlockedPeople />} />
         <Section
           id="appearance"

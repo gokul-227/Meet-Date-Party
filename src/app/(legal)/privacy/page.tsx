@@ -61,6 +61,13 @@ export default function PrivacyPage() {
         not build profiles or track you across sites. We do not use advertising or third-party tracking cookies.
       </p>
 
+      <p>
+        If you enable return counts in Settings, we save your first Home visit week and whether you
+        return the following week. Turning this off clears both fields. Staff see weekly totals.
+        Separately, when configured, our server sends PostHog EU a count event for completed event
+        sign-ups with a fresh random identifier each time. This uses no browser cookies or session recording.
+      </p>
+
       <h2>4. Processors and recipients</h2>
       <p>We use these service providers, bound by data processing agreements:</p>
       <ul>

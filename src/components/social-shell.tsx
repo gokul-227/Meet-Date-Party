@@ -1,6 +1,7 @@
 "use client";
 // App shell (see docs/design/REDESIGN.md): fixed 56px top bar, left shortcut sidebar, centre column, right rail,
 // and a bottom tab bar on phones. Layout patterns only; brand colours and icons are our own.
+import { FooterUpdates } from "@/components/footer-updates";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { SearchBox } from "./ui/search-box";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -476,6 +477,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
             <ThemeToggle />
           </div>
           <footer className="mdp-sidebar-footer">
+            <FooterUpdates />
             <nav aria-label="Things to do" className="mdp-sidebar-footer__cities">
               <Link href="/things-to-do">Things to do</Link>
               {POPULAR_CITIES.slice(0, 6).map(([slug, name]) => (

@@ -3,7 +3,7 @@
 // functions it calls write one AuditLog row. The same services back Slack /mdp.
 import { z } from "zod";
 import { type Ctx, type Handler, ok, body, idSchema } from "@/lib/discovery/http";
-import { HttpError, rateLimit } from "@/lib/security";
+import { audit, HttpError, rateLimit } from "@/lib/security";
 import { clientIp } from "@/lib/login-code";
 import { type Actor, requireStaff } from "./core";
 import * as users from "./users";
@@ -40,7 +40,11 @@ export const CONSOLE_MODULES = ["me", "queue", "dashboard", "users", "staff", "c
 async function get(ctx: Ctx, mod: string, id?: string): Promise<unknown> {
   switch (mod) {
     case "me": return { id: ctx.user?.id, tier: staffTier(ctx.user), permissions: permissionsOf(ctx.user) };
-    case "queue": return moderationQueue({ status: str(ctx, "status"), source: str(ctx, "source"), take: num(ctx, "take") });
+    case "queue": {
+      const result = await moderationQueue({ status: str(ctx, "status"), source: str(ctx, "source"), take: num(ctx, "take") });
+      if (result.cases.length) await audit(ctx.user!.id, "moderation.triage.read", "queue");
+      return result;
+    }
     case "dashboard": return id === "health" ? dash.health() : id === "charts" ? dash.charts() : dash.kpis();
     case "users": return id ? users.userDetail(idSchema.parse(id)) : users.listUsers(users.userFilter.parse(params(ctx)));
     case "staff": return users.staff();

@@ -12,7 +12,7 @@ export async function GET() {
     const s = await db.platformSetting.findUnique({ where: { key: "site.maintenanceBanner" } });
     text = typeof s?.value === "string" ? s.value.slice(0, 300) : "";
   } catch {
-    // no banner when the database is unreachable
+    return NextResponse.json({ text: "" }, { status: 503, headers: { "cache-control": "no-store" } });
   }
   return NextResponse.json({ text }, { headers: { "cache-control": "public, max-age=60, s-maxage=60" } });
 }

@@ -8,6 +8,8 @@ import {
   formatEur,
   formatLimit,
   getPlan,
+  launchCatalogue,
+  planReference,
   isPlanLimitsEnforced,
   planLimit,
 } from "@/lib/plans";
@@ -80,4 +82,18 @@ describe("plan catalogue", () => {
   it("includes honest launch FAQ copy", () => {
     expect(PRICING_FAQ.some((f) => f.a.includes("Paid plans are free while we launch. We'll tell you before any charge."))).toBe(true);
   });
+});
+
+it("maps versioned dating references and keeps public launch access price-free", () => {
+  expect(planReference("premium", 1)).toEqual({ version: 1, id: "pro", name: "Pro" });
+  expect(planReference("premium", 2).id).toBe("free");
+  expect(planReference("unknown").id).toBe("free");
+  expect(planLimit({ plan: "mdp_dating_plus_monthly" }, "dailyLikes", { enforced: true })).toBe(50);
+  expect(planLimit({ plan: "mdp_dating_premium_monthly" }, "seeWhoLikedYou", { enforced: true })).toBe(true);
+  expect(planLimit({ plan: "unknown" }, "dailyLikes", { enforced: false })).toBeNull();
+  const data = launchCatalogue();
+  expect(data.billing).toBe(false);
+  expect(data.plans.map(p => p.id)).toEqual(PLANS.map(p => p.id));
+  expect(JSON.stringify(data)).not.toMatch(/cents|price|€/i);
+  for (const plan of data.plans) expect(Object.values(plan.limits).every(v => v === null || v === true)).toBe(true);
 });

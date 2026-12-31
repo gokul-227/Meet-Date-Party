@@ -55,7 +55,14 @@ enum ReportStatus {
   DISMISSED
 }
 
+model CalendarFeed {
+  userId    String @id
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String @unique
+}
+
 model User {
+  calendarFeed CalendarFeed?
   id               String                    @id @default(cuid())
   email            String                    @unique
   username         String                    @unique
@@ -155,6 +162,12 @@ model SubscriberProfile {
 }
 
 model UserSettings {
+  measureReturns   Boolean @default(false)
+  firstHomeWeek    DateTime? @db.Date
+  returnedNextWeek Boolean @default(false)
+
+  @@index([firstHomeWeek])
+
   id                 String   @id @default(cuid())
   userId             String   @unique
   user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -462,7 +475,22 @@ model Notification {
   @@index([createdAt])
 }
 
+model ReportAppeal {
+  reportId           String   @id
+  report             Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  originalReviewerId String
+  reason             String
+  createdAt          DateTime @default(now())
+  reviewerId         String?
+  decision           String?
+  decidedAt          DateTime?
+
+  @@index([decision, createdAt])
+}
+
 model Report {
+  reviewerId String?
+  appeal     ReportAppeal?
   id         String       @id @default(cuid())
   targetType String       @default("POST")
   targetId   String?
@@ -741,7 +769,17 @@ enum EventStatus {
   REJECTED
 }
 
+model EventExclusion {
+  eventId String
+  event   Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  day     DateTime @db.Date
+
+  @@id([eventId, day])
+}
+
 model Event {
+  calendarSequence Int @default(0)
+  exclusions EventExclusion[]
   id              String                                @id @default(cuid())
   slug            String                                @unique
   title           String

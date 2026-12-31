@@ -45,6 +45,7 @@ await query(await readFile("migrations/003_intentions_prompts_safety.sql", "utf8
 await query(await readFile("migrations/004_account_deletion.sql", "utf8"));
 await query(await readFile("migrations/005_shared_blocks.sql", "utf8"));
 await query(await readFile("migrations/006_age_gate_locks.sql", "utf8"));
+await query(await readFile("migrations/008_plan_catalogue.sql", "utf8"));
 const password = "ControlledIdentity!2026";
 async function person(
   email = "social-" + randomUUID() + "@example.test",

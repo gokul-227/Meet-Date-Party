@@ -1,5 +1,6 @@
 "use client";
 
+import { FooterUpdates } from "@/components/footer-updates";
 import { HomeForYou } from "@/components/onboarding/home-for-you";
 import { useEffect, useEffectEvent, useState } from "react";
 import Link from "next/link";
@@ -125,6 +126,11 @@ export default function Experience({
   const toast = useToast();
   const [reporting, setReporting] = useState<Post | null>(null);
   const [commentBusy, setCommentBusy] = useState("");
+  useEffect(() => {
+    if (route === "/home" && me?.settings?.measureReturns) {
+      void fetch("/api/gate-events/home", { method: "POST", referrerPolicy: "no-referrer" }).catch(() => {});
+    }
+  }, [route, me?.id, me?.settings?.measureReturns]);
   const auth = AUTH_ROUTES.includes(route);
   // Account pages render their own header card and loading state (components/account).
   const accountPage =
@@ -714,6 +720,7 @@ export default function Experience({
         <MessagesPage rows={data.conversations ?? []} me={me} act={act} loading={busy} />
       )}
       <footer className="legal">
+        <FooterUpdates />
         <Link href="/pricing">Pricing</Link>
         {LEGAL_LINKS.map((l) => (
           <Link key={l.href} href={l.href}>

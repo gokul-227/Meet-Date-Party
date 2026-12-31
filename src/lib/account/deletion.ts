@@ -32,6 +32,7 @@ export async function requestDeletion(userId: string, now = new Date()) {
   const scheduledFor = new Date(now.getTime() + GRACE_DAYS * DAY);
   await db.$transaction([
     db.user.update({ where: { id: userId, role: u.role, deletedAt: null, deletionRequestedAt: null, suspended: u.suspended }, data: { deletionRequestedAt: now, deletionScheduledFor: scheduledFor, suspended: true, suspendedBeforeDeletion: u.suspended } }),
+    db.calendarFeed.deleteMany({ where: { userId } }),
     db.session.deleteMany({ where: { userId } }),
     db.accountToken.deleteMany({ where: { userId } }),
     db.subscription.updateMany({ where: { subscriberId: userId, renew: true }, data: { renew: false } }),
@@ -216,7 +217,7 @@ export async function exportUser(userId: string) {
     db.story.findMany({ where: { authorId: userId } }),
     db.venueReview.findMany({ where }),
     db.userBlock.findMany({ where: { blockerId: userId }, select: { blockedId: true, createdAt: true } }),
-    db.report.findMany({ where: { reporterId: userId }, select: { id: true, targetType: true, targetId: true, reason: true, status: true, createdAt: true } }),
+    db.report.findMany({ where: { reporterId: userId }, select: { appeal: { select: { reason: true, decision: true, createdAt: true, decidedAt: true } }, id: true, targetType: true, targetId: true, reason: true, status: true, createdAt: true } }),
     db.subscription.findMany({ where: { subscriberId: userId } }),
     db.subscription.findMany({ where: { creatorId: userId }, select: { id: true, status: true, priceCents: true, currency: true, createdAt: true } }),
     db.paymentTransaction.findMany({ where, select: { id: true, subscriptionId: true, provider: true, amountCents: true, currency: true, status: true, createdAt: true } }),

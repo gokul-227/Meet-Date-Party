@@ -44,6 +44,7 @@ await query(await readFile("migrations/003_intentions_prompts_safety.sql", "utf8
 await query(await readFile("migrations/004_account_deletion.sql", "utf8"));
 await query(await readFile("migrations/005_shared_blocks.sql", "utf8"));
 await query(await readFile("migrations/006_age_gate_locks.sql", "utf8"));
+await query(await readFile("migrations/008_plan_catalogue.sql", "utf8"));
 const app = await buildApp();
 const sockets: WebSocket[] = [];
 const origin = "http://127.0.0.1:5179";
@@ -414,7 +415,7 @@ try {
   await test("premium gates are authoritative and missing sandbox billing cannot grant a plan", async () => {
     assert.equal(
       (await req("GET", "/likes/received", undefined, b.cookie)).json().gated,
-      true,
+      undefined,
     );
     // Launch default: paid limits are off, so everyone may send enhanced interest.
     const before = process.env.PLAN_LIMITS_ENFORCED;
@@ -1092,6 +1093,7 @@ try {
     }
     try {
       assert.equal((await deliver("evt_controlled_active")).statusCode, 200);
+      assert.equal((await req("GET", "/subscriptions", undefined, d.cookie)).json().history[0].catalogue_version, 1);
       assert.equal(
         (await req("GET", "/subscriptions", undefined, d.cookie)).json().plan,
         "premium",

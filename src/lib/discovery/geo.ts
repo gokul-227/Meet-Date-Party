@@ -12,7 +12,7 @@ export async function idsNear(table: "Venue" | "Event" | "City", near: Near, lim
     FROM ${Prisma.raw(`"${table}"`)}
     WHERE "geog" IS NOT NULL AND ST_DWithin("geog", ${point}, ${near.radiusKm * 1000})
     ${where ? Prisma.sql`AND ${where}` : Prisma.empty}
-    ORDER BY distance_m ASC
+    ORDER BY distance_m ASC, "id" ASC
     LIMIT ${limit}`;
   return rows;
 }

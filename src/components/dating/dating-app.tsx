@@ -50,7 +50,7 @@ import { DatingShell } from "./shell";
 import { ProfileCardSkeleton } from "./skeleton";
 import { ListSkeleton } from "@/components/ui";
 import { ConfirmDialog, useConfirm } from "@/components/ui/confirm-dialog";
-import { PLANS, PRICING_CONTACT_EMAIL, formatEur, getPlan } from "@/lib/plans";
+import { PLANS, PRICING_CONTACT_EMAIL, getPlan, planReference } from "@/lib/plans";
 import { useRouter as useNextRouter } from "next/navigation";
 function App() {
   const [me, setMe] = useState<Profile | null>(null),
@@ -1120,14 +1120,14 @@ function Plans() {
               {plan.contactOnly
                 ? "Contact us"
                 : plan.monthlyCents === 0
-                  ? "€0"
-                  : "€0 today"}
+                  ? "Free"
+                  : "Included"}
               <small>
                 {plan.contactOnly
                   ? "Custom plan · Free during launch"
                   : plan.monthlyCents === 0
                     ? "Free forever"
-                    : `Standard price ${formatEur(plan.monthlyCents!)}/mo (${formatEur(plan.yearlyCents!)}/yr)`}
+                    : "Free during launch"}
               </small>
             </div>
             <ul>
@@ -1166,7 +1166,7 @@ function Plans() {
         {data?.history.length ? (
           data.history.map((s: any) => (
             <p key={s.id}>
-              {s.plan} · {s.status} ·{" "}
+              {planReference(s.plan, s.catalogue_version).name} · {s.status} ·{" "}
               {new Date(s.created_at).toLocaleDateString("en-GB", { timeZone: "UTC" })}
             </p>
           ))

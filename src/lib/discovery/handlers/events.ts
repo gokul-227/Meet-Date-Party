@@ -35,6 +35,15 @@ import { ACTIVE_STATUSES, approvalStatus, canManage, canRsvp, canViewEvent, deci
 import { buildIcs } from "../events-ics";
 import { blockedIds, eventCard, eventCardInclude, isAdminUser, isBlockedPair, notify, notifyAdmins, personSelect, rsvpCounts, sourceBadge } from "../events-data";
 
+import { distancePage } from "../distance-page";
+import { occursOn } from "../occurrences";
+
+async function skipped(e: { id: string; recurrence: string }) {
+  if (!e.recurrence) return [];
+  const dates = await db.eventExclusion.findMany({ where: { eventId: e.id }, orderBy: { day: "asc" } });
+  return dates.map(row => row.day.toISOString().slice(0, 10));
+}
+
 const RESERVED = new Set(["facets", "new", "mine", "calendar", "nightlife-guide", "tickets"]);
 
 // ── helpers ──
@@ -201,11 +210,17 @@ async function listEvents(ctx: Ctx, facets = false) {
       nextCursor = encodeOffset(offset + limit);
     }
   } else {
-    const offset = decodeOffset(q(ctx, "cursor", 20));
-    const all = await db.event.findMany({ where: { AND: and }, include: eventCardInclude, take: 1000 });
-    all.sort((a, b) => (distance.get(a.id) ?? 1e9) - (distance.get(b.id) ?? 1e9) || a.startsAt.getTime() - b.startsAt.getTime());
-    items = all.slice(offset, offset + limit);
-    if (all.length > offset + limit) nextCursor = encodeOffset(offset + limit);
+    const candidates = await db.event.findMany({
+      where: { AND: and }, select: { id: true, startsAt: true },
+      orderBy: [{ startsAt: "asc" }, { id: "asc" }], take: 1000,
+    });
+    const page = distancePage(candidates, distance, limit, q(ctx, "cursor", 256));
+    const cards = await db.event.findMany({
+      where: { AND: [...and, { id: { in: page.ids } }] }, include: eventCardInclude,
+    });
+    const byId = new Map(cards.map(card => [card.id, card]));
+    items = page.ids.flatMap(id => byId.get(id) ?? []);
+    nextCursor = page.nextCursor;
   }
   const counts = await rsvpCounts(items.map((e) => e.id));
   const mine = u ? await db.eventRsvp.findMany({ where: { userId: u.id, eventId: { in: items.map((e) => e.id) } }, select: { eventId: true, status: true } }) : [];
@@ -364,6 +379,7 @@ async function eventDetail(ctx: Ctx, key: string) {
     externalUrl: e.externalUrl,
     attribution: e.attribution,
     recurrenceText: describeRrule(e.recurrence),
+    skipped: await skipped(e),
     lat,
     lng,
     venue,
@@ -736,6 +752,7 @@ async function manageView(ctx: Ctx, e: FullEvent) {
       requireApproval: e.requireApproval,
       isAdult: e.isAdult,
       recurrence: e.recurrence,
+      skipped: await skipped(e),
       visibility: e.visibility,
       status: e.status,
       organizerId: e.organizerId,
@@ -952,6 +969,7 @@ export const eventsHandler: Handler = async (ctx) => {
       const { e } = await viewable(ctx, a, q(ctx, "invite", 128));
       const venue = e.venueId ? await db.venue.findUnique({ where: { id: e.venueId }, select: { name: true, address: true } }) : null;
       const ics = buildIcs({
+        sequence: e.calendarSequence, timezone: e.timezone, skipped: await skipped(e),
         id: e.id,
         title: e.title,
         description: plainEventText(e.description),
@@ -974,6 +992,18 @@ export const eventsHandler: Handler = async (ctx) => {
   if (RESERVED.has(a)) return null;
   if (b === "rsvp" && !c) return rsvp(ctx, a);
   const e = await findEvent(a);
+  if (b === "skip" && ctx.path.length === 3) {
+    const manager = requireManager(ctx, e);
+    const { date } = await body(ctx.req, z.object({ date: z.string().length(10) }).strict());
+    assert(e.status !== "CANCELED" && occursOn(e, date), 400, "Choose a scheduled date in the event time zone.");
+    await db.$transaction(async tx => {
+      const result = await tx.eventExclusion.createMany({ data: [{ eventId: e.id, day: new Date(date) }], skipDuplicates: true });
+      if (!result.count) return;
+      await tx.event.update({ where: { id: e.id }, data: { updatedAt: new Date() } });
+      await tx.auditLog.create({ data: { action: "event.skip", actorId: manager.id, targetId: e.id } });
+    });
+    return ok({ date });
+  }
   if (b === "update" && !c) return updateEvent(ctx, e);
   if (b === "cancel" && !c) return cancelEvent(ctx, e);
   if (b === "invite" && !c) return inviteUsers(ctx, e);

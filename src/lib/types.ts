@@ -75,6 +75,7 @@ export interface Comment {
 export interface Preferences {
   emailNotifications: boolean;
   allowMessages: boolean;
+  measureReturns?: boolean;
   privateProfile: boolean;
 }
 export interface Account extends Identity {

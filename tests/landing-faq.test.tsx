@@ -14,7 +14,8 @@ const text = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&#x27;|&#39
 
 it("marks up exactly the questions and answers the landing shows", () => {
   const html = renderToStaticMarkup(<Landing oauthProviders={[]} />);
-  const details = [...html.matchAll(/<details>(.*?)<\/details>/g)].map((m) => m[1]);
+  const faq = html.match(/<section[^>]*aria-labelledby="questions"[^>]*>(.*?)<\/section>/s)?.[1] ?? "";
+  const details = [...faq.matchAll(/<details>(.*?)<\/details>/g)].map((m) => m[1]);
   expect(details).toHaveLength(LANDING_FAQ.length);
   const ld = landingFaqJsonLd();
   expect(ld["@type"]).toBe("FAQPage");

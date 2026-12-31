@@ -40,6 +40,7 @@ x-app: &app
     DATING_DATABASE_URL: postgres://dating:${DATING_DB_PASSWORD:?set DATING_DB_PASSWORD}@dating-db:5432/dating
     APP_URL: ${APP_URL:?set APP_URL to https://meet-date-party.com}
     ADMIN_HOST: ${ADMIN_HOST:?set ADMIN_HOST}
+    POSTHOG_KEY: ${POSTHOG_KEY:-${POSTHOG_KEY_MDP:-}}
     DATA_SOURCE_SECRET: ${DATA_SOURCE_SECRET:?set DATA_SOURCE_SECRET}
     HOST: 0.0.0.0
     PORT: "3100"

@@ -13,12 +13,16 @@ import { creatorHandler } from "./handlers/creator";
 import { adminHandler, reportsHandler } from "./handlers/admin";
 import { sourcesHandler } from "./handlers/sources";
 import { unreadHandler } from "./handlers/unread";
+import { appealsHandler } from "./handlers/appeals";
+import { calendarFeed } from "./handlers/calendar-feed";
 import { gateHandler } from "./handlers/gate";
 import { invitesHandler } from "./handlers/invites";
 import { consoleHandler, contactHandler } from "@/lib/admin/handler";
 
 // First path segment -> handler. Segments not listed fall through to the legacy dispatcher.
 const owners: Record<string, Handler> = {
+  appeals: appealsHandler,
+  "calendar-feed": calendarFeed,
   geo: geoHandler,
   cities: geoHandler,
   health: geoHandler,
@@ -54,6 +58,7 @@ const owners: Record<string, Handler> = {
 };
 
 export async function discoveryDispatch(req: Request, path: string[]): Promise<Response | null> {
+  if (!Object.hasOwn(owners, path[0])) return null;
   const handler = owners[path[0] ?? ""];
   if (!handler) return null;
   const ctx: Ctx = {

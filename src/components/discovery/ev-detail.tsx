@@ -32,6 +32,7 @@ type Detail = EventCardT & {
   externalUrl: string;
   attribution: string;
   recurrenceText: string;
+  skipped?: string[];
   lat: number | null;
   lng: number | null;
   venue: { slug: string; name: string; address: string; lat: number; lng: number; category: string } | null;
@@ -259,6 +260,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               {e.recurrenceText && (
                 <p className="ev-recur">
                   <Repeat size={14} aria-hidden /> {e.recurrenceText}
+                  {!!e.skipped?.length && <span> · Skipped dates ({e.timezone}) — {e.skipped.join(", ")}</span>}
                 </p>
               )}
               {relativeDay(e.startsAt, e.timezone) && (

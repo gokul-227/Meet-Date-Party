@@ -1,4 +1,4 @@
-// Billing: plans and prices, subscriptions, purchases, refunds (Stripe live), revenue.
+// Billing: plans and prices, subscriptions, purchases, refunds (Stripe test mode), revenue.
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -19,7 +19,7 @@ export async function plans() {
     } catch (e) {
       stripeError = (e as Error).message;
     }
-  else stripeError = "Stripe is not configured.";
+  else stripeError = "Test billing needs setup.";
   return { tiers, prices, stripeError };
 }
 
@@ -79,7 +79,7 @@ export async function refund(actor: Actor, input: z.infer<typeof refundInput>, v
 }
 
 export async function recentCharges() {
-  if (!stripeConfigured()) return { rows: [], error: "Stripe is not configured." };
+  if (!stripeConfigured()) return { rows: [], error: "Test billing needs setup." };
   try {
     const r = await stripe<StripeList<{ id: string; amount: number; amount_refunded: number; currency: string; status: string; paid: boolean; created: number; payment_intent: string | null; description: string | null; billing_details?: { email?: string | null } }>>("charges?limit=25");
     return { rows: r.data.map((c) => ({ id: c.id, paymentIntent: c.payment_intent, amount: c.amount, refunded: c.amount_refunded, currency: c.currency, status: c.status, created: new Date(c.created * 1000), description: c.description ?? "", email: c.billing_details?.email ?? "" })), error: "" };

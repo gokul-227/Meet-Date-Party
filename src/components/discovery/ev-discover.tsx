@@ -114,11 +114,14 @@ export function EventsDiscover({ me }: ModuleProps) {
   );
 
   const loadMore = async () => {
-    if (!cursor) return;
+    if (!cursor || more || loading) return;
     setMore(true);
     try {
       const r = await api<{ items: EventCardT[]; nextCursor: string | null }>(`events?${query}&cursor=${encodeURIComponent(cursor)}`);
-      setItems((x) => [...x, ...r.items]);
+      setItems(current => {
+        const seen = new Set(current.map(item => item.id));
+        return [...current, ...r.items.filter(item => !seen.has(item.id))];
+      });
       setCursor(r.nextCursor);
     } catch (e) {
       setError((e as Error).message);

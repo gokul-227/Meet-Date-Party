@@ -5,6 +5,7 @@ import type { User } from "@prisma/client";
 import { ZodError } from "zod";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
+import { calendarFeed } from "@/lib/discovery/handlers/calendar-feed";
 import { eventsHandler } from "@/lib/discovery/handlers/events";
 import { venuesHandler } from "@/lib/discovery/handlers/venues";
 import type { Ctx, Handler } from "@/lib/discovery/http";
@@ -116,6 +117,12 @@ describe("events API (database)", () => {
     expect(status).toBe("PUBLISHED");
     const invite = new URL("http://x" + inviteUrl).searchParams.get("invite")!;
     const stored = await db.event.findUnique({ where: { slug } });
+    const date = new Intl.DateTimeFormat("sv-SE", { timeZone: stored!.timezone }).format(stored!.startsAt);
+    const skip = `events/${slug}/skip`;
+    expect((await ev(alice, "POST", skip, { date })).status).toBe(403);
+    expect((await ev(owner, "POST", skip, { date: "invalid" })).status).toBe(400);
+    for (let i = 0; i < 2; i++) expect((await ev(owner, "POST", skip, { date })).status).toBe(200);
+    expect(await db.eventExclusion.count({ where: { eventId: stored!.id } })).toBe(1);
     expect(stored!.inviteToken).not.toBe(invite); // hashed at rest
 
     // Private: hidden from strangers, from listings and from signed-out viewers; token or invite grants access.
@@ -313,4 +320,56 @@ describe("venues API (database)", () => {
     expect(pub.items.some((i) => i.slug === sslug)).toBe(false);
     expect((await vn(alice, "POST", "venues", { name: "Far", category: "BAR", city: `${P}-city`, lat: 0, lng: 0 })).status).toBe(400);
   });
+});
+
+it("rotates calendar links and updates a cancellation under the original UID", async () => {
+  if (!dbReady) return;
+  const { alice } = users;
+  const create = async () => {
+    const response = await call(calendarFeed, alice, "POST", "calendar-feed/create");
+    return (response.data as { path: string }).path.slice("/api/".length);
+  };
+  const get = (path: string) => call(calendarFeed, null, "GET", path);
+  const event = await db.event.create({ data: {
+    cityId, timezone: "Europe/Berlin", slug: P + "-feed", title: P + " feed", startsAt: new Date(), category: "music",
+    rsvps: { create: { userId: alice.id, status: "GOING", ticketCode: P + "-secret" } },
+  } });
+  const first = await create();
+  const link = await create();
+  expect((await get(first)).status).toBe(404);
+  const entry = (ics: string) => ics.split("BEGIN:VEVENT").find(part => part.includes("UID:" + event.id + "@meet-date-party")) ?? "";
+  const before = entry((await get(link)).data as string);
+  expect(before).toContain("STATUS:CONFIRMED");
+  expect(before).not.toContain(P + "-secret");
+  await db.event.update({ where: { id: event.id }, data: { status: "CANCELED" } });
+  const after = entry((await get(link)).data as string);
+  expect(after).toContain("UID:" + event.id + "@meet-date-party");
+  expect(after).toContain("STATUS:CANCELLED");
+  expect(Number(after.match(/SEQUENCE:(\d+)/)?.[1])).toBeGreaterThan(Number(before.match(/SEQUENCE:(\d+)/)?.[1]));
+  await db.event.update({ where: { id: event.id }, data: { visibility: "PRIVATE" } });
+  expect((await get(link)).data).not.toContain(event.id);
+  await call(calendarFeed, alice, "POST", "calendar-feed/revoke");
+  expect((await get(link)).status).toBe(404);
+});
+
+it("loads distinct event pages for equal PostGIS distances", async () => {
+  if (!dbReady) return;
+  const startsAt = new Date(future(2));
+  const prefix = P + "-near";
+  const make = (i: number) => ({
+    id: prefix + i, title: prefix + i, slug: prefix + i, category: "music", cityId,
+    timezone: "Europe/Berlin", startsAt, lat: 52.52, lng: 13.405,
+  });
+  const path = `events?city=${P}-city&sort=distance&limit=2&q=${prefix}`;
+  try {
+    await db.event.createMany({ data: [1, 2, 3, 4].map(make) });
+    const first = (await ev(null, "GET", path)).data as { items: { id: string }[]; nextCursor: string };
+    expect(first.items.map(item => item.id)).toEqual([prefix + 1, prefix + 2]);
+    await db.event.create({ data: make(0) });
+    const second = (await ev(null, "GET", path + "&cursor=" + first.nextCursor)).data as typeof first;
+    expect(second.items.map(item => item.id)).toEqual([prefix + 3, prefix + 4]);
+    expect(second.nextCursor).toBeNull();
+  } finally {
+    await db.event.deleteMany({ where: { cityId, id: { startsWith: prefix } } });
+  }
 });

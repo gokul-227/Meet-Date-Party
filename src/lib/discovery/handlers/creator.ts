@@ -305,7 +305,7 @@ async function creatorRoutes(ctx: Ctx) {
     });
     return ok({ tiers, posts });
   }
-  if (a === "earnings-v2") {
+  if (a === "earnings-v2" && (ctx.method !== "GET" || !b)) {
     const u = creatorUser(ctx);
     if (ctx.method === "GET" && !b) return ok(await creatorEarnings(u.id));
     if (ctx.method === "POST" && b === "payout") {

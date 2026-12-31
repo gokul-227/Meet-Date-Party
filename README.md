@@ -62,6 +62,8 @@ There are no passwords. Local sign-in codes and verification messages are writte
 
 ## Billing
 
+Production stays free during launch. Dating, admin, Slack and Stripe setup require a non-production sandbox with PAYMENT_MODE=sandbox and a Stripe test key. The local plan comparison preview uses NEXT_PUBLIC_PLAN_PREVIEW=true. Production ignores both settings.
+
 All billing is **sandbox only**. Checkout creates a pending transaction. Explicit sandbox confirmation produces an HMAC-signed provider event; only verified provider events grant subscription access and affect financial records. No card entry, charge or real payout occurs. Cancellation preserves access to the paid-through date; sandbox renewal preferences do not create automatic real charges. Refunds are test-mode events. The provider interface deliberately refuses production billing until a real provider and its lifecycle are implemented and approved.
 
 Webhook endpoint: `POST /api/webhooks/payments`, HMAC-SHA256 over the exact JSON request bytes in `x-fo-signature`, using `PAYMENT_WEBHOOK_SECRET`. Events include `id`, `transactionId`, `type` and millisecond `timestamp`; replay IDs and stale timestamps are checked. Signing secrets must stay server-side.
@@ -102,3 +104,46 @@ See [public repository boundaries](docs/SECURITY.md). Fresh local environments g
 Dating uses the shared city directory. Standalone installations need a trusted `DATING_CITY_CATALOG` JSON array of city names and public reference points as shown in the module example. The synthetic entries are for local testing only.
 
 Custom feeds require an exact origin in `IMPORT_EXTRA_ORIGINS` on the app and worker. Use comma-separated public HTTPS origins without paths or trailing slashes. Review the destination and configure the final URL directly. Imports refuse redirects.
+
+### Return visits
+
+Members can opt into weekly Home counts in Settings. Analytics shows first-visit cohorts
+(Monday UTC) and the share returning the following week. Withdrawal clears the member's
+contribution. The local report works without external delivery.
+
+Set POSTHOG_KEY (production Compose also accepts POSTHOG_KEY_MDP) for optional server-side
+EU reporting of completed RSVP, going and interested gates. Delivery is best effort.
+Verify receipt separately in the EU project before relying on counts.
+
+### Report appeals
+
+Settings lists recent decisions on reports you filed. Submit one reason per closed
+report. For older cases without a recorded reviewer, use Support. In Moderation queue,
+a different moderator can uphold the decision or reopen the report for another review.
+Reopening leaves any existing enforcement in place. Pending cases stay out of closed
+report cleanup. The decision and reviewer are recorded with the case.
+
+Moderation queue groups open social and legacy reports about the same subject from
+at least two distinct reporters in a rolling 24-hour window. Staff see up to 50 groups
+and the three latest reasons per group. Counts expire at query time and never trigger
+enforcement. Individual reports remain available in the queue.
+
+### Recurring events
+
+Use Manage event → Skip one occurrence to exclude a date in the event time zone.
+The event page lists exclusions. Fresh calendar downloads carry local recurrence
+times and EXDATE entries. Previously downloaded files do not update automatically.
+
+On My calendar, create a private subscription URL to follow public, non-adult
+events marked Going. Only the token hash is stored. Rotation and revocation
+invalidate the link. Treat it as a secret and exclude query strings from logs.
+Calendar clients choose when to refresh and may retain downloaded copies.
+
+GET /api/plans returns the versioned launch catalogue and effective access without
+prices or checkout. Version 1 maps historical dating Premium to Pro. Unknown
+references fall back to Free with full launch access. The existing monthly and
+yearly preview remains local only.
+
+Event distance pagination uses distance, start time and event ID to resolve ties.
+The nearest-candidate window remains capped at 1,000. Only the requested page
+loads full event cards. Keep the opaque cursor with the same search filters.

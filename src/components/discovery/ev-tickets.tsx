@@ -1,6 +1,7 @@
 "use client";
 // /events/tickets (QR tickets) and /events/calendar (month view of the user's RSVPs).
 import { useMemo, useState } from "react";
+import { api } from "@/lib/client";
 import Link from "next/link";
 import { CalendarDays, CalendarHeart, Check, ChevronLeft, ChevronRight, QrCode as QrIcon, Ticket, type LucideIcon } from "lucide-react";
 import type { ModuleProps } from "./router";
@@ -82,6 +83,37 @@ export function MyTickets({ me }: ModuleProps) {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
+function CalendarSubscription() {
+  const { data, error, reload, loading } = useApi<{ active: boolean }>("calendar-feed");
+  const [link, setLink] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  async function change(action: "create" | "revoke") {
+    setBusy(true);
+    setFailure("");
+    try {
+      const result = await api<{ path?: string }>("calendar-feed/" + action, {});
+      setLink(result.path ? new URL(result.path, window.location.origin).href : "");
+      reload();
+    } catch (e) {
+      setFailure((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <details className="mdp-card">
+    <summary>Subscribe in another calendar</summary>
+    <p>Anyone with this link can see titles and times of public events marked Going, including cancellations. Adult listings are excluded.</p>
+    <p>Copy the link now and add it as a subscription. Replacing or revoking it stops future refreshes. Your calendar may keep earlier copies.</p>
+    {error ? <ErrorBox error={error} retry={reload} /> : data && <>
+      <button className="mdp-btn" disabled={busy || loading} onClick={() => change("create")}>{data.active ? "Replace link" : "Create link"}</button>
+      {data.active && <button className="mdp-btn" disabled={busy || loading} onClick={() => change("revoke")}>Revoke link</button>}
+    </>}
+    {link && <label>Private calendar link <input readOnly value={link} onFocus={e => e.currentTarget.select()} /></label>}
+    {failure && <p role="alert">{failure}</p>}
+  </details>;
+}
+
 export function EventCalendar({ me }: ModuleProps) {
   const now = new Date();
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() + 1 });
@@ -120,6 +152,7 @@ export function EventCalendar({ me }: ModuleProps) {
           </button>
         </div>
       </header>
+      <CalendarSubscription key={me.id} />
       {items.length > 0 && (
         <section className="ev-overview" aria-label="Calendar overview">
           <Fact tone="blue" icon={CalendarDays} value={String(items.length)} label={items.length === 1 ? "Plan this month" : "Plans this month"} />

@@ -1,3 +1,4 @@
+import { sandboxAllowed } from "../../../modules/dating/src/server/launch";
 // Sandbox payment events for pay-per-view purchases and tips (ADR-009).
 // Uses the SAME approach as subscription confirmation in src/lib/payments.ts: an HMAC-SHA256 signed provider event
 // (PAYMENT_WEBHOOK_SECRET), a 5-minute timestamp window, PaymentEvent idempotency keyed on the event id with a
@@ -46,6 +47,7 @@ export function signCreatorEvent(event: CreatorEvent, secret: string) {
 }
 
 export async function processCreatorEvent(raw: string, signature: string | null) {
+  assert(sandboxAllowed(), 503, "Billing is disabled.");
   const provider = paymentProvider(); // refuses unless PAYMENT_MODE=sandbox
   const event = verifyCreatorEvent(raw, signature, process.env.PAYMENT_WEBHOOK_SECRET);
   return db.$transaction(
@@ -96,6 +98,7 @@ export async function processCreatorEvent(raw: string, signature: string | null)
 }
 
 export async function sandboxCreatorEvent(kind: CreatorEvent["kind"], recordId: string, type: CreatorEvent["type"]) {
+  assert(sandboxAllowed(), 503, "Billing is disabled.");
   paymentProvider();
   const secret = process.env.PAYMENT_WEBHOOK_SECRET;
   assert(secret, 503, "Payment signing key is not configured.");

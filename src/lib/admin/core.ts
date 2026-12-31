@@ -1,3 +1,4 @@
+import { stripeTestKey } from "../../../modules/dating/src/server/launch";
 // Shared admin service primitives (admin console API and Slack /mdp). Every mutation is authorised with
 // requireStaff() and recorded with writeAudit(); services throw HttpError so both callers map errors the same way.
 import type { Prisma, User } from "@prisma/client";
@@ -50,11 +51,11 @@ export const paging = (p: Partial<Page> = {}) => {
 export const paged = <T>(rows: T[], total: number, p: { page: number; take: number }) => ({ rows, total, page: p.page, take: p.take, pages: Math.max(1, Math.ceil(total / p.take)) });
 export const ci = (v?: string) => (v ? { contains: v, mode: "insensitive" as const } : undefined);
 
-// ── Stripe (live). Secrets stay server-side; only ids and amounts leave this module. ──
-export const stripeConfigured = () => !!(process.env.STRIPE_SECRET_KEY || process.env.STRIPE_LIVE_KEY);
+// ── Stripe (test mode). Secrets stay server-side; only ids and amounts leave this module. ──
+export const stripeConfigured = () => !!(stripeTestKey());
 export async function stripe<T>(path: string, form?: Record<string, string>): Promise<T> {
-  const key = process.env.STRIPE_SECRET_KEY || process.env.STRIPE_LIVE_KEY;
-  if (!key) throw new HttpError(503, "Stripe is not configured.");
+  const key = stripeTestKey();
+  if (!key) throw new HttpError(503, "Test billing needs setup.");
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: form ? "POST" : "GET",
     headers: { Authorization: `Bearer ${key}`, ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
