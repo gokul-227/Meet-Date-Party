@@ -86,10 +86,9 @@ jobs:
         run: docker compose -f ops/deploy/docker-compose.prod.yml config --quiet
 
   e2e:
-    # Optional: browser suite. Runs on manual dispatch with e2e=true or on pull requests.
+    # Browser suite. Runs on manual dispatch with e2e=true or on pull requests; a failure fails the run.
     if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.e2e)
     needs: verify
-    continue-on-error: true
     runs-on: ubuntu-24.04 # Playwright does not support ubuntu-latest (26.04) yet
     timeout-minutes: 40
     services: *services
