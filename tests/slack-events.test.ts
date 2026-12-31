@@ -22,7 +22,7 @@ const fake = {
   },
   user: { count: vi.fn(async () => 0) },
   report: { count: vi.fn(async () => 0) },
-  supportTicket: { count: vi.fn(async () => 0) },
+  supportTicket: { create: vi.fn(async () => ({ id: "ticket_ref" })), count: vi.fn(async () => 0) },
   event: { count: vi.fn(async () => 0) },
   importJob: { count: vi.fn(async () => 0) },
   platformSetting: { findMany: vi.fn(async () => []) },
@@ -214,6 +214,17 @@ describe("privacy", () => {
     expect(creator).not.toContain("@");
     expect(ticket).toContain("tkt_7");
     expect(ticket).toContain("https://admin.example.test/admin/support");
+  });
+
+  it.each([["ENTERPRISE INQUIRY", "growth.inquiry"], ["Critical support", "support.critical"]])("routes %s without content", async (subject, event) => {
+    const { createTicket } = await import("@/lib/admin/support");
+    const f = okFetch();
+    vi.stubGlobal("fetch", f);
+    await createTicket({ subject, name: "", email: "private@example.test", message: "private details" }, null, "");
+    await slack.flush();
+    expect(slack.deliveries().at(-1)?.event).toBe(event);
+    expect(bodies(f)[0].text).toContain("ticket_ref");
+    expect(JSON.stringify(bodies(f))).not.toContain("private");
   });
 
   it("producers never pass member usernames, report reasons or ticket subjects", () => {
