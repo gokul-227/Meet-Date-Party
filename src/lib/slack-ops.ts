@@ -345,13 +345,15 @@ export async function backlogs(now = new Date()) {
 /** Weekly business digest (Mondays): the same real counts over seven days. Zero is shown as zero. */
 export async function weeklyDigest(now = new Date()) {
   const since = new Date(now.getTime() - 7 * 86_400_000);
-  const [users, signups, verified, reports, resolved, tickets, events] = await Promise.all([
+  const [users, signups, verified, reports, resolved, tickets, feedback, inquiries, events] = await Promise.all([
     db.user.count(),
     db.user.count({ where: { createdAt: { gte: since } } }),
     db.user.count({ where: { emailVerifiedAt: { gte: since } } }),
     db.report.count({ where: { createdAt: { gte: since } } }),
     db.report.count({ where: { status: { not: "OPEN" }, updatedAt: { gte: since } } }),
     db.supportTicket.count({ where: { createdAt: { gte: since } } }),
+    db.supportTicket.count({ where: { subject: { equals: "Feedback", mode: "insensitive" }, createdAt: { gte: since } } }),
+    db.supportTicket.count({ where: { subject: { equals: "Enterprise inquiry", mode: "insensitive" }, createdAt: { gte: since } } }),
     db.event.count({ where: { createdAt: { gte: since } } }),
   ]);
   return post("digest.weekly", ":chart_with_upwards_trend: Meet-Date-Party weekly digest (last 7 days)", {
@@ -362,7 +364,8 @@ export async function weeklyDigest(now = new Date()) {
     "Reports closed": resolved,
     "Support requests": tickets,
     "Events added": events,
-    "Business inquiries": "no inquiry form in this product (none recorded)",
+    Feedback: feedback,
+    "Enterprise inquiries": inquiries,
   });
 }
 

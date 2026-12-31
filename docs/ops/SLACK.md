@@ -202,3 +202,11 @@ endpoint over a private network or HTTPS. Keep Slack credentials on the web
 service. HTTP 202 acknowledges processing, including suppression. Check web
 delivery status for the outcome. The moderation.report switch, rate limits
 and deduplication apply to both services.
+
+### Support ticket classification
+
+Daily and weekly digests count tickets with the exact subjects `Feedback` and
+`Enterprise inquiry` (case insensitive) separately within total support.
+Other subjects count only toward total support. Enterprise inquiries trigger
+`growth.inquiry` with a ticket reference. No message content is forwarded.
+The exact subject `Critical support` routes to `support.critical`.

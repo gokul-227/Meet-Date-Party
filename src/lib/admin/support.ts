@@ -33,7 +33,8 @@ export const contactInput = z.object({
 
 export async function createTicket(input: z.infer<typeof contactInput>, userId: string | null, ip: string) {
   const t = await db.supportTicket.create({ data: { name: input.name, email: input.email, subject: input.subject, message: input.message, userId, ip: ip.slice(0, 64) } });
-  notifySupportTicket(t.id);
+  const kind = input.subject.toLowerCase();
+  notifySupportTicket(t.id, kind === "enterprise inquiry" ? "growth.inquiry" : kind === "critical support" ? "support.critical" : "support.ticket");
   return { id: t.id };
 }
 

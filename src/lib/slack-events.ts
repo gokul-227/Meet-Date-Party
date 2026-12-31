@@ -46,6 +46,8 @@ export const EVENTS = {
   "security.slack": { channel: "security", severity: "warning", label: "Slack account linked, unlinked or refused" },
   "security.auth_failures": { channel: "security", severity: "warning", label: "Repeated failed sign-in codes", threshold: { key: "slack.authFailureBurst", default: 20 } },
   "security.staff_new_device": { channel: "security", severity: "warning", label: "Staff sign-in from a new device" },
+  "support.critical": { channel: "support", severity: "critical", label: "Critical support request" },
+  "growth.inquiry": { channel: "support", severity: "info", label: "Enterprise inquiry" },
   "support.ticket": { channel: "support", severity: "warning", label: "New support request" },
   "growth.signup_spike": { channel: "signups", severity: "info", label: "Sign-ups in the last hour above the threshold", threshold: { key: "slack.signupSpikePerHour", default: 20 } },
   "growth.verify_failed": { channel: "signups", severity: "warning", label: "Email verification failed (grouped)" },

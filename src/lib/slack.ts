@@ -311,8 +311,8 @@ export function notifyAdminQueue(type: string, _text: string, href: string) {
 }
 
 /** #support: a new support request, as its id and the queue link (never the subject, message, name or email). */
-export function notifySupportTicket(ticketId: string) {
-  notify("support.ticket", ":envelope_with_arrow: New support request", { ticket: ticketId, queue: adminLink("/admin/support") });
+export function notifySupportTicket(ticketId: string, event: "support.ticket" | "support.critical" | "growth.inquiry" = "support.ticket") {
+  notify(event, event === "growth.inquiry" ? "Enterprise inquiry" : event === "support.critical" ? "Critical support request" : ":envelope_with_arrow: New support request", { ticket: ticketId, queue: adminLink("/admin/support") });
 }
 
 /** 5xx: grouped per route and error name, so a crash loop posts once per dedup window; a burst also pages #critical. */

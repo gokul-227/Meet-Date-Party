@@ -131,7 +131,7 @@ describe("daily digest", () => {
   const counts = {
     users: 10, signups24h: 2, verified24h: 1, activeSubscriptions: 3, payments24h: 2,
     revenue24hCents: 1998, openReports: 1, pendingCreatorVerifications: 0, eventsAwaitingReview: 4,
-    supportRequests24h: 0, reports24h: 0,
+    supportRequests24h: 0, feedback: 0, inquiries: 0, reports24h: 0,
   };
   it("formats counts", () => {
     const d = formatDigest(counts);

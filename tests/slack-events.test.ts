@@ -285,7 +285,8 @@ describe("producers", () => {
     expect(await ops.weeklyDigest(now)).toBe(true);
     const weekly = bodies(f).at(-1)!.text;
     expect(weekly).toContain("*Sign-ups*: 0");
-    expect(weekly).toContain("none recorded");
+    expect(weekly).toContain("*Feedback*: 0");
+    expect(weekly).toContain("*Enterprise inquiries*: 0");
     fake.user.count.mockResolvedValueOnce(120);
     expect(await ops.milestone(now)).toBe(true);
     fake.user.count.mockResolvedValueOnce(130);
