@@ -34,7 +34,13 @@ Rulesets API, phase `http_request_cache_settings`). Rules are evaluated in order
 assets, OG images, then anonymous public HTML (edge TTL follows the origin's `Cache-Control`, which
 `src/lib/edge-cache.ts` sets to `s-maxage=60` only for anonymous public pages), then the bypass rule for the API, the
 admin host, auth/account/dating paths and any personalising cookie. Without the HTML rule Cloudflare answers every
-page `cf-cache-status: DYNAMIC` and each anonymous view renders on the 1-CPU app. After changing the zone, check a
+page `cf-cache-status: DYNAMIC` and each anonymous view renders on the 1-CPU app.
+
+**Apply the HTML rule only after the deploy purge works.** A cached page names the `_next/static` chunks of the
+build that rendered it, and a deploy replaces the image (old chunks are gone at the origin); Remote AI Platform
+removed its edge HTML caching for exactly this reason. The "Deploy (VM)" workflow purges the zone cache after the new
+SHA is live when the repository secrets `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_CACHE_PURGE_TOKEN` (scope: Zone > Cache
+Purge on this zone only) are set; check its log says the purge ran before adding the rule. After changing the zone, check a
 public page twice with `curl -sI` (`HIT` on the second request) and a signed-in request (`DYNAMIC`/`BYPASS`).
 
 ## 0. Isolation rules

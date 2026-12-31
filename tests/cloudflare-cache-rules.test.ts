@@ -27,3 +27,14 @@ describe("Cloudflare cache rules", () => {
     for (const cookie of SESSION_COOKIES) expect(bypass.expression).toContain(`http.cookie contains "${cookie}`);
   });
 });
+
+describe("deploy purges the edge cache", () => {
+  it("purges Cloudflare after the new SHA is live, so cached HTML never names deleted build chunks", () => {
+    const wf = readFileSync(path.join(process.cwd(), ".github/workflows/deploy.yml"), "utf8");
+    const live = wf.indexOf("Wait until the new SHA is live");
+    const purge = wf.indexOf("/purge_cache");
+    expect(live).toBeGreaterThan(0);
+    expect(purge).toBeGreaterThan(live);
+    expect(wf).toContain("secrets.CLOUDFLARE_CACHE_PURGE_TOKEN");
+  });
+});
