@@ -141,6 +141,12 @@ export const isIndexableEvent = (e: SeoEvent) =>
 /** An event with no venue and no address has nothing to show on a map or in a rich result: noindex. */
 export const isThinEvent = (e: { venueName: string; address: string; venue: unknown }) =>
   !e.venue && !e.venueName.trim() && !e.address.trim();
+/** Keep public cancellation notices readable without advertising them as upcoming events. */
+export function eligibleEvent(e: SeoEvent, now = new Date()) {
+  return isIndexableEvent(e) && e.status === "PUBLISHED" && !isThinEvent(e) &&
+    (e.endsAt ?? e.startsAt) > now && !!e.title.trim() && !!plainEventText(e.description).trim();
+}
+
 /** A venue with no name, or with neither an address nor upcoming events, is a near-empty page: noindex. */
 export const isThinVenue = (v: { name: string; address: string; _count: { events: number } }) =>
   !tidyName(v.name) || (!v.address.trim() && v._count.events === 0);
@@ -157,7 +163,7 @@ export async function eventDescription(e: SeoEvent) {
     endsAt: e.endsAt,
     timezone: e.timezone,
     venueName: e.venue?.name || e.venueName,
-    address: e.address || e.venue?.address,
+    address: "",
     city: e.city.name,
     country: e.city.country.name,
     isFree: e.isFree,
@@ -465,19 +471,15 @@ export function pageMeta(
   titleIn: string | { absolute: string },
   description: string,
   path: string,
-  image?: string,
+  _image?: string,
   type: "website" | "article" = "website",
-  og?: string,
+  _og?: string,
 ): Metadata {
   // Social cards carry the bare title; the site name is already og:site_name.
   const title = typeof titleIn === "string" ? titleIn : titleIn.absolute.replace(` | ${SITE_NAME}`, "");
-  // Dynamic card from src/app/og (always present for detail pages), then the listing photo when there is one.
-  const list = [
-    ...(og ? [{ url: og, width: 1200, height: 630, alt: title }] : []),
-    ...(image ? [{ url: image }] : []),
-  ];
-  const images = list.length ? list : undefined;
-  image = og ?? image;
+  // Share the build-time artwork, never member photos or personalized previews.
+  const image = "/og/brand";
+  const images = [{ url: image, width: 1200, height: 630, alt: SITE_NAME }];
   return {
     title: typeof titleIn === "string" ? fitTitle(titleIn) : titleIn,
     description,
@@ -652,7 +654,7 @@ export async function discoveryMetadata(
         ...NOINDEX,
       };
     const title = { absolute: eventTitle(e) };
-    const ended = (e.endsAt ?? e.startsAt) < new Date();
+    const ended = (e.endsAt ?? e.startsAt) <= new Date();
     const desc = clip((ended ? "Ended · " : "") + eventMetaDescription(e, await eventDescription(e)), 154);
     const meta = pageMeta(
       title,
@@ -662,7 +664,7 @@ export async function discoveryMetadata(
       "article",
       `/og/event/${e.slug}`,
     );
-    return isThinEvent(e) || (ended && !e.description.trim()) ? { ...meta, ...NOINDEX_FOLLOW } : meta;
+    return !eligibleEvent(e) ? { ...meta, ...NOINDEX_FOLLOW } : meta;
   }
   if (head === "venues") {
     const v = await loadVenue(slug);
@@ -941,8 +943,8 @@ export function eventJsonLd(e: SeoEvent, description?: string) {
             url: absUrl(`/venues/${e.venue.slug}`),
           }
         : {}),
-      address: postal(e.address || e.venue?.address || "", e.city),
-      ...geo(e.lat ?? e.venue?.lat, e.lng ?? e.venue?.lng),
+      address: postal("", e.city),
+
     },
     image: images,
     description: clip(plainEventText(description ?? (e.description || `${humanize(e.category)} in ${e.city.name}`)), 500),

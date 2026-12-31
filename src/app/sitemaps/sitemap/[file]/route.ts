@@ -26,9 +26,10 @@ export async function GET(
       ? urlsetXml(await eventSegmentEntries(seg.city, seg.month, seg.chunk))
       : await sitemapChunkXml(parsed!.section, parsed!.chunk);
   } catch {
-    // Database unavailable: an empty sitemap is better than a 500 for crawlers; do not let it be cached long.
-    return new Response(urlsetXml([]), {
-      headers: { ...SITEMAP_HEADERS, "cache-control": "no-store" },
+    // A temporary read failure must not look like a withdrawn inventory.
+    return new Response("Sitemap temporarily unavailable", {
+      status: 503,
+      headers: { "cache-control": "no-store", "retry-after": "900" },
     });
   }
   return new Response(body, { headers: SITEMAP_HEADERS });

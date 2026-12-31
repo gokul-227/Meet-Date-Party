@@ -149,9 +149,11 @@ describe("Event rich result (offline Rich Results Test)", () => {
     expect(evs).toHaveLength(1); // one Event per page (no duplicates from @id references or microdata)
     expect(checkEvent(evs[0]).errors).toEqual([]);
   });
-  it("full listing has every recommended field", () => {
+  it("full listing keeps only city-level location", () => {
     const ev = events(parse(eventJsonLd(asEvent(baseEvent))))[0];
-    expect(checkEvent(ev).warnings).toEqual([]);
+    expect(checkEvent(ev).warnings).toEqual(["location.address.streetAddress"]);
+    expect(ev.location).not.toHaveProperty("geo");
+    expect(ev.location).not.toHaveProperty("address.streetAddress");
     expect(ev.startDate).toBe("2026-12-12T23:00:00+01:00");
     expect(ev.endDate).toBe("2026-12-13T06:00:00+01:00");
     expect((ev.offers as Node)["@type"]).toBe("AggregateOffer");

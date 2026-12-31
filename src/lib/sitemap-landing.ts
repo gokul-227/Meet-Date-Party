@@ -17,7 +17,7 @@ async function entries(): Promise<Entry[]> {
       Array.from({ length: Math.ceil(c.count / ARCHIVE_PAGE_SIZE) }, (_, i) => ({ loc: archiveHref(c.slug, null, i + 1), changefreq: "daily", priority: i ? 0.4 : 0.6 })),
     );
   return [
-    { loc: "/things-to-do", changefreq: "daily", priority: 0.8 },
+    ...(pages.some(p => p.topic === null) ? [{ loc: "/things-to-do", changefreq: "daily", priority: 0.8 }] : []),
     ...pages.map((p) => ({ loc: p.path, lastmod: p.lastmod, changefreq: "daily", priority: p.topic ? 0.6 : 0.7 })),
     ...archives,
     ...ideas,

@@ -8,6 +8,7 @@ import {
   communityJsonLd,
   eventDescription,
   eventJsonLd,
+  eligibleEvent,
   isIndexableEvent,
   jsonLd,
   listingJsonLd,
@@ -165,7 +166,7 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       // The visible page (client UI, server-rendered) has the one <h1>; this hidden copy uses <h2>.
       return (
         <>
-          <Ld data={eventJsonLd(e, description)} />
+          {eligibleEvent(e) && <Ld data={eventJsonLd(e, description)} />}
           <article role="region" aria-label="Page summary" className="sr-only">
             <h2>{e.title}</h2>
             <p>
@@ -175,7 +176,6 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
               <Link href={`/cities/${e.city.slug}`}>{e.city.name}</Link>,{" "}
               {e.city.country.name}
             </p>
-            {e.address ? <p>{e.address}</p> : null}
             <p>{description.slice(0, 2000)}</p>
             {e.venue && !e.venue.adultOnly ? (
               <Link href={`/venues/${e.venue.slug}`}>{e.venue.name}</Link>

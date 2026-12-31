@@ -3,7 +3,6 @@ import {
   sitemapFiles,
   sitemapIndexXml,
   SITEMAP_HEADERS,
-  SITEMAP_SECTIONS,
 } from "@/lib/sitemap";
 
 export const dynamic = "force-dynamic";
@@ -15,13 +14,10 @@ export async function GET() {
       headers: SITEMAP_HEADERS,
     });
   } catch {
-    // Database unavailable: list the first chunk of each section so crawlers still find the files.
-    const files = SITEMAP_SECTIONS.map((s) => ({
-      name: `${s}-0`,
-      lastmod: null,
-    }));
-    return new Response(sitemapIndexXml(files), {
-      headers: { ...SITEMAP_HEADERS, "cache-control": "no-store" },
+    // A temporary read failure must not look like a withdrawn inventory.
+    return new Response("Sitemap temporarily unavailable", {
+      status: 503,
+      headers: { "cache-control": "no-store", "retry-after": "900" },
     });
   }
 }
