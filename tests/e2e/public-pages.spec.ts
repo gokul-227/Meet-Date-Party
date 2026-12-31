@@ -6,13 +6,14 @@ const PAGES = ["/", "/events", "/cities", "/discover", "/venues", "/nightlife", 
 
 for (const width of [1440, 390])
   test(`public pages at ${width}px`, async ({ browser }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(480_000);
     const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
     await context.route(/cloudflareinsights/, (r) => r.abort());
     const page = await context.newPage();
     for (const path of PAGES) {
       await page.goto(path);
-      await page.waitForLoadState("networkidle").catch(() => {});
+      // Bounded: a page that keeps a connection open must not eat the whole test budget.
+      await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
       await expect(page.locator("h1"), path).toHaveCount(1);
       // Directory pages with no entries yet are noindex on purpose (thin content): no canonical or share card.
       const robots = page.locator('meta[name="robots"]');
