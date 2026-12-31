@@ -193,3 +193,12 @@ Console → Platform › Integrations → **Generate link code** → in Slack ru
 `SLACK_SIGNING_SECRET`, `SLACK_BOT_TOKEN`, `SLACK_CHANNEL_*`, `SLACK_LINK_CODE_MINUTES` (15),
 `SLACK_CONFIRM_MINUTES` (10), `SLACK_KPI_DIGEST_ENABLED` (true), `SLACK_OPS_ENABLED` (true), `SLACK_DRY_RUN`
 (false), `SLACK_RETRY_BASE_MS` (500), `SLACK_DEDUP_SECONDS` (900), `SLACK_MAX_PER_MINUTE` (20), `BILLING_ENABLED` (false), `DB_STORAGE_LIMIT_MB` (10240), `STRIPE_SECRET_KEY` (billing commands).
+
+### Dating report setup
+
+Set a dedicated random DATING_REPORT_SECRET on the web and dating services.
+On dating set DATING_REPORT_URL to the web service's /api/ops/dating-report
+endpoint over a private network or HTTPS. Keep Slack credentials on the web
+service. HTTP 202 acknowledges processing, including suppression. Check web
+delivery status for the outcome. The moderation.report switch, rate limits
+and deduplication apply to both services.
