@@ -222,6 +222,15 @@ const FIELDS: Record<string, Field> = {
   "venues.requireReview": { label: "Review new venues first", input: "switch", fallback: "on" },
   "seo.indexMinEvents": { label: "Events a city page needs for Google", input: "number", unit: "events", fallback: "" },
   "site.maintenanceBanner": { label: "Site banner", input: "text", fallback: "" },
+  "slack.eventsOff": { label: "Slack alerts switched off", input: "lines", fallback: "" },
+  "slack.authFailureBurst": { label: "Slack: failed sign-ins before an alert", input: "number", unit: "in 10 min", fallback: "20" },
+  "slack.signupSpikePerHour": { label: "Slack: sign-ups per hour before an alert", input: "number", unit: "per hour", fallback: "20" },
+  "slack.userMilestoneStep": { label: "Slack: member milestone step", input: "number", unit: "members", fallback: "100" },
+  "slack.errorBurst": { label: "Slack: server errors before paging", input: "number", unit: "in 10 min", fallback: "25" },
+  "slack.aiFailureBurst": { label: "Slack: failed AI covers before an alert", input: "number", unit: "per fill", fallback: "5" },
+  "slack.queueBacklog": { label: "Slack: waiting jobs before an alert", input: "number", unit: "jobs", fallback: "5" },
+  "slack.costWarnPercent": { label: "Slack: free-tier warning level", input: "number", unit: "%", fallback: "70" },
+  "slack.reportBacklog": { label: "Slack: open reports before an alert", input: "number", unit: "reports", fallback: "25" },
 };
 function SettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
   const f = FIELDS[s.key] ?? { label: s.key, input: "text" as const, fallback: "" };

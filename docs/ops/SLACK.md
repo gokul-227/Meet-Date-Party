@@ -113,30 +113,64 @@ UTC day in the `RateLimit` table, so the first run after the time posts it:
 | Report | When (UTC, first job run after) | Channel |
 | --- | --- | --- |
 | Daily import digest: runs by status, saved per source, failures + last reason | 07:00 | `#job-imports` |
-| Daily KPI digest: users, sign-ups, verified, subscriptions, payments, review queues | 07:05 | `#kpis` |
+| Daily KPI digest: users, sign-ups, verified, subscriptions, payments, review queues, support requests, reports opened (feedback and inquiries: "none recorded") | 07:05 | `#kpis` |
+| Weekly digest: users, sign-ups, verified, reports opened/closed, support requests, events added | Mondays 07:10 | `#kpis` |
+| Member milestone (every `slack.userMilestoneStep` members) | 07:05 | `#kpis` |
+| Waiting jobs and open-report backlog (once a day each, over the threshold) | every run | `#alerts-critical`, `#moderation` |
 | Weekly SEO report: sitemap files per section, upcoming events, venues, IndexNow | Mondays 07:30 | `#seo` |
-| Usage check: database size, server disk, SerpApi searches at 70 % / 90 % (once per level per month) | every run | `#costs` |
+| Usage check: database size, server disk, SerpApi searches at `slack.costWarnPercent` (70 %) / 90 % (once per level per month) | every run | `#costs` |
 
 Deploys: on boot (`src/instrumentation.ts`) the app compares `RENDER_GIT_COMMIT` with `PlatformSetting
 ops.deploy.sha` and posts to `#deploys` once when it changed. `GET /api/version` returns the running SHA.
 
 ## Channel map
 
-| Channel | Setting | What arrives |
-| --- | --- | --- |
-| `#alerts-critical` | `SLACK_CHANNEL_ALERTS_CRITICAL` | Health, 5xx bursts; fallback for `#security`, `#costs` |
-| `#alerts-errors` | `SLACK_CHANNEL_ALERTS_ERRORS` | Server errors (grouped), refresh job failures (buttons); fallback for `#job-imports` |
-| `#deploys` | `SLACK_CHANNEL_DEPLOYS` | New git SHA live (once per deploy) |
-| `#job-imports` | `SLACK_CHANNEL_JOB_IMPORTS` | Import failures (buttons), daily import digest |
-| `#signups` | `SLACK_CHANNEL_SIGNUPS` | Each new account (username + email domain only), verification failures; fallback for `#payments`, `#kpis` |
-| `#payments` | `SLACK_CHANNEL_PAYMENTS` | Payment webhook outcomes, refunds issued from Slack |
-| `#moderation` | `SLACK_CHANNEL_MODERATION` | Reports, review queue, venue claims |
-| `#kpis` | `SLACK_CHANNEL_KPIS` | Daily KPI digest; fallback for `#seo` |
-| `#security` | `SLACK_CHANNEL_SECURITY` | Role changes, suspensions/session revocations, flag changes, Slack links, refused `/mdp` users |
-| `#seo` | `SLACK_CHANNEL_SEO` | Weekly SEO report |
-| `#costs` | `SLACK_CHANNEL_COSTS` | Usage at 70 % / 90 % of its limit |
+The portfolio uses one Slack workspace with six shared channels. Point the existing settings at them (channel
+ids in Infisical; names only here):
 
-A channel whose own id is unset posts to its fallback, then to `SLACK_CHANNEL_DEFAULT` (`#mdp-alerts`).
+| Portfolio channel | Settings to set to its id | What arrives |
+| --- | --- | --- |
+| `#portfolio-incidents` | `SLACK_CHANNEL_ALERTS_CRITICAL`, `SLACK_CHANNEL_ALERTS_ERRORS`, `SLACK_CHANNEL_JOB_IMPORTS`, `SLACK_CHANNEL_COSTS` | Incidents, 5xx (grouped) and 5xx bursts, Sentry, refresh and import failures (buttons), import digest, waiting jobs, AI cover failures, sign-in email failures, free-tier usage, health (cron worker), backup and restore results |
+| `#portfolio-deployments` | `SLACK_CHANNEL_DEPLOYS` | New SHA live, CI deploy result, deploy failure and rollback (`ops/deploy/deploy.sh`) |
+| `#portfolio-security` | `SLACK_CHANNEL_SECURITY` | Role, suspension, session, deletion and flag changes, Slack links and refused `/mdp` users, failed sign-in bursts, staff sign-in from a new device, Slack alert setting changes |
+| `#portfolio-growth` | `SLACK_CHANNEL_SIGNUPS`, `SLACK_CHANNEL_KPIS`, `SLACK_CHANNEL_SEO`, `SLACK_CHANNEL_PAYMENTS` | Sign-up spikes (never single sign-ups), verification failures, daily and weekly digests, member milestones, SEO report, payments (quiet while billing is off) |
+| `#portfolio-support` | `SLACK_CHANNEL_SUPPORT` | New support request: its id and the queue link |
+| `#mdp-moderation` | `SLACK_CHANNEL_MODERATION` | Reports (app and dating), review queue, creator verification, blocks, open-report backlog |
+
+A channel whose own id is unset posts to its fallback, then to `SLACK_CHANNEL_DEFAULT`.
+
+## Events, privacy and staff control
+
+Every alert names an event in `src/lib/slack-events.ts` (channel, severity, label, threshold). The type checker
+refuses a `post()`/`notify()` without a registered event, and `tests/slack-events.test.ts` checks the registry.
+Messages are Block Kit: the text, then a context line with the severity and the event name. Values are escaped.
+
+- **Privacy.** Members are never named in Slack: member ids, counts and categories only (staff appear as
+  `@username`). Moderation notices carry the report or item id, its category and the queue link only: never
+  the reason, message text, names, photos, profile text or locations. Dating reports (the private dating
+  service) post the same way from `modules/dating/src/server/ops-slack.ts`. Support requests post their id and
+  the queue link, never the subject, message, name or email. Event titles and venue claims post the type, the
+  item id and the link.
+- **Staff control.** Admin console → Configuration: *Slack alerts switched off* (`slack.eventsOff`, one event
+  name per line, unknown names refused) and the thresholds `slack.authFailureBurst` (20 failed codes in 10
+  minutes), `slack.signupSpikePerHour` (20), `slack.userMilestoneStep` (100), `slack.errorBurst` (25 server
+  errors in 10 minutes), `slack.aiFailureBurst` (5), `slack.queueBacklog` (5), `slack.costWarnPercent` (70),
+  `slack.reportBacklog` (25). Each change is validated, written to the audit log (`admin.config.set`), applied
+  at once and announced in `#portfolio-security`. Elsewhere the policies are re-read every 60 seconds.
+- **Kill switch and dry run.** `SLACK_OPS_ENABLED=false` stops every post, `/mdp` reply, shell alert
+  (`ops/slack-notify.sh`, `ops/vm/backup/backup.sh`), the dating report notice, the CI deploy notice (repository
+  variable `SLACK_OPS_ENABLED`) and the cron worker (binding `SLACK_OPS_ENABLED`). `SLACK_DRY_RUN=true` builds
+  the message and logs it without sending.
+- **Delivery.** Network errors, 5xx and 429s with `Retry-After` of 30 s or less are retried twice with backoff
+  (`SLACK_RETRY_BASE_MS`, 500). Every outcome (`sent`, `rejected`, `failed`, `off`, `suppressed`, `dry_run`,
+  `deduplicated`, `rate_limited`, `unconfigured`) is logged as JSON (`slack delivery`) with the event and channel.
+- **Billing.** Payment alerts stay quiet until `BILLING_ENABLED=true` (billing is off in production).
+- **Staff devices.** A staff sign-in from a browser not seen before posts once. The first device is recorded
+  quietly. Devices are kept in the audit log (`staff.device`) as a hash of the user and the browser string without
+  version numbers, plus a label such as "Chrome on macOS". No IP is stored.
+- **Digests.** Daily (07:05 UTC) and weekly (Mondays 07:10 UTC) digests count real rows; zero is shown as zero,
+  and what the product does not collect (business inquiries) says "none recorded". Milestones post once per
+  multiple of the step.
 
 ## Setup
 
@@ -157,4 +191,22 @@ Console → Platform › Integrations → **Generate link code** → in Slack ru
 ### Settings
 
 `SLACK_SIGNING_SECRET`, `SLACK_BOT_TOKEN`, `SLACK_CHANNEL_*`, `SLACK_LINK_CODE_MINUTES` (15),
-`SLACK_CONFIRM_MINUTES` (10), `SLACK_KPI_DIGEST_ENABLED` (true), `DB_STORAGE_LIMIT_MB` (10240), `STRIPE_SECRET_KEY` (billing commands).
+`SLACK_CONFIRM_MINUTES` (10), `SLACK_KPI_DIGEST_ENABLED` (true), `SLACK_OPS_ENABLED` (true), `SLACK_DRY_RUN`
+(false), `SLACK_RETRY_BASE_MS` (500), `SLACK_DEDUP_SECONDS` (900), `SLACK_MAX_PER_MINUTE` (20), `BILLING_ENABLED` (false), `DB_STORAGE_LIMIT_MB` (10240), `STRIPE_SECRET_KEY` (billing commands).
+
+### Dating report setup
+
+Set a dedicated random DATING_REPORT_SECRET on the web and dating services.
+On dating set DATING_REPORT_URL to the web service's /api/ops/dating-report
+endpoint over a private network or HTTPS. Keep Slack credentials on the web
+service. HTTP 202 acknowledges processing, including suppression. Check web
+delivery status for the outcome. The moderation.report switch, rate limits
+and deduplication apply to both services.
+
+### Support ticket classification
+
+Daily and weekly digests count tickets with the exact subjects `Feedback` and
+`Enterprise inquiry` (case insensitive) separately within total support.
+Other subjects count only toward total support. Enterprise inquiries trigger
+`growth.inquiry` with a ticket reference. No message content is forwarded.
+The exact subject `Critical support` routes to `support.critical`.

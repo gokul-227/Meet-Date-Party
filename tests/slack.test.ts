@@ -15,6 +15,11 @@ const ENV_KEYS = [
   "SLACK_KPI_DIGEST_ENABLED",
   "APP_ENV",
   "APP_URL",
+  "ADMIN_HOST",
+  "SLACK_RETRY_BASE_MS",
+  "SLACK_OPS_ENABLED",
+  "SLACK_DRY_RUN",
+  "BILLING_ENABLED",
 ];
 const saved: Record<string, string | undefined> = {};
 
@@ -47,29 +52,13 @@ describe("slack notifications", () => {
   it("is a no-op without a token or channel", async () => {
     const f = okFetch();
     vi.stubGlobal("fetch", f);
-    slack.notifySignup("ana", "ana@example.com");
+    slack.notifyReport("r1", "POST");
     process.env.SLACK_BOT_TOKEN = "xoxb-test";
-    slack.notifySignup("ana", "ana@example.com");
+    slack.notifyReport("r1", "POST");
     await slack.flush();
     expect(f).not.toHaveBeenCalled();
-    expect(await slack.post("signups", "x")).toBe(false);
-  });
-
-  it("posts signups with username and email domain only", async () => {
-    process.env.SLACK_BOT_TOKEN = "xoxb-test";
-    process.env.SLACK_CHANNEL_SIGNUPS = "C_SIGNUPS";
-    const f = okFetch();
-    vi.stubGlobal("fetch", f);
-    slack.notifySignup("ana", "Ana.Person@Example.COM");
-    await slack.flush();
-    expect(f).toHaveBeenCalledTimes(1);
-    const body = sentBody(f);
-    expect(body.channel).toBe("C_SIGNUPS");
-    expect(body.text).toContain("@ana");
-    expect(body.text).toContain("example.com");
-    expect(body.text).not.toContain("Ana.Person");
-    const init = (f.mock.calls[0] as unknown as [string, RequestInit])[1];
-    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer xoxb-test");
+    expect(await slack.post("growth.verify_failed", "x")).toBe(false);
+    expect(slack.deliveries().at(-1)?.status).toBe("unconfigured");
   });
 
   it("falls back payments -> signups -> default and prefixes non-production", async () => {
@@ -82,8 +71,10 @@ describe("slack notifications", () => {
     process.env.SLACK_CHANNEL_SIGNUPS = "C_SIGNUPS";
     expect(slack.channelId("payments")).toBe("C_SIGNUPS");
     expect(slack.channelId("moderation")).toBe("C_ALL");
-    expect(await slack.post("moderation", "hello")).toBe(true);
+    expect(await slack.post("moderation.queue", "hello")).toBe(true);
     expect(sentBody(f).text.startsWith("[staging] hello")).toBe(true);
+    const init = (f.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer xoxb-test");
   });
 
   it("dedups grouped alerts and rate-limits per channel", async () => {
@@ -97,37 +88,42 @@ describe("slack notifications", () => {
     await slack.flush();
     expect(f).toHaveBeenCalledTimes(1);
     expect(sentBody(f).text).toContain("/api/posts/:id");
-    for (let i = 0; i < 5; i++) slack.notifyModeration("r" + i);
+    expect(slack.deliveries().some((d) => d.status === "deduplicated")).toBe(true);
+    for (let i = 0; i < 5; i++) slack.notifyReport("r" + i, "USER");
     await slack.flush();
     expect(f).toHaveBeenCalledTimes(4); // 1 error + 3 moderation (limit 3/min)
+    expect(slack.deliveries().filter((d) => d.status === "rate_limited")).toHaveLength(2);
   });
 
   it("never throws or rejects when Slack fails or hangs up", async () => {
     process.env.SLACK_BOT_TOKEN = "xoxb-test";
     process.env.SLACK_CHANNEL_DEFAULT = "C_ALL";
+    process.env.SLACK_RETRY_BASE_MS = "1";
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("network down"); }));
-    expect(() => slack.notifyPayment("payment.succeeded")).not.toThrow();
+    expect(() => slack.notifyReport("r", "POST")).not.toThrow();
     await slack.flush();
-    expect(await slack.post("payments", "x")).toBe(false);
+    expect(await slack.post("moderation.report", "x")).toBe(false);
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: false, error: "channel_not_found" }), { status: 200 })));
-    expect(await slack.post("payments", "y")).toBe(false);
+    expect(await slack.post("moderation.report", "y")).toBe(false);
     expect(warn).toHaveBeenCalled();
     expect(JSON.stringify(warn.mock.calls)).not.toContain("xoxb-test");
   });
 
-  it("hides names in venue-claim queue notices", async () => {
+  it("queue notices carry the type, item id and admin link only (no titles, no names)", async () => {
     process.env.SLACK_BOT_TOKEN = "xoxb-test";
     process.env.SLACK_CHANNEL_MODERATION = "C_MOD";
-    process.env.APP_URL = "https://example.test";
+    process.env.ADMIN_HOST = "admin.example.test";
     const f = okFetch();
     vi.stubGlobal("fetch", f);
-    slack.notifyAdminQueue("venue.claim", "Real Name (@rn) asked to claim Bar.", "/admin/moderation?venueClaim=1");
-    slack.notifyAdminQueue("event.review", "New event awaiting review: Salsa night", "/admin/moderation?event=2");
+    slack.notifyAdminQueue("venue.claim", "Real Name (@rn) asked to claim Bar.", "/admin/moderation?venueClaim=v1");
+    slack.notifyAdminQueue("event.review", "New event awaiting review: Salsa night", "/admin/moderation?event=e2");
     await slack.flush();
     expect(sentBody(f, 0).text).not.toContain("Real Name");
-    expect(sentBody(f, 0).text).toContain("https://example.test/admin/moderation?venueClaim=1");
-    expect(sentBody(f, 1).text).toContain("Salsa night");
+    expect(sentBody(f, 0).text).toContain("https://admin.example.test/admin/moderation?venueClaim=v1");
+    expect(sentBody(f, 0).text).toContain("v1");
+    expect(sentBody(f, 1).text).not.toContain("Salsa night");
+    expect(sentBody(f, 1).text).toContain("event.review");
   });
 });
 
@@ -135,11 +131,14 @@ describe("daily digest", () => {
   const counts = {
     users: 10, signups24h: 2, verified24h: 1, activeSubscriptions: 3, payments24h: 2,
     revenue24hCents: 1998, openReports: 1, pendingCreatorVerifications: 0, eventsAwaitingReview: 4,
+    supportRequests24h: 0, feedback: 0, inquiries: 0, reports24h: 0,
   };
   it("formats counts", () => {
     const d = formatDigest(counts);
     expect(d.fields.Payments).toBe("2 (19.98)");
     expect(d.fields["Events awaiting review"]).toBe(4);
+    expect(d.fields["Support requests"]).toBe(0); // zero is shown as zero
+    expect(d.fields["Creator verifications pending"]).toBe(0);
   });
   it("is due once per day after 07:05 UTC", async () => {
     expect(digestDue(new Date("2026-12-04T07:00:00Z"))).toBe(false);
@@ -151,7 +150,7 @@ describe("daily digest", () => {
     const n = vi.fn(async () => 1);
     const fakeDb = {
       user: { count: n }, subscription: { count: n }, report: { count: n },
-      creatorProfile: { count: n }, event: { count: n },
+      creatorProfile: { count: n }, event: { count: n }, supportTicket: { count: n },
       paymentTransaction: { aggregate: vi.fn(async () => ({ _count: 1, _sum: { amountCents: 500 } })) },
     } as never;
     const at = new Date("2026-12-04T08:00:00Z");

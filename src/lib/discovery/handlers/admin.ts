@@ -1,8 +1,9 @@
 // Administration API v2 (PART 9). Owned by the creator-admin agent. Every admin-v2 route calls admin(ctx) first and
 // every mutation writes an AuditLog row through audit(). reportsHandler is the user-facing report endpoint
 // (prefix `reports-v2`, mapped by the architect in dispatch.ts).
-import { notifySecurity } from "@/lib/slack";
-import { notifyModeration } from "@/lib/slack";
+import { notify as slackNotify, notifySecurity } from "@/lib/slack";
+import { invalidatePolicies } from "@/lib/slack-events";
+import { notifyReport } from "@/lib/slack";
 import { z } from "zod";
 import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -433,6 +434,10 @@ async function config(ctx: Ctx, me: User) {
   const json = v.value as Prisma.InputJsonValue;
   await db.platformSetting.upsert({ where: { key }, create: { key, value: json, updatedBy: me.id }, update: { value: json, updatedBy: me.id } });
   await audit(me.id, "admin.config.set", key, JSON.stringify(json).slice(0, 500));
+  if (key.startsWith("slack.")) {
+    invalidatePolicies();
+    slackNotify("security.change", ":closed_lock_with_key: Slack alert settings changed", { setting: key, value: JSON.stringify(json).slice(0, 200), by: `@${me.username}` }, { force: true });
+  }
   return ok({ ok: true });
 }
 
@@ -520,6 +525,6 @@ export const reportsHandler: Handler = async (ctx) => {
     data: { reporterId: u.id, targetType: data.targetType, targetId: data.targetId, postId: data.targetType === "POST" ? data.targetId : null, reason: data.reason },
   });
   await audit(u.id, "report.create", r.id, `${data.targetType}:${data.targetId}${flagged ? " (reason contains blocked terms)" : ""}`);
-  notifyModeration(flagged ? "New report (reason contains blocked terms)" : "New report", { target: `${data.targetType} ${data.targetId}`, report: r.id });
+  notifyReport(r.id, data.targetType, flagged);
   return ok({ id: r.id, duplicate: false }, 201);
 };

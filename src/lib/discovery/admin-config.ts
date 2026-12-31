@@ -1,5 +1,6 @@
 // Allow-listed PlatformSetting keys editable at /admin/config, each with a zod schema for its JSON value.
 import { z } from "zod";
+import { EVENT_NAMES, type EventName, type ThresholdKey } from "@/lib/slack-events";
 
 export const SETTING_SCHEMAS = {
   "creator.platformFeePercent": z.number().min(0).max(100),
@@ -11,7 +12,16 @@ export const SETTING_SCHEMAS = {
   "venues.requireReview": z.boolean(),
   "seo.indexMinEvents": z.number().int().min(0).max(1000),
   "site.maintenanceBanner": z.string().max(300),
-} as const;
+  "slack.eventsOff": z.array(z.enum(EVENT_NAMES as [EventName, ...EventName[]])).max(100),
+  "slack.authFailureBurst": z.number().int().min(1).max(100_000),
+  "slack.signupSpikePerHour": z.number().int().min(1).max(100_000),
+  "slack.userMilestoneStep": z.number().int().min(1).max(10_000_000),
+  "slack.errorBurst": z.number().int().min(1).max(100_000),
+  "slack.aiFailureBurst": z.number().int().min(1).max(1000),
+  "slack.queueBacklog": z.number().int().min(1).max(100_000),
+  "slack.costWarnPercent": z.number().int().min(1).max(89),
+  "slack.reportBacklog": z.number().int().min(1).max(100_000),
+} as const satisfies Record<string, z.ZodType> & Record<ThresholdKey, z.ZodType>;
 export type SettingKey = keyof typeof SETTING_SCHEMAS;
 export const SETTING_KEYS = Object.keys(SETTING_SCHEMAS) as SettingKey[];
 export const SETTING_HELP: Record<SettingKey, string> = {
@@ -24,6 +34,15 @@ export const SETTING_HELP: Record<SettingKey, string> = {
   "venues.requireReview": "Venues added by members wait in the review queue. On by default.",
   "seo.indexMinEvents": "City pages with fewer upcoming public events stay out of search engines.",
   "site.maintenanceBanner": "Short text at the top of every page, the same one as in Announcements. Leave it empty for none.",
+  "slack.eventsOff": `Owner Slack alerts that are switched off, one event name per line. Events: ${EVENT_NAMES.join(", ")}.`,
+  "slack.authFailureBurst": "Failed sign-in codes in 10 minutes before #security is told (default 20).",
+  "slack.signupSpikePerHour": "Sign-ups in one hour before the growth channel is told (default 20). Single sign-ups are never posted.",
+  "slack.userMilestoneStep": "Member-count milestone step for the growth channel (default every 100).",
+  "slack.errorBurst": "Server errors in 10 minutes before #critical is paged (default 25).",
+  "slack.aiFailureBurst": "Failed AI covers in one daily fill before an alert (default 5).",
+  "slack.queueBacklog": "Imports or refresh runs waiting before an alert (default 5).",
+  "slack.costWarnPercent": "Free-tier usage warning level in percent (default 70; 90 % always alerts).",
+  "slack.reportBacklog": "Open reports before #mdp-moderation is told once a day (default 25).",
 };
 
 export function validateSetting(key: string, value: unknown) {

@@ -18,7 +18,7 @@ const NOT_AUTHORISED =
   ":no_entry: Not authorised. Link your Slack user to an ADMIN account first: admin.meet-date-party.com › Platform › Integrations › *Generate link code*, then `/mdp link <code>`.";
 
 async function refuse(slackUserId: string, teamId: string, text: string) {
-  notifySecurity("Refused /mdp user", { "slack user": slackUserId, team: teamId, command: text.split(/\s+/).slice(0, 2).join(" ") });
+  notifySecurity("Refused /mdp user", { "slack user": slackUserId, team: teamId, command: text.split(/\s+/).slice(0, 2).join(" ") }, "security.slack");
   await audit(null, "slack.refused", slackUserId, `team ${teamId}: ${text.slice(0, 120)}`).catch(() => {});
   return ephemeral(NOT_AUTHORISED);
 }
@@ -32,7 +32,7 @@ export async function prepare(slackUserId: string, teamId: string, username: str
     const user = await identity.redeem(words[1], slackUserId, teamId, username);
     if (!user) return refuse(slackUserId, teamId, "link (invalid or expired code)");
     await audit(user.id, "slack.identity.link", slackUserId, `team ${teamId}`);
-    notifySecurity("Slack user linked to an admin account", { admin: `@${user.username}`, "slack user": slackUserId });
+    notifySecurity("Slack user linked to an admin account", { admin: `@${user.username}`, "slack user": slackUserId }, "security.slack");
     return ephemeral(`:link: Linked to *@${user.username}* (ADMIN). Try \`/mdp status\`.`);
   }
   if (head === "unlink") {

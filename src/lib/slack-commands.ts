@@ -192,7 +192,7 @@ command("users suspend", "<id|email> [reason]", "Suspend and sign out", async (c
   if (u.role === "ADMIN") throw new UsageError("Demote an admin before suspending it.");
   await db.$transaction([db.user.update({ where: { id: u.id }, data: { suspended: true } }), db.session.deleteMany({ where: { userId: u.id } })]);
   await audit(c.user.id, "admin.user.suspend", u.id, via(reasonOf(a, 1)));
-  notifySecurity("Account suspended (sessions revoked)", { user: `@${u.username}`, by: `@${c.user.username}`, via: "slack" });
+  notifySecurity("Account suspended (sessions revoked)", { user: u.id, by: `@${c.user.username}`, via: "slack" });
   return `:no_entry: @${u.username} suspended and signed out.`;
 }, { confirm: true, minArgs: 1 });
 
@@ -207,7 +207,7 @@ command("users signout", "<id|email> [reason]", "Revoke every session", async (c
   const u = await findUser(a[0]!);
   const n = await db.session.deleteMany({ where: { userId: u.id } });
   await audit(c.user.id, "admin.user.signout", u.id, via(reasonOf(a, 1)));
-  notifySecurity("Sessions revoked", { user: `@${u.username}`, sessions: n.count, by: `@${c.user.username}`, via: "slack" });
+  notifySecurity("Sessions revoked", { user: u.id, sessions: n.count, by: `@${c.user.username}`, via: "slack" });
   return `:door: Revoked ${n.count} session(s) of @${u.username}.`;
 }, { confirm: true, minArgs: 1 });
 
@@ -223,7 +223,7 @@ command("users role", "<id|email> <SUBSCRIBER|CREATOR|ADMIN> [reason]", "Change 
       await tx.subscription.updateMany({ where: { creatorId: u.id, status: { in: ["ACTIVE", "CANCELED"] } }, data: { renew: false, status: "CANCELED" } });
   });
   await audit(c.user.id, "admin.user.role", u.id, via(`${u.role} -> ${role}: ${reasonOf(a, 2)}`));
-  notifySecurity("Role changed", { user: `@${u.username}`, from: u.role, to: role, by: `@${c.user.username}`, via: "slack" });
+  notifySecurity("Role changed", { user: u.id, from: u.role, to: role, by: `@${c.user.username}`, via: "slack" });
   return `:busts_in_silhouette: @${u.username}: ${u.role} → ${role}.`;
 }, { confirm: true, minArgs: 2 });
 
@@ -237,7 +237,7 @@ command("users delete", "<id|email>", "Permanently delete an account", async (c,
     throw new UsageError(`@${u.username} has payments, reports or owned content that must be kept; suspend instead.`);
   }
   await audit(c.user.id, "admin.user.delete", u.id, via(`@${u.username}`));
-  notifySecurity("Account deleted", { user: `@${u.username}`, by: `@${c.user.username}`, via: "slack" });
+  notifySecurity("Account deleted", { user: u.id, by: `@${c.user.username}`, via: "slack" });
   return `:wastebasket: @${u.username} deleted.`;
 }, { confirm: true, minArgs: 1 });
 

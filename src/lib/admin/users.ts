@@ -131,7 +131,7 @@ export async function setSuspended(actor: Actor, id: string, suspended: boolean,
     });
     if (suspended) await tx.session.deleteMany({ where: { userId: id } });
   }, `@${u.username} ${reason}`.trim());
-  if (suspended) notifySecurity("Account suspended (sessions revoked)", { user: `@${u.username}`, by: `@${actor.username}`, via });
+  if (suspended) notifySecurity("Account suspended (sessions revoked)", { user: u.id, by: `@${actor.username}`, via });
   return { ok: true };
 }
 
@@ -184,7 +184,7 @@ export async function setRole(actor: Actor, id: string, role: "SUBSCRIBER" | "CR
       await tx.subscription.updateMany({ where: { creatorId: id, status: { in: ["ACTIVE", "CANCELED"] } }, data: { renew: false, status: "CANCELED" } });
     if (u.role === "ADMIN" && role !== "ADMIN") await tx.slackIdentity.deleteMany({ where: { userId: id } });
   }, `@${u.username}: ${from} → ${to} ${reason}`.trim());
-  notifySecurity("Role changed", { user: `@${u.username}`, from, to, by: `@${actor.username}`, via });
+  notifySecurity("Role changed", { user: u.id, from, to, by: `@${actor.username}`, via });
   return { ok: true };
 }
 
@@ -202,7 +202,7 @@ export async function deleteUser(actor: Actor, id: string, reason = "", via = "c
   // anonymised; media objects are deleted from storage), so it no longer fails for real users.
   const r = await purgeUser(id, { actorId: actor.id, reason: `admin @${actor.username} ${reason}`.trim() });
   await writeAudit(actor, "admin.user.delete", id, `@${u.username} ${reason}${r.mediaFailed.length ? ` (${r.mediaFailed.length} media objects left)` : ""}`.trim(), via);
-  notifySecurity("Account deleted", { user: `@${u.username}`, by: `@${actor.username}`, via });
+  notifySecurity("Account deleted", { user: u.id, by: `@${actor.username}`, via });
   return { ok: true };
 }
 

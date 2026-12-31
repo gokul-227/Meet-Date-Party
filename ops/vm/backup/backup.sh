@@ -28,6 +28,9 @@ EOF
 slack() { # $1 ok|fail, $2 text
   ch="$SLACK_CHANNEL_DEFAULT"; [ "$1" = fail ] && ch="$SLACK_CHANNEL_ALERTS_CRITICAL"
   [ -n "${SLACK_BOT_TOKEN:-}" ] && [ -n "$ch" ] || return 0
+  # Kill switch and dry run, as in src/lib/slack.ts.
+  case "${SLACK_OPS_ENABLED:-true}" in [Ff]alse|0|[Nn]o|[Oo]ff) echo "slack: suppressed"; return 0 ;; esac
+  case "${SLACK_DRY_RUN:-false}" in [Tt]rue|1|[Yy]es|[Oo]n) echo "slack: dry run"; return 0 ;; esac
   txt=$(printf '%s' "$2" | sed 's/\\/\\\\/g; s/"/\\"/g')
   curl -fsS -m 15 -X POST https://slack.com/api/chat.postMessage -H "Authorization: Bearer $SLACK_BOT_TOKEN" \
     -H 'Content-Type: application/json; charset=utf-8' -d "{\"channel\":\"$ch\",\"text\":\"$txt\"}" >/dev/null || true

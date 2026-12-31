@@ -41,6 +41,7 @@ import {
 } from "./features.ts";
 import { query, transaction } from "./db.ts";
 import { captureRequestError } from "./sentry.ts";
+import { notifyDatingReport } from "./ops-slack.ts";
 import {
   hash,
   token,
@@ -1239,10 +1240,12 @@ export async function buildApp(
           category: z.enum(REPORT_CATEGORIES).default("other"),
         })
         .parse(body(r));
-      await query(
-        "INSERT INTO reports(reporter_id,target_id,reason,category) VALUES($1,$2,$3,$4)",
+      const created = await query(
+        "INSERT INTO reports(reporter_id,target_id,reason,category) VALUES($1,$2,$3,$4) RETURNING id",
         [u.id, target, d.reason, d.category],
       );
+      // #mdp-moderation: report id, category and queue link only (never the reason or anyone's profile).
+      void notifyDatingReport(String(created.rows[0]?.id ?? ""), d.category);
       reply.code(201);
       return { message: "Report submitted to our moderation team" };
     },

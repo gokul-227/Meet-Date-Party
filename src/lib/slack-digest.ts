@@ -13,11 +13,15 @@ export type DigestCounts = {
   openReports: number;
   pendingCreatorVerifications: number;
   eventsAwaitingReview: number;
+  supportRequests24h: number;
+  feedback: number;
+  inquiries: number;
+  reports24h: number;
 };
 
 export async function collectDigest(db: PrismaClient, now = new Date()): Promise<DigestCounts> {
   const since = new Date(now.getTime() - 86_400_000);
-  const [users, signups24h, verified24h, activeSubscriptions, paid, openReports, pendingCreatorVerifications, eventsAwaitingReview] =
+  const [users, signups24h, verified24h, activeSubscriptions, paid, openReports, pendingCreatorVerifications, eventsAwaitingReview, supportRequests24h, feedback, inquiries, reports24h] =
     await Promise.all([
       db.user.count(),
       db.user.count({ where: { createdAt: { gte: since } } }),
@@ -27,6 +31,10 @@ export async function collectDigest(db: PrismaClient, now = new Date()): Promise
       db.report.count({ where: { status: "OPEN" } }),
       db.creatorProfile.count({ where: { verification: "PENDING" } }),
       db.event.count({ where: { status: "PENDING_REVIEW" } }),
+      db.supportTicket.count({ where: { createdAt: { gte: since } } }),
+      db.supportTicket.count({ where: { subject: { equals: "Feedback", mode: "insensitive" }, createdAt: { gte: since } } }),
+      db.supportTicket.count({ where: { subject: { equals: "Enterprise inquiry", mode: "insensitive" }, createdAt: { gte: since } } }),
+      db.report.count({ where: { createdAt: { gte: since } } }),
     ]);
   return {
     users,
@@ -38,6 +46,10 @@ export async function collectDigest(db: PrismaClient, now = new Date()): Promise
     openReports,
     pendingCreatorVerifications,
     eventsAwaitingReview,
+    supportRequests24h,
+    feedback,
+    inquiries,
+    reports24h,
   };
 }
 
@@ -53,6 +65,10 @@ export function formatDigest(c: DigestCounts) {
       "Open reports": c.openReports,
       "Creator verifications pending": c.pendingCreatorVerifications,
       "Events awaiting review": c.eventsAwaitingReview,
+      "Support requests": c.supportRequests24h,
+      "Reports opened": c.reports24h,
+      Feedback: c.feedback,
+      "Enterprise inquiries": c.inquiries,
     },
   };
 }
@@ -78,7 +94,7 @@ export async function maybeSendDigest(db: PrismaClient, now = new Date()): Promi
     if (!digestDue(now)) return false;
     lastDay = now.toISOString().slice(0, 10);
     const { text, fields } = formatDigest(await collectDigest(db, now));
-    return await post("kpis", text, fields);
+    return await post("digest.daily", text, fields);
   } catch (e) {
     console.warn("Slack digest failed", { error: e instanceof Error ? e.name : "UnknownError" });
     return false;

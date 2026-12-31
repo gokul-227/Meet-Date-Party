@@ -3,7 +3,8 @@
 //   "0 */2 * * *"   POST /api/jobs/run with Bearer JOB_SECRET (cleanup + import slice).
 //   "*/10 * * * *"  GET /api/health/live keeps the Render free instance warm (it sleeps after 15 min idle);
 //                   hourly GET /api/health (DB check) alerts Slack when the site or its DB is down.
-// Bindings: JOB_SECRET (secret, required). Optional: SLACK_BOT_TOKEN (secret) + SLACK_CHANNEL (text) for alerts.
+// Bindings: JOB_SECRET (secret, required). Optional: SLACK_BOT_TOKEN (secret) + SLACK_CHANNEL (text) for alerts;
+// SLACK_OPS_ENABLED=false (text) silences them (kill switch, as in the app).
 const BASE = "https://meet-date-party.com";
 
 async function check(path) {
@@ -23,7 +24,7 @@ async function check(path) {
 }
 
 async function alert(env, text) {
-  if (!env.SLACK_BOT_TOKEN || !env.SLACK_CHANNEL) return;
+  if (!env.SLACK_BOT_TOKEN || !env.SLACK_CHANNEL || String(env.SLACK_OPS_ENABLED).toLowerCase() === "false") return;
   await fetch("https://slack.com/api/chat.postMessage", {
     method: "POST",
     headers: { Authorization: "Bearer " + env.SLACK_BOT_TOKEN, "Content-Type": "application/json; charset=utf-8" },
