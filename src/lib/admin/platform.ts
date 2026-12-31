@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
-import { notifySecurity } from "@/lib/slack";
+import { notify, notifySecurity } from "@/lib/slack";
 import { indexNowKey } from "@/lib/indexnow";
 import { enabledProviders as builtinProviders } from "@/lib/oauth";
 import { authProvider, workosProviders } from "@/lib/workos";
@@ -88,7 +88,7 @@ export async function openIncident(actor: Actor, input: z.infer<typeof incidentI
     await writeAudit(actor, "admin.incident.open", r.id, `${input.severity} ${input.title}`, via, tx);
     return r;
   });
-  notifySecurity(`Incident opened (${input.severity})`, { title: input.title, by: `@${actor.username}` });
+  notify("incident.opened", `:rotating_light: Incident opened (${input.severity})`, { incident: row.id, title: input.title, by: `@${actor.username}` });
   return row;
 }
 

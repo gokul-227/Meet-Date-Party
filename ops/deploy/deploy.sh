@@ -27,7 +27,12 @@ rollback() {
   ../slack-notify.sh ":x: Meet-Date-Party deploy of $TAG failed (exit $rc), rolling back to ${PREV:-none}" || true
   if [ -n "$PREV" ] && [ "$PREV" != "$TAG" ]; then
     echo "== rolling back to $PREV"
-    "$(pwd)/rollback.sh" "$PREV" || echo "!! rollback failed: manual intervention required" >&2
+    if "$(pwd)/rollback.sh" "$PREV"; then
+      ../slack-notify.sh ":leftwards_arrow_with_hook: Meet-Date-Party rolled back to $PREV" || true
+    else
+      echo "!! rollback failed: manual intervention required" >&2
+      SLACK_CHANNEL="${SLACK_CHANNEL_ALERTS_CRITICAL:-}" ../slack-notify.sh ":rotating_light: Meet-Date-Party rollback to $PREV FAILED: manual intervention required" || true
+    fi
   fi
   exit "$rc"
 }

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
-import { notifySecurity } from "@/lib/slack";
+import { notifySupportTicket } from "@/lib/slack";
 import { type Actor, audited, ci, paged, paging, writeAudit } from "./core";
 import { maskEmail } from "./users";
 
@@ -33,7 +33,7 @@ export const contactInput = z.object({
 
 export async function createTicket(input: z.infer<typeof contactInput>, userId: string | null, ip: string) {
   const t = await db.supportTicket.create({ data: { name: input.name, email: input.email, subject: input.subject, message: input.message, userId, ip: ip.slice(0, 64) } });
-  notifySecurity("New support ticket", { subject: input.subject.slice(0, 80), ticket: t.id });
+  notifySupportTicket(t.id);
   return { id: t.id };
 }
 

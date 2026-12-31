@@ -6,6 +6,7 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import sharp from "sharp";
 import { db } from "@/lib/db";
+import { aiFailures } from "@/lib/slack-ops";
 import { CITY_COVER_SLOTS, COVER_CATEGORIES, COVER_SLOTS, type CoverCategory } from "./covers";
 
 export const AI_MODEL = "@cf/black-forest-labs/flux-1-schnell";
@@ -135,5 +136,6 @@ export async function fillAiCovers(opts: { budget: number; log?: (s: string) => 
   }
   const remaining = (await plannedJobs()).length;
   log(`ai-covers: made ${made}, failed ${failed}, remaining ${remaining}${stopped ? `, stopped: ${stopped}` : ""}`);
+  if (failed || stopped) await aiFailures(failed, stopped);
   return { made, failed, remaining, stopped };
 }

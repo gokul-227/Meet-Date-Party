@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     const alert = formatSentryAlert(req.headers.get("sentry-hook-resource") ?? "", payload);
     if (!alert) return NextResponse.json({ ok: true, ignored: true });
     if (!admit(alert.key)) return NextResponse.json({ ok: true, duplicate: true });
-    notify("errors", alert.text, alert.fields);
+    notify("errors.sentry", alert.text, alert.fields);
     return NextResponse.json({ ok: true });
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 400;

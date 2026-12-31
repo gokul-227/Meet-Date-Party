@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     if (!row || row.userId !== me.id) return NextResponse.json({ error: "Not found." }, { status: 404 });
     await db.slackIdentity.delete({ where: { id: row.id } });
     await audit(me.id, "slack.identity.unlink", row.slackUserId, "admin console");
-    notifySecurity("Slack user unlinked", { admin: `@${me.username}`, "slack user": row.slackUserId });
+    notifySecurity("Slack user unlinked", { admin: `@${me.username}`, "slack user": row.slackUserId }, "security.slack");
     return NextResponse.json({ ok: true });
   } catch (e) {
     return fail(e);

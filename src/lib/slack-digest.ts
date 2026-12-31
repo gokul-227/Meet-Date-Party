@@ -78,7 +78,7 @@ export async function maybeSendDigest(db: PrismaClient, now = new Date()): Promi
     if (!digestDue(now)) return false;
     lastDay = now.toISOString().slice(0, 10);
     const { text, fields } = formatDigest(await collectDigest(db, now));
-    return await post("kpis", text, fields);
+    return await post("digest.daily", text, fields);
   } catch (e) {
     console.warn("Slack digest failed", { error: e instanceof Error ? e.name : "UnknownError" });
     return false;

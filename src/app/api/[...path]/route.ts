@@ -53,6 +53,7 @@ import { storeMedia } from "@/lib/storage";
 import { assertCheckoutOpen, freeSubscriptionAllowed, sandboxEvent } from "@/lib/payments";
 import { readBoundedBody } from "@/lib/request";
 import * as slack from "@/lib/slack";
+import * as slackOps from "@/lib/slack-ops";
 import { logServerError } from "@/lib/ops-log";
 import { discoveryDispatch } from "@/lib/discovery/dispatch";
 import { ANONYMOUS_MUTATIONS } from "@/lib/auth-gate/server";
@@ -316,6 +317,7 @@ async function handler(
             // No cooldown for a code nobody received; report a clear, retryable error.
             await revokeCode(email, code).catch(() => {});
             console.error("login code: delivery failed", e instanceof Error ? e.message : e);
+            slackOps.emailFailure(e);
             throw new HttpError(502, "We couldn't send your code right now. Please try again in a moment.");
           }
           return NextResponse.json({
@@ -358,6 +360,7 @@ async function handler(
             wu = await verifyMagicAuthCode(data.email, data.code);
           } catch (e) {
             const [st, msg] = magicAuthError("verify", e);
+            if (st < 500) void slackOps.authFailure();
             throw new HttpError(st, msg);
           }
           // Same checks as the builtin path before any session: pending deletion, admin-host existing-only.
@@ -374,7 +377,12 @@ async function handler(
           if (!user.emailVerifiedAt)
             user = await db.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
         } else {
-          await consumeCode(data.email, data.code);
+          try {
+            await consumeCode(data.email, data.code);
+          } catch (e) {
+            void slackOps.authFailure();
+            throw e;
+          }
           assert(
             !isAdminHostRequest(req) || (await db.user.findUnique({ where: { email: data.email }, select: { id: true } })),
             403,
@@ -383,7 +391,8 @@ async function handler(
           ({ user, created } = await userForVerifiedEmail(data.email));
         }
         await createSession(user.id); // rotates any previous session cookie
-        if (created) slack.notifySignup(user.username, user.email);
+        if (created) slack.notifySignup();
+        if (user.role === "ADMIN") await slackOps.staffDevice(user, req.headers.get("user-agent") ?? "");
         await audit(user.id, created ? "account.register.code" : "account.login.code", user.id);
         return NextResponse.json({
           ...publicUser(user),
@@ -651,7 +660,7 @@ async function handler(
           },
         });
         await audit(user.id, "creator.verification.request", user.id);
-        slack.notifyModeration("Creator verification requested", { username: `@${user.username}` });
+        slack.notifyCreatorVerification(user.id);
         return NextResponse.json({ ok: true });
       }
       if (route === "uploads") {
@@ -1210,7 +1219,7 @@ async function handler(
           data: { reporterId: user.id, ...data },
         });
         await audit(user.id, "report.create", report.id);
-        slack.notifyModeration("New report", { target: data.postId ? `post ${data.postId}` : "general", report: report.id });
+        slack.notifyReport(report.id, data.postId ? "POST" : "GENERAL");
         return NextResponse.json({ id: report.id }, { status: 201 });
       }
       if (route === "admin/action") {

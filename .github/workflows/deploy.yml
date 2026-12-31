@@ -92,7 +92,10 @@ jobs:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           CHANNEL: ${{ secrets.SLACK_CHANNEL_DEPLOYS }}
           STATUS: ${{ job.status }}
+          SLACK_OPS_ENABLED: ${{ vars.SLACK_OPS_ENABLED || 'true' }}
         run: |
+          # Kill switch (repository variable SLACK_OPS_ENABLED=false) and a quiet skip without the secrets.
+          if [ "$SLACK_OPS_ENABLED" = "false" ] || [ -z "$SLACK_BOT_TOKEN" ] || [ -z "$CHANNEL" ]; then echo "slack: skipped"; exit 0; fi
           icon=$([ "$STATUS" = success ] && echo ":white_check_mark:" || echo ":x:")
           text="$icon [MDP] VM deploy ${STATUS} \`${SHA:0:7}\` <${{ github.server_url }}/${{ github.repository }}/commit/${SHA}|commit> · <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run>"
           curl -fsS -X POST https://slack.com/api/chat.postMessage \
