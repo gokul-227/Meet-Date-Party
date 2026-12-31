@@ -27,6 +27,16 @@ Follow [VM operations](VM.md) and verify the revision, health and worker progres
 
 Follow [secret rotation](SECRETS.md). Include application, mail, payment, storage, edge, CI and monitoring consumers. For legacy provider recovery see the private ops notes.
 
+## F. Edge cache rules
+
+`ops/cloudflare/cache-rules.json` is the zone's cache ruleset (Cloudflare dashboard: Caching > Cache Rules, or the
+Rulesets API, phase `http_request_cache_settings`). Rules are evaluated in order and the last match wins: static
+assets, OG images, then anonymous public HTML (edge TTL follows the origin's `Cache-Control`, which
+`src/lib/edge-cache.ts` sets to `s-maxage=60` only for anonymous public pages), then the bypass rule for the API, the
+admin host, auth/account/dating paths and any personalising cookie. Without the HTML rule Cloudflare answers every
+page `cf-cache-status: DYNAMIC` and each anonymous view renders on the 1-CPU app. After changing the zone, check a
+public page twice with `curl -sI` (`HIT` on the second request) and a signed-in request (`DYNAMIC`/`BYPASS`).
+
 ## 0. Isolation rules
 
 Use dedicated networks, volumes, credentials and database roles. Sharing a host requires owner approval.
