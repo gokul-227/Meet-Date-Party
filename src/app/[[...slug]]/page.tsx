@@ -22,7 +22,7 @@ import { breadcrumbJsonLd, clip, jsonLd, loadCity, NOINDEX_FOLLOW, pageMeta } fr
 import { landingCounts } from "@/lib/things-to-do-server";
 import { archiveHref } from "@/lib/event-archive";
 import { SeoSummary } from "@/components/seo-summary";
-import { creatorJsonLd, creatorMetadata, discoveryMetadata, loadEvent, MISSING, NOINDEX, removedEventTarget, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { discoveryMetadata, loadEvent, MISSING, NOINDEX, removedEventTarget, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 const NON_ENTITY_EVENT = new Set(["new", "tickets", "calendar", "favorites"]);
 import { prefetchCreatorPage, prefetchDiscovery } from "@/lib/discovery/prefetch-server";
 import { isKnownDiscoveryPath } from "@/lib/discovery/known-paths";
@@ -203,7 +203,7 @@ async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> 
     try {
       meta = await discoveryMetadata(segments);
     } catch {
-      return { alternates: { canonical: route } };
+      return NOINDEX;
     }
     // Cleanup retains only the city for previously public event URLs.
     if (meta === MISSING) {
@@ -218,7 +218,7 @@ async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> 
   }
   // Decided here as well as in the page, so a 404 gets the 404 title instead of "index, follow" and the home page's.
   if (!publicRoutes.has(route) && (!isCreatorPath(segments) || !(await creatorPage(segments[0]).catch(() => true)))) notFound();
-  return (await creatorMetadata(segments[0]).catch(() => null)) ?? { alternates: { canonical: route } };
+  return NOINDEX;
 }
 export default async function Page({
   params,
@@ -375,9 +375,7 @@ export default async function Page({
     );
   }
   const initial = isProtected ? undefined : await prefetchCreatorPage(route);
-  const creatorLd = !isProtected && !publicRoutes.has(route) ? await creatorJsonLd(segments[0]).catch(() => null) : null;
   return <>
-    {creatorLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(creatorLd) }} />}
     {route === "/creators" && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({
       "@context": "https://schema.org", ...breadcrumbJsonLd([["Creators", route]]),
     }) }} />}

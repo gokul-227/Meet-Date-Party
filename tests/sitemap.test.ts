@@ -21,7 +21,10 @@ describe("sitemap", () => {
   });
   it("only lists events that have not ended", () => {
     const now = new Date("2026-12-04T00:00:00Z");
-    expect(upcomingPublicEventWhere(now).OR).toEqual([{ startsAt: { gte: now } }, { endsAt: { gte: now } }]);
+    expect(upcomingPublicEventWhere(now)).toMatchObject({
+      visibility: "PUBLIC", status: "PUBLISHED", description: { not: "" }, isAdult: false,
+      OR: [{ endsAt: null, startsAt: { gt: now } }, { endsAt: { gt: now } }],
+    });
   });
 });
 

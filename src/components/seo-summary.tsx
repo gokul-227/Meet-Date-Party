@@ -175,7 +175,6 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
               <Link href={`/cities/${e.city.slug}`}>{e.city.name}</Link>,{" "}
               {e.city.country.name}
             </p>
-            {e.address ? <p>{e.address}</p> : null}
             <p>{description.slice(0, 2000)}</p>
             {e.venue && !e.venue.adultOnly ? (
               <Link href={`/venues/${e.venue.slug}`}>{e.venue.name}</Link>

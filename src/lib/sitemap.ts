@@ -39,10 +39,12 @@ export const upcomingPublicEventWhere = (
   now = new Date(),
 ): Prisma.EventWhereInput => ({
   visibility: "PUBLIC",
-  status: { in: ["PUBLISHED", "CANCELED"] },
+  status: "PUBLISHED",
+  description: { not: "" },
+  title: { not: "" },
   isAdult: false,
   NOT: { venue: { adultOnly: true } },
-  OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }],
+  OR: [{ endsAt: null, startsAt: { gt: now } }, { endsAt: { gt: now } }],
   // Thin events (no venue and no address) are noindex, so they stay out of the sitemap too (seo.ts isThinEvent).
   AND: [{ OR: [{ venueId: { not: null } }, { venueName: { not: "" } }, { address: { not: "" } }] }],
 });

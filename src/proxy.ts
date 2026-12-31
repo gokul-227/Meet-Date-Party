@@ -4,15 +4,30 @@
 // Authorization is NOT done here: every admin page and admin-v2 API checks the session role server-side.
 import { NextResponse, type NextRequest } from "next/server";
 import { adminHostDecision, hostOnly, statusPageRoute, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
-import { edgeCacheControl, SESSION_COOKIES } from "@/lib/edge-cache";
+import { edgeCacheControl, isPublicCacheablePath, SESSION_COOKIES } from "@/lib/edge-cache";
+
+const publicLanding = new Set(["/pricing", "/creators", "/dating", "/go-together", "/safety", "/robots.txt", "/sitemap.xml"]);
 
 export function proxy(request: NextRequest) {
+  const response = route(request);
+  const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const path = request.nextUrl.pathname;
+  // Unknown top-level slugs include creator profiles. Default to private.
+  const allowed = publicLanding.has(path) || path.startsWith("/sitemaps/") || path.startsWith("/things-to-do/") ||
+    (isPublicCacheablePath(path) && path !== "/discover/search");
+  if (!allowed || hostOnly(host) === hostOnly(process.env.ADMIN_HOST || DEFAULT_ADMIN_HOST) ||
+      request.cookies.has("sid") || request.cookies.has("fo_session"))
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
+}
+
+function route(request: NextRequest) {
   // Passwords were removed: old recovery links go to the code sign-in.
   if (request.nextUrl.pathname === "/forgot-password" || request.nextUrl.pathname === "/reset-password") {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
-    return NextResponse.redirect(url, 308);
+    return NextResponse.redirect(url, 301);
   }
   const adminHost = process.env.ADMIN_HOST || DEFAULT_ADMIN_HOST;
   const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
