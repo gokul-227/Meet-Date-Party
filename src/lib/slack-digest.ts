@@ -13,11 +13,13 @@ export type DigestCounts = {
   openReports: number;
   pendingCreatorVerifications: number;
   eventsAwaitingReview: number;
+  supportRequests24h: number;
+  reports24h: number;
 };
 
 export async function collectDigest(db: PrismaClient, now = new Date()): Promise<DigestCounts> {
   const since = new Date(now.getTime() - 86_400_000);
-  const [users, signups24h, verified24h, activeSubscriptions, paid, openReports, pendingCreatorVerifications, eventsAwaitingReview] =
+  const [users, signups24h, verified24h, activeSubscriptions, paid, openReports, pendingCreatorVerifications, eventsAwaitingReview, supportRequests24h, reports24h] =
     await Promise.all([
       db.user.count(),
       db.user.count({ where: { createdAt: { gte: since } } }),
@@ -27,6 +29,8 @@ export async function collectDigest(db: PrismaClient, now = new Date()): Promise
       db.report.count({ where: { status: "OPEN" } }),
       db.creatorProfile.count({ where: { verification: "PENDING" } }),
       db.event.count({ where: { status: "PENDING_REVIEW" } }),
+      db.supportTicket.count({ where: { createdAt: { gte: since } } }),
+      db.report.count({ where: { createdAt: { gte: since } } }),
     ]);
   return {
     users,
@@ -38,6 +42,8 @@ export async function collectDigest(db: PrismaClient, now = new Date()): Promise
     openReports,
     pendingCreatorVerifications,
     eventsAwaitingReview,
+    supportRequests24h,
+    reports24h,
   };
 }
 
@@ -53,6 +59,9 @@ export function formatDigest(c: DigestCounts) {
       "Open reports": c.openReports,
       "Creator verifications pending": c.pendingCreatorVerifications,
       "Events awaiting review": c.eventsAwaitingReview,
+      "Support requests": c.supportRequests24h,
+      "Reports opened": c.reports24h,
+      "Feedback and business inquiries": "no form for these in this product (none recorded)",
     },
   };
 }

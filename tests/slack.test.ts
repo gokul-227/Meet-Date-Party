@@ -131,11 +131,14 @@ describe("daily digest", () => {
   const counts = {
     users: 10, signups24h: 2, verified24h: 1, activeSubscriptions: 3, payments24h: 2,
     revenue24hCents: 1998, openReports: 1, pendingCreatorVerifications: 0, eventsAwaitingReview: 4,
+    supportRequests24h: 0, reports24h: 0,
   };
   it("formats counts", () => {
     const d = formatDigest(counts);
     expect(d.fields.Payments).toBe("2 (19.98)");
     expect(d.fields["Events awaiting review"]).toBe(4);
+    expect(d.fields["Support requests"]).toBe(0); // zero is shown as zero
+    expect(d.fields["Creator verifications pending"]).toBe(0);
   });
   it("is due once per day after 07:05 UTC", async () => {
     expect(digestDue(new Date("2026-12-04T07:00:00Z"))).toBe(false);
@@ -147,7 +150,7 @@ describe("daily digest", () => {
     const n = vi.fn(async () => 1);
     const fakeDb = {
       user: { count: n }, subscription: { count: n }, report: { count: n },
-      creatorProfile: { count: n }, event: { count: n },
+      creatorProfile: { count: n }, event: { count: n }, supportTicket: { count: n },
       paymentTransaction: { aggregate: vi.fn(async () => ({ _count: 1, _sum: { amountCents: 500 } })) },
     } as never;
     const at = new Date("2026-12-04T08:00:00Z");

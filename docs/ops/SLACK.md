@@ -113,7 +113,7 @@ UTC day in the `RateLimit` table, so the first run after the time posts it:
 | Report | When (UTC, first job run after) | Channel |
 | --- | --- | --- |
 | Daily import digest: runs by status, saved per source, failures + last reason | 07:00 | `#job-imports` |
-| Daily KPI digest: users, sign-ups, verified, subscriptions, payments, review queues | 07:05 | `#kpis` |
+| Daily KPI digest: users, sign-ups, verified, subscriptions, payments, review queues, support requests, reports opened (feedback and inquiries: "none recorded") | 07:05 | `#kpis` |
 | Weekly digest: users, sign-ups, verified, reports opened/closed, support requests, events added | Mondays 07:10 | `#kpis` |
 | Member milestone (every `slack.userMilestoneStep` members) | 07:05 | `#kpis` |
 | Waiting jobs and open-report backlog (once a day each, over the threshold) | every run | `#alerts-critical`, `#moderation` |
