@@ -141,6 +141,12 @@ export const isIndexableEvent = (e: SeoEvent) =>
 /** An event with no venue and no address has nothing to show on a map or in a rich result: noindex. */
 export const isThinEvent = (e: { venueName: string; address: string; venue: unknown }) =>
   !e.venue && !e.venueName.trim() && !e.address.trim();
+/** Keep public cancellation notices readable without advertising them as upcoming events. */
+export function eligibleEvent(e: SeoEvent, now = new Date()) {
+  return isIndexableEvent(e) && e.status === "PUBLISHED" && !isThinEvent(e) &&
+    (e.endsAt ?? e.startsAt) > now && !!e.title.trim() && !!plainEventText(e.description).trim();
+}
+
 /** A venue with no name, or with neither an address nor upcoming events, is a near-empty page: noindex. */
 export const isThinVenue = (v: { name: string; address: string; _count: { events: number } }) =>
   !tidyName(v.name) || (!v.address.trim() && v._count.events === 0);
@@ -658,7 +664,7 @@ export async function discoveryMetadata(
       "article",
       `/og/event/${e.slug}`,
     );
-    return isThinEvent(e) || ended || e.status !== "PUBLISHED" || !e.description.trim() || !e.title.trim() ? { ...meta, ...NOINDEX_FOLLOW } : meta;
+    return !eligibleEvent(e) ? { ...meta, ...NOINDEX_FOLLOW } : meta;
   }
   if (head === "venues") {
     const v = await loadVenue(slug);
