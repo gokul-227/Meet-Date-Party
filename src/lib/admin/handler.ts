@@ -2,7 +2,7 @@
 // requireStaff() runs before any routing or database access; every POST validates with zod and the service
 // functions it calls write one AuditLog row. The same services back Slack /mdp.
 import { z } from "zod";
-import { type Ctx, type Handler, ok, body, idSchema } from "@/lib/discovery/http";
+import { type Ctx, type Handler, ok, body, idSchema, requireStaffVerified } from "@/lib/discovery/http";
 import { audit, HttpError, rateLimit } from "@/lib/security";
 import { clientIp } from "@/lib/login-code";
 import { type Actor, requireStaff } from "./core";
@@ -18,6 +18,7 @@ import { moderationQueue } from "./queue";
 import { STAFF_ROLES, STEP_UP, consolePermission, permissionsOf, requirePermission, staffTier } from "./permissions";
 import { consumeCode, issueCode, revokeCode } from "@/lib/login-code";
 import { sendLoginCode } from "@/lib/mail";
+import { markStaffSessionVerified, STAFF_SESSION_HOURS } from "./staff-session";
 
 // Step-up (SEC-007): dangerous actions need a fresh 6-digit code mailed to the acting admin. It reuses the login-code
 // table under a separate key ("stepup:<email>"), so it never interferes with sign-in codes.
@@ -27,6 +28,17 @@ export async function requireStepUp(ctx: Pick<Ctx, "req">, me: { email: string }
   const code = ctx.req.headers.get("x-step-up-code")?.trim();
   if (!code || !/^\d{6}$/.test(code)) throw new HttpError(428, "This action needs a confirmation code. Send a code to your email first.");
   await consumeCode(stepKey(me.email), code);
+}
+
+// Staff console sign-in (F054): confirms a code from console/users/step-up for the current session, for 12 hours.
+async function verifyStaffSession(ctx: Ctx, me: { id: string; email: string }) {
+  await rateLimit(`staffverify:${me.id}`, 10, 3600);
+  const { code } = await body(ctx.req, z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your email.") }));
+  await consumeCode(stepKey(me.email), code);
+  const until = await markStaffSessionVerified();
+  if (!until) throw new HttpError(401, "Please sign in to continue.");
+  await audit(me.id, "staff.console.verified", me.id);
+  return { ok: true, until: until.toISOString(), hours: STAFF_SESSION_HOURS };
 }
 
 const reason = z.object({ reason: z.string().trim().max(500).default("") });
@@ -157,8 +169,11 @@ export const consoleHandler: Handler = async (ctx) => {
   if (ctx.path[0] !== "console") return null;
   const me = requireStaff(ctx.user); // 401/403 before routing, so module names do not leak
   const [, mod = "", id, action] = ctx.path;
+  if (ctx.method === "POST" && mod === "session" && id === "verify" && !action) return ok(await verifyStaffSession(ctx, ctx.user!));
   // users/<id>/role is decided inside (it depends on whether staff access changes); everything else here.
   requirePermission(ctx.user, consolePermission(ctx.method, mod, id, action));
+  // Sending the code is the only console call allowed before the session is confirmed.
+  if (!(ctx.method === "POST" && mod === "users" && id === "step-up" && !action)) requireStaffVerified(ctx);
   if (ctx.method === "POST" && STEP_UP.has(`${mod}:${action ?? id ?? ""}`)) await requireStepUp(ctx, ctx.user!);
   const out = ctx.method === "GET" ? await get(ctx, mod, id) : await post(ctx, me, mod, id, action);
   if (out === null || out === undefined) throw new HttpError(404, "Endpoint not found.");

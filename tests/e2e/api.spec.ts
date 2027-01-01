@@ -6,7 +6,7 @@ import {
 } from "@playwright/test";
 import { testPng } from "./test-image";
 import { randomUUID } from "node:crypto";
-import { codeLogin, signUpWithCode } from "./code-login";
+import { codeLogin, signUpWithCode, staffLogin } from "./code-login";
 const origin = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 async function checked(response: APIResponse, status = 200) {
   expect(response.status(), await response.text()).toBe(status);
@@ -401,7 +401,7 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
     ).toBe(410);
     await post(fan, "auth/logout", {});
     expect(await checked(await fan.get("/api/me"))).toBeNull();
-    await codeLogin(admin, "admin@followersonly.test");
+    await staffLogin(admin, "admin@followersonly.test");
     // Creators are approved automatically after the 18+ check.
     expect(
       (await creator.post("/api/creator/verification", { headers: { origin }, data: {} })).status(),
@@ -473,7 +473,7 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
     if (fixtureCreatorId) {
       const current = await admin.get("/api/me");
       if (!(await current.json()))
-        await codeLogin(admin, "admin@followersonly.test");
+        await staffLogin(admin, "admin@followersonly.test");
       await admin.post("/api/admin/action", {
         data: {
           action: "suspend",

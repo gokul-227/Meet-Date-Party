@@ -60,13 +60,13 @@ const staff = (staffRole:User["staffRole"]):User => ({...me,role:"ADMIN",staffRo
 const ctx = (route:string, body?:unknown,user:User|null=me):Ctx=>{
   const url = new URL("https://example.test/api/"+route);
   const method = body === undefined ? "GET" : "POST";
-  return {req:new Request(url,{method,headers:{origin:url.origin,cookie:"fo_session=session"},body:JSON.stringify(body)}),path:route.split("?")[0].split("/"),route,url,method,user};
+  return {req:new Request(url,{method,headers:{origin:url.origin,cookie:"fo_session=session"},body:JSON.stringify(body)}),path:route.split("?")[0].split("/"),route,url,method,user,staffVerified:true};
 };
 const api = (path:string, body?:unknown)=>{
   const c=ctx(path,body);
   return (body===undefined? GET : POST)(c.req,{params:Promise.resolve({path:c.path})});
 };
-const session=(user:User)=>db.session.findUnique.mockResolvedValue({user,expiresAt:new Date(Date.now()+100000)});
+const session=(user:User)=>db.session.findUnique.mockResolvedValue({user,expiresAt:new Date(Date.now()+100000),staffVerifiedAt:new Date()});
 const post={id:"p", authorId:"peer", author:{id:"peer",suspended:false},published:true,removed:false,body:"body",preview:"preview",visibility:"PUBLIC",tier:null,ppvPriceCents:null};
 const event={id:"event",createdById:"me",startsAt:new Date(Date.now()+86400000),status:"PUBLISHED",visibility:"PUBLIC",updatedAt:new Date()};
 beforeEach(()=>{

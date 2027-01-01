@@ -29,7 +29,7 @@ for (const width of [1440, 390]) {
         ids[n] = (await db.venue.create({ data: { slug: `${P}-${n}`, name: `${P} ${n}`, category: "BAR", cityId: city.id, lat: city.lat, lng: city.lng } })).id;
       ids.dup = (await db.duplicateCandidate.create({ data: { entityType: "VENUE", primaryId: ids.keep, duplicateId: ids.drop, score: 0.93, reason: "same name" } })).id;
       const token = randomBytes(32).toString("hex");
-      await db.session.create({ data: { userId: ids.owner, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 36e5) } });
+      await db.session.create({ data: { userId: ids.owner, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 36e5), staffVerifiedAt: new Date() } });
       const context = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 844 } });
       await context.addCookies([{ name: "fo_session", value: token, url: admin }]);
       // The console sits on port 443 in production; the server compares the origin without the local port.
@@ -95,3 +95,34 @@ for (const width of [1440, 390]) {
     });
   });
 }
+
+// F054: signing in is not enough; the console opens only after a fresh emailed code (works at 320 px).
+test("the staff console asks for a fresh code before it opens", async ({ browser }) => {
+  const P = `sv${Date.now().toString(36)}`;
+  const email = `${P}@example.test`;
+  const owner = await db.user.create({ data: { email, username: P, name: P, role: "ADMIN", staffRole: "OWNER", ageConfirmedAt: new Date(), emailVerifiedAt: new Date() } });
+  const token = randomBytes(32).toString("hex");
+  await db.session.create({ data: { userId: owner.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 36e5) } });
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 } });
+  try {
+    await context.addCookies([{ name: "fo_session", value: token, url: admin }]);
+    await context.route((u) => u.pathname.startsWith("/api/"), (r) =>
+      r.request().method() === "GET" ? r.continue() : r.continue({ headers: { ...r.request().headers(), origin: `http://${adminHost}` } }));
+    const page = await context.newPage();
+    await page.goto(`${admin}/admin`);
+    await expect(page.getByRole("heading", { name: "Confirm it’s you" })).toBeVisible();
+    await expect(page.locator("#adm-main")).toHaveCount(0);
+    expect((await page.request.get(`${admin}/api/console/dashboard`)).status()).toBe(403);
+    const since = Date.now() - 1000;
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    await expect(page.getByRole("status")).toContainText("We emailed you a 6-digit code");
+    await page.getByLabel("6-digit code").fill(await mailedCode(email, since));
+    await page.getByRole("button", { name: "Open the staff console" }).click();
+    await expect(page.locator("#adm-main")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  } finally {
+    await context.close();
+    await db.auditLog.deleteMany({ where: { actorId: owner.id } });
+    await db.user.deleteMany({ where: { id: owner.id } });
+  }
+});

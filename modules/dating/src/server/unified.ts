@@ -30,7 +30,14 @@ export type UnifiedIdentity = {
   role: string;
   emailVerifiedAt: Date | null;
   staffRole?: string | null;
+  /** The session confirmed a staff step-up code in the last 12 hours (src/lib/admin/staff-session.ts). */
+  staffFresh?: boolean;
 };
+/** Same rule as the main app: always on in production, ADMIN_STEP_UP=off turns it off only for local development. */
+const staffStepUpRequired = () => process.env.NODE_ENV === "production" || process.env.ADMIN_STEP_UP !== "off";
+/** Staff rights here need the same fresh confirmation as the staff console. */
+const actsAsStaff = (identity: UnifiedIdentity) =>
+  identity.role === "ADMIN" && (!staffStepUpRequired() || identity.staffFresh === true);
 export async function sharedIdentity(
   r: FastifyRequest,
 ): Promise<UnifiedIdentity> {
@@ -38,7 +45,7 @@ export async function sharedIdentity(
   if (!sid) reject(401, "Please sign in to Meet-Date-Party");
   const user = (
     await social().query(
-      `SELECT u.id,u.email,u.name,u.role,u."emailVerifiedAt",to_jsonb(u)->>'staffRole' AS "staffRole" FROM "Session" s JOIN "User" u ON u.id=s."userId" WHERE s."tokenHash"=$1 AND s."expiresAt">now() AND NOT u.suspended AND u."ageConfirmedAt" IS NOT NULL`,
+      `SELECT u.id,u.email,u.name,u.role,u."emailVerifiedAt",to_jsonb(u)->>'staffRole' AS "staffRole",COALESCE(((to_jsonb(s)->>'staffVerifiedAt')::timestamp AT TIME ZONE 'UTC') BETWEEN now() - interval '12 hours' AND now() + interval '1 minute',false) AS "staffFresh" FROM "Session" s JOIN "User" u ON u.id=s."userId" WHERE s."tokenHash"=$1 AND s."expiresAt">now() AND NOT u.suspended AND u."ageConfirmedAt" IS NOT NULL`,
       [hash(sid)],
     )
   ).rows[0];
@@ -69,6 +76,8 @@ async function mapped(identity: UnifiedIdentity) {
   }
   return {
     ...user,
+    // The stored role follows the shared account; admin rights in this request also need a fresh staff confirmation.
+    role: role === "admin" && !actsAsStaff(identity) ? "user" : role,
     email: identity.email,
     unified_user_id: identity.id,
     unified: true,
@@ -116,6 +125,7 @@ export type StaffTier = (typeof STAFF_TIERS)[number];
 export async function staffUser(r: FastifyRequest, need: StaffTier) {
   const identity = await sharedIdentity(r);
   if (identity.role !== "ADMIN") reject(403, "Administrator access required");
+  if (!actsAsStaff(identity)) reject(403, "Confirm it’s you first: reload the staff console and enter the code we email you.");
   const tier = (identity.staffRole ?? "ADMIN") as StaffTier;
   if (STAFF_TIERS.indexOf(tier) < STAFF_TIERS.indexOf(need)) reject(403, "Your staff role does not allow this.");
   return {

@@ -1,3 +1,4 @@
+import { STAFF_VERIFY_MESSAGE, staffSessionFresh } from "@/lib/admin/staff-session";
 import {
   createHash,
   randomBytes,
@@ -67,6 +68,8 @@ export async function requireCreator() {
 export async function requireAdmin() {
   const user = await requireUser();
   assert(user.role === "ADMIN", 403, "Administrator access required.");
+  // Staff-only APIs need the same fresh step-up confirmation as the staff console (F054).
+  assert(await staffSessionFresh(), 403, STAFF_VERIFY_MESSAGE);
   return user;
 }
 export async function verifiedUser() {
