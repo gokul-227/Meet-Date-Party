@@ -242,3 +242,62 @@ export const wikidataEvents: Connector = {
     return normalizeWdEvent(raw as WdBinding, { citySlug: ctx.city?.slug ?? cfg.citySlug, horizonDays: cfg.horizonDays });
   },
 };
+
+/** Dated events anywhere in the world with a known place: one query per date property, no city needed. */
+export function wdWorldQuery(dateProperty: "P580" | "P585", from: Date, days: number, lang: string) {
+  const day = (d: Date) => `"${d.toISOString().slice(0, 10)}T00:00:00Z"^^xsd:dateTime`;
+  // The date index is read first (optimizer off): in the planner's own order this query times out.
+  return `SELECT ?item ?itemLabel ?itemDescription ?start ?end ?coord ?website ?locLabel ?clsLabel WHERE {
+  hint:Query hint:optimizer "None".
+  ?item wdt:${dateProperty} ?start. hint:Prior hint:rangeSafe true.
+  FILTER(?start >= ${day(from)} && ?start < ${day(new Date(+from + days * 86_400_000))})
+  ?item wdt:P276 ?loc. ?loc wdt:P625 ?coord.
+  ?item wdt:P31 ?cls.
+  OPTIONAL { ?item wdt:P582 ?end. }
+  OPTIONAL { ?item wdt:P856 ?website. }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "${lang}". }
+} LIMIT 20000`;
+}
+
+/** Parts of an event, seasons, tours and broadcasts are not something one can go to on a date. */
+const WD_NOT_AN_OUTING = /badminton event|season|discipline|pool play|television|episode|concert tour|sport competition at|sporting event at|election|proposed|events in a specific|at the .* games/i;
+
+const WD_SPORT = /sport|tournament|championship|martial|wrestling|snooker|football|hockey|basketball|tennis|racing|grand prix|cycling|athletics|marathon|regatta/i;
+
+/** One row per item that happens at one place; year-only dates (stored as 1 January) are left out. */
+export function wdWorldRows(rows: WdBinding[]): WdBinding[] {
+  const byItem = new Map<string, WdBinding[]>();
+  for (const r of rows) {
+    const q = qidOf(r.item);
+    if (q) byItem.set(q, [...(byItem.get(q) ?? []), r]);
+  }
+  return [...byItem.values()].flatMap((list) => {
+    const first = list[0]!;
+    if (new Set(list.map((r) => r.coord?.value)).size > 1 || list.some((r) => WD_NOT_AN_OUTING.test(r.clsLabel?.value ?? ""))) return [];
+    return /-01-01T/.test(first.start?.value ?? "-01-01T") ? [] : [first];
+  });
+}
+
+const worldSchema = z.object({ languages: baseSchema.languages, horizonDays: z.number().int().min(1).max(1095).default(540) });
+export const wikidataWorldEvents: Connector = {
+  ...common,
+  cityConfigKey: undefined,
+  configSchema: worldSchema,
+  id: "wikidata-world",
+  name: "Wikidata events worldwide",
+  entity: "EVENT",
+  description: "Festivals, concerts, conferences, trade fairs, exhibitions and championships anywhere in the world with a date and a place.",
+  defaultConfig: { languages: "en,mul", horizonDays: 540 },
+  async *fetch(ctx) {
+    const cfg = worldSchema.parse(ctx.config);
+    const now = new Date();
+    const rows = [...(await sparql(wdWorldQuery("P580", now, cfg.horizonDays, cfg.languages), ctx)), ...(await sparql(wdWorldQuery("P585", now, cfg.horizonDays, cfg.languages), ctx))];
+    yield wdWorldRows(rows);
+  },
+  normalize(raw, ctx) {
+    const b = raw as WdBinding;
+    const e = normalizeWdEvent(b, { horizonDays: worldSchema.parse(ctx.config).horizonDays });
+    // "Big West Conference men's basketball tournament" is sport, whatever the title's first keyword says.
+    return e && WD_SPORT.test(`${b.clsLabel?.value} ${b.itemDescription?.value}`) ? { ...e, category: "sports" } : e;
+  },
+};

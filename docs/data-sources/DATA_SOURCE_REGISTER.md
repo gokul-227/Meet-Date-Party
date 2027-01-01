@@ -41,6 +41,7 @@ Legend for Status: GO = usable now at zero cost; GO-KEY = free self-serve key; G
 | 31 | City of Toronto festivals & events | Toronto | GO (checked 2027-01-01) | JSON (270 MB, streamed), weekly, no key | Open Government Licence – Toronto: commercial reuse with attribution | https://open.toronto.ca/dataset/festivals-events/ |
 | 32 | Ville de Montréal événements publics | Montréal | GO (checked 2027-01-01) | CSV, daily, no key | CC BY 4.0. Dates without times | https://donnees.montreal.ca/dataset/evenements-publics |
 | 33 | Brisbane City Council events | Brisbane | GO (checked 2027-01-01) | Opendatasoft API, no key | CC BY 4.0 | https://data.brisbane.qld.gov.au/explore/dataset/brisbane-city-council-events/ |
+| 35 | Wikidata, dated events worldwide | Festivals, concerts, conferences, championships | GO (checked 2027-01-01) | SPARQL, 2 queries a week, no key | CC0. Seasons, tours, parts of events and year-only dates are left out | https://www.wikidata.org/wiki/Wikidata:Licensing |
 | 34 | OpenAgenda public export, all other places | France, Switzerland, Belgium | GO | Opendatasoft API, no key | Licence Ouverte v1.0; same dataset as the city sources | https://public.opendatasoft.com/explore/dataset/evenements-publics-openagenda/ |
 
 ## Per-provider detail (spec 6.2 fields)

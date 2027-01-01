@@ -3,6 +3,7 @@ import {
   MAX_SHOWS, csvRows, flatXml, hkRows, normalizeHk, normalizeMontreal, normalizeToronto, normalizeTw, parseHkDates, slots, streamObjects, torontoRows, twRows, withoutContacts,
 } from "@/lib/aggregation/connectors/world-agendas";
 import { ODS_PRESETS, normalizeOdsRecord } from "@/lib/aggregation/connectors/opendatasoft";
+import { wdWorldRows } from "@/lib/aggregation/connectors/wikidata-places";
 import { SEED_SOURCES, getConnector } from "@/lib/aggregation/registry";
 
 const NOW = new Date("2027-01-01T12:00:00Z");
@@ -85,9 +86,21 @@ describe("Montréal", () => {
   });
 });
 
+describe("Wikidata worldwide", () => {
+  const row = (q: string, start: string, cls: string, coord = "Point(1 2)") => ({ item: { value: `http://www.wikidata.org/entity/${q}` }, start: { value: start }, clsLabel: { value: cls }, coord: { value: coord } });
+  it("keeps one-place events with a real day", () => {
+    const rows = wdWorldRows([
+      row("Q1", "2027-05-23T00:00:00Z", "academic conference"), row("Q1", "2027-05-23T00:00:00Z", "conference edition"),
+      row("Q2", "2027-01-01T00:00:00Z", "concert"), row("Q3", "2027-03-01T00:00:00Z", "sports season"),
+      row("Q4", "2027-03-01T00:00:00Z", "festival"), row("Q4", "2027-03-01T00:00:00Z", "festival", "Point(3 4)"),
+    ]);
+    expect(rows.map((r) => r.item!.value.split("/").pop())).toEqual(["Q1"]);
+  });
+});
+
 describe("registry", () => {
   it("has a valid, licensed config for every new source", () => {
-    for (const key of ["hongkong-lcsd", "taiwan-culture", "toronto-festivals", "montreal-events", "ods-brisbane", "ods-openagenda-elsewhere"]) {
+    for (const key of ["wikidata-world", "hongkong-lcsd", "taiwan-culture", "toronto-festivals", "montreal-events", "ods-brisbane", "ods-openagenda-elsewhere"]) {
       const s = SEED_SOURCES.find((x) => x.key === key)!, c = getConnector(s.connector)!;
       expect(c.configSchema.safeParse({ ...c.defaultConfig, ...s.config }).success, key).toBe(true);
       expect(s.licence?.license || c.license, key).not.toBe("");
