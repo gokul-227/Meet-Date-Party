@@ -11,18 +11,19 @@ import { FriendsOutArt, SkylineArt, TOPIC_COLORS, TopicArt } from "@/components/
 import { GENERIC, ogCard, type Card } from "@/lib/og-cards";
 import { SITE_NAME, siteUrl } from "@/lib/seo";
 import { svgDataUri } from "@/lib/svg-string";
+import { BRAND as BRAND_COLORS } from "@/lib/brand-colors";
 
 export const dynamic = "force-dynamic";
 
 const PANEL = 452;
-// Share cards use the solid accent blue (no gradients); the drawn panel stays so links still carry a picture.
-// #0756D6 rather than #0866FF: the card's small grey-white lines need 4.5:1 on it.
-const BRAND = "#0756D6";
+// Share cards use the solid deep accent (no gradients); the drawn panel stays so links still carry a picture.
+// The deep shade rather than the button pink: the card's small white lines need 4.5:1 on it (7.7:1).
+const BRAND = BRAND_COLORS.deep;
 function look(art: Card["art"]): { colors: [string, string]; src: string; width: number; height: number } {
   if (art.type === "topic")
     return { colors: TOPIC_COLORS[art.topic] ?? TOPIC_COLORS.OTHER, src: svgDataUri(<TopicArt topic={art.topic} bare />, 450, 400), width: 450, height: 400 };
-  if (art.type === "skyline") return { colors: ["#0756d6", "#5b21b6"], src: svgDataUri(<SkylineArt seed={art.seed} />, 1344, 630), width: 1344, height: 630 }; // 320:150, cut to the panel
-  return { colors: ["#0756d6", "#be185d"], src: svgDataUri(<FriendsOutArt />, 468, 324), width: 468, height: 324 };
+  if (art.type === "skyline") return { colors: [BRAND_COLORS.deep, "#5b21b6"], src: svgDataUri(<SkylineArt seed={art.seed} />, 1344, 630), width: 1344, height: 630 }; // 320:150, cut to the panel
+  return { colors: [BRAND_COLORS.deep, "#be185d"], src: svgDataUri(<FriendsOutArt />, 468, 324), width: 468, height: 324 };
 }
 const clipped = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 // The product logo (owner's artwork, public/brand), read once; a card still renders if the file is missing.
@@ -75,7 +76,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
           <img src={src} width={width} height={height} style={c.art.type === "skyline" ? { flexShrink: 0 } : c.date ? { marginTop: 150, transform: "scale(0.86)" } : {}} />
           {c.date && (
             <div style={{ position: "absolute", top: 52, right: 60, display: "flex", flexDirection: "column", alignItems: "center", width: 190, borderRadius: 24, overflow: "hidden", background: "#fff", color: "#111827", boxShadow: "0 10px 30px rgba(0,0,0,0.3)" }}>
-              <div style={{ display: "flex", justifyContent: "center", width: 190, padding: "8px 0", background: "#e11d48", color: "#fff", fontSize: 28, fontWeight: 800 }}>{c.date.month}</div>
+              <div style={{ display: "flex", justifyContent: "center", width: 190, padding: "8px 0", background: BRAND_COLORS.fill, color: "#fff", fontSize: 28, fontWeight: 800 }}>{c.date.month}</div>
               <div style={{ display: "flex", fontSize: 88, fontWeight: 700, lineHeight: 1.1, WebkitTextStroke: "3px #111827" }}>{c.date.day}</div>
               <div style={{ display: "flex", fontSize: 24, fontWeight: 700, paddingBottom: 14, color: "#374151" }}>{c.date.weekday}</div>
             </div>

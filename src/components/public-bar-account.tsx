@@ -22,11 +22,11 @@ export function PublicBarAccount({ signedIn, home = false, nextQuery: given = ""
     );
   return (
     <div>
-      <Link className="pub-login" rel="nofollow" href={`/register${nextQuery}`}>
-        Join free
-      </Link>
       <Link className="pub-account" href={home ? "#join" : `/login${nextQuery}`}>
         Log in
+      </Link>
+      <Link className="pub-login" rel="nofollow" href={`/register${nextQuery}`}>
+        Join free
       </Link>
     </div>
   );

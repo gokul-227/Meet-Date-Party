@@ -601,6 +601,9 @@
 .ev-card__btn { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text-1); font-size: var(--fs-body); font-weight: 600; }
 .ev-card__btn:hover { background: var(--surface-3-hover); }
 .ev-card__btn.is-on { background: var(--brand-soft); color: var(--brand-soft-text); }
+/* "Going" is chosen on the event page; the card shows it at full strength, not as a faded control. */
+.ev-card__btn.is-on:disabled, .ev-bm-on:disabled { opacity: 1; cursor: default; }
+.ev-citypick { display: contents; }
 .ev-card__round { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text-1); }
 .ev-card__round:hover { background: var(--surface-3-hover); }
 @media (pointer: coarse) { .ev-card__btn, .ev-card__round { min-height: 44px; } .ev-card__round { width: 44px; height: 44px; } }

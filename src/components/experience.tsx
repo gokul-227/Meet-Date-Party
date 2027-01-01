@@ -4,6 +4,8 @@ import { routeHeading } from "@/lib/route-heading";
 import { FooterUpdates } from "@/components/footer-updates";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { HomeForYou } from "@/components/onboarding/home-for-you";
+import { FirstSteps } from "@/components/everything/first-steps";
+import "@/components/everything/everything.css";
 import { useEffect, useEffectEvent, useState } from "react";
 import Link from "next/link";
 import { LEGAL_LINKS } from "@/lib/legal";
@@ -683,6 +685,7 @@ export default function Experience({
             ]}
           />
           {/* Home order as agreed: composer, then the stories row, then what is on. */}
+          {route === "/home" && <FirstSteps />}
           {route === "/home" && <HomeStories />}
           {route === "/home" && <HomeForYou />}
           {route === "/home" && <HomeExtras stories={false} communities={false} />}

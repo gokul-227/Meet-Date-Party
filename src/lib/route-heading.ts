@@ -15,6 +15,7 @@ const HEADINGS: [RegExp, string][] = [
   [/^\/subscriptions(\/|$)/, "Subscriptions"],
   [/^\/invite(\/|$)/, "Invite friends"],
   [/^\/dating(\/|$)/, "Dating"],
+  [/^\/everything$/, "Explore everything"],
 ];
 
 export function routeHeading(route: string): string {

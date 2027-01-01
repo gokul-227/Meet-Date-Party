@@ -45,6 +45,7 @@ import "@/components/onboarding/onboarding.css";
 import "@/components/suggestions.css";
 import "@/components/pages/pages.css";
 import "@/components/account/account.css";
+import "@/components/everything/everything.css";
 export const dynamic = "force-dynamic";
 const sharedOuting = (segments: string[]) =>
   segments[0] === "outings" && segments.length === 2 && segments[1] !== "new" ? loadOutingPreview(segments[1]).catch(() => null) : null;
@@ -88,7 +89,7 @@ const creatorRoutes = new Set([
   "/creator/settings",
 ]);
 // Discovery platform routes (ADR-004). Browsing is public (SEO); acting requires sign-in.
-const discoveryPublic = new Set(["discover", "events", "nightlife", "venues", "communities", "organizers", "artists", "cities", "videos"]);
+const discoveryPublic = new Set(["discover", "events", "nightlife", "venues", "communities", "organizers", "artists", "cities", "videos", "everything"]);
 const discoveryPrivate = new Set(["go-together", "outings", "saved", "groups", "chats", "networking", "invite"]);
 const privateLeaf = new Set(["new", "import", "manage", "edit", "check-in"]);
 // New administration modules (PART 9). Existing /admin, /admin/users ... stay on the legacy console.
@@ -130,6 +131,7 @@ const ROUTE_TITLES: Record<string, string> = {
   groups: "Groups",
   chats: "Chats",
   saved: "Saved",
+  everything: "Explore everything",
 };
 // Creator studio sections get their own tab title, e.g. "Earnings · Creator studio".
 const CREATOR_TITLES: Record<string, string> = {

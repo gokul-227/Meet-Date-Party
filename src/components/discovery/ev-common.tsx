@@ -5,6 +5,7 @@ import { usePrefetched } from "./prefetch";
 import { RemoteImg } from "@/components/remote-img";
 import { eventCover, venueCover } from "@/lib/media/covers";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { EmptyArtName } from "@/components/artwork/empty-art";
 import { Star, ShieldAlert, Handshake } from "lucide-react";
 import { ShareButton } from "@/components/share/share-button";
@@ -118,11 +119,13 @@ export function useAdultPref(signedIn: boolean) {
 }
 
 export function AdultToggle({ signedIn, on, set }: { signedIn: boolean; on: boolean; set: (v: boolean) => void }) {
+  const path = usePathname();
   if (!signedIn)
     return (
-      <button className="mdp-chip" disabled title="Sign in to show 18+ listings">
-        18+ (sign in to enable)
-      </button>
+      // A link, not a dead button: 18+ listings need an account, so this leads to sign-in and back.
+      <a className="mdp-chip" href={`/login?next=${encodeURIComponent(path || "/events")}`}>
+        <ShieldAlert size={14} aria-hidden /> Log in to show 18+
+      </a>
     );
   return (
     <button className="mdp-chip" aria-pressed={on} onClick={() => set(!on)}>

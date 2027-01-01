@@ -4,10 +4,10 @@
   --canvas: #f0f2f5;
   --surface: #fff;
   --surface-3: #e4e6eb;
-  --brand: #0866ff;
-  --brand-hover: #0756d6;
-  --brand-text: #0756d6;
-  --brand-soft: #ebf5ff;
+  --brand: #e4004f;
+  --brand-hover: #c4003f;
+  --brand-text: #c0003f;
+  --brand-soft: #fff0f4;
   --on-brand: #fff;
   --ink: #080809;
   --muted: #65686c;
@@ -36,8 +36,8 @@
     --line: #65686c;
     --ink: #e4e6eb;
     --muted: #b0b3b8;
-    --brand-text: #82baff;
-    --brand-soft: #173863;
+    --brand-text: #ff6b98;
+    --brand-soft: #531e31;
   }
 }
 @media (max-width: 900px) {

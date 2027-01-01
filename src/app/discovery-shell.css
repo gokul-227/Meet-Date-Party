@@ -29,6 +29,8 @@
 .mdp-btn.mdp-primary { background: var(--brand); color: var(--on-brand); }
 .mdp-btn.mdp-primary:hover:not(:disabled) { background: var(--brand-hover); }
 .mdp-btn:disabled { opacity: .55; cursor: not-allowed; }
+/* A pressed button that cannot be pressed again (e.g. "Going" once you are going) shows the choice, not a faded control. */
+.mdp-btn[aria-pressed="true"]:disabled { opacity: 1; cursor: default; }
 .mdp-form { display: grid; gap: 12px; }
 .mdp-form label:not(.soc-check) { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
 .mdp-form input, .mdp-form select, .mdp-form textarea { padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; }

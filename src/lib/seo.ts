@@ -500,6 +500,7 @@ export function pageMeta(
 }
 
 export const LISTINGS: Record<string, [string, string]> = {
+  everything: ["Explore everything", "Every part of Meet-Date-Party in one place: events, nightlife, places, communities, outings, dating, messages, tickets and help."],
   videos: ["Event videos", "Watch short videos from concerts, club nights, festivals and meetups, then find the next event and the people to go with in your city."],
   discover: [
     "Discover events, places and people nearby",

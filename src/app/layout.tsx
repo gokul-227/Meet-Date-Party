@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { BRAND } from "@/lib/brand-colors";
 import { VisitBeacon } from "@/components/analytics/visit-beacon";
 import { siteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
@@ -30,8 +31,8 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#242526" },
+    { media: "(prefers-color-scheme: light)", color: BRAND.fill },
+    { media: "(prefers-color-scheme: dark)", color: BRAND.darkSurface },
   ],
 };
 // Local development never reports to the live site's analytics.

@@ -21,8 +21,9 @@ it("keeps the city guide breadcrumb and links in the markup", () => {
   expect(src).toContain("ttd-linklist");
 });
 
-it("emails use the logo and the blue accent", () => {
+it("emails use the logo and the pink accent", () => {
   const mail = readFileSync("src/lib/mail.ts", "utf8");
   expect(mail).toContain("/brand/logo-email-96.png");
-  expect(mail).toContain("#0866ff");
+  expect(mail).toContain("${BRAND.fill}");
+  expect(mail).not.toMatch(/#0866ff|#0756d6/i);
 });

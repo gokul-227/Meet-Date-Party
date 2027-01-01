@@ -35,12 +35,22 @@
   --divider-soft: #e2e5e9;
   --border-strong: #828589; /* form control outlines (3:1 non-text contrast) */
 
-  /* ---- Colour: brand (accent blue; the logo keeps its own pink) ---- */
-  --blue-600: #0866ff;
-  --blue-700: #0055dc;
-  --blue-50: #ebf5ff;
-  --brand: var(--blue-600);
+  /* ---- Colour: brand (party pink-red accent; matches the logo's pink) ----
+     White on --brand 4.8:1; --brand-text 6.3:1 on white, 5.7:1 on the grey page.
+     Red also means danger: destructive actions and errors carry an icon and words,
+     never colour alone (see DESIGN_TOKENS.md). */
+  --pink-600: #e4004f;
+  --pink-700: #c4003f;
+  --pink-50: #fff0f4;
+  --blue-600: var(--pink-600); /* legacy names: older CSS reads these */
+  --blue-700: var(--pink-700);
+  --blue-50: var(--pink-50);
+  --brand: var(--pink-600);
   --brand-tint: var(--brand-soft);
+  /* Hero and cover areas only (no small text on it). */
+  --brand-gradient: linear-gradient(120deg, #ff2d7a 0%, #e4004f 52%, #ff5a1f 100%);
+  /* The create button: every stop keeps white text at 4.5:1 or more. */
+  --brand-gradient-strong: linear-gradient(120deg, #d1006b 0%, #e4004f 55%, #c93a0a 100%);
   --bg-app: var(--canvas);
   --bg-surface: var(--surface);
   --bg-hover: var(--surface-hover);
@@ -53,15 +63,15 @@
   --status-warning: #f7b928;
   --status-danger: #e41e3f;
   --status-info: var(--brand);
-  --brand-hover: var(--blue-700);
-  --brand-pressed: #004bc2;
-  --brand-text: #0064d1; /* accent text/icons on white and on the grey page (AA) */
-  --brand-soft: var(--blue-50);
-  --brand-soft-text: #0064d1;
+  --brand-hover: var(--pink-700);
+  --brand-pressed: #a80036;
+  --brand-text: #c0003f; /* accent text/icons on white and on the grey page (AA) */
+  --brand-soft: var(--pink-50);
+  --brand-soft-text: #b8003c;
   --on-brand: #ffffff;
-  --focus-ring: #0064d1;
+  --focus-ring: #c0003f;
   --badge: #e41e3f; /* red count badges (white 12 px bold text: 4.6:1) */
-  --event-date: #d31130; /* event dates in red: 5.4:1 on white, 4.8:1 on the grey page */
+  --event-date: var(--brand-text); /* event dates in the accent: 6.3:1 on white, 5.7:1 on the grey page */
   --green-cta: #42b72a;
   --green-cta-solid: #2b7a1b; /* "Create new account": white text passes 4.5:1 */
 
@@ -140,6 +150,8 @@
   --media-fade: linear-gradient(transparent, rgb(0 0 0 / 75%));
   --media-fade-full: linear-gradient(rgb(0 0 0 / 35%), rgb(0 0 0 / 75%));
   --media-base: #000;
+  /* Warning triangle (lucide "triangle-alert"), used as a CSS mask so error text carries an icon, not only red. */
+  --icon-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
   --control-h: 40px;
   --control-h-sm: 32px;
 
@@ -225,12 +237,12 @@
     --divider: #3a3b3c;
     --divider-soft: #3a3b3c;
     --border-strong: #7c7f84;
-    --brand-hover: #0b5ce8;
-    --brand-text: #5aa7ff;
-    --brand-soft: rgba(45, 136, 255, 0.2);
-    --brand-soft-text: #5aa7ff;
-    --focus-ring: #5aa7ff;
-    --event-date: #ff6b81;
+    --brand-hover: #d6004a;
+    --brand-text: #ff6b98;
+    --brand-soft: rgba(228, 0, 79, 0.24);
+    --brand-soft-text: #ff8fb1;
+    --focus-ring: #ff6b98;
+    --event-date: #ff6b98;
     --success: #4ade80;
     --success-soft: rgba(34, 197, 94, 0.18);
     --warning: #fbbf24;
@@ -263,12 +275,12 @@
   --divider: #3a3b3c;
   --divider-soft: #3a3b3c;
   --border-strong: #7c7f84;
-  --brand-hover: #0b5ce8;
-  --brand-text: #5aa7ff;
-  --brand-soft: rgba(45, 136, 255, 0.2);
-  --brand-soft-text: #5aa7ff;
-  --focus-ring: #5aa7ff;
-  --event-date: #ff6b81;
+  --brand-hover: #d6004a;
+  --brand-text: #ff6b98;
+  --brand-soft: rgba(228, 0, 79, 0.24);
+  --brand-soft-text: #ff8fb1;
+  --focus-ring: #ff6b98;
+  --event-date: #ff6b98;
   --success: #4ade80;
   --success-soft: rgba(34, 197, 94, 0.18);
   --warning: #fbbf24;

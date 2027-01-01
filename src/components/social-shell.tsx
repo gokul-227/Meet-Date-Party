@@ -38,6 +38,7 @@ import {
   CircleHelp,
   type LucideIcon,
   UserPlus,
+  LayoutGrid,
 } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { api } from "@/lib/client";
@@ -117,6 +118,8 @@ export type SocialShellProps = {
 };
 
 type Dest = { label: string; href: string; icon: LucideIcon; match?: string };
+// Names shown under the phone tab icons, where a tab is about 65 px wide; the full name stays the accessible name.
+const SHORT_LABEL: Record<string, string> = { Communities: "Groups", Notifications: "Alerts" };
 /** Centre tabs in the top bar (flows.md section 4): Home is "what's on" (places, nightlife and cities live under it),
  *  Events holds plans and going together, Inbox holds messages, group chats and notifications. */
 const TABS: Dest[] = [
@@ -127,6 +130,7 @@ const TABS: Dest[] = [
   { label: "Inbox", href: "/messages", icon: Inbox, match: "/messages|/chats|/notifications|/creator/messages" },
 ];
 const MORE: Dest[] = [
+  { label: "Explore everything", href: "/everything", icon: LayoutGrid },
   { label: "What's on", href: "/discover", icon: Compass },
   { label: "Go together", href: "/go-together", icon: Handshake },
   { label: "Nightlife", href: "/nightlife", icon: Music2 },
@@ -551,7 +555,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
             >
               <Icon size={24} strokeWidth={on ? 2.4 : 2} />
               <Badge n={c} />
-              <span aria-hidden="true">{d.label}</span>
+              <span aria-hidden="true">{SHORT_LABEL[d.label] ?? d.label}</span>
             </Link>
           );
         })}

@@ -15,6 +15,7 @@ const GoTogetherModule = dynamic(() => import("./go-together").then((m) => m.GoT
 const CommunitiesModule = dynamic(() => import("./communities").then((m) => m.CommunitiesModule));
 const SocialModule = dynamic(() => import("./social").then((m) => m.SocialModule));
 const InvitePage = dynamic(() => import("@/components/invites/invite-page").then((m) => m.InvitePage));
+const EverythingPage = dynamic(() => import("@/components/everything/everything").then((m) => m.EverythingPage));
 const DiscoverModule = dynamic(() => import("./discover").then((m) => m.DiscoverModule));
 import { PrefetchProvider } from "./prefetch";
 import { routeHeading } from "@/lib/route-heading";
@@ -51,6 +52,7 @@ export default function DiscoveryExperience({ route, search = "", initial, child
   else if (head === "communities" || head === "groups" || head === "networking") body = <CommunitiesModule {...props} />;
   else if (head === "videos" || head === "saved" || head === "chats") body = <SocialModule {...props} />;
   else if (head === "invite") body = <InvitePage />;
+  else if (head === "everything") body = <EverythingPage signedIn={!!me} />;
   else body = <DiscoverModule {...props} />;
   return (
     <PrefetchProvider value={{ search, data: initial?.data ?? {}, city: (initial?.city as CityChoice | null | undefined) ?? null }}>

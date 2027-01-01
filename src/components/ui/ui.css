@@ -1283,3 +1283,18 @@ body:has(.set-savebar.is-dirty) .ui-toasts {
     display: block !important;
   }
 }
+
+/* Errors are red and the accent is pink-red: every inline error also starts with a warning icon (--icon-alert). */
+:is(.mdp-error, .acc-error, .dating-error, .dating-app .error, .ui-field__error)::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 0.4em;
+  vertical-align: -0.16em;
+  background: currentColor;
+  -webkit-mask: var(--icon-alert) center / contain no-repeat;
+  mask: var(--icon-alert) center / contain no-repeat;
+}
+:is(.mdp-error, .acc-error, .dating-error, .dating-app .error, .ui-field__error):empty::before { content: none; }
