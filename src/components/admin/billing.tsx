@@ -13,7 +13,7 @@ export function AdminPlans() {
   const enforced = isPlanLimitsEnforced();
   return (
     <section>
-      <Head title="Plans & prices" sub="Single-source launch plan catalogue (read-only), Stripe test prices and creator membership tiers." accent="purple" />
+      <Head title="Plans & prices" sub="Review launch plans, test prices and creator membership tiers." accent="purple" />
       <div className="adm-plan-grid">
         {PLANS.map((plan) => (
           <div className="adm-plan-card" key={plan.id}>
@@ -51,9 +51,9 @@ export function AdminPlans() {
           </tr>
         ))}
       </Table>
-      <h2>Stripe prices</h2>
-      {data.stripeError ? <p className="mdp-error">{data.stripeError}</p> : (
-        <Table caption="Stripe prices" filterBy="Interval" head={["Price", "Name", "Amount", "Interval", "Product"]}>
+      <h2>Test prices</h2>
+      {data.stripeError ? <p className="adm-note">Test prices are unavailable. Launch plans and membership tiers are still shown.</p> : (
+        <Table caption="Test prices" filterBy="Interval" head={["Price", "Name", "Amount", "Interval", "Product"]}>
           {data.prices.length ? data.prices.map((p) => <tr key={p.id}><td><code>{p.id}</code></td><td>{p.nickname ?? "—"}</td><td>{p.unitAmount == null ? "—" : money(p.unitAmount, p.currency.toUpperCase())}</td><td>{p.interval}</td><td><code>{p.product}</code></td></tr>)
             : <tr><td colSpan={5} className="mdp-muted">No active prices.</td></tr>}
         </Table>
@@ -120,15 +120,15 @@ export function AdminRefunds() {
   return (
     <section>
       <Head title="Refunds" sub="Test refunds require a reason and confirmation." />
-      {data.error && <p className="mdp-error">{data.error}</p>}
+      {data.error && <Failure error="Test charges are unavailable. Refunds cannot be issued from this view." retry={reload} />}
       {done && <p role="status" className="adm-note">{done}</p>}
-      <Table caption="Stripe charges" filterBy="Status" head={["When", "Charge", "Customer", "Amount", "Refunded", "Status", "Actions"]}>
+      {!data.error && <Table caption="Test charges" filterBy="Status" head={["When", "Charge", "Customer", "Amount", "Refunded", "Status", "Actions"]}>
         {data.rows.length ? data.rows.map((c) => (
           <tr key={c.id}><td data-sort={c.created ?? ""}>{when(c.created)}</td><td><code>{c.id}</code><div className="mdp-muted">{c.description}</div></td><td>{c.email ? <span className="adm-identity"><Monogram label={c.email} /><span>{c.email}</span></span> : "—"}</td>
             <td>{money(c.amount, c.currency.toUpperCase())}</td><td>{c.refunded ? money(c.refunded, c.currency.toUpperCase()) : "—"}</td><td><Status value={c.status} /></td>
             <td>{c.status === "succeeded" && c.refunded < c.amount && <Button size="sm" onClick={() => { setAmount(""); setConfirming(false); setTarget(c); }}>Refund…</Button>}</td></tr>
         )) : <tr><td colSpan={7} className="adm-empty-cell"><Empty title="No charges recorded yet" /></td></tr>}
-      </Table>
+      </Table>}
       {target && (
         <>
           <Card pad className="adm-refund-amount">
