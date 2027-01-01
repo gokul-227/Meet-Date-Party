@@ -16,6 +16,15 @@ function social() {
     max: 5,
   }));
 }
+/** Staff-configured blocked terms of the main app (Admin > Config, moderation.blockedTerms); none when standalone. */
+export async function sharedBlockedTerms(): Promise<string[]> {
+  if (!unifiedEnabled()) return [];
+  // If the setting cannot be read, the built-in first-message terms still apply (first-message.ts).
+  const value = await social()
+    .query(`SELECT value FROM "PlatformSetting" WHERE key='moderation.blockedTerms'`)
+    .then((r) => r.rows[0]?.value, () => null);
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && v.trim().length > 0).slice(0, 2000) : [];
+}
 export async function closeUnifiedPool() {
   await sharedPool?.end();
   sharedPool = undefined;

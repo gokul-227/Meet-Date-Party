@@ -45,6 +45,7 @@ await query(await readFile("migrations/004_account_deletion.sql", "utf8"));
 await query(await readFile("migrations/005_shared_blocks.sql", "utf8"));
 await query(await readFile("migrations/006_age_gate_locks.sql", "utf8"));
 await query(await readFile("migrations/008_plan_catalogue.sql", "utf8"));
+await query(await readFile("migrations/009_held_first_messages.sql", "utf8"));
 const app = await buildApp();
 const sockets: WebSocket[] = [];
 const origin = "http://127.0.0.1:5179";
@@ -795,6 +796,60 @@ try {
     assert.equal(list.items.find((m: any) => m.id === match.matchId).reported, true);
     await query("UPDATE matches SET ended_at=now()-interval '31 days' WHERE id=$1", [match.matchId]);
     assert.equal((await ended(peer.cookie)).items.some((m: any) => m.id === match.matchId), false);
+  });
+  await test("first messages with blocked words are warned first, then held until staff decide", async () => {
+    const x = await create("filter-x"),
+      y = await create("filter-y"),
+      mod = await create("filter-mod");
+    await complete(x, "Filter X");
+    await complete(y, "Filter Y");
+    await req("POST", "/discovery/" + y.id + "/like", {}, x.cookie);
+    const { conversationId: cid } = (await req("POST", "/discovery/" + x.id + "/like", {}, y.cookie)).json();
+    const send = (who: Client, text: string, extra: object = {}, clientId = randomUUID()) =>
+      req("POST", `/conversations/${cid}/messages`, { body: text, clientId, ...extra }, who.cookie);
+    const delivered = async () =>
+      (await query("SELECT sender_id,body FROM messages WHERE conversation_id=$1 ORDER BY created_at", [cid])).rows;
+    // 1. Warn: nothing is stored or delivered.
+    const warned = await send(x, "Hi! Can you send money with Cash App?");
+    assert.equal(warned.statusCode, 422);
+    assert.match(warned.json().error, /edit your first message/);
+    assert.equal((await query("SELECT count(*)::int n FROM held_messages")).rows[0].n, 0);
+    // 2. Sent anyway: held, not delivered, no notification for the other person.
+    const heldId = randomUUID();
+    const held = await send(x, "Hi! Can you send money with Cash App?", { sendForReview: true }, heldId);
+    assert.equal(held.statusCode, 202, held.body);
+    assert.equal(held.json().held, true);
+    assert.equal((await send(x, "Hi! Can you send money with Cash App?", { sendForReview: true }, heldId)).statusCode, 202);
+    assert.deepEqual(await delivered(), []);
+    assert.equal((await req("GET", `/conversations/${cid}/messages`, undefined, y.cookie)).json().items.length, 0);
+    assert.equal((await query("SELECT count(*)::int n FROM notifications WHERE user_id=$1 AND kind='message'", [y.id])).rows[0].n, 0);
+    // A clean opener from the other person goes straight through; their later messages are not filtered.
+    assert.equal((await send(y, "Hello there, nice to match!")).statusCode, 201);
+    assert.equal((await send(y, "I collect old bitcoin stickers")).statusCode, 201);
+    // 3. Staff see the held message and release it: it is delivered.
+    assert.equal((await req("PATCH", "/admin/held-messages/" + randomUUID(), { status: "released" }, x.cookie)).statusCode, 403);
+    await query("UPDATE users SET role='admin' WHERE id=$1", [mod.id]);
+    const overview = (await req("GET", "/admin/overview", undefined, mod.cookie)).json();
+    const row = overview.heldMessages.find((h: any) => h.sender_id === x.id);
+    assert.deepEqual(row.terms, ["cash app", "send money"]);
+    assert.equal(row.sender_name, "Filter X");
+    const released = await req("PATCH", "/admin/held-messages/" + row.id, { status: "released" }, mod.cookie);
+    assert.equal(released.statusCode, 200, released.body);
+    assert.equal(released.json().delivered, true);
+    assert.ok((await delivered()).some((m: any) => m.sender_id === x.id && /Cash App/.test(m.body)));
+    assert.equal((await req("PATCH", "/admin/held-messages/" + row.id, { status: "released" }, mod.cookie)).statusCode, 404);
+    assert.ok((await query("SELECT 1 FROM audit_events WHERE action='moderation.held_message.released' AND target_id=$1", [x.id])).rowCount);
+    // 4. Discard: dropped without delivery.
+    const z1 = await create("filter-z");
+    await complete(z1, "Filter Z");
+    await req("POST", "/discovery/" + z1.id + "/like", {}, x.cookie);
+    const { conversationId: cid2 } = (await req("POST", "/discovery/" + x.id + "/like", {}, z1.cookie)).json();
+    assert.equal((await req("POST", `/conversations/${cid2}/messages`, { body: "I can pay with a gift card", clientId: randomUUID(), sendForReview: true }, z1.cookie)).statusCode, 202);
+    const second = (await req("GET", "/admin/overview", undefined, mod.cookie)).json().heldMessages.find((h: any) => h.sender_id === z1.id);
+    const discarded = await req("PATCH", "/admin/held-messages/" + second.id, { status: "discarded" }, mod.cookie);
+    assert.equal(discarded.json().delivered, false);
+    assert.equal((await query("SELECT count(*)::int n FROM messages WHERE conversation_id=$1", [cid2])).rows[0].n, 0);
+    assert.equal((await query("SELECT count(*)::int n FROM held_messages")).rows[0].n, 0);
   });
   await test("account deletion needs the DELETE confirmation and revokes access without exposing a deleted hash", async () => {
     const client = await create("delete");

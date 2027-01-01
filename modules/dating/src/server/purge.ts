@@ -81,6 +81,7 @@ export async function purgeDatingUser(id: string, billing: () => BillingProvider
       "DELETE FROM passes WHERE actor_id=$1 OR target_id=$1",
       "DELETE FROM blocks WHERE actor_id=$1 OR target_id=$1",
       "DELETE FROM message_receipts WHERE user_id=$1",
+      "DELETE FROM held_messages WHERE sender_id=$1",
       "DELETE FROM notifications WHERE user_id=$1",
       "DELETE FROM user_sessions WHERE user_id=$1",
       "DELETE FROM auth_tokens WHERE user_id=$1",

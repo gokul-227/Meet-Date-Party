@@ -9,8 +9,9 @@ type Member = { id: string; email: string; status: string; role: string; created
 type Report = { id: string; target_id: string | null; target_name: string | null; target_status: string | null; reporter_name: string | null; reason: string; category: string | null; status: string; created_at: string };
 type Photo = { id: string; user_id: string; name: string };
 type Verification = { id: string; photo_id: string | null; name: string; created_at: string };
+type Held = { id: string; sender_id: string; sender_name: string | null; body: string; terms: string[]; created_at: string };
 type Overview = {
-  users: Member[]; reports: Report[]; pendingPhotos: Photo[]; pendingVerifications: Verification[];
+  users: Member[]; reports: Report[]; pendingPhotos: Photo[]; pendingVerifications: Verification[]; heldMessages?: Held[];
   stats: { users: number; matches: number; messages: number; reports: number };
 };
 const API = "dating/v1/admin/";
@@ -74,6 +75,27 @@ export function AdminDatingSafety() {
               </tr>
             ))}
           </Table>
+          <Card pad className="adm-overview-card adm-accent-red">
+            <h2>First messages on hold</h2>
+            <p className="mdp-muted">Opening messages with blocked words that the sender chose to send anyway. Nothing is delivered until you release it.</p>
+            {data.heldMessages?.length ? (
+              <ul className="adm-held">
+                {data.heldMessages.map((h) => (
+                  <li key={h.id}>
+                    <strong>{h.sender_name ?? "Deleted profile"}</strong>
+                    <small className="mdp-muted">{when(h.created_at)} · matched words: {h.terms.join(", ")}</small>
+                    <p className="adm-wrap">{h.body}</p>
+                    {canAct ? (
+                      <span className="adm-actions">
+                        <Button size="sm" variant="primary" onClick={() => ask({ title: "Release this message?", text: "It is delivered now, if the match is still open.", path: `${API}held-messages/${h.id}`, method: "PATCH", body: { status: "released" }, reason: "none", label: "Release" })}>Release</Button>
+                        <Button size="sm" onClick={() => ask({ title: "Discard this message?", text: "It is never delivered. The sender is not told.", path: `${API}held-messages/${h.id}`, method: "PATCH", body: { status: "discarded" }, danger: true, reason: "none", label: "Discard" })}>Discard</Button>
+                      </span>
+                    ) : <small className="mdp-muted">Needs a moderator</small>}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mdp-muted">No messages are on hold.</p>}
+          </Card>
           <div className="adm-two">
             <Card pad className="adm-overview-card adm-accent-orange">
               <h2>Photos to review</h2>

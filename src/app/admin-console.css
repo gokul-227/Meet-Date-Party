@@ -1989,6 +1989,9 @@ html[data-scheme="dark"] .adm-login {
 @media (min-width: 900px) {
   .adm-shell .adm-table td > .adm-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 210px; }
 }
+.adm-held { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.adm-held li { display: grid; gap: 4px; min-width: 0; }
+.adm-held p { margin: 0; overflow-wrap: anywhere; }
 .adm-photos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
 .adm-photos li { display: grid; gap: 6px; align-content: start; }
 .adm-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--surface-3); }
