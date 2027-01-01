@@ -1977,3 +1977,148 @@ html[data-scheme="dark"] .adm-login {
 .adm-report .adm-two { margin-top: var(--space-2); }
 .adm-more summary { cursor: pointer; color: var(--text-1); font-weight: 600; min-height: 24px; }
 .adm-more[open] summary { margin-bottom: 4px; }
+
+/* ---- Visual layer v5: each module keeps its own category colour (tokens only). ----
+   --adm-accent is the foreground (icons, numbers, AA on white/soft and on dark surfaces);
+   --adm-fill is a solid or gradient that always carries white text at 4.5:1 in both themes. */
+.adm-shell {
+  --accent-blue: var(--cat-blue-fg);
+  --accent-green: var(--cat-green-fg);
+  --accent-purple: var(--cat-violet-fg);
+  --accent-orange: var(--cat-orange-fg);
+  --accent-red: var(--brand-text);
+  --accent-teal: color-mix(in srgb, var(--cat-green-fg) 50%, var(--cat-blue-fg));
+  --accent-pink: var(--cat-pink-fg);
+  --accent-amber: var(--cat-amber-fg);
+  --adm-fill: var(--brand-gradient-strong);
+}
+.adm-accent-blue { --adm-fill: var(--cat-blue-grad); }
+.adm-accent-green { --adm-fill: var(--cat-green-grad); }
+.adm-accent-purple { --adm-fill: var(--cat-violet-grad); }
+.adm-accent-orange { --adm-fill: var(--cat-orange-grad); }
+.adm-accent-red { --adm-fill: var(--brand-gradient-strong); }
+.adm-accent-teal { --adm-fill: linear-gradient(135deg, var(--success-solid), var(--night-blue)); }
+.adm-accent-pink { --adm-fill: var(--cat-pink-grad); }
+.adm-accent-amber { --adm-fill: var(--cat-amber-grad); }
+
+/* Rail: the current section is a filled tile (white icon on a fill that stays dark in both themes). */
+.adm-nav a[aria-current] > span,
+html[data-scheme="dark"] .adm-nav a[aria-current] > span {
+  color: var(--on-brand);
+  background: var(--adm-fill);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--adm-accent, var(--brand)) 30%, transparent);
+}
+
+/* Page heads: soft party tint, a glow in the module colour and a large faded mark on the right. */
+.adm-shell .mdp-page-head.adm-head {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--head-glow), var(--head-tint);
+  box-shadow: inset 0 0 0 1px var(--head-border), var(--shadow-card);
+  padding: clamp(16px, 2.2vw, 24px);
+}
+.adm-head::before {
+  content: "";
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 46%;
+  height: 180%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--adm-accent, var(--brand)) 22%, transparent), transparent);
+  pointer-events: none;
+}
+.adm-head__art {
+  position: absolute;
+  right: clamp(12px, 3vw, 40px);
+  bottom: -18px;
+  z-index: -1;
+  color: color-mix(in srgb, var(--adm-accent, var(--brand)) 16%, transparent);
+  pointer-events: none;
+}
+.adm-head .adm-title-icon,
+html[data-scheme="dark"] .adm-head .adm-title-icon {
+  color: var(--on-brand);
+  background: var(--adm-fill);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--adm-accent, var(--brand)) 32%, transparent);
+}
+.adm-head h1 { letter-spacing: -0.01em; }
+@media (max-width: 640px) { .adm-head__art { display: none; } }
+
+/* KPI tiles: module colour stripe, soft tint and a filled icon. */
+.adm-kpi2 {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--kpi-accent) 9%, var(--surface)) 0%, var(--surface) 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kpi-accent) 14%, transparent), var(--shadow-card);
+}
+html[data-scheme="dark"] .adm-kpi2 {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--kpi-accent) 16%, var(--surface)) 0%, var(--surface) 75%);
+}
+.adm-kpi2::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--kpi-accent);
+}
+.adm-kpi2-icon {
+  border-radius: 10px;
+  color: var(--kpi-accent);
+  background: color-mix(in srgb, var(--kpi-accent) 16%, var(--surface));
+}
+.adm-kpi-grid > a .adm-kpi2,
+.adm-kpi-grid > a.adm-kpi2 {
+  transition: transform 200ms cubic-bezier(.2,.7,.2,1), box-shadow 200ms cubic-bezier(.2,.7,.2,1);
+}
+.adm-kpi-grid > a:hover .adm-kpi2,
+.adm-kpi-grid > a:focus-visible .adm-kpi2 {
+  transform: translateY(-2px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kpi-accent) 30%, transparent), var(--shadow-card), 0 8px 20px color-mix(in srgb, var(--kpi-accent) 18%, transparent);
+}
+
+/* Charts: bars in the module colour with a soft fade to the base. */
+.adm-chart { background: linear-gradient(180deg, color-mix(in srgb, var(--adm-accent, var(--brand)) 6%, var(--surface)), var(--surface) 60%); }
+.adm-chart figcaption strong { color: var(--adm-accent, var(--brand-text)); }
+
+/* Compact empty notes inside cards and charts: the icon takes the card's colour. */
+.adm-empty-ico { color: var(--adm-accent, var(--brand-text)); background: color-mix(in srgb, var(--adm-accent, var(--brand)) 13%, var(--surface)); }
+
+/* First steps: a coloured strip of three numbered steps. */
+.adm-steps {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 12px;
+  padding: clamp(14px, 2vw, 20px);
+  border-radius: var(--radius-card);
+  background: var(--head-glow), var(--head-tint);
+  box-shadow: inset 0 0 0 1px var(--head-border), var(--shadow-card);
+}
+.adm-steps__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.adm-steps__top h2 { margin: 0 !important; font-size: 17px !important; }
+.adm-steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
+.adm-steps li a, .adm-steps li > span {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px;
+  border-radius: 12px; background: var(--surface); color: var(--text-1); font-weight: 600; text-decoration: none;
+  box-shadow: var(--shadow-card);
+}
+.adm-steps li a:hover { background: var(--surface-hover); }
+.adm-steps__n {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none;
+  border-radius: 50%; color: var(--on-brand); background: var(--adm-fill); font-size: 13px; font-weight: 800;
+}
+.adm-steps .adm-actions { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-kpi-grid > a .adm-kpi2, .adm-kpi-grid > a.adm-kpi2 { transition: none; }
+  .adm-kpi-grid > a:hover .adm-kpi2, .adm-kpi-grid > a:focus-visible .adm-kpi2 { transform: none; }
+}
+.adm-steps { margin-bottom: var(--space-4); }
+.adm-nav a[aria-current] { background: color-mix(in srgb, var(--adm-accent, var(--brand)) 11%, var(--surface)); }
+.adm-photo-missing {
+  display: grid; place-content: center; justify-items: center; gap: 6px; aspect-ratio: 1; padding: 10px;
+  border-radius: var(--radius-sm); text-align: center; font-size: 12px; color: var(--text-2);
+  background: repeating-linear-gradient(135deg, var(--surface-2) 0 10px, var(--surface-3) 10px 20px);
+}
+.adm-photo-missing svg { color: var(--cat-pink-fg); }

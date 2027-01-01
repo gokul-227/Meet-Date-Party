@@ -2,6 +2,7 @@
 // Dating moderation inside the staff console. The data lives in the dating service (its own database); staff act with
 // their normal staff account, and every decision is written to the main audit log too.
 import { useState } from "react";
+import { ImageOff } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { Empty, Failure, Head, Kpi, Loading, Monogram, Search, Status, Table, Toolbar, useAdmin, useConfirm, usePerms, when, words } from "./kit";
 
@@ -26,6 +27,7 @@ export function AdminDatingSafety() {
   const [result, filter] = useState("pending");
   const [offset, setOffset] = useState(0);
   const [showAll, setShowAll] = useState(false);
+  const [missing, setMissing] = useState<Set<string>>(() => new Set());
   const page = (n: number) => { setOffset(n); setShowAll(false); };
   const { data, error, loading, reload } = useAdmin<Overview>(`${API}overview?result=${result}&offset=${offset}&search=${encodeURIComponent(search)}`);
   const { ask, dialog } = useConfirm(reload);
@@ -150,15 +152,14 @@ export function AdminDatingSafety() {
                     <ul className="adm-photos">
                       {data.pendingPhotos.slice(0, showAll ? undefined : PHOTOS_SHOWN).map((p) => (
                         <li key={p.id}>
-                          {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session */}
-                          <img src={photo(p.id)} alt={`Photo added by ${p.name}`} loading="lazy" />
+                          <ReviewPhoto src={photo(p.id)} name={p.name} onMissing={() => setMissing((m) => new Set(m).add(p.id))} />
                           <strong>{p.name}</strong>
                           <small>{words(p.moderation_status)} · {p.result === "forbidden" ? "Priority" : words(p.result ?? "unchecked")}
                             {p.scores?.length === 4 && <> · Harmless {Math.round((p.scores[0]+p.scores[2])*100)}% · Explicit {Math.round(Math.max(p.scores[1],p.scores[3])*100)}%</>}
                           </small>
                           {canAct && (
                             <span className="adm-actions">
-                              <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve ${p.name}’s photo?`, text: "This clears the photo for display on their dating profile.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "approved" }, label: "Approve" })}>Approve</Button>
+                              <Button size="sm" variant="primary" disabled={missing.has(p.id)} onClick={() => ask({ title: `Approve ${p.name}’s photo?`, text: "This clears the photo for display on their dating profile.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "approved" }, label: "Approve" })}>Approve</Button>
                               <Button size="sm" onClick={() => ask({ title: `Reject ${p.name}’s photo?`, text: "Other members will not see it.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "rejected" }, danger: true, label: "Reject" })}>Reject</Button>
                             </span>
                           )}
@@ -201,4 +202,19 @@ export function AdminDatingSafety() {
       {dialog}
     </section>
   );
+}
+
+/** A photo under review; when the file cannot load, say so plainly instead of showing the browser's broken image. */
+export function ReviewPhoto({ src, name, failed = false, onMissing }: { src: string; name: string; failed?: boolean; onMissing?: () => void }) {
+  const [broken, setBroken] = useState(failed);
+  if (broken) {
+    return (
+      <span className="adm-photo-missing" role="img" aria-label={`Photo added by ${name} could not be loaded`}>
+        <ImageOff size={22} aria-hidden="true" />
+        <span aria-hidden="true">Photo could not load. Approve returns once it shows; refresh, or reject it.</span>
+      </span>
+    );
+  }
+  // eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session
+  return <img src={src} alt={`Photo added by ${name}`} loading="lazy" onError={() => { setBroken(true); onMissing?.(); }} />;
 }

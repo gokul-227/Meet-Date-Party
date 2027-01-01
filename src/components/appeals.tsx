@@ -16,6 +16,7 @@ type ReviewRow = {
 type SuspensionRow = { id: string; reason: string; appeal: string; appealedAt: string; createdAt: string; mine: boolean; user: { username: string } };
 type Row = MemberRow | ReviewRow;
 type Review = { reports: ReviewRow[]; suspensions: SuspensionRow[] };
+const label = (v: string) => v.charAt(0) + v.slice(1).toLowerCase().replace(/_/g, " ");
 const day = (v: string) => new Date(v).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 export function Appeals({ review = false }: { review?: boolean }) {
@@ -25,6 +26,7 @@ export function Appeals({ review = false }: { review?: boolean }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [tick, reload] = useState(0);
+  const [saved, setSaved] = useState("");
   useEffect(() => {
     let live = true;
     api<MemberRow[] | Review>(path)
@@ -38,10 +40,12 @@ export function Appeals({ review = false }: { review?: boolean }) {
     return () => { live = false; };
   }, [path, tick]);
 
-  async function submit(data: Record<string, string>) {
+  async function submit(data: Record<string, string>, done = "") {
     setBusy(true);
+    setSaved("");
     try {
       await api(path, data);
+      setSaved(done);
       setRows(undefined);
       reload(n => n + 1);
     } catch (e) {
@@ -52,8 +56,9 @@ export function Appeals({ review = false }: { review?: boolean }) {
   }
 
   const total = (rows?.length ?? 0) + suspensions.length;
-  return <details open={review && total > 0 ? true : undefined}>
+  return <details open={review && (total > 0 || !!saved) ? true : undefined}>
     <summary>{review ? `Appeals to decide${total ? ` (${total})` : ""}` : "Appeal a report decision"}</summary>
+    {review && saved && <p role="status" className="adm-note">{saved}</p>}
     {review && !error && suspensions.map(s => (
       <article key={s.id} className="mdp-card">
         <h3>Suspended account · @{s.user.username}</h3>
@@ -62,7 +67,8 @@ export function Appeals({ review = false }: { review?: boolean }) {
         <form onSubmit={event => {
           event.preventDefault();
           const lift = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "LIFTED";
-          void submit({ suspensionId: s.id, decision: lift ? "LIFTED" : "UPHELD", note: String(new FormData(event.currentTarget).get("note")) });
+          void submit({ suspensionId: s.id, decision: lift ? "LIFTED" : "UPHELD", note: String(new FormData(event.currentTarget).get("note")) },
+            lift ? `Suspension of @${s.user.username} lifted. They can sign in again.` : `Suspension of @${s.user.username} kept. They see your answer when they next sign in.`);
         }}>
           <label className="adm-field">Answer to the member, shown when they next sign in <textarea name="note" maxLength={500} /></label>
           <div className="adm-actions">
@@ -77,12 +83,15 @@ export function Appeals({ review = false }: { review?: boolean }) {
       : !rows.length ? (total ? null : <p>{review ? "No appeals waiting." : "No closed reports yet."}</p>)
       : rows.map(row => "reportId" in row ? (
         <article key={row.reportId} className="mdp-card">
-          <h3>{row.report.targetType} · {row.report.status}</h3>
+          <h3>{label(row.report.targetType)} report · {label(row.report.status)}</h3>
           <p>Report — {row.report.reason}</p>
           <p>Original decision{row.mine ? " (yours)" : ""} — {row.report.resolution}</p>
           <p>Appeal — {row.reason}</p>
-          <Button disabled={busy} onClick={() => submit({ reportId: row.reportId, decision: "UPHELD" })}>Uphold decision</Button>
-          <Button disabled={busy} onClick={() => submit({ reportId: row.reportId, decision: "REOPENED" })}>Reopen report</Button>
+          <p className="mdp-muted">Uphold keeps the original decision. Reopen puts the report back in the queue for a new decision.</p>
+          <div className="adm-actions">
+            <Button disabled={busy} onClick={() => submit({ reportId: row.reportId, decision: "UPHELD" }, "Appeal answered: the original decision stands.")}>Uphold decision</Button>
+            <Button disabled={busy} onClick={() => submit({ reportId: row.reportId, decision: "REOPENED" }, "Report reopened. It is back in the moderation queue.")}>Reopen report</Button>
+          </div>
         </article>
       ) : (
         <article key={row.id}>

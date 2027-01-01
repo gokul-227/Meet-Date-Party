@@ -38,7 +38,7 @@ describe("staff console wording", () => {
 it("uses the current theme for staff chart segments", () => {
   const html = renderToStaticMarkup(<Donut title="Activity" items={[{ label: "Posts", value: 3 }, { label: "Events", value: 1 }]} />);
   expect(html).toContain('stroke="var(--brand)"');
-  expect(html).toContain('stroke="var(--success)"');
+  expect(html).toContain('stroke="var(--cat-violet-fg)"');
 });
 
 it("distinguishes a filtered report list from an empty social queue", () => {

@@ -24,7 +24,7 @@ import { AdminSide, SIDE_MODULES } from "./side";
 import { Avatar, Button, Card, EmptyState, Modal, ThemeToggle } from "@/components/ui";
 import { api } from "@/lib/client";
 import { canChange, canOpen } from "@/lib/admin/screens";
-import { Filter, Empty, EmptyIllustration, StaffPerms } from "./kit";
+import { Filter, Empty, StaffPerms } from "./kit";
 import { AdminSources } from "./sources";
 import { AdminEvents, AdminNightlife, AdminOrganizers, AdminVenues } from "./listings";
 import { AdminAge, AdminModeration, AdminPayouts } from "./trust";
@@ -248,9 +248,10 @@ function Screen({ mod }: { mod: string }) {
   }
   return (
     <Card pad>
-      <Empty title="Unknown admin screen">
+      <Empty title="This screen does not exist">
+        <p>The address may be mistyped or out of date. Choose Explore everything to find a screen by name.</p>
         <Button variant="primary" href="/admin">
-          Back to dashboard
+          Back to overview
         </Button>
       </Empty>
     </Card>
@@ -310,7 +311,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
       {sections.map((s) => {
         const n = s.items.reduce((total, [, , key]) => total + (key ? (badges[key] ?? 0) : 0), 0);
         return (
-          <a key={s.name} href={href(s.items[0][0])} aria-current={s === section ? "location" : undefined}>
+          <a key={s.name} className={`adm-accent-${s.accent}`} href={href(s.items[0][0])} aria-current={s === section ? "location" : undefined}>
             <span>
               <s.icon size={20} />
             </span>
@@ -471,7 +472,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
 function NotYourRole() {
   return (
     <Card pad>
-      <EmptyState icon={<EmptyIllustration />} title="Not part of your role" headingLevel={1}>
+      <EmptyState art="lock" title="Not part of your role" headingLevel={1}>
         <p>This section is for administrators. An owner can change your access in Staff and roles.</p>
         <Button variant="primary" href="/admin">
           Back to overview
@@ -521,23 +522,33 @@ function FirstSteps({ staff, explore }: { staff: StaffMember; explore: () => voi
     () => false,
   );
   if (!visible || dismissed) return null;
+  const steps: [string, string | null][] = canOpen(staff.permissions, "queue")
+    ? [["Open the moderation queue", "queue"], ["Read the evidence", null], ["Decide and write why", null]]
+    : [["Look at the overview", null], ["Pick a section", null], ["Use Explore everything", null]];
   return (
-    <Card pad>
-      <strong>First steps</strong>
-      <p>
-        {canOpen(staff.permissions, "queue")
-          ? "Start in the moderation queue. Open a report and review the evidence before taking action."
-          : "Start with the overview. Choose a section to see the work available to your role."}
-        {" "}Choose Explore everything to find a screen by name.
-      </p>
-      <div className="adm-actions">
-        <Button onClick={explore}>Explore everything</Button>
-        <Button onClick={() => {
-          setVisible(false);
-          try { localStorage.setItem(key, "dismissed"); } catch { /* Dismiss for this visit. */ }
-        }}>Dismiss tips</Button>
+    <section className="adm-steps adm-accent-red" aria-labelledby="adm-steps-title">
+      <div className="adm-steps__top">
+        <h2 id="adm-steps-title">First steps</h2>
+        <div className="adm-actions">
+          <Button onClick={explore}>Explore everything</Button>
+          <Button onClick={() => {
+            setVisible(false);
+            try { localStorage.setItem(key, "dismissed"); } catch { /* Dismiss for this visit. */ }
+          }}>Dismiss tips</Button>
+        </div>
       </div>
-    </Card>
+      <ol>
+        {steps.map(([label, slug], i) => (
+          <li key={label}>
+            {slug ? (
+              <Link href={href(slug)}><span className="adm-steps__n" aria-hidden="true">{i + 1}</span>{label}</Link>
+            ) : (
+              <span><span className="adm-steps__n" aria-hidden="true">{i + 1}</span>{label}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
