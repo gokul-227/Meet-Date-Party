@@ -255,8 +255,8 @@ export function RowActions({ base, need, actions, onDone }: { base: string; need
               <Button disabled={busy} onClick={() => setOpen(null)}>
                 Cancel
               </Button>
-              <Button variant="primary" loading={busy} disabled={!note.trim()} onClick={() => run(open)}>
-                Confirm
+              <Button variant="primary" className={open.tone === "danger" ? "ui-btn--danger" : undefined} loading={busy} disabled={!note.trim()} onClick={() => run(open)}>
+                {open.label}
               </Button>
             </>
           }

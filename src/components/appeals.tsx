@@ -88,8 +88,10 @@ export function Appeals({ review = false }: { review?: boolean }) {
           <p>Original decision{row.mine ? " (yours)" : ""} — {row.report.resolution}</p>
           <p>Appeal — {row.reason}</p>
           <p className="mdp-muted">Uphold keeps the original decision. Reopen puts the report back in the queue for a new decision.</p>
-          <Button disabled={busy} onClick={() => submit({ reportId: row.reportId, decision: "UPHELD" }, "Appeal answered: the original decision stands.")}>Uphold decision</Button>
-          <Button disabled={busy} onClick={() => submit({ reportId: row.reportId, decision: "REOPENED" }, "Report reopened. It is back in the moderation queue.")}>Reopen report</Button>
+          <div className="adm-actions">
+            <Button disabled={busy} onClick={() => submit({ reportId: row.reportId, decision: "UPHELD" }, "Appeal answered: the original decision stands.")}>Uphold decision</Button>
+            <Button disabled={busy} onClick={() => submit({ reportId: row.reportId, decision: "REOPENED" }, "Report reopened. It is back in the moderation queue.")}>Reopen report</Button>
+          </div>
         </article>
       ) : (
         <article key={row.id}>
