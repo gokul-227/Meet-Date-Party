@@ -1,4 +1,5 @@
 "use client";
+import "./stories.css";
 import { ChevronLeft, ChevronRight, Pause, Play, Plus, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 // Stories: bar (self + followed users), composer (text or photo/video), and a full-screen viewer with progress
@@ -32,7 +33,10 @@ export function StoriesBar({ me }: { me: UserCard | { id: string; name: string; 
       {groups.map((g, i) => (
         <button type="button" key={g.author.id} className={"soc-story-tile" + (g.unseen ? " soc-unseen" : "")} onClick={() => setOpen(i)} aria-label={`${g.isMe ? "Your story" : g.author.name}${g.unseen ? `, ${g.unseen} new` : ""}`}>
           <span className="soc-story-preview" style={{ background: g.stories.at(-1)?.background }} aria-hidden="true">
-            {g.stories.at(-1)?.text.slice(0, 40)}
+            {g.stories.slice(-1).map(story => story.hasMedia && story.mime?.startsWith("image/") ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={story.id} src={`/api/stories/${story.id}/media`} alt={story.text || "Story photo"} />
+            ) : story.text.slice(0, 40) || "Video")}
           </span>
           <span className="soc-story-avatar">
             <Avatar user={g.author} />
@@ -76,6 +80,11 @@ function StoryComposer({ onClose }: { onClose: (posted: boolean) => void }) {
     [file, setFile] = useState<File | null>(null),
     [uploading, setUploading] = useState(false),
     [upErr, setUpErr] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState("");
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview);
+  }, [preview]);
   const act = useAction();
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -102,25 +111,39 @@ function StoryComposer({ onClose }: { onClose: (posted: boolean) => void }) {
   }
   return (
     <Modal open title="Create a story" onClose={() => onClose(false)}>
-      <form className="soc-modal-card mdp-form" onSubmit={submit}>
+      <form className="soc-modal-card mdp-form story-editor" onSubmit={submit}>
+        <strong>Followers · 24 hours</strong>
         <div className="soc-story-compose" style={{ background: bg }}>
+          {file && preview && (file.type.startsWith("video/") ?
+            <video src={preview} controls playsInline /> :
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview} alt="Selected story photo" />)}
           <label className="soc-sr" htmlFor="story-text">
             Story text
           </label>
-          <textarea data-autofocus id="story-text" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder="Start typing" />
+          <textarea data-autofocus id="story-text" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder={file ? "Add a caption" : "Write a story"} />
+        </div>
+        <input hidden ref={input} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={e => {
+          const selected = e.target.files?.[0];
+          if (!selected) return;
+          e.target.value = "";
+          if (selected.size > 10 * 1024 * 1024) return setUpErr("Choose a file up to 10 MB.");
+          setUpErr("");
+          setPreview(URL.createObjectURL(selected));
+          setFile(selected);
+        }} />
+        <div className="soc-row">
+          <button type="button" className="mdp-btn" onClick={() => input.current?.click()}>{file ? "Replace" : "Add photo or video"}</button>
+          {file ? <button type="button" className="mdp-btn" onClick={() => {setPreview(""); setFile(null); setUpErr("");}}>Remove</button> : "Up to 10 MB"}
         </div>
         <div className="soc-row" role="group" aria-label="Background colour">
           {BACKGROUNDS.map((c) => (
             <button key={c} type="button" className="soc-swatch" style={{ background: c }} aria-pressed={bg === c} aria-label={`Background ${c}`} onClick={() => setBg(c)} />
           ))}
         </div>
-        <label>
-          Photo or video (optional, up to 10 MB)
-          <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        </label>
-        <p className="mdp-muted soc-small">Visible to your followers for 24 hours. Only share content you have the right and consent to share.</p>
+        <p className="mdp-muted soc-small">Only share content you have the right and consent to share.</p>
         <ErrorBox error={upErr || act.error} />
-        <div className="soc-row">
+        <div className="soc-row story-actions">
           <button type="button" className="mdp-btn" onClick={() => onClose(false)}>
             Cancel
           </button>
@@ -142,6 +165,7 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
     [viewers, setViewers] = useState<{ user: UserCard; at: string }[] | null>(null);
   const g = groups[gi];
   const s = g?.stories[si];
+  const video = useRef<HTMLVideoElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const request = useRef(0);
   const [viewerError, setViewerError] = useState("");
@@ -173,6 +197,15 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
   }, [si, gi, groups]);
 
   useEffect(() => {
+    const player = video.current;
+    if (!player) return;
+    if (paused) player.pause();
+    else void player.play().catch(() => {
+      if (video.current === player && player.paused) setPaused(true);
+    });
+  }, [paused, s]);
+
+  useEffect(() => {
     const viewer = dialog.current;
     if (!viewer) return;
     viewer.showModal();
@@ -194,10 +227,10 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
   }, [paused, s, next]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (!dialog.current?.contains(e.target as Node)) return;
+      if (!dialog.current?.contains(e.target as Node) || e.target instanceof HTMLVideoElement) return;
       if (e.key === "ArrowRight") next();
       else if (e.key === "ArrowLeft") prev();
-      else if (e.key === " ") {
+      else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         setPaused((p) => !p);
       }
@@ -231,7 +264,15 @@ function StoryViewer({ groups, start, onClose }: { groups: Group[]; start: numbe
         <div className="soc-viewer-body">
           {s.hasMedia &&
             (s.mime?.startsWith("video/") ? (
-              <video src={`/api/stories/${s.id}/media`} autoPlay playsInline muted={false} onEnded={next} controls />
+              <video key={s.id} ref={video} src={`/api/stories/${s.id}/media`} playsInline controls
+                onPlay={() => setPaused(false)}
+                onPause={e => { if (!e.currentTarget.ended) setPaused(true); }}
+                onTimeUpdate={e => {
+                  const player = e.currentTarget;
+                  if (player.duration) setProgress(player.currentTime / player.duration);
+                }}
+                onEnded={next}
+              />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={`/api/stories/${s.id}/media`} alt={s.text || "Story image"} />

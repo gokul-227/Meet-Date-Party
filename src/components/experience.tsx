@@ -747,8 +747,15 @@ export default function Experience({
           <SavedHeader active="posts" counts={{ posts: postsPage?.items.length ?? 0 }} />
           {busy && !postsPage && <PostSkeleton count={2} />}
           {!busy && postsPage?.items.length === 0 && emptyFeed}
-          {feed}
-          {postsPage && postsPage.items.length < 2 && <SuggestedCreators />}
+          <div className="saved-reading">
+            {!!postsPage?.items.length && <div className="saved-stream">{feed}</div>}
+            {postsPage && postsPage.items.length < 2 && (
+              <aside className="saved-stream">
+                {!!postsPage.items.length && <Link className="saved-more" href="/feed">Find more posts to save →</Link>}
+                <SuggestedCreators />
+              </aside>
+            )}
+          </div>
         </div>
       ) : (
         feed

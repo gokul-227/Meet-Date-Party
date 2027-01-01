@@ -178,7 +178,8 @@ describe("stories", () => {
     expect(ids).toContain(live.body.id);
     expect(ids).not.toContain(old.id);
     expect((await call(C, "POST", `stories/${old.id}/view`)).status).toBe(404);
-    expect((await call(C, "POST", `stories/${live.body.id}/view`)).status).toBe(200);
+    const views = await Promise.all([1, 2].map(() => call(C, "POST", `stories/${live.body.id}/view`)));
+    expect(views.map(view => view.status)).toEqual([200, 200]);
     expect((await call(C, "GET", `stories/${live.body.id}/viewers`)).status).toBe(403);
     expect((await call(B, "GET", `stories/${live.body.id}/viewers`)).body.items).toHaveLength(1);
   });
