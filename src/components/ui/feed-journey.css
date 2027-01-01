@@ -1,0 +1,21 @@
+.ui-post[id] { scroll-margin-top: 88px; }
+.ui-post:target { outline: 3px solid var(--brand-text); }
+.feed-tools { display: flex; align-items: center; }
+.feed-tools [aria-pressed="true"], .ui-post__action[aria-expanded="true"] {
+  color: var(--brand-text);
+  background: var(--surface-hover);
+}
+:root:root .ui-post .ui-post__text--big[data-tone] {
+  display: block;
+  min-height: 0;
+  text-align: start;
+  padding: 20px;
+  font-size: clamp(20px, 2vw, 26px);
+  margin: 0 12px 8px;
+  border-radius: 16px;
+}
+.ui-post .ui-post__action { min-height: 44px; }
+.ui-post .post-comment-form { margin: 4px 0 12px; }
+@media (max-width: 480px) {
+  .ui-post .ui-post__action { gap: 4px; padding-inline: 2px; font-size: 14px; }
+}

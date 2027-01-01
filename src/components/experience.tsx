@@ -51,7 +51,6 @@ import {
   type MenuItem,
 } from "./ui";
 import {
-  Bookmark,
   Lock,
   Flag,
   Pencil,
@@ -345,7 +344,7 @@ export default function Experience({
         action={route === "/creator/posts" ? { label: "Create post", href: "/creator/posts/new" } : route === "/bookmarks" ? { label: "Browse feed", href: "/feed" } : { label: "Join a community", href: "/communities" }}
       >
         {route === "/creator/posts" ? "Your posts will appear here." : route === "/bookmarks"
-          ? "Choose Save post in the post options menu."
+          ? "Tap the bookmark beside a post to save it here."
           : "Join a community in your city to see posts here. Meanwhile, check what's happening near you above."}
       </EmptyState>
     </Card>
@@ -364,11 +363,6 @@ export default function Experience({
           }
         };
         const menu: MenuItem[] = [
-          {
-            label: p.bookmarked ? "Remove from saved" : "Save post",
-            icon: <Bookmark size={18} />,
-            onSelect: () => toggleSave(p),
-          },
           {
             label: "Report post",
             icon: <Flag size={18} />,
@@ -407,6 +401,9 @@ export default function Experience({
         return (
           <FeedPost
             key={p.id}
+            postId={p.id}
+            saved={p.bookmarked}
+            onSave={me ? () => toggleSave(p) : undefined}
             author={p.author}
             authorHref={p.author.hasPage ? "/" + p.author.username : undefined}
             meta={
@@ -464,28 +461,13 @@ export default function Experience({
             onComment={loadComments}
             // Only creators have a public page to link to.
             onShare={p.author.hasPage ? async () => {
-              const r = await shareLink("/" + p.author.username + "/posts", p.author.name);
+              const r = await shareLink("/" + p.author.username + "/posts#post-" + p.id, p.author.name);
               if (r === "copied") toast("Link copied to clipboard.", "success");
             } : undefined}
             menu={me ? menu : undefined}
           >
             {comments[p.id] && (
               <section aria-label="Comments">
-                {comments[p.id].length === 0 && <small>No comments yet. Be the first.</small>}
-                {comments[p.id].map((c) => (
-                  <div className="post-comment" key={c.id}>
-                    <UIAvatar user={c.author} size={32} />
-                    <div>
-                      <div className="post-comment__bubble">
-                        {c.author.hasPage ? <Link href={"/" + c.author.username}>{c.author.name}</Link> : <b>{c.author.name}</b>}
-                        {c.body}
-                      </div>
-                      <time className="post-comment__time" dateTime={String(c.createdAt)}>
-                        {timeAgo(c.createdAt)}
-                      </time>
-                    </div>
-                  </div>
-                ))}
                 {me && (
                   <form
                     className="post-comment-form"
@@ -512,6 +494,21 @@ export default function Experience({
                     <Button type="submit" variant="ghost" size="sm" aria-label="Post comment" loading={commentBusy === p.id} icon={<SendHorizontal size={18} />} />
                   </form>
                 )}
+                {comments[p.id].length === 0 && <small>No comments yet. Be the first.</small>}
+                {comments[p.id].map((c) => (
+                  <div className="post-comment" key={c.id}>
+                    <UIAvatar user={c.author} size={32} />
+                    <div>
+                      <div className="post-comment__bubble">
+                        {c.author.hasPage ? <Link href={"/" + c.author.username}>{c.author.name}</Link> : <b>{c.author.name}</b>}
+                        {c.body}
+                      </div>
+                      <time className="post-comment__time" dateTime={String(c.createdAt)}>
+                        {timeAgo(c.createdAt)}
+                      </time>
+                    </div>
+                  </div>
+                ))}
               </section>
             )}
           </FeedPost>
