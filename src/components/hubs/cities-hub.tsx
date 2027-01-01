@@ -1,4 +1,5 @@
 "use client";
+import { HeadArt } from "@/components/artwork/head-art";
 import "./hubs.css";
 import { useMemo, useState } from "react";
 import Image from "next/image";
@@ -138,6 +139,7 @@ export function CitiesHub({
             <h1>Cities</h1>
             <p>Pick a city to see real upcoming events, venues and local communities.</p>
           </div>
+          <HeadArt name="city" priority />
         </header>
 
         {!loadError && cities.length > 0 && (

@@ -721,6 +721,9 @@
   display: grid;
   place-items: center;
   min-height: clamp(360px, calc(100dvh - var(--topbar-h) - 92px), 640px);
+  /* An empty deck is a soft party tint with a drawing, not a blank white frame. */
+  background: var(--head-glow), var(--head-tint);
+  border: 1px solid var(--head-border);
 }
 .dt-keys {
   color: var(--text-2);

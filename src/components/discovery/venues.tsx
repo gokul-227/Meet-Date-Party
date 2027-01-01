@@ -1,4 +1,5 @@
 "use client";
+import { HeadArt } from "@/components/artwork/head-art";
 import "@/app/detail-pages.css";
 // Venues module: /venues (list + map split), /venues/favorites, /venues/new, /venues/:slug (tabbed venue page).
 import { useEffect, useMemo, useState } from "react";
@@ -99,6 +100,7 @@ export function VenueSearch({ me, presetCategories, title }: ModuleProps & { pre
             </Link>
           </AuthGate>
         </nav>
+        <HeadArt name="places" priority />
       </header>
       <div className={"vn-split" + (panel ? "" : " vn-collapsed")}>
         <section className="vn-panel" aria-label="Results">
@@ -596,6 +598,7 @@ function VenueFavorites({ me }: ModuleProps) {
     <div className="ev-page">
       <header className="mdp-page-head">
         <div className="ev-directory-title"><span className="ev-directory-icon ev-directory-pink" aria-hidden="true"><Heart size={21} /></span><div><span className="mdp-kicker">Your shortlist</span><h1>Saved places</h1><p className="mdp-muted">Places you saved for a future night out.</p></div></div>
+        <HeadArt name="places" priority />
       </header>
       {error && <ErrorBox error={error} retry={reload} />}
       {loading ? (

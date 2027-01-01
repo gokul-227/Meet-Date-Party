@@ -27,7 +27,7 @@ const ld = {
 export default function SafetyPage() {
   const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
   return (
-    <LegalArticle>
+    <LegalArticle art="safety">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <h1>Safety on Meet-Date-Party</h1>
       <p>

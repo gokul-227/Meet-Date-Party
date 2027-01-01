@@ -1,3 +1,4 @@
+import { HeadArt } from "@/components/artwork/head-art";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, Check, ChevronDown, ShieldCheck, Users } from "lucide-react";
@@ -52,7 +53,7 @@ function DatingPreview({ next }: { next: string }) {
       <PublicBar active="dating" returnTo={next} />
       <main id="main-content" className="pk-main">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", ...breadcrumbJsonLd([["Dating", "/dating"]]) }) }} />
-        <section className="pk-hero">
+        <section className="pk-hero pk-hero--vivid">
           <div className="pk-hero__copy">
             <span className="pk-hero__kicker">Dating · 18+ · Free during launch</span>
             <h1>Date people who go to the same things</h1>
@@ -73,6 +74,7 @@ function DatingPreview({ next }: { next: string }) {
               <Link href="/things-to-do">things to do</Link> without an account.
             </p>
           </div>
+          <HeadArt name="dating" priority />
         </section>
 
         <ul className="pk-cols pk-cols--3">

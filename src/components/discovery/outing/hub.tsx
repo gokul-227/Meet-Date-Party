@@ -1,4 +1,5 @@
 "use client";
+import { HeadArt } from "@/components/artwork/head-art";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -71,6 +72,7 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
             Create outing
           </Link>
         </div>
+        <HeadArt name="plans" priority />
       </header>
 
       {me &&

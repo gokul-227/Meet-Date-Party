@@ -1,4 +1,5 @@
 "use client";
+import { HeadArt } from "@/components/artwork/head-art";
 import type { ReactNode } from "react";
 import { Bookmark, CalendarDays } from "lucide-react";
 import { SuggestedCreators } from "../suggestions";
@@ -22,6 +23,7 @@ export function BookmarksPage({ count, children }: { count?: number; children: R
             Saved events and places
           </Button>
         </div>
+        <HeadArt name="plans" priority />
       </Card>
       {children}
       {count !== undefined && count < 2 && <SuggestedCreators />}

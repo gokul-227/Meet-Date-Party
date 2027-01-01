@@ -783,8 +783,10 @@
 
 .hub-comm-grid .hub-comm-card { border-top: 0; border-radius: var(--radius-card); }
 .hub-comm-card .hub-comm-banner { position: relative; isolation: isolate; align-items: flex-start; justify-content: flex-start; min-height: 84px; padding: 12px; overflow: hidden; }
-.hub-comm-banner__art { position: absolute; inset: 6px 12px 6px auto; z-index: -1; }
-.hub-comm-banner__art svg { display: block; width: auto; height: 100%; }
+.hub-comm-banner__cover { position: absolute; inset: 0; z-index: -1; background: var(--cat-grad, var(--hero-gradient)); }
+.hub-comm-banner__cover { display: flex; justify-content: flex-end; }
+.hub-comm-banner__cover svg { display: block; width: auto; height: 100%; flex: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
+.hub-comm-card .hub-comm-avatar { background: var(--cat-grad, var(--brand)); color: #fff; }
 .hub-cat-card .pk-topic { transform: translate(56px, 0) scale(.67); }
 .hub-comm-banner .hub-comm-banner__pill, .hub-comm-banner .hub-comm-banner__official { background: rgb(15 23 42 / 62%); font-size: 12px; }
 .hub-comm-card .hub-comm-top { margin-top: -32px; padding-top: 0; align-items: flex-end; }

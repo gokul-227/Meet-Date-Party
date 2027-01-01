@@ -2,6 +2,7 @@
 // Discover hub (phase 15): /discover (hub for the selected city), /discover/search?q= (tabbed global search),
 // /cities (featured cities) and /cities/:slug (hub for one city; readable aliases such as /cities/zurich-ch are
 // replaced by the canonical URL the API returns).
+import { HeadArt } from "@/components/artwork/head-art";
 import { AuthGate, GateButton, JoinCard } from "@/components/auth-gate";
 import { thingsToDoHref } from "@/lib/things-to-do";
 import "@/app/discovery-discover.css";
@@ -232,6 +233,7 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
         </div>
         <SearchBox initial="" citySlug={city?.slug} />
         <AdultToggle me={me} on={adult} set={setAdult} />
+        <HeadArt name="city" priority />
       </header>
       )}
       {!city && <CityPrompt path="/discover">See what&apos;s on near you, or browse everything below.</CityPrompt>}

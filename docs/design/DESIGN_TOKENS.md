@@ -125,3 +125,9 @@ These resolve to tokens so older CSS follows the theme. Do not use them in new c
 | `--mdp-night` | #1c1c1d (fixed dark, used for dark-only media frames) |
 
 The integrated dating screens inherit the application tokens. The separately built dating client keeps its palette in `modules/dating/src/client/styles.css`.
+
+## Visual layer (2027-01)
+- `--hero-gradient` (3 stops, white text 4.5:1 at each) for hero heads; `--hero-gradient-vivid` and `--night-gradient` are decorative only.
+- `--head-tint` + `--head-glow` + `--head-border`: page heads with a `HeadArt` drawing (artwork.css, `header:has(> .head-art)`).
+- `--cat-{pink,orange,violet,blue,green,amber}-{soft,fg,grad}`: six category colours; `fg` is AA on `soft` and on white.
+- `--shadow-hover`: cards that lift on hover.
