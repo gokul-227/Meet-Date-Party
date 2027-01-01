@@ -144,7 +144,7 @@
   }
   .pub-bar nav span {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
   }
   .pub-login,
   .pub-round {
@@ -193,7 +193,7 @@ html:has(.pub-bar) {
   box-shadow: 0 4px 12px rgb(0 0 0 / 22%);
   line-height: 1.05;
 }
-.ev-date-badge b { font-size: 10px; font-weight: 700; color: var(--danger); letter-spacing: 0.04em; }
+.ev-date-badge b { font-size: 12px; font-weight: 700; color: var(--danger); letter-spacing: 0.04em; }
 .ev-date-badge strong { font-size: 16px; font-weight: 700; padding: 0; }
 
 /* Legal pages: help-centre layout (top bar, left nav, article card). Tokens only. */

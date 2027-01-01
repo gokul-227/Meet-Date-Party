@@ -1305,14 +1305,9 @@ html[data-scheme="dark"] .adm-nav a[aria-current] > span {
   align-content: center;
   gap: 6px;
   padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--kpi-accent) 18%, var(--divider));
+  border: 0;
   background: var(--surface);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  transition: background-color .15s ease-out, box-shadow .15s ease-out;
-}
-.adm-kpi2:hover, .adm-kpi:hover {
-
   box-shadow: var(--shadow-card);
 }
 .adm-kpi2.adm-tone-ok { --kpi-accent: #22a34a; }
@@ -1357,7 +1352,7 @@ html[data-scheme="dark"] .adm-kpi strong {
   gap: 3px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
   flex: none;
@@ -1468,7 +1463,7 @@ html[data-scheme="dark"] .adm-card-tile {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
   padding: 3px 10px;
@@ -1536,10 +1531,7 @@ html[data-scheme="dark"] .adm-card-tile {
 }
 
 /* Dense, readable admin data surfaces. */
-.adm-table-wrap { border: 1px solid var(--divider-soft); }
-.adm-table th { color: var(--text-2); background: var(--surface-2); }
-.adm-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--surface-2) 48%, var(--surface)); }
-.adm-table tbody tr:hover td { background: var(--surface-hover); }
+.adm-table th { color: var(--text-2); background: var(--surface); }
 .adm-st {
   display: inline-flex;
   align-items: center;
@@ -1660,7 +1652,7 @@ html[data-scheme="dark"] .adm-shell .adm-subnav a[aria-current] {
     box-shadow: 0 -1px 8px rgba(0, 0, 0, 0.12);
   }
   .adm-tabs > * { min-height: 48px; }
-  .adm-tabs span { display: block; font-size: 11px; line-height: 1.1; }
+  .adm-tabs span { display: block; font-size: 12px; line-height: 1.1; }
   .adm-tabs > a, .adm-tabs > button { flex-direction: column; gap: 2px; padding: 6px 2px; }
   .adm-tabs > a[aria-current], .adm-tabs > button[aria-current] { color: var(--brand-text); border-bottom-color: transparent; }
   .adm-main { padding: 12px 12px calc(84px + env(safe-area-inset-bottom)); }
@@ -1669,9 +1661,9 @@ html[data-scheme="dark"] .adm-shell .adm-subnav a[aria-current] {
   .adm-welcome__actions .ui-btn { min-height: 44px; }
 }
 
-/* Empty states: compact, colourful, illustrated */
+/* Empty states: compact and illustrated, no box inside the card */
 .adm-shell .ui-empty {
-  border: 1px dashed color-mix(in srgb, var(--brand) 32%, var(--divider));
+  border: 0;
   background: var(--surface);
   border-radius: var(--radius-card);
   padding: 20px 18px;
@@ -1687,10 +1679,7 @@ html[data-scheme="dark"] .adm-shell .adm-subnav a[aria-current] {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--surface-2);
-  border: 1px dashed color-mix(in srgb, var(--adm-accent, var(--brand)) 28%, var(--divider));
+  padding: 12px 0;
 }
 .adm-empty-compact svg { width: 18px; height: 18px; flex: none; }
 .adm-empty-compact p { margin: 0; font-size: 13px; color: var(--text-2); }
@@ -1750,7 +1739,7 @@ html[data-scheme="dark"] .adm-shell .adm-subnav a[aria-current] {
   fill: var(--text-1);
 }
 .adm-donut-sub {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
   fill: var(--text-2);
 }
@@ -1983,9 +1972,9 @@ html[data-scheme="dark"] .adm-login {
 .adm-held { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
 .adm-held li { display: grid; gap: 4px; min-width: 0; }
 .adm-held p { margin: 0; overflow-wrap: anywhere; }
-.adm-photos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+.adm-photos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
 .adm-photos li { display: grid; gap: 6px; align-content: start; }
-.adm-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--surface-3); }
+.adm-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--surface-3); }
 .adm-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .adm-tags li { padding: 6px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); }
 .adm-tags strong { color: var(--text-1); }

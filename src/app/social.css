@@ -1021,7 +1021,7 @@ body.mdp-noscroll {
     border-radius: 0;
     background: transparent;
     color: var(--text-2);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
   }
   /* Icon tabs: the names are for screen readers (aria-label), as on the computer top bar. */

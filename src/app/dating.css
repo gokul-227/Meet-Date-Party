@@ -2342,7 +2342,7 @@
   position: absolute;
   top: var(--space-6);
   left: var(--space-4);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.15em;
   color: var(--text-2);
