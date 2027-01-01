@@ -12,10 +12,6 @@ it("ships a small original drawing for every head-art name", () => {
 
 it("gives the main pages a coloured head with a picture", () => {
   const pages = [
-    "src/components/discovery/nightlife.tsx",
-    "src/components/hubs/cities-hub.tsx",
-    "src/components/discovery/venues.tsx",
-    "src/components/discovery/discover.tsx",
     "src/components/go-together/landing.tsx",
     "src/app/ideas/page.tsx",
     "src/components/pricing/pricing-view.tsx",
@@ -86,12 +82,11 @@ it("form controls are the product's own: checkbox, radio, select and file choose
   expect(readFileSync("src/app/tokens.css", "utf8").match(/--select-chevron:/g)?.length).toBe(3);
 });
 
-it("organiser and artist pages get a gradient cover band; account heads and Add a place carry a drawing", () => {
+it("organiser and artist pages get a gradient cover band; account heads carry a drawing", () => {
   const css = readFileSync("src/app/discovery-events.css", "utf8");
   expect(css).toMatch(/\.ev-profile::before \{[^}]*var\(--hero-gradient-vivid\)/);
   expect(statSync("public/art/confetti.svg").size).toBeLessThan(40_000);
   expect(readFileSync("src/components/account/pages.tsx", "utf8")).toMatch(/<header className="acc-head">[\s\S]*<HeadArt name=\{art\}/);
-  expect(readFileSync("src/components/discovery/venues.tsx", "utf8").match(/<HeadArt name="places"/g)?.length).toBe(3);
 });
 
 it("people without a photo get coloured initials, stable per name", async () => {

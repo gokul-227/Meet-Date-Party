@@ -16,7 +16,7 @@ import { ArrowLeft, ArrowRight, CalendarPlus, Check, ImagePlus, MapPin, Ticket, 
 import { upload } from "@/components/workspace-forms";
 import { eventPicturePath } from "@/lib/media/event-picture";
 import { eventCover, eventCoverCategory } from "@/lib/media/covers";
-import { NeedSignIn, Status, genreLabel, useApi, whenText, type VenueItemT } from "./ev-common";
+import { Loading, NeedSignIn, Status, genreLabel, useApi, whenText, type VenueItemT } from "./ev-common";
 
 export type EventFormValue = {
   title: string;
@@ -386,6 +386,7 @@ export function EventForm({ steps = false, initial, submitLabel, onSubmit, cityL
           Venue
           <select name="venueId" value={v.venueId} onChange={(e) => set({ venueId: e.target.value })} disabled={!v.city}>
             <option value="">Not listed (type the place below)</option>
+            {v.venueId && !venues.some((x) => x.id === v.venueId) && <option value={v.venueId}>{v.venueName || "Chosen place"}</option>}
             {venues.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
@@ -526,7 +527,11 @@ export function EventForm({ steps = false, initial, submitLabel, onSubmit, cityL
 
 export function EventCreate({ me }: ModuleProps) {
   const city = useCity();
-  const group = useSearchParams().get("community") ?? "";
+  const params = useSearchParams();
+  const group = params.get("community") ?? "";
+  // "Host something here" on a place page: the place is already filled in (it must be in the selected city).
+  const at = params.get("venue") ?? "";
+  const { data: spot, loading: finding } = useApi<VenueItemT & { city: { slug: string; name: string } }>(at && me ? `venues/${encodeURIComponent(at)}` : null);
   const { data: community } = useApi<{ name: string; myStatus: string | null }>(group && me ? `communities/${encodeURIComponent(group)}` : null);
   const [draft, setDraft] = useState(() => emptyForm(null));
   const [done, setDone] = useState<{ id: string; slug: string; status: string; inviteUrl: string | null } | null>(null);
@@ -607,9 +612,12 @@ export function EventCreate({ me }: ModuleProps) {
         <CalendarPlus size={20} aria-hidden="true" />
         <span>Many events, or your own calendar? <Link href="/events/import">Add them all at once</Link></span>
       </p>
+      {finding ? (
+        <Loading label="Loading the place" />
+      ) : (
       <EventForm
         steps
-        initial={draft}
+        initial={spot && spot.city.slug === city?.slug ? { ...draft, city: spot.city.slug, cityName: spot.city.name, venueId: spot.id, venueName: spot.name } : draft}
         city={city}
         onChange={setDraft}
         submitLabel="Publish event"
@@ -619,6 +627,7 @@ export function EventCreate({ me }: ModuleProps) {
           window.scrollTo(0, 0); // The button is at the bottom of a long form; the result starts at the top.
         }}
       />
+      )}
     </CreatePage>
   );
 }

@@ -256,34 +256,19 @@ export function rsvpFeedback(status: string | null): Feedback {
 
 export function VenueCard({ v, selected, onSelect, href }: { v: VenueItemT; selected?: boolean; onSelect?: () => void; href?: string }) {
   return (
-    <article className={"vn-card" + (selected ? " vn-selected" : "")} onMouseEnter={onSelect}>
-      <div className="vn-thumb">
-        <RemoteImg src={venueCover(v).src} width={80} height={80} sizes="80px" />
-      </div>
-      <div className="vn-card-body">
-        <Link href={href ?? `/venues/${v.slug}`}>
-          <strong>{v.name}</strong>
-        </Link>
-        <span className="mdp-muted">
-          {venueCategoryLabel(v.category)}
-          {v.priceLevel ? ` · ${"€".repeat(v.priceLevel)}` : ""}
-          {v.neighborhood ? ` · ${v.neighborhood}` : ""}
-          {v.distanceKm != null ? ` · ${v.distanceKm} km` : ""}
+    <Link className={"goj-plan vn-card" + (selected ? " vn-selected" : "")} href={href ?? `/venues/${v.slug}`} onMouseEnter={onSelect} onFocus={onSelect}>
+      <RemoteImg src={venueCover(v).src} fill sizes="(max-width: 600px) 100vw, 400px" />
+      {v.openNow !== null && <em className={v.openNow ? "vn-is-open" : undefined}>{v.openNow ? "Open now" : "Closed now"}</em>}
+      <strong>{v.name}</strong>
+      <span>
+        {[venueCategoryLabel(v.category), v.priceLevel ? "€".repeat(v.priceLevel) : "", v.neighborhood, v.distanceKm != null ? `${v.distanceKm} km` : "", v.adultOnly ? "18+" : ""].filter(Boolean).join(", ")}
+      </span>
+      {v.ratingCount > 0 && (
+        <span className="vn-rate">
+          <Star size={16} aria-hidden className="vn-star" /> {v.ratingAvg.toFixed(1)} ({v.ratingCount})
         </span>
-        <span className="ev-line">
-          {v.ratingCount > 0 ? (
-            <>
-              <Star size={14} aria-hidden className="vn-star" /> {v.ratingAvg.toFixed(1)} <span className="mdp-muted">({v.ratingCount})</span>
-            </>
-          ) : (
-            <span className="mdp-muted">No reviews yet</span>
-          )}
-          <OpenBadge open={v.openNow} />
-          {v.adultOnly && <span className="mdp-badge mdp-adult">18+</span>}
-        </span>
-        {v.address && <address className="mdp-muted">{v.address}</address>}
-      </div>
-    </article>
+      )}
+    </Link>
   );
 }
 
