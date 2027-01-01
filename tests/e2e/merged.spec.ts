@@ -125,7 +125,7 @@ test("one shared login opens dating enrollment and preserves creator navigation"
     .click();
   await page.goto("/dating/onboarding");
   await expect(
-    page.getByRole("heading", { name: "Welcome", exact: true }),
+    page.getByRole("heading", { name: "Start with you", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "People", exact: true }),

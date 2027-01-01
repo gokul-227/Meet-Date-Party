@@ -77,6 +77,33 @@ const page = (r: FastifyRequest) => {
     .parse(r.query);
   return [p.limit, p.offset];
 };
+/** Everything Discover needs before a profile may be shown: same rule for publishing and for the photo check. */
+export async function readyToPublish(q: typeof query, userId: string) {
+  return Boolean(
+    (
+      await q(
+        `SELECT 1 FROM profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1 AND u.email_verified AND p.name<>'' AND p.bio<>''
+         AND p.location_consent AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND cardinality(p.interests)>0
+         AND EXISTS(SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='approved')`,
+        [userId],
+      )
+    ).rowCount,
+  );
+}
+/** True when the only thing missing is the staff check of a photo that is already uploaded. */
+export async function onlyPhotoWaiting(q: typeof query, userId: string) {
+  return Boolean(
+    (
+      await q(
+        `SELECT 1 FROM profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1 AND u.email_verified AND p.name<>'' AND p.bio<>''
+         AND p.location_consent AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND cardinality(p.interests)>0
+         AND EXISTS(SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='pending')
+         AND NOT EXISTS(SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='approved')`,
+        [userId],
+      )
+    ).rowCount,
+  );
+}
 export async function notify(
   q: typeof query,
   user: string,
@@ -537,6 +564,8 @@ export async function buildApp(
     .strict();
   route("PATCH", "/profile/me", async (r: FastifyRequest, _p: any, u: any) => {
     const d = profileSchema.parse(body(r));
+    let waiting: "photo" | null = null,
+      published = false;
     // Store only an approximate position (about 11 km), never the device's exact coordinates.
     for (const k of ["latitude", "longitude"] as const)
       if (typeof d[k] === "number") d[k] = Math.round(d[k] * 10) / 10;
@@ -561,42 +590,25 @@ export async function buildApp(
         "UPDATE profiles SET latitude=NULL,longitude=NULL WHERE user_id=$1 AND NOT location_consent",
         [u.id],
       );
-      const p = (await q("SELECT * FROM profiles WHERE user_id=$1", [u.id]))
-        .rows[0];
-      const ready =
-        u.email_verified &&
-        p.name &&
-        p.bio &&
-        p.location_consent &&
-        p.latitude !== null &&
-        p.longitude !== null &&
-        p.interests.length &&
-        (
-          await q(
-            "SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='approved'",
-            [u.id],
-          )
-        ).rowCount;
-      if (
-        d.complete &&
-        !ready &&
-        (
-          await q(
-            "SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='pending' AND NOT EXISTS(SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='approved')",
-            [u.id],
-          )
-        ).rowCount
-      )
-        fail(400, "Your photo is still being checked. We'll notify you when it's live, then you can publish your profile.");
-      if (d.complete && !ready)
+      const ready = await readyToPublish(q, u.id);
+      if (d.complete && !ready) {
+        // Everything but the photo check is done: remember the wish to publish (step 13). Approving the photo
+        // then publishes the profile (see /admin/photos/:id), so the member does not have to come back.
+        if (await onlyPhotoWaiting(q, u.id)) {
+          await q("UPDATE profiles SET onboarding_step=13,complete=false WHERE user_id=$1", [u.id]);
+          waiting = "photo";
+          return;
+        }
         fail(
           400,
           "Verify your email and add your name, bio, location, interests and photo first",
         );
+      }
       if (!ready)
         await q("UPDATE profiles SET complete=false WHERE user_id=$1", [u.id]);
+      published = Boolean(ready && (d.complete || (await q("SELECT complete FROM profiles WHERE user_id=$1", [u.id])).rows[0]?.complete));
     });
-    return { ok: true };
+    return { ok: true, complete: published, waiting };
   });
   route(
     "PATCH",
@@ -1675,7 +1687,15 @@ export async function buildApp(
           "account",
           "Your photo review has been updated",
         );
-        if (d.status === "approved") void mirrorToBell(photo.user_id, "photo");
+        if (d.status === "approved") {
+          void mirrorToBell(photo.user_id, "photo");
+          // The member already asked to publish and only this check was missing: the profile goes live now.
+          const asked = (await q("SELECT onboarding_step>=13 AND NOT complete AS go FROM profiles WHERE user_id=$1", [photo.user_id])).rows[0]?.go;
+          if (asked && (await readyToPublish(q, photo.user_id))) {
+            await q("UPDATE profiles SET complete=true,updated_at=now() WHERE user_id=$1", [photo.user_id]);
+            await notify(q, photo.user_id, "account", "Your dating profile is live. People can now find you in Discover.");
+          }
+        }
       });
       await staffLog(u, "photo." + d.status, id(r), d.reason);
       return { ok: true };

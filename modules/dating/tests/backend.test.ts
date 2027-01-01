@@ -1021,6 +1021,41 @@ try {
       else process.env.STRIPE_WEBHOOK_SECRET = secret;
     }
   });
+  await test("publishing while the photo waits for review goes live when staff approve the photo", async () => {
+    const w = await create("waits-for-photo");
+    await photo(w, false);
+    const details = {
+      name: "Robin",
+      bio: "Synthetic profile waiting for its photo review.",
+      city: "Berlin",
+      latitude: 52.52,
+      longitude: 13.405,
+      location_consent: true,
+      interests: ["Art"],
+    };
+    const r = await req("PATCH", "/profile/me", { ...details, complete: true, onboarding_step: 13 }, w.cookie);
+    assert.equal(r.statusCode, 200, r.body);
+    assert.deepEqual([r.json().complete, r.json().waiting], [false, "photo"]);
+    const saved = (await req("GET", "/profile/me", undefined, w.cookie)).json();
+    assert.equal(saved.bio, details.bio, "typed details are kept while the photo waits");
+    assert.equal(saved.complete, false, "not visible before the photo is approved");
+    // Missing details still answer with what to add.
+    const other = await create("waits-missing-bio");
+    await photo(other, false);
+    const missing = await req("PATCH", "/profile/me", { ...details, bio: "", complete: true }, other.cookie);
+    assert.equal(missing.statusCode, 400);
+    await req(
+      "PATCH",
+      "/admin/photos/" + w.photo,
+      { status: "approved", reason: "Controlled photo review" },
+      d.cookie,
+    ).then((x) => assert.equal(x.statusCode, 200, x.body));
+    const live = (await req("GET", "/profile/me", undefined, w.cookie)).json();
+    assert.equal(live.complete, true, "approval publishes the profile");
+    assert.ok(
+      (await query("SELECT 1 FROM notifications WHERE user_id=$1 AND body LIKE 'Your dating profile is live%'", [w.id])).rowCount,
+    );
+  });
   await test("photo moderation hook fails closed in production and manual reviews are audited", async () => {
     const mode = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
