@@ -16,10 +16,11 @@ import { callbackOrigin, workosActive } from "@/lib/workos";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(
+export async function POST(
   req: Request,
   ctx: { params: Promise<{ provider: string }> },
 ) {
+  if (req.headers.get("origin") !== callbackOrigin(req)) return new NextResponse(null, { status: 403 });
   const { provider } = await ctx.params;
   const origin = appOrigin(req.url);
   if (!isProvider(provider))
@@ -30,7 +31,7 @@ export async function GET(
     u.searchParams.set("provider", provider);
     const next = new URL(req.url).searchParams.get("next");
     if (next) u.searchParams.set("next", next);
-    return NextResponse.redirect(callbackOrigin(req) + u.pathname + u.search, 303);
+    return NextResponse.redirect(callbackOrigin(req) + u.pathname + u.search, 307);
   }
   const creds = providerCredentials(provider);
   if (!creds)

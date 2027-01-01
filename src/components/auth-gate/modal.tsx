@@ -68,7 +68,7 @@ export function SignupModal({
     }
     const first =
       d?.querySelector<HTMLElement>('input[type="email"]') ??
-      d?.querySelector<HTMLElement>(".gate-oauth a") ??
+      d?.querySelector<HTMLElement>(".gate-oauth button") ??
       d?.querySelector<HTMLElement>(FOCUSABLE);
     first?.focus();
     document.body.classList.add("mdp-noscroll");
@@ -140,15 +140,13 @@ export function SignupModal({
           <>
             <div className="gate-oauth">
               {providers.map((p) => (
-                <a
-                  key={p.id}
+                <form key={p.id} method="post" action={`/api/auth/oauth/${p.id}/start?next=${next}`}><button type="submit"
                   className="ui-btn ui-btn--secondary ui-btn--lg ui-btn--block gate-provider"
-                  href={`/api/auth/oauth/${p.id}/start?next=${next}`}
                   onClick={() => trackGate("started", req.action, { method: p.id })}
                 >
                   <ProviderIcon id={p.id} />
                   Continue with {p.label}
-                </a>
+                </button></form>
               ))}
             </div>
             <p className="acc-divider gate-divider" role="separator">

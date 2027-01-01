@@ -477,7 +477,7 @@ export function CommunitiesHub({
             <section className="hub-rail-card hub-rail-join">
               <h3>Join free to take part</h3>
               <p>Post, chat and get invited to meetups. No password needed.</p>
-              <Link className="hub-btn hub-btn--primary" href={`/register${nextQuery("/communities")}`}>
+              <Link className="hub-btn hub-btn--primary" rel="nofollow" href={`/register${nextQuery("/communities")}`}>
                 Join free
               </Link>
               <Link className="hub-btn" href={`/login${nextQuery("/communities")}`}>

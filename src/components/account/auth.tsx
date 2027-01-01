@@ -425,7 +425,7 @@ export function AuthPanel({
           {body}
           <div className="acc-auth__links">
             {route === "/login" ? (
-              <Link className="acc-link" href={"/register" + nextQ}>
+              <Link className="acc-link" rel="nofollow" href={"/register" + nextQ}>
                 New here? Create an account
               </Link>
             ) : route === "/register" ? (

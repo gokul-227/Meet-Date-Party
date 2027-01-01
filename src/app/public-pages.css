@@ -1354,13 +1354,13 @@ body .gate-bar.gate-bar--invite {
   min-height: 32px;
 }
 .gate-card .gate-provider,
-.pub-panel .acc-oauth a {
+.pub-panel .acc-oauth button {
   background: var(--surface-3);
   border: 0;
   color: var(--text-1);
 }
 .gate-card .gate-provider:hover,
-.pub-panel .acc-oauth a:hover {
+.pub-panel .acc-oauth button:hover {
   background: var(--surface-hover);
 }
 :is(.pub-panel, .gate-card, .gate-bar, .acc-auth__card:has(.acc-code)) .ui-btn {

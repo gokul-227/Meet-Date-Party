@@ -23,7 +23,7 @@ export default function HelpPage() {
       <h2 id="account">Account and sign-in</h2>
       <h3>How do I create an account?</h3>
       <p>
-        Choose <Link href="/register">Join</Link>, enter your email address and confirm it with the code we send you. You
+        Choose <Link rel="nofollow" href="/register">Join</Link>, enter your email address and confirm it with the code we send you. You
         can also continue with Google or Microsoft. You must be 18 or older, and you confirm that and accept the{" "}
         <Link href="/terms">Terms</Link> before your account is ready.
       </p>

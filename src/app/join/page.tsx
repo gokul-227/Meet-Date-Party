@@ -69,7 +69,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
                   {inviter ? (
                     <p>
                       {inviter.name} will see that you joined. You can switch that off in the last step, or{" "}
-                      <Link className="pk-link" href={`/register${target === "/home" ? "" : `?next=${encodeURIComponent(target)}`}`}>
+                      <Link className="pk-link" rel="nofollow" href={`/register${target === "/home" ? "" : `?next=${encodeURIComponent(target)}`}`}>
                         join without the invite
                       </Link>
                       .

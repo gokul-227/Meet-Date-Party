@@ -201,7 +201,7 @@ export async function LandingLive() {
               <strong>Going out this week?</strong> Sign up free to save events,
               join city communities and find people to go with.
             </p>
-            <Link className="ui-btn ui-btn--primary ui-btn--lg" href="/register">
+            <Link className="ui-btn ui-btn--primary ui-btn--lg" rel="nofollow" href="/register">
               Join free
             </Link>
           </div>
