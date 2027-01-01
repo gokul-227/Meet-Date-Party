@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const hasGpg = spawnSync("gpg", ["--version"]).status === 0;
 const script = join(process.cwd(), "ops/vm/backup/backup.sh");
 let root = "";
-let env: NodeJS.ProcessEnv = {};
+let env: Record<string, string | undefined> = {};
 
 // rclone stand-in: "b2:" maps to a local folder. Supports the subcommands backup.sh uses.
 const RCLONE = `#!/bin/sh
@@ -29,7 +29,7 @@ esac
 `;
 
 function run(...args: string[]) {
-  return spawnSync("sh", [script, ...args], { env, encoding: "utf8" });
+  return spawnSync("sh", [script, ...args], { env: env as NodeJS.ProcessEnv, encoding: "utf8" });
 }
 
 beforeAll(() => {
