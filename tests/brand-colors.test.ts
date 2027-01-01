@@ -41,3 +41,8 @@ it("dark theme accent text is readable on dark surfaces", () => {
   expect(ratio(text, "#1c1c1d")).toBeGreaterThanOrEqual(4.5);
   expect(ratio("#ffffff", hover)).toBeGreaterThanOrEqual(4.5);
 });
+
+it("uses the create-button gradient on the section Create buttons", () => {
+  const css = readFileSync("src/app/social.css", "utf8");
+  expect(css).toMatch(/\.mdp-module__create\.ui-btn--soft,\n\.mdp-modulebar__create \{\n  background: var\(--brand-gradient-strong\);/);
+});

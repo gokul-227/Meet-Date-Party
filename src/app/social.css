@@ -423,6 +423,16 @@ body.mdp-noscroll {
   width: calc(100% - 16px);
   margin: var(--space-2) 8px 0;
 }
+/* The create button is the one place (besides heroes) that wears the party gradient; every stop keeps white text AA. */
+.mdp-module__create.ui-btn--soft,
+.mdp-modulebar__create {
+  background: var(--brand-gradient-strong);
+  color: var(--on-brand);
+}
+.mdp-module__create.ui-btn--soft:hover {
+  background: var(--brand-gradient-strong);
+  filter: brightness(0.92);
+}
 .mdp-module__cats {
   margin: var(--space-4) 8px 0;
   padding-top: var(--space-3);
@@ -928,7 +938,7 @@ body.mdp-noscroll {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: var(--brand);
+    background: var(--brand-gradient-strong);
     color: var(--on-brand);
   }
   .mdp-modulebar__create span {
