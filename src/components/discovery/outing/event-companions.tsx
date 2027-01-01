@@ -35,6 +35,13 @@ export function EventCompanions({
     );
     if (r) setSent((s) => ({ ...s, [userId]: r.outingId }));
   }
+  // B5: becoming findable used to take three settings on two pages; this does all three at once.
+  async function wantCompany() {
+    if (!data?.me) return;
+    if (!data.me.optedIn && !(await act.run("profile/me", { showInGoTogether: true }))) return;
+    const status = data.me.rsvp && ["GOING", "INTERESTED"].includes(data.me.rsvp.status) ? data.me.rsvp.status : "INTERESTED";
+    if (await act.run(`events/${eventId}/rsvp`, { status, lookingForCompany: true })) reload();
+  }
   return (
     <div className="soc-page">
       <header className="mdp-page-head">
@@ -79,10 +86,15 @@ export function EventCompanions({
       {me &&
         data.me &&
         (!data.me.optedIn || !data.me.rsvp?.lookingForCompany) && (
-          <div className="mdp-card soc-note">
-            To appear here yourself: turn on “Show me in Go Together” in{" "}
-            <Link href="/go-together/settings">your profile</Link>, then RSVP to
-            the event and tick “looking for company”.
+          <div className="mdp-card soc-note gt-optin">
+            <p>
+              Want company too? One tap shows you here to people going to this event: it turns on “Show me in Go
+              Together” and marks you as interested and looking for company. Your location is never shown. Change it
+              any time in <Link href="/go-together/settings">your Go Together profile</Link>.
+            </p>
+            <button className="mdp-btn mdp-primary" disabled={act.busy} onClick={wantCompany}>
+              I want company for this event
+            </button>
           </div>
         )}
       <ErrorBox error={act.error} />

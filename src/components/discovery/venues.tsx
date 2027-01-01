@@ -8,6 +8,7 @@ import { CoverCredit } from "@/components/cover-credit";
 import { coverAlt, venueCover, type ImageCredit } from "@/lib/media/covers";
 import { CalendarDays, Copy, Heart, Navigation, Share2, Star, MapPin, Globe, Phone, Clock} from "lucide-react";
 import { api } from "@/lib/client";
+import { ReportButton } from "@/components/safety/report-or-block";
 import { AuthGate, GateButton, JoinCard, useGateReplayed, useRequireAuth } from "@/components/auth-gate";
 import { VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
@@ -340,6 +341,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
             <button className="mdp-btn" onClick={() => setTab("nearby")}>
               <Star size={18} aria-hidden /> Nearby
             </button>
+            {me && <ReportButton targetType="VENUE" targetId={v.id} />}
           </div>
         </div>
 

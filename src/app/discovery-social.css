@@ -362,3 +362,5 @@
   .soc-row > .soc-answer { flex: 1 0 100%; padding-inline-start: 52px; }
   .soc-answer > .mdp-btn { flex: 1; }
 }
+.gt-optin { display: grid; gap: 12px; justify-items: start; }
+.gt-optin p { margin: 0; }
