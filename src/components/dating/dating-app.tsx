@@ -14,16 +14,12 @@ import {
   Heart,
   Shield,
   Star,
-  LogOut,
-  ChevronRight,
   Check,
   ArrowRight,
   MapPin,
-  Trash2,
 } from "lucide-react";
-import { api, post, patch, remove, profileLoadFailure, type Profile } from "./api";
+import { api, post, remove, profileLoadFailure, type Profile } from "./api";
 import {
-  MessageFirstSetting,
   VerificationPanel,
   SafetyTips,
   DatePlans,
@@ -34,6 +30,7 @@ import { SocialShell, type SocialUser } from "../social-shell";
 import { DatingContext, SocialContext, useApp, useLoad } from "./context";
 import { ProfileSetup } from "./profile-setup";
 import { OwnProfile } from "./own-profile";
+import { DatingSettings } from "./dating-settings";
 import { Chats } from "./chat";
 import { Likes } from "./likes";
 import { Matches } from "./matches";
@@ -152,17 +149,6 @@ const old = (screen: React.ReactNode) => (
   <div className="dating-app">{screen}</div>
 );
 function Shell() {
-  const nextRouter = useNextRouter();
-  const { reload } = useApp();
-  const logout = async () => {
-    await fetch("/api/auth/logout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    });
-    await reload();
-    nextRouter.push("/login");
-  };
   return (
     <DatingShell>
       <Routes>
@@ -178,13 +164,13 @@ function Shell() {
         <Route path="preferences" element={<Preferences />} />
         <Route
           path="settings"
-          element={old(<SettingsPage onLogout={logout} />)}
+          element={<DatingSettings />}
         />
         <Route path="notifications" element={<ToNotifications />} />
         <Route path="plans" element={old(<Plans />)} />
         <Route path="checkout" element={old(<Checkout />)} />
         <Route path="safety" element={old(<Safety />)} />
-        <Route path="account" element={old(<Account />)} />
+        <Route path="account" element={<DatingSettings at="account" />} />
         <Route
           path="*"
           element={
@@ -267,93 +253,6 @@ function Confirm({
     />
   );
 }
-function SettingsPage({ onLogout }: { onLogout: () => Promise<void> }) {
-  const { me, reload } = useApp();
-  const [error, setError] = useState("");
-  async function update(d: unknown) {
-    try {
-      await patch("/profile/me", d);
-      await reload();
-    } catch (e: any) {
-      setError(e.message);
-    }
-  }
-  return (
-    <>
-      <Heading title="Dating settings" sub="Who can see you, and what we tell you about." />
-      <div className="form-panel">
-        <h2>Privacy & discovery</h2>
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={me!.visible}
-            onChange={(e) => update({ visible: e.target.checked })}
-          />
-          Show me in discovery
-        </label>
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={me!.hide_distance}
-            onChange={(e) => update({ hide_distance: e.target.checked })}
-          />
-          Hide my distance
-        </label>
-        <MessageFirstSetting me={me!} update={update} />
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={me!.location_consent}
-            onChange={(e) => update({ location_consent: e.target.checked })}
-          />
-          Location consent
-        </label>
-        <Link to="/profile/edit">Update location and profile</Link>
-        <h2>Notifications</h2>
-        {["match", "message", "like", "account"].map((k) => (
-          <label className="check-row" key={k}>
-            <input
-              type="checkbox"
-              checked={me!.notification_preferences[k]}
-              onChange={(e) =>
-                update({
-                  notification_preferences: {
-                    ...me!.notification_preferences,
-                    [k]: e.target.checked,
-                  },
-                })
-              }
-            />
-            {{ match: "New matches", message: "New messages", like: "New likes", account: "Account updates" }[k]}
-          </label>
-        ))}
-        <div className="settings-links">
-          <Link to="/preferences">
-            Discovery preferences <ChevronRight size={18} />
-          </Link>
-          <Link to="/plans">
-            Membership & billing <ChevronRight size={18} />
-          </Link>
-          <Link to="/safety">
-            Safety & blocked people <ChevronRight size={18} />
-          </Link>
-          <Link to="/account">
-            Account management <ChevronRight size={18} />
-          </Link>
-        </div>
-        <ErrorNote error={error} />
-        <button
-          className="outline"
-          onClick={() => onLogout().catch((e) => setError(e.message))}
-        >
-          <LogOut size={17} />
-          Log out
-        </button>
-      </div>
-    </>
-  );
-}
-/** Where each kind of dating notification leads. */
 /** Dating news is in the one notifications list; old links open it on the Dating filter. */
 function ToNotifications() {
   const router = useNextRouter();
@@ -635,61 +534,6 @@ function Safety() {
               setConfirm(false);
               setMessage("Member blocked.");
               await reload();
-            } catch (e: any) {
-              setError(e.message);
-              setConfirm(false);
-            }
-          }}
-        />
-      )}
-    </>
-  );
-}
-function Account() {
-  const { me } = useApp();
-  const accountRouter = useNextRouter();
-  const [error, setError] = useState(""),
-    [confirm, setConfirm] = useState(false),
-    [pw, setPw] = useState("");
-  return (
-    <>
-      <Heading title="Dating account" />
-      <div className="form-panel">
-        <p>{me!.email}</p>
-        <p>Email {me!.email_verified ? "verified" : "awaiting verification"}</p>
-        <h2>Delete dating profile</h2>
-        <p>
-          This hides your dating profile and ends your matches. Your
-          Meet-Date-Party account remains available. Some records are retained
-          for safety and billing obligations.
-        </p>
-        <label>
-          Type DELETE to confirm
-          <input
-            type="text"
-            autoComplete="off"
-            value={pw}
-            onChange={(e) => setPw(e.target.value)}
-          />
-        </label>
-        <ErrorNote error={error} />
-        <button
-          className="danger"
-          disabled={pw !== "DELETE"}
-          onClick={() => setConfirm(true)}
-        >
-          <Trash2 size={18} aria-hidden="true" /> Delete dating profile
-        </button>
-      </div>
-      {confirm && (
-        <Confirm
-          title="Delete your dating profile?"
-          text="Your dating profile is hidden right away and permanently deleted after 30 days (photos, matches, likes, date of birth; messages you sent show as 'Message deleted'). You can restore it from the dating page until then. Your Meet-Date-Party account remains available."
-          onCancel={() => setConfirm(false)}
-          onConfirm={async () => {
-            try {
-              await remove("/account", { confirmation: "DELETE" });
-              accountRouter.push("/settings");
             } catch (e: any) {
               setError(e.message);
               setConfirm(false);

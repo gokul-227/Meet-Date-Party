@@ -45,6 +45,7 @@ export function CodeSignIn({
   initialError = "",
   onVerified,
   onCodeRequested,
+  onStep,
   emailRef,
   showLegal = true,
   dividerLabel = "or use an email code",
@@ -56,6 +57,8 @@ export function CodeSignIn({
   onVerified?: (target: string) => void;
   /** Called once a code was sent (gate funnel: sign-up started). */
   onCodeRequested?: () => void;
+  /** Told when the form moves between asking for the email and asking for the code (the sign-in path). */
+  onStep?: (step: "email" | "code") => void;
   emailRef?: React.Ref<HTMLInputElement>;
   /** Shows the concise terms/privacy/18+ line under the email form. */
   showLegal?: boolean;
@@ -70,6 +73,7 @@ export function CodeSignIn({
     setNext(carryRef(nextPath));
   }, [nextPath]);
   const [step, setStep] = useState<"email" | "code">("email");
+  useEffect(() => onStep?.(step), [step, onStep]);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");

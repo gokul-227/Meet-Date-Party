@@ -1,0 +1,16 @@
+/* /dating/settings (components/dating/dating-settings.tsx): switches that save on tap, links, and the dating profile's end. */
+.dst { display: grid; gap: var(--space-4); max-width: 760px; }
+.dst .dt-card__title h2 { font-size: var(--fs-h3); }
+.dst-switches { display: grid; border-radius: var(--radius-card); background: var(--surface-2); }
+.dst-switches > * { padding: var(--space-3); }
+.dst-switches > * + * { border-top: 1px solid var(--divider-soft); }
+.dst-hint { margin: 0 0 var(--space-3); }
+.dst-link { display: inline-flex; align-items: center; gap: 4px; margin-top: var(--space-3); font-weight: 700; color: var(--brand-text); }
+.dst-more { display: grid; padding: 0; overflow: hidden; }
+.dst-more a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; color: var(--text-1); text-decoration: none; }
+.dst-more a + a { border-top: 1px solid var(--divider-soft); }
+.dst-more a:hover { background: var(--surface-2); }
+.dst-more a > span { display: grid; flex: 1; gap: 2px; }
+.dst-more small { color: var(--text-2); }
+.dst-danger { border: 1px solid color-mix(in srgb, var(--danger, #d92d20) 40%, transparent); }
+.dst .dt-card { scroll-margin-top: 80px; }

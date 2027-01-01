@@ -370,7 +370,7 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
           </ul>
         </Section>
         <Card as="section" className="acc-section" id="account" aria-labelledby="acc-account">
-          <AccountSection />
+          <AccountSection email={me.email} />
         </Card>
       </div>
     </>

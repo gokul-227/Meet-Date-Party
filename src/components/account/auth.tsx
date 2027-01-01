@@ -16,6 +16,7 @@ import { forgetRef, splitRef } from "@/lib/invites";
 import { CodeSignIn } from "./code-sign-in";
 import type { Act } from "@/lib/types";
 import "./account.css";
+import "./auth-path.css";
 
 export const AUTH_ROUTES = [
   "/login",
@@ -327,6 +328,7 @@ export function AuthPanel({
   inviter?: string;
 }) {
   const router = useRouter();
+  const [stage, setStage] = useState<"email" | "code">("email");
   const next = initialNext ?? oauthNext();
   const baseCopy = COPY[route] ?? COPY["/login"];
   const copy =
@@ -345,7 +347,7 @@ export function AuthPanel({
   };
   const body =
     route === "/login" || route === "/register" ? (
-      <CodeSignIn next={next} oauthProviders={oauthProviders} initialError={oauthError} />
+      <CodeSignIn next={next} oauthProviders={oauthProviders} initialError={oauthError} onStep={setStage} />
     ) : route === "/complete-profile" ? (
       <CompleteProfileForm
         pendingUsername={pendingUsername}
@@ -417,6 +419,19 @@ export function AuthPanel({
       </div>
       <div className="acc-auth__side">
         <Card className="acc-auth__card" aria-labelledby="acc-auth-title">
+          {compact && (
+            <ol className="acc-path" aria-label="Sign-in steps">
+              {(["Email", "Code", "Your name"] as const).map((label, i) => {
+                const at = route === "/complete-profile" ? 2 : stage === "code" ? 1 : 0;
+                return (
+                  <li key={label} aria-current={i === at ? "step" : undefined} data-done={i < at || undefined}>
+                    {i + 1}. {label}
+                    {i === 2 && at < 2 && <span className="sr-only"> (new accounts only)</span>}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
           <h1 id="acc-auth-title">{copy.title}</h1>
           <p className="acc-auth__lede">{copy.lede}</p>
           {oauthError && !isSignIn && (
@@ -432,24 +447,34 @@ export function AuthPanel({
               </Link>
             )}
             {route === "/login" ? (
-              <>
-                <hr className="acc-auth__or" />
-                <Link className="acc-auth__create" rel="nofollow" href={"/register" + nextQ}>
-                  Create new account
-                </Link>
-              </>
+              stage === "email" && (
+                <>
+                  <hr className="acc-auth__or" />
+                  <Link className="acc-auth__create" rel="nofollow" href={"/register" + nextQ}>
+                    Create new account
+                  </Link>
+                </>
+              )
             ) : route === "/register" ? (
               <Link className="acc-link" href={"/login" + nextQ}>
                 Already have an account? Sign in
               </Link>
-            ) : (
-              <Link className="acc-link" href="/login">
-                Sign in or create an account
-              </Link>
-            )}
+            ) : route === "/complete-profile" ? (
+              <button
+                type="button"
+                className="acc-link"
+                onClick={async () => {
+                  await fetch("/api/auth/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => {});
+                  router.push("/login");
+                  router.refresh();
+                }}
+              >
+                Not you? Use a different email
+              </button>
+            ) : null}
           </div>
         </Card>
-        {isSignIn && (
+        {isSignIn && stage === "email" && (
           <nav className="acc-auth__browse" aria-labelledby="acc-browse-title">
             <h2 id="acc-browse-title">Just looking around?</h2>
             <p>You can browse all of this without an account.</p>
