@@ -11,7 +11,7 @@ type Photo = { result?: string; scores?: number[]; moderation_status: string; id
 type Verification = { id: string; photo_id: string | null; name: string; created_at: string };
 type Held = { id: string; sender_id: string; sender_name: string | null; body: string; terms: string[]; created_at: string };
 type Overview = {
-  users: Member[]; reports: Report[]; pendingPhotos: Photo[]; pendingVerifications: Verification[]; heldMessages?: Held[];
+  users: Member[]; reports: Report[]; pendingPhotos: Photo[]; hasMorePhotos: boolean; pendingVerifications: Verification[]; heldMessages?: Held[];
   stats: { users: number; matches: number; messages: number; reports: number };
 };
 const API = "dating/v1/admin/";
@@ -106,32 +106,39 @@ export function AdminDatingSafety() {
                 <option value="pending">Awaiting staff</option><option value="forbidden">Priority</option>
                 <option value="doubtful">Doubtful</option><option value="safe">Safe</option>
               </select></label>
-              {offset>0 && <Button onClick={()=>page(offset-50)}>Previous</Button>}
-              {data.pendingPhotos.length===50 && <Button onClick={()=>page(offset+50)}>Next</Button>}
-              {data.pendingPhotos.length ? (
-                <ul className="adm-photos">
-                  {data.pendingPhotos.map((p) => (
-                    <li key={p.id}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session */}
-                      <img src={photo(p.id)} alt={`Photo added by ${p.name}`} loading="lazy" />
-                      <strong>{p.name}</strong>
-                      <small>{words(p.moderation_status)} · {p.result === "forbidden" ? "Priority" : words(p.result ?? "unchecked")}
-                        {p.scores?.length === 4 && <> · Harmless {Math.round((p.scores[0]+p.scores[2])*100)}% · Explicit {Math.round(Math.max(p.scores[1],p.scores[3])*100)}%</>}
-                      </small>
-                      {canAct && (
-                        <span className="adm-actions">
-                          <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve ${p.name}’s photo?`, text: "This clears the photo for display on their dating profile.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "approved" }, label: "Approve" })}>Approve</Button>
-                          <Button size="sm" onClick={() => ask({ title: `Reject ${p.name}’s photo?`, text: "Other members will not see it.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "rejected" }, danger: true, label: "Reject" })}>Reject</Button>
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="mdp-muted" role="status">
-                {offset > 0 ? "No more photos. Choose Previous to go back."
-                  : result === "pending" ? "No photos are waiting."
-                  : "No photos match this filter. Choose Awaiting staff to check the queue."}
-              </p>}
+              {loading ? <p role="status">Loading photos…</p> : (
+                <>
+                  {data.pendingPhotos.length > 0 && (
+                    <p role="status">Photos {offset + 1}–{offset + data.pendingPhotos.length}</p>
+                  )}
+                  {offset>0 && <Button onClick={()=>page(offset-50)}>Previous</Button>}
+                  {data.hasMorePhotos && <Button onClick={()=>page(offset+50)}>Next</Button>}
+                  {data.pendingPhotos.length ? (
+                    <ul className="adm-photos">
+                      {data.pendingPhotos.map((p) => (
+                        <li key={p.id}>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session */}
+                          <img src={photo(p.id)} alt={`Photo added by ${p.name}`} loading="lazy" />
+                          <strong>{p.name}</strong>
+                          <small>{words(p.moderation_status)} · {p.result === "forbidden" ? "Priority" : words(p.result ?? "unchecked")}
+                            {p.scores?.length === 4 && <> · Harmless {Math.round((p.scores[0]+p.scores[2])*100)}% · Explicit {Math.round(Math.max(p.scores[1],p.scores[3])*100)}%</>}
+                          </small>
+                          {canAct && (
+                            <span className="adm-actions">
+                              <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve ${p.name}’s photo?`, text: "This clears the photo for display on their dating profile.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "approved" }, label: "Approve" })}>Approve</Button>
+                              <Button size="sm" onClick={() => ask({ title: `Reject ${p.name}’s photo?`, text: "Other members will not see it.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "rejected" }, danger: true, label: "Reject" })}>Reject</Button>
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="mdp-muted" role="status">
+                    {offset > 0 ? "No more photos. Choose Previous to go back."
+                      : result === "pending" ? "No photos are waiting."
+                      : "No photos match this filter. Choose Awaiting staff to check the queue."}
+                  </p>}
+                </>
+              )}
             </Card>
             <Card pad className="adm-overview-card adm-accent-teal">
               <h2>Verification requests</h2>

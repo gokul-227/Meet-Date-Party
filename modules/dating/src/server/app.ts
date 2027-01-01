@@ -1557,6 +1557,17 @@ export async function buildApp(
         .string()
         .max(100)
         .parse((r.query as any).search || "");
+      const photos = (
+        await query(
+          `SELECT f.id,f.user_id,f.moderation_status,p.name,c.result,c.scores,c.model
+           FROM profile_photos f JOIN profiles p ON p.user_id=f.user_id
+           LEFT JOIN photo_checks c ON c.photo_id=f.id
+           WHERE ($1='pending' AND f.moderation_status='pending') OR c.result=$1
+           ORDER BY (c.result='forbidden') DESC NULLS LAST, f.created_at, f.id LIMIT 51 OFFSET $2`,
+          [z.enum(["pending","safe","doubtful","forbidden"]).parse((r.query as any).result ?? "pending"),
+           z.coerce.number().int().nonnegative().parse((r.query as any).offset ?? 0)],
+        )
+      ).rows;
       return {
         users: (
           await query(
@@ -1564,17 +1575,8 @@ export async function buildApp(
             ["%" + search + "%"],
           )
         ).rows,
-        pendingPhotos: (
-          await query(
-            `SELECT f.id,f.user_id,f.moderation_status,p.name,c.result,c.scores,c.model
-             FROM profile_photos f JOIN profiles p ON p.user_id=f.user_id
-             LEFT JOIN photo_checks c ON c.photo_id=f.id
-             WHERE ($1='pending' AND f.moderation_status='pending') OR c.result=$1
-             ORDER BY (c.result='forbidden') DESC NULLS LAST, f.created_at LIMIT 50 OFFSET $2`,
-            [z.enum(["pending","safe","doubtful","forbidden"]).parse((r.query as any).result ?? "pending"),
-             z.coerce.number().int().nonnegative().parse((r.query as any).offset ?? 0)],
-          )
-        ).rows,
+        pendingPhotos: photos.slice(0, 50),
+        hasMorePhotos: photos.length > 50,
         reports: (
           await query(
             "SELECT r.*,t.name AS target_name,tu.status AS target_status,w.name AS reporter_name FROM reports r LEFT JOIN profiles t ON t.user_id=r.target_id LEFT JOIN users tu ON tu.id=r.target_id LEFT JOIN profiles w ON w.user_id=r.reporter_id ORDER BY (r.status='open') DESC,r.created_at DESC LIMIT 50",
