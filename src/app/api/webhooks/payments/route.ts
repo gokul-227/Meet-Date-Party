@@ -1,6 +1,7 @@
+import { clientLimit } from "@/lib/client-limit";
 import { NextResponse } from "next/server";
 import { processPaymentEvent } from "@/lib/payments";
-import { HttpError, rateLimit } from "@/lib/security";
+import { HttpError } from "@/lib/security";
 import { readBoundedBody } from "@/lib/request";
 import { notifyPayment } from "@/lib/slack";
 
@@ -14,7 +15,7 @@ function eventType(raw: string) {
 }
 export async function POST(req: Request) {
   try {
-    await rateLimit("webhook", 200);
+    await clientLimit(req, "webhook", 200);
     const raw = new TextDecoder().decode(await readBoundedBody(req, 16384));
     const result = await processPaymentEvent(raw, req.headers.get("x-fo-signature"));
     if (!(result as { duplicate?: boolean }).duplicate) notifyPayment(eventType(raw));

@@ -1,7 +1,8 @@
+import { clientLimit } from "@/lib/client-limit";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { audit, createSession, HttpError, rateLimit } from "@/lib/security";
+import { audit, createSession, HttpError } from "@/lib/security";
 import {
   appOrigin,
   checkFlow,
@@ -36,7 +37,7 @@ export async function GET(
   const creds = providerCredentials(provider);
   if (!creds || workosActive()) return fail("unavailable");
   try {
-    await rateLimit("oauth-callback", 600, 900);
+    await clientLimit(req, "oauth-callback", 600, 900);
     const flow = checkFlow(cookie, params.get("state"));
     const code = params.get("code");
     if (!code || code.length > 4096) throw new OAuthError("code_missing");

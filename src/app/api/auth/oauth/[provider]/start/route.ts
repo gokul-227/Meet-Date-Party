@@ -1,6 +1,7 @@
+import { clientLimit } from "@/lib/client-limit";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { HttpError, rateLimit } from "@/lib/security";
+import { HttpError } from "@/lib/security";
 import {
   appOrigin,
   authorizationUrl,
@@ -38,7 +39,7 @@ export async function GET(
       303,
     );
   try {
-    await rateLimit("oauth-start", 600, 900);
+    await clientLimit(req, "oauth-start", 600, 900);
   } catch (e) {
     if (e instanceof HttpError && e.status === 429)
       return NextResponse.redirect(

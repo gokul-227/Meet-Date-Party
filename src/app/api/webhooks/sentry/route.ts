@@ -1,5 +1,6 @@
+import { clientLimit } from "@/lib/client-limit";
 import { NextResponse } from "next/server";
-import { HttpError, rateLimit } from "@/lib/security";
+import { HttpError } from "@/lib/security";
 import { readBoundedBody } from "@/lib/request";
 import { notify } from "@/lib/slack";
 import { createDeduper, formatSentryAlert, verifySentrySignature } from "@/lib/sentry-webhook";
@@ -12,7 +13,7 @@ const admit = createDeduper();
 
 export async function POST(req: Request) {
   try {
-    await rateLimit("webhook:sentry", 120);
+    await clientLimit(req, "webhook:sentry", 120);
     const raw = new TextDecoder().decode(await readBoundedBody(req, 1_048_576));
     if (!verifySentrySignature(raw, req.headers.get("sentry-hook-signature"), process.env.SENTRY_WEBHOOK_SECRET))
       return NextResponse.json({ error: "Invalid signature." }, { status: 401 });

@@ -1,3 +1,4 @@
+import { clientLimit } from "@/lib/client-limit";
 import { bellItem } from "@/lib/notification-privacy";
 import { requireStepUp } from "@/lib/admin/handler";
 import { setRole, setSuspended, touchesStaff } from "@/lib/admin/users";
@@ -421,7 +422,7 @@ async function handler(
         return NextResponse.json({ ok: true });
       }
       if (route === "auth/verify") {
-        await rateLimit("account-token", 30, 60);
+        await clientLimit(req, "account-token", 30, 60);
         const data = z
           .object({ token: z.string().length(64) })
           .parse(await json(req));
