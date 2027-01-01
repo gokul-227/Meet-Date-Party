@@ -51,7 +51,7 @@ import { ProfileCardSkeleton } from "./skeleton";
 import { ListSkeleton } from "@/components/ui";
 import { ConfirmDialog, useConfirm } from "@/components/ui/confirm-dialog";
 import { PLANS, PRICING_CONTACT_EMAIL, getPlan, planReference } from "@/lib/plans";
-import { useRouter as useNextRouter } from "next/navigation";
+import { usePathname, useRouter as useNextRouter } from "next/navigation";
 function App() {
   const [me, setMe] = useState<Profile | null>(null),
     [ready, setReady] = useState(false),
@@ -1474,12 +1474,29 @@ function SharedAccountRedirect({ signup = false }: { signup?: boolean }) {
   }, [router, signup]);
   return <p>Opening sign-in…</p>;
 }
+// Dating pages a member may open from the menu before they have a dating profile: say what they asked for and
+// where to read about it now, instead of showing the set-up form as if the link had failed.
+const BEFORE_PROFILE: Record<string, [string, string, string]> = {
+  safety: ["The dating safety center", "/safety", "Read the safety guide now"],
+  plans: ["Dating membership", "/pricing", "See plans and prices now"],
+  checkout: ["Dating membership", "/pricing", "See plans and prices now"],
+};
+export function enrollmentNote(pathname: string | null) {
+  const page = (pathname ?? "").split("/").filter(Boolean)[1] ?? "";
+  return BEFORE_PROFILE[page] ?? null;
+}
 function Enrollment({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const note = enrollmentNote(usePathname());
   return (
     <div className="dating-enroll dating-enroll--new">
       <div>
+      {note && (
+        <p className="dating-enroll__asked" role="note">
+          {note[0]} opens once you have a dating profile. <a href={note[1]}>{note[2]}</a>, or set one up below.
+        </p>
+      )}
       <h1>Set up your dating profile</h1>
       <p>
         Dating is separate from your social profile, and nobody sees you here
