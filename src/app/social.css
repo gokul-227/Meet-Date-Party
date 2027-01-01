@@ -1118,12 +1118,19 @@ body.mdp-noscroll {
   .mdp-topbar__right {
     gap: 6px;
   }
+}
+/* Phones: feed cards run edge to edge with square corners and an 8 px grey gap. */
+@media (max-width: 680px) {
   .mdp-layout--feed .mdp-main {
-    padding-inline: var(--space-2);
+    padding-inline: 0;
+    padding-top: var(--space-2);
   }
-  .mdp-layout--feed .mdp-main .ui-card,
-  .mdp-layout--feed .mdp-main .mdp-card {
+  .mdp-layout--feed .mdp-main :is(.ui-card, .mdp-card, .hfy-card) {
     margin-bottom: var(--space-2);
+    border-radius: 0;
+  }
+  .mdp-layout--feed .mdp-main > .feed-heading {
+    padding-inline: var(--space-3);
   }
 }
 @media (max-width: 380px) {

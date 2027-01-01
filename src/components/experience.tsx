@@ -662,23 +662,28 @@ export default function Experience({
       {["/home", "/feed"].includes(route) && me && (
         <>
           <h1 className="sr-only">{route === "/home" ? "Home" : "Feed"}</h1>
-          {route === "/home" && <HomeStories />}
           <PostPrompt
             id="composer"
             user={me}
-            prompt={me.role === "CREATOR" || me.role === "ADMIN" ? undefined : "Want to share posts and photos? Become a creator"}
+            prompt={
+              me.role === "CREATOR" || me.role === "ADMIN"
+                ? `What's on your mind, ${me.name.split(" ")[0]}?`
+                : `Share posts and photos, ${me.name.split(" ")[0]}? Turn on your creator page`
+            }
             href={me.role === "CREATOR" || me.role === "ADMIN" ? "/creator/posts/new" : "/creator/settings"}
             actions={[
               {
                 label: "Photo/video",
-                icon: <ImageIcon size={22} />,
+                icon: <ImageIcon size={24} />,
                 color: "var(--success)",
                 href: me.role === "CREATOR" || me.role === "ADMIN" ? "/creator/posts/new" : "/creator/settings",
               },
-              { label: "Event", icon: <CalendarDays size={22} />, color: "var(--warning)", href: "/events/new" },
-              { label: "Go together", icon: <Handshake size={22} />, color: "var(--brand-text)", href: "/go-together/new" },
+              { label: "Event", icon: <CalendarDays size={24} />, color: "var(--warning)", href: "/events/new" },
+              { label: "Go together", icon: <Handshake size={24} />, color: "var(--brand-text)", href: "/go-together/new" },
             ]}
           />
+          {/* Home order as agreed: composer, then the stories row, then what is on. */}
+          {route === "/home" && <HomeStories />}
           {route === "/home" && <HomeForYou />}
           {route === "/home" && <HomeExtras stories={false} communities={false} />}
           {route === "/home" && postsPage && postsPage.items.length > 0 && (

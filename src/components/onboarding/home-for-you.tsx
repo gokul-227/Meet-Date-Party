@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { isOfficial, memberText, showOfficialBadge } from "@/lib/official";
 import { TONIGHT, TOPICS, thingsToDoHref, topicBySlug } from "@/lib/things-to-do";
-import { useCity } from "@/components/discovery/shell-widgets";
+import { CitySelector, useCity } from "@/components/discovery/shell-widgets";
 import { Button } from "@/components/ui";
 import { MiniEventTile, type MiniEvent } from "./mini-event";
 import "./onboarding.css";
@@ -72,7 +72,7 @@ export function HomeForYou() {
         !needsSetup && (
           <section className="hfy-card">
             <p className="hfy-muted">
-              Choose your city at the top, or <Link href="/things-to-do">browse things to do by city</Link>.
+              <CitySelector /> Pick any city, or <Link href="/things-to-do">browse things to do by city</Link>.
             </p>
           </section>
         )

@@ -511,6 +511,8 @@
 .mdp-city-prompt p { color: var(--text-2); }
 .mdp-city-prompt .nl-cities { display: flex; gap: 8px; width: auto; margin: 0; overflow-x: auto; scrollbar-width: none; }
 .mdp-city-prompt .nl-cities a { flex: none; min-height: 44px; padding: 8px 14px; border-radius: 999px; }
+/* Inside another card the prompt is plain content: no card inside a card. */
+:is(.ui-card, .mdp-card, .hfy-card) .mdp-city-prompt { padding: 0; box-shadow: none; border: 0; background: transparent; border-radius: 0; }
 @media (max-width: 600px) {
   .mdp-city-prompt { padding: var(--space-4); }
   .mdp-city-prompt__ask { grid-template-columns: minmax(0, 1fr) auto; }

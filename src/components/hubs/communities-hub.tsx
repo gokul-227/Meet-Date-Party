@@ -216,7 +216,7 @@ export function CommunitiesHub({
     [buildParams],
   );
 
-  // Sync live when the visitor picks another city in the top bar.
+  // Sync live when the visitor picks another city (left column, menu or page header).
   useEffect(() => {
     const onCity = (e: Event) => {
       const next = (e as CustomEvent<CityChoice>).detail;

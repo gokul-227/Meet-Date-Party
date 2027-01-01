@@ -48,3 +48,19 @@ it("gives phones icon tabs including notifications and a named menu button", () 
   expect(nav).toContain('label: "Notifications"');
   expect(nav).toContain('aria-label="Menu"');
 });
+
+it("orders Home as agreed: composer, stories row, then what is on", () => {
+  const exp = readFileSync("src/components/experience.tsx", "utf8");
+  const home = exp.slice(exp.indexOf('["/home", "/feed"].includes(route) && me'));
+  const composer = home.indexOf("<PostPrompt"), stories = home.indexOf("<HomeStories"), forYou = home.indexOf("<HomeForYou");
+  expect(composer).toBeGreaterThan(-1);
+  expect(composer).toBeLessThan(stories);
+  expect(stories).toBeLessThan(forYou);
+  expect(home).toContain("What's on your mind, ${me.name.split(\" \")[0]}?");
+});
+
+it("runs feed cards edge to edge on phones without cards inside cards", () => {
+  const css = readFileSync("src/app/social.css", "utf8");
+  expect(css).toMatch(/@media \(max-width: 680px\) \{\s*\.mdp-layout--feed \.mdp-main \{\s*padding-inline: 0;/);
+  expect(readFileSync("src/app/discovery-events.css", "utf8")).toMatch(/:is\(\.ui-card, \.mdp-card, \.hfy-card\) \.mdp-city-prompt \{ padding: 0; box-shadow: none;/);
+});
