@@ -7,7 +7,7 @@ const ANY = "*";
 type Shape = string[];
 
 const SHAPES: Record<string, Shape[]> = {
-  discover: [[], ["search"]],
+  discover: [[], ["search"], ["web"]],
   cities: [[], [ANY]],
   events: [[], ["new"], ["import"], ["tickets"], ["calendar"], [ANY], [ANY, "manage"], [ANY, "check-in"]],
   nightlife: [[], ["clubs"], ["clubs", ANY]],

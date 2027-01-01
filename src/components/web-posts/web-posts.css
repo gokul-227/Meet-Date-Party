@@ -1,0 +1,20 @@
+/* "From around the web" blocks (web-posts.tsx). Uses the shared colour tokens only. */
+.wp-block { margin: 24px 0; }
+.wp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.wp-head h1, .wp-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.wp-intro { margin: 4px 0 12px; font-size: 0.9rem; }
+.wp-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); margin: 12px 0; }
+.wp-card { background: var(--mdp-panel); border-radius: var(--mdp-radius); box-shadow: var(--mdp-shadow); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.wp-source { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 0.82rem; color: var(--mdp-muted); }
+.wp-source a { color: inherit; text-decoration: underline; }
+.wp-title { margin: 0; font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
+.wp-title a { color: var(--mdp-ink); text-decoration: none; }
+.wp-title a:hover, .wp-title a:focus-visible { text-decoration: underline; }
+.wp-excerpt { margin: 0; color: var(--mdp-ink); font-size: 0.92rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.wp-credit { margin: 0; font-size: 0.78rem; color: var(--mdp-muted); }
+.wp-credit a { color: inherit; }
+.wp-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; padding-top: 6px; }
+.wp-link-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; padding: 4px 10px; }
+.wp-error { color: #b42318; }
+.wp-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.wp-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }

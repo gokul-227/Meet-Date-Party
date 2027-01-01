@@ -8,7 +8,7 @@ export const SCREEN_READ: Record<string, Permission> = {
   queue: "reports.read", moderation: "reports.read", dating: "reports.read",
   blocks: "content.read", creators: "content.read", age: "content.read", posts: "content.read", comments: "content.read",
   communities: "content.read", outings: "content.read", events: "content.read", venues: "content.read", organizers: "content.read",
-  nightlife: "content.read", categories: "content.read", sources: "content.read", imports: "content.read", duplicates: "content.read", geo: "content.read",
+  nightlife: "content.read", categories: "content.read", sources: "content.read", imports: "content.read", duplicates: "content.read", geo: "content.read", web: "content.read",
   users: "users.read", staff: "users.read",
   jobs: "data.manage",
   analytics: "platform.read", usage: "platform.read", seo: "platform.read", incidents: "platform.read", flags: "platform.read",
@@ -24,7 +24,7 @@ export const SCREEN_CHANGE: Record<string, Permission> = {
   blocks: "content.moderate", creators: "content.moderate", age: "content.moderate", posts: "content.moderate", comments: "content.moderate",
   communities: "content.moderate", outings: "content.moderate",
   events: "listings.manage", venues: "listings.manage", organizers: "listings.manage", nightlife: "listings.manage",
-  categories: "platform.manage", sources: "data.manage", duplicates: "data.manage",
+  categories: "platform.manage", sources: "data.manage", duplicates: "data.manage", web: "content.moderate",
 };
 
 /** Unknown screens are allowed here: the console shows its own "Unknown admin screen". */

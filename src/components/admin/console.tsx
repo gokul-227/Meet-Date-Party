@@ -26,6 +26,7 @@ import { api } from "@/lib/client";
 import { canChange, canOpen } from "@/lib/admin/screens";
 import { Filter, Empty, EmptyIllustration, StaffPerms } from "./kit";
 import { AdminSources } from "./sources";
+import { AdminWebPosts } from "./web-posts";
 import { AdminEvents, AdminNightlife, AdminOrganizers, AdminVenues } from "./listings";
 import { AdminAge, AdminModeration, AdminPayouts } from "./trust";
 import { AdminAnalytics, AdminCategories, AdminConfig } from "./insights";
@@ -109,6 +110,7 @@ export const SECTIONS: Section[] = [
       ["imports", "Import runs and failures"],
       ["duplicates", "Possible duplicates"],
       ["geo", "Countries and cities"],
+      ["web", "From around the web"],
       ["jobs", "Refresh jobs and SerpApi"],
     ],
   },
@@ -207,6 +209,8 @@ function Screen({ mod }: { mod: string }) {
     case "duplicates":
     case "geo":
       return <AdminSources route={`/admin/${mod}`} />;
+    case "web":
+      return <AdminWebPosts />;
     case "jobs":
       return <AdminJobs />;
     case "plans":

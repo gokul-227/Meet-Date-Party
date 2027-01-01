@@ -13,6 +13,7 @@ import * as data from "./data";
 import * as billing from "./billing";
 import * as platform from "./platform";
 import * as support from "./support";
+import * as web from "./web-posts";
 import { auditLog } from "./compliance";
 import { moderationQueue } from "./queue";
 import { STAFF_ROLES, STEP_UP, consolePermission, permissionsOf, requirePermission, staffTier } from "./permissions";
@@ -47,7 +48,7 @@ const num = (ctx: Ctx, k: string) => (ctx.url.searchParams.has(k) ? Number(ctx.u
 const pg = (ctx: Ctx) => ({ page: num(ctx, "page"), take: num(ctx, "take") });
 const str = (ctx: Ctx, k: string) => ctx.url.searchParams.get(k)?.slice(0, 100) || undefined;
 
-export const CONSOLE_MODULES = ["me", "queue", "dashboard", "users", "staff", "creators", "blocks", "posts", "comments", "outings", "events", "communities", "jobs", "serpapi", "billing", "support", "flags", "announcements", "incidents", "integrations", "usage", "seo", "audit", "security"] as const;
+export const CONSOLE_MODULES = ["me", "queue", "dashboard", "users", "staff", "creators", "blocks", "posts", "comments", "outings", "events", "communities", "web-feeds", "web-posts", "web-blocks", "jobs", "serpapi", "billing", "support", "flags", "announcements", "incidents", "integrations", "usage", "seo", "audit", "security"] as const;
 
 async function get(ctx: Ctx, mod: string, id?: string): Promise<unknown> {
   switch (mod) {
@@ -66,6 +67,9 @@ async function get(ctx: Ctx, mod: string, id?: string): Promise<unknown> {
     case "comments": return content.listComments(content.listFilter.parse(params(ctx)));
     case "outings": return content.listOutings(content.listFilter.parse(params(ctx)));
     case "communities": return content.listCommunities(content.listFilter.parse(params(ctx)));
+    case "web-feeds": return web.listWebFeeds();
+    case "web-posts": return web.listWebPostsAdmin(web.webListFilter.parse(params(ctx)));
+    case "web-blocks": return web.listWebBlocks();
     case "jobs": return data.jobRuns({ ...pg(ctx), status: str(ctx, "status") });
     case "serpapi": return data.serpApiUsage();
     case "billing":
@@ -149,6 +153,13 @@ async function post(ctx: Ctx, me: Actor, mod: string, id?: string, action?: stri
     case "communities:official": return content.makeCommunityOfficial(me, need(), await why());
     case "communities:hide": return content.setCommunityRemoved(me, need(), true, await why());
     case "communities:unhide": return content.setCommunityRemoved(me, need(), false, await why());
+    case "web-feeds:enable": return web.setWebFeedEnabled(me, need(), true, await why());
+    case "web-feeds:disable": return web.setWebFeedEnabled(me, need(), false, await why());
+    case "web-feeds:refresh": return web.refreshWebFeedSoon(me, need());
+    case "web-posts:hide": return web.setWebPostHidden(me, need(), true, await why());
+    case "web-posts:show": return web.setWebPostHidden(me, need(), false, await why());
+    case "web-blocks:add": return web.addWebBlock(me, await body(ctx.req, web.webBlockInput));
+    case "web-blocks:remove": return web.removeWebBlock(me, need(), await why());
     case "jobs:run": return data.runRefreshNow(me, await why());
     case "billing:refund": return billing.refund(me, await body(ctx.req, billing.refundInput));
     case "support:update": return support.updateTicket(me, need(), await body(ctx.req, support.ticketAction));

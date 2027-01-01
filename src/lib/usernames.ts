@@ -7,7 +7,7 @@ export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   "login", "logout", "register", "signup", "signin", "forgot-password", "reset-password", "verify-email", "complete-profile",
   // Discovery pages
   "dating", "discover", "events", "nightlife", "venues", "communities", "organizers", "artists", "cities", "go-together",
-  "outings", "things-to-do", "ideas",
+  "outings", "things-to-do", "ideas", "calendar", "embed",
   // Information pages
   "about", "terms", "privacy", "safety", "contact", "impressum", "pricing", "help", "support",
   "community-guidelines", "cookies", "accessibility",

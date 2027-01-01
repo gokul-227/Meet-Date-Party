@@ -639,6 +639,12 @@ export async function discoveryMetadata(
       ...pageMeta("Search events, places and people", "Search public events, venues, communities, organizers, artists and cities on Meet-Date-Party.", path, undefined, "website", "/og/page/discover"),
       ...NOINDEX_FOLLOW,
     };
+  // Posts from other sites ("From around the web"): never indexed here, the originals are the pages to find.
+  if (path === "/discover/web")
+    return {
+      ...pageMeta("From around the web", "Public posts about concerts, parties, festivals, food and going out from other sites, each with its source and a link to the original.", path, undefined, "website", "/og/page/discover"),
+      ...NOINDEX_FOLLOW,
+    };
   // Videos play for members only, so there is nothing here for a search engine to show.
   if (path === "/videos")
     return { ...pageMeta(LISTINGS.videos[0], LISTINGS.videos[1], path, undefined, "website", "/og/page/videos"), ...NOINDEX_FOLLOW };

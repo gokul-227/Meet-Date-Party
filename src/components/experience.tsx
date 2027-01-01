@@ -30,6 +30,7 @@ import {
   SubscriptionsPage,
 } from "./account/pages";
 import { HomeExtras, HomeStories } from "./discovery/home-extras";
+import { WebPostsBlock } from "./web-posts/web-posts";
 import {
   Avatar as UIAvatar,
   Badge,
@@ -686,6 +687,13 @@ export default function Experience({
           {route === "/home" && <HomeStories />}
           {route === "/home" && <HomeForYou />}
           {route === "/home" && <HomeExtras stories={false} communities={false} />}
+          {route === "/home" && <WebPostsBlock signedIn limit={4} />}
+          {route === "/feed" && (
+            <nav className="mdp-chips feed-sources" aria-label="Feed">
+              <Link className="mdp-chip mdp-on" href="/feed" aria-current="page">Members</Link>
+              <Link className="mdp-chip" href="/discover/web" prefetch={false}>From around the web</Link>
+            </nav>
+          )}
           {route === "/home" && postsPage && postsPage.items.length > 0 && (
             <h2 className="feed-heading">Latest posts</h2>
           )}

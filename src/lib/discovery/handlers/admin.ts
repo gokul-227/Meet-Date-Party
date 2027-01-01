@@ -20,7 +20,9 @@ import { recordSuspension } from "@/lib/suspensions";
 
 /** Shown to the member when staff closed a report with a suspension and wrote no reason. */
 const REPORT_SUSPENSION = "We reviewed a report about your account or something you posted and decided it breaks our community guidelines.";
-export const REPORT_TARGETS = ["POST", "EVENT", "VENUE", "COMMUNITY", "USER", "OUTING", "STORY", "MESSAGE", "COMMENT"] as const;
+export const REPORT_TARGETS = ["POST", "EVENT", "VENUE", "COMMUNITY", "USER", "OUTING", "STORY", "MESSAGE", "COMMENT", "WEBPOST"] as const;
+/** Open reports that hide a "From around the web" post until staff look at it. */
+export const WEBPOST_AUTO_HIDE_REPORTS = 3;
 export type Target = (typeof REPORT_TARGETS)[number];
 const DAY = 86400000;
 const noteSchema = z.object({ note: z.string().trim().max(500).default("") });
@@ -199,11 +201,13 @@ export async function targetOwner(type: Target, id: string): Promise<string | nu
     case "STORY": return (await db.story.findUnique({ where: { id }, select: { authorId: true } }))?.authorId ?? null;
     case "MESSAGE": return (await db.message.findUnique({ where: { id }, select: { senderId: true } }))?.senderId ?? null;
     case "COMMENT": return (await db.comment.findUnique({ where: { id }, select: { authorId: true } }))?.authorId ?? null;
+    case "WEBPOST": return null; // an outside post has no member behind it
   }
 }
 
 export async function removeTarget(type: Target, id: string, suspension: { reason?: string; actorId?: string } = {}) {
   switch (type) {
+    case "WEBPOST": await db.webPost.update({ where: { id }, data: { hidden: true, hiddenReason: "removed after a report" } }); break;
     case "POST": await db.post.update({ where: { id }, data: { removed: true } }); break;
     case "EVENT": await db.event.update({ where: { id }, data: { status: "CANCELED", visibility: "UNLISTED" } }); break;
     case "VENUE": await db.venue.update({ where: { id }, data: { status: "HIDDEN" } }); break;
@@ -520,7 +524,8 @@ export const reportsHandler: Handler = async (ctx) => {
   const data = await body(ctx.req, reportInput);
   const owner = await targetOwner(data.targetType, data.targetId);
   const exists = owner !== null || (data.targetType === "VENUE" && !!(await db.venue.findUnique({ where: { id: data.targetId }, select: { id: true } })))
-    || (data.targetType === "EVENT" && !!(await db.event.findUnique({ where: { id: data.targetId }, select: { id: true } })));
+    || (data.targetType === "EVENT" && !!(await db.event.findUnique({ where: { id: data.targetId }, select: { id: true } })))
+    || (data.targetType === "WEBPOST" && !!(await db.webPost.findUnique({ where: { id: data.targetId }, select: { id: true } })));
   assert(exists, 404, "Reported item not found.");
   assert(!(data.targetType === "USER" && data.targetId === u.id), 400, "You cannot report yourself.");
   const dupe = await db.report.findFirst({ where: { reporterId: u.id, targetType: data.targetType, targetId: data.targetId, status: "OPEN" } });
@@ -531,5 +536,11 @@ export const reportsHandler: Handler = async (ctx) => {
   });
   await audit(u.id, "report.create", r.id, `${data.targetType}:${data.targetId}${flagged ? " (reason contains blocked terms)" : ""}`);
   notifyReport(r.id, data.targetType, flagged);
+  if (data.targetType === "WEBPOST") {
+    // Outside posts have no owner to answer for them: enough open reports hide one until staff decide.
+    const open = await db.report.count({ where: { targetType: "WEBPOST", targetId: data.targetId, status: "OPEN" } });
+    if (open >= WEBPOST_AUTO_HIDE_REPORTS)
+      await db.webPost.updateMany({ where: { id: data.targetId, hidden: false }, data: { hidden: true, hiddenReason: `${open} reports, waiting for staff` } });
+  }
   return ok({ id: r.id, duplicate: false }, 201);
 };

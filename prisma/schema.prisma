@@ -1439,3 +1439,77 @@ model ProductEvent {
   @@index([createdAt, name])
   @@index([userId, name, createdAt])
 }
+
+// "From around the web" (docs/ops/WEB_POSTS.md): public posts about going out from outside sources whose terms allow
+// a title, a short excerpt and a link. Never member posts. One row per source feed; staff switch each on or off.
+model WebFeed {
+  id              String    @id @default(cuid())
+  key             String    @unique // e.g. mastodon:mastodon.social:livemusic, rss:globalvoices-arts
+  kind            String // MASTODON_TAG | LEMMY | RSS
+  name            String // shown as "From <name>"
+  url             String // the endpoint read (hashtag timeline, Lemmy post list, feed URL)
+  homepage        String    @default("")
+  license         String    @default("")
+  licenseUrl      String    @default("")
+  attribution     String    @default("")
+  termsUrl        String    @default("") // the terms page read before the feed was added
+  termsCheckedAt  DateTime?
+  language        String    @default("") // expected language, "" = any
+  topics          String[]  @default([]) // topics every post of this feed is about (a hashtag feed), else derived
+  requireTopic    Boolean   @default(true) // keep only posts that name one of our topics
+  enabled         Boolean   @default(false)
+  intervalMinutes Int       @default(120)
+  maxItems        Int       @default(40) // per refresh
+  etag            String    @default("")
+  lastModified    String    @default("")
+  lastFetchedAt   DateTime?
+  nextFetchAt     DateTime?
+  lastStatus      String    @default("NEVER") // NEVER | OK | NOT_MODIFIED | FAILED | BLOCKED
+  lastError       String    @default("")
+  failures        Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  posts           WebPost[]
+
+  @@index([enabled, nextFetchAt])
+}
+
+// One post from outside. Only what the source publishes: title, excerpt (<= 280 characters), the author's display
+// name and profile link as the source gives them, the original link and date. Deleted 30 days after publication.
+model WebPost {
+  id           String   @id @default(cuid())
+  feedId       String
+  feed         WebFeed  @relation(fields: [feedId], references: [id], onDelete: Cascade)
+  urlHash      String   @unique // sha256 of the canonical URL: one row per original, whatever the feed
+  url          String
+  title        String
+  excerpt      String   @default("")
+  author       String   @default("")
+  authorUrl    String   @default("")
+  language     String   @default("")
+  publishedAt  DateTime
+  topics       String[] @default([])
+  cityIds      String[] @default([]) // cities the post clearly names
+  hidden       Boolean  @default(false) // by staff, or by enough member reports
+  hiddenReason String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([hidden, publishedAt])
+  @@index([feedId, publishedAt])
+  @@index([cityIds], type: Gin)
+  @@index([topics], type: Gin)
+}
+
+// Staff block list for outside posts: a web address (DOMAIN, subdomains included), an AUTHOR profile link or name,
+// or a WORD (whole word, like moderation.blockedTerms). Adding one removes matching stored posts.
+model WebBlock {
+  id          String   @id @default(cuid())
+  kind        String // DOMAIN | AUTHOR | WORD
+  value       String
+  note        String   @default("")
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@unique([kind, value])
+}

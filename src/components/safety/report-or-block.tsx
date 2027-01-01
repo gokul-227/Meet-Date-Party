@@ -8,7 +8,7 @@ import { Flag } from "lucide-react";
 import { api } from "@/lib/client";
 import { Button, FormCheckbox, Modal, Textarea, useToast } from "../ui";
 
-export type ReportTargetType = "USER" | "MESSAGE" | "OUTING" | "COMMUNITY" | "EVENT" | "VENUE" | "STORY" | "POST" | "COMMENT";
+export type ReportTargetType = "USER" | "MESSAGE" | "OUTING" | "COMMUNITY" | "EVENT" | "VENUE" | "STORY" | "POST" | "COMMENT" | "WEBPOST";
 
 const NOUN: Record<ReportTargetType, string> = {
   USER: "this person",
@@ -20,6 +20,7 @@ const NOUN: Record<ReportTargetType, string> = {
   STORY: "this story",
   POST: "this post",
   COMMENT: "this comment",
+  WEBPOST: "this post from the web",
 };
 
 type Person = { username: string; name: string };
