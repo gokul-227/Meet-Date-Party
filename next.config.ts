@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { sharedPagePolicy } from "./src/lib/csp";
 // Sentry release = git SHA: GIT_SHA (Dockerfile build arg, exported as ENV in the build stage), else Render's
 // RENDER_GIT_COMMIT. Inlined for the browser SDK as NEXT_PUBLIC_SENTRY_RELEASE; server/edge/dating/workers read it too.
 const release = process.env.GIT_SHA || process.env.RENDER_GIT_COMMIT || process.env.SOURCE_COMMIT || "";
@@ -58,7 +59,9 @@ const config: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: `default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https:; media-src 'self' blob:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`,
+            // Pages get theirs from src/proxy.ts (nonce policy, F078); this is the policy of edge-cached pages and the
+            // default for everything the proxy leaves alone.
+            value: sharedPagePolicy(process.env.NODE_ENV !== "production"),
           },
         ],
       },

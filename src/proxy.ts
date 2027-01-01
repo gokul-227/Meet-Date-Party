@@ -4,7 +4,10 @@
 // Authorization is NOT done here: every admin page and admin-v2 API checks the session role server-side.
 import { NextResponse, type NextRequest } from "next/server";
 import { adminHostDecision, hostOnly, statusPageRoute, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
-import { edgeCacheControl, isPublicCacheablePath, SESSION_COOKIES } from "@/lib/edge-cache";
+import { createHash } from "node:crypto";
+import { edgeCacheControl, isPublicCacheablePath, PUBLIC_HTML_CACHE, SESSION_COOKIES } from "@/lib/edge-cache";
+import { newNonce, noncePagePolicy } from "@/lib/csp";
+import { THEME_SCRIPT } from "@/components/ui/theme-script";
 
 const publicLanding = new Set(["/pricing", "/creators", "/dating", "/go-together", "/safety", "/robots.txt", "/sitemap.xml"]);
 
@@ -52,14 +55,14 @@ function route(request: NextRequest) {
   if (decision.kind === "next") {
     if (request.nextUrl.pathname === "/robots.txt" && hostOnly(host) === hostOnly(adminHost))
       return new NextResponse("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
-    return withCacheControl(request, NextResponse.next(), hostOnly(host) === hostOnly(adminHost));
+    return withPagePolicy(request, hostOnly(host) === hostOnly(adminHost), (init) => NextResponse.next(init));
   }
   if (decision.kind === "hidden") {
     // Public host: the admin console does not exist here. Render the normal 404 page (unmatched route).
     const url = request.nextUrl.clone();
     url.pathname = "/_hidden/not-found/x/y/z/w";
     url.search = "";
-    return NextResponse.rewrite(url);
+    return withPagePolicy(request, false, (init) => NextResponse.rewrite(url, init));
   }
   if (decision.kind === "notFound")
     return request.nextUrl.pathname.startsWith("/api/")
@@ -69,13 +72,21 @@ function route(request: NextRequest) {
     return NextResponse.redirect((process.env.APP_URL || "https://meet-date-party.com").replace(/\/+$/, "") + decision.pathname + request.nextUrl.search, 307);
   const url = request.nextUrl.clone();
   url.pathname = decision.pathname;
-  const res = NextResponse.rewrite(url);
+  const res = withPagePolicy(request, true, (init) => NextResponse.rewrite(url, init));
   res.headers.set("x-robots-tag", "noindex, nofollow");
-  return withCacheControl(request, res, true);
+  return res;
 }
 
-/** Anonymous public HTML may be cached by Cloudflare; signed-in and staff pages are private, no-store (lib/edge-cache.ts). */
-function withCacheControl(request: NextRequest, res: NextResponse, isAdminHost: boolean) {
+const THEME_HASH = createHash("sha256").update(THEME_SCRIPT).digest("base64");
+const DEV = process.env.NODE_ENV !== "production";
+
+/**
+ * Cache-Control and Content-Security-Policy of a page (lib/edge-cache.ts, lib/csp.ts). Anonymous public HTML may
+ * be cached by Cloudflare and keeps the shared policy, with the nonce policy as Report-Only; every other page is
+ * private, no-store and gets the nonce policy enforced. Next reads the nonce from the request's CSP header and puts
+ * it on its scripts. Non-GET requests and asset paths pass through untouched.
+ */
+function withPagePolicy(request: NextRequest, isAdminHost: boolean, make: (init?: { request: { headers: Headers } }) => NextResponse) {
   const cc = edgeCacheControl({
     method: request.method,
     pathname: request.nextUrl.pathname,
@@ -83,7 +94,16 @@ function withCacheControl(request: NextRequest, res: NextResponse, isAdminHost: 
     isRouterRequest: request.headers.has("rsc") || request.headers.has("next-router-prefetch") || request.nextUrl.searchParams.has("_rsc"),
     isAdminHost,
   });
-  if (cc) res.headers.set("cache-control", cc);
+  if (!cc) return make();
+  const policy = noncePagePolicy(newNonce(), [THEME_HASH], DEV);
+  const header = cc === PUBLIC_HTML_CACHE ? "content-security-policy-report-only" : "content-security-policy";
+  const headers = new Headers(request.headers);
+  headers.delete("content-security-policy");
+  headers.delete("content-security-policy-report-only");
+  headers.set(header, policy);
+  const res = make({ request: { headers } });
+  res.headers.set("cache-control", cc);
+  res.headers.set(header, policy);
   return res;
 }
 
