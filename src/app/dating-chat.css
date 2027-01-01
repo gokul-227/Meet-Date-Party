@@ -1,0 +1,80 @@
+/* Dating chat (journey 3): first-message ideas, planning a date, the note after a plan. Tokens only. */
+.dt-chat__who {
+  flex: 1;
+  min-width: 0;
+}
+.dt-chat__plan.ui-btn {
+  flex: none;
+  background: linear-gradient(135deg, #5b21d9, #e4004f);
+  color: #fff;
+}
+.dt-starters {
+  display: grid;
+  gap: var(--space-2);
+  width: min(100%, 420px);
+  margin-top: var(--space-3);
+  text-align: left;
+}
+.dt-starters small {
+  text-align: center;
+}
+.dt-starters button {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--brand-soft);
+  color: var(--text-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-2, 0.2s) ease;
+}
+.dt-starters button:hover {
+  transform: translateX(3px);
+}
+.dt-plan {
+  display: grid;
+  gap: var(--space-3);
+}
+.dt-plan .dt-muted a {
+  color: var(--brand-text);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.dt-plansent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 var(--space-3) var(--space-2);
+  padding: 10px var(--space-3);
+  border-radius: 16px;
+  background: color-mix(in srgb, #ffd23f 22%, var(--surface));
+  color: var(--text-1);
+}
+.dt-plansent > svg {
+  color: var(--brand-text);
+}
+.dt-plansent p {
+  flex: 1 1 200px;
+  margin: 0;
+}
+.dt-plansent .dt-link {
+  min-height: 32px;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-starters button {
+    transition: none;
+  }
+}
+/* Narrow phones: the plan button keeps its name for screen readers and shows only the icon. */
+@media (max-width: 420px) {
+  .dt-chat__plan.ui-btn {
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+}

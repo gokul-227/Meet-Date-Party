@@ -42,8 +42,10 @@ export function retainOnLoadError(status: number) {
   return ![400, 401, 403, 404, 410].includes(status);
 }
 
-export function useLoad<T = any>(url: string | null): Loaded<T> {
-  const { revision } = useApp();
+/** `live` false: do not reload on every realtime event (the caller decides when, e.g. after checking the match). */
+export function useLoad<T = any>(url: string | null, live = true): Loaded<T> {
+  const { revision: rev } = useApp();
+  const revision = live ? rev : 0;
   const [state, setState] = useState<{ url: string | null; data: T | null; error: string; status: number }>({
     url: null,
     data: null,
@@ -111,10 +113,4 @@ export function profileChecklist(me: Profile) {
       note: waiting ? "Our team is checking your photo. This step completes when it is approved." : "",
     },
   ];
-}
-
-/** Onboarding step to open first: the one in the link when valid, otherwise where the member stopped. */
-export function startStep(wanted: string | null, saved: number) {
-  const n = wanted && /^\d{1,2}$/.test(wanted) ? Number(wanted) : saved;
-  return Math.max(0, Math.min(n, 12));
 }

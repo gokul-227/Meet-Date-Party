@@ -98,12 +98,13 @@ it("people without a photo get coloured initials, stable per name", async () => 
   expect(css).toContain('.ui-avatar[data-tone="violet"] { background: linear-gradient(var(--cat-violet-soft), var(--cat-violet-soft)), var(--surface); color: var(--cat-violet-fg); }');
 });
 
-it("dating main pages (profile, membership, safety, likes, matches) have a tinted head with a drawing", () => {
+it("dating main pages (profile, membership, safety) have a tinted head with a drawing; likes and matches open on the people", () => {
   const app = readFileSync("src/components/dating/dating-app.tsx", "utf8");
   expect(app).toMatch(/<header className="page-heading">[\s\S]*<HeadArt name=\{art\}/);
   expect(app).toContain('art="safety"');
-  expect(readFileSync("src/components/dating/likes.tsx", "utf8")).toContain('art="dating"');
-  expect(readFileSync("src/components/dating/matches.tsx", "utf8")).toContain('art="dating"');
+  // Tool lists keep a compact head so the tiles are on the first screen.
+  expect(readFileSync("src/components/dating/likes.tsx", "utf8")).not.toContain("art=");
+  expect(readFileSync("src/components/dating/matches.tsx", "utf8")).not.toContain("art=");
 });
 
 it("community category chips carry their category colour in both themes", () => {

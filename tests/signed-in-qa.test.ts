@@ -10,7 +10,6 @@ import { socialHandler } from "@/lib/discovery/handlers/social";
 import { geoHandler } from "@/lib/discovery/handlers/geo";
 import { searchHandler } from "@/lib/discovery/handlers/search";
 import type { Ctx } from "@/lib/discovery/http";
-import { startStep } from "@/components/dating/context";
 import { remove } from "@/components/dating/api";
 
 const TAG = "qaround" + Math.random().toString(36).slice(2, 8);
@@ -118,12 +117,6 @@ describe("city and people results", () => {
 });
 
 describe("dating client", () => {
-  it("opens the step named in the link and falls back to the saved one", () => {
-    expect(startStep("10", 2)).toBe(10);
-    expect(startStep(null, 4)).toBe(4);
-    expect(startStep("99", 4)).toBe(12);
-    expect(startStep("x", 13)).toBe(12);
-  });
   it("sends a body with DELETE, because the service rejects an empty JSON request", async () => {
     const f = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response('{"ok":true}', { headers: { "content-type": "application/json" } }));
     await remove("/users/x/block");
