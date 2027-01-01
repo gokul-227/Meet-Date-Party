@@ -139,7 +139,7 @@ async function searchAll(ctx: Ctx) {
           { table: "Event", col: "title" },
           query,
           limit * 3,
-          Prisma.sql`"status" = 'PUBLISHED' AND "visibility" = 'PUBLIC' AND "startsAt" >= ${now}
+          Prisma.sql`"status" = 'PUBLISHED' AND "visibility" = 'PUBLIC' AND "id" IN (SELECT id FROM "EventSchedule" WHERE "effectiveEnd" > ${now})
             ${allowAdult ? Prisma.empty : Prisma.sql`AND "isAdult" = false`}
             ${city ? Prisma.sql`AND "cityId" = ${city.id}` : Prisma.empty} AND ${notIn("createdById", blocked)}`,
         );
@@ -175,7 +175,7 @@ async function searchAll(ctx: Ctx) {
         const ids = await trgmIds({ table: "Organizer", col: "name" }, query, limit, notIn("ownerId", blocked));
         const rows = await db.organizer.findMany({
           where: { id: { in: ids } },
-          select: { id: true, slug: true, name: true, verified: true, city: { select: { slug: true, name: true } }, _count: { select: { events: { where: { status: "PUBLISHED", visibility: "PUBLIC", startsAt: { gte: new Date() } } } } } },
+          select: { id: true, slug: true, name: true, verified: true, city: { select: { slug: true, name: true } }, _count: { select: { events: { where: { status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: new Date() } } } } } } },
         });
         results.organizers = inOrder(ids, rows).map(({ _count, ...o }) => ({ ...o, eventCount: _count.events, href: `/organizers/${o.slug}` }));
       } else if (t === "artists") {
@@ -188,7 +188,7 @@ async function searchAll(ctx: Ctx) {
           where: { id: { in: ids } },
           select: { id: true, slug: true, name: true, countryCode: true, population: true, _count: {
               select: {
-                events: { where: { status: "PUBLISHED", visibility: "PUBLIC", startsAt: { gte: new Date() } } },
+                events: { where: { status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: new Date() } } } },
                 venues: { where: { status: "ACTIVE" } },
               },
             } },
@@ -252,7 +252,7 @@ async function discover(ctx: Ctx) {
   const now = new Date();
   const horizon = new Date(now.getTime() + 30 * 86400_000);
   const since = new Date(now.getTime() - 7 * 86400_000);
-  const where: Prisma.EventWhereInput = { ...publicEventWhere(blocked, allowAdult, city?.id), startsAt: { gte: now, lte: horizon } };
+  const where: Prisma.EventWhereInput = { ...publicEventWhere(blocked, allowAdult, city?.id), schedule: { effectiveEnd: { gt: now } }, startsAt: { lte: horizon } };
 
   // Trending: upcoming events in the city with the most recent RSVP activity.
   const recent = await db.eventRsvp.findMany({
@@ -332,7 +332,7 @@ async function recommendations(ctx: Ctx) {
   const rows = await db.event.findMany({
     where: {
       ...publicEventWhere(blocked, allowAdult, city?.id),
-      startsAt: { gte: new Date() },
+      schedule: { effectiveEnd: { gt: new Date() } },
       category: { in: weights.map(([c]) => c) },
       id: { notIn: exclude },
     },

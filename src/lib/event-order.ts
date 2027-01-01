@@ -15,14 +15,19 @@ const last: Prisma.EventWhereInput = {
   ],
 };
 const first = { category: { in: ["nightlife", "techno", "dj-night", "concert", "festival", "cultural-festival", "social", "singles", "speed-dating", "food-drink", "lgbtq", "film", "theatre", "comedy"] } };
-const tiers = [{ ...first, NOT: last }, { NOT: [first, last] }, last];
+const tiers: Prisma.EventWhereInput[] = [
+  ...[{ ...first, NOT: last }, { NOT: [first, last] }, last].map(filter => ({
+    AND: [filter, { schedule: { longRunning: false } }],
+  })),
+  { schedule: { longRunning: true } },
+];
 
 // Each query keeps the existing startsAt/id ordering. Only the starting tier inherits the cursor.
 export async function rankedEvents<T extends { startsAt: Date; id: string }>(
   limit: number, cursor: string | undefined,
   fetchRows: (filter: Prisma.EventWhereInput, take: number, tier: number) => Promise<T[]>,
 ) {
-  const match = /^([012]):(.+)$/.exec(cursor ?? "");
+  const match = /^([0123]):(.+)$/.exec(cursor ?? "");
   const after = decodeDateCursor(match?.[2]);
   const start = after && match ? Number(match[1]) : 0;
   const items: T[] = [];

@@ -144,7 +144,7 @@ command("stats", "", "Platform totals (console dashboard)", async () => {
   const now = new Date();
   const [users, admins, suspended, events, venues, communities, reports, sources] = await Promise.all([
     db.user.count(), db.user.count({ where: { role: "ADMIN" } }), db.user.count({ where: { suspended: true } }),
-    db.event.count({ where: { status: "PUBLISHED", startsAt: { gte: now } } }), db.venue.count({ where: { status: "ACTIVE" } }),
+    db.event.count({ where: { status: "PUBLISHED", schedule: { effectiveEnd: { gt: now } } } }), db.venue.count({ where: { status: "ACTIVE" } }),
     db.community.count({ where: { removed: false } }), db.report.count({ where: { status: "OPEN" } }), db.dataSource.count({ where: { enabled: true } }),
   ]);
   return kv(":bar_chart: Stats", { users, admins, suspended, "upcoming events": events, "active venues": venues, communities, "open reports": reports, "enabled sources": sources });

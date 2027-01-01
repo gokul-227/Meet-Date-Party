@@ -117,7 +117,7 @@ export const geoHandler: Handler = async (ctx) => {
         _count: {
           select: {
             venues: { where: { status: "ACTIVE" } },
-            events: { where: { status: "PUBLISHED", visibility: "PUBLIC", startsAt: { gte: new Date() } } },
+            events: { where: { status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: new Date() } } } },
             communities: { where: { removed: false, visibility: "PUBLIC" } },
           },
         },

@@ -116,7 +116,7 @@ export const communitiesHandler: Handler = async (ctx) => {
     }
     if (sub === "events") {
       const events = await db.event.findMany({
-        where: { communityId: c.id, status: "PUBLISHED", visibility: "PUBLIC", OR: [{ createdById: null }, { createdBy: visiblePeer(ctx.user?.id) }], startsAt: { gte: new Date(Date.now() - 6 * 3600_000) }, ...(ctx.user && q(ctx, "adult") === "1" ? {} : { isAdult: false }) },
+        where: { communityId: c.id, status: "PUBLISHED", visibility: "PUBLIC", OR: [{ createdById: null }, { createdBy: visiblePeer(ctx.user?.id) }], schedule: { effectiveEnd: { gt: new Date() } }, ...(ctx.user && q(ctx, "adult") === "1" ? {} : { isAdult: false }) },
         select: { id: true, slug: true, title: true, startsAt: true, timezone: true, venueName: true, imageUrl: true, category: true, city: { select: { name: true } } },
         orderBy: { startsAt: "asc" },
         take: 50,

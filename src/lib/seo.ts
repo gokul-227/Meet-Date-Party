@@ -1,4 +1,4 @@
-import { isAllDay, calendarDates } from "@/lib/all-day";
+import { effectiveEnd, isAllDay, calendarDates } from "@/lib/all-day";
 import { setting } from "@/lib/platform-settings";
 import { plainEventText } from "@/lib/plain-event-text";
 // Server-only SEO helpers: canonical URLs, per-route metadata, JSON-LD and loaders for the server-rendered
@@ -145,7 +145,7 @@ export const isThinEvent = (e: { venueName: string; address: string; venue: unkn
 /** Keep public cancellation notices readable without advertising them as upcoming events. */
 export function eligibleEvent(e: SeoEvent, now = new Date()) {
   return isIndexableEvent(e) && e.status === "PUBLISHED" && !isThinEvent(e) &&
-    (e.endsAt ?? e.startsAt) > now && !!e.title.trim() && !!plainEventText(e.description).trim();
+    effectiveEnd(e) > now && !!e.title.trim() && !!plainEventText(e.description).trim();
 }
 
 /** A venue with no name, or with neither an address nor upcoming events, is a near-empty page: noindex. */
@@ -233,7 +233,7 @@ export const loadVenue = cache(memoPublic(async (slug: string) =>
                 visibility: "PUBLIC",
                 status: "PUBLISHED",
                 isAdult: false,
-                startsAt: { gte: new Date() },
+                schedule: { effectiveEnd: { gt: new Date() } },
               },
             },
           },
@@ -251,7 +251,7 @@ export const loadVenue = cache(memoPublic(async (slug: string) =>
             visibility: "PUBLIC",
             status: "PUBLISHED",
             isAdult: false,
-            startsAt: { gte: new Date() },
+            schedule: { effectiveEnd: { gt: new Date() } },
           },
           orderBy: { startsAt: "asc" },
           take: 10,
@@ -272,7 +272,7 @@ export const cityEventFilter = (now: Date) => ({
   status: "PUBLISHED" as const,
   isAdult: false,
   NOT: { venue: { adultOnly: true } },
-  startsAt: { gte: now },
+  schedule: { effectiveEnd: { gt: now } },
 });
 
 export const loadCity = cache(memoPublic(async (input: string) => {
@@ -341,7 +341,7 @@ const upcomingEventsWhere = () => ({
   status: "PUBLISHED" as const,
   isAdult: false,
   NOT: { venue: { adultOnly: true } },
-  startsAt: { gte: new Date() },
+  schedule: { effectiveEnd: { gt: new Date() } },
 });
 const eventTeaser = {
   orderBy: { startsAt: "asc" as const },

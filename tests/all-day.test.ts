@@ -10,3 +10,12 @@ it("exports local calendar dates across the spring clock change", () => {
   const ics = buildIcs({ ...e, allDay: true, endsAt: new Date("2026-03-29T21:59Z"), id:"a", title:"Art", description:"", location:"", url:"", recurrence:"", status:"PUBLISHED", updatedAt: startsAt });
   expect(ics).toContain("DTSTART;VALUE=DATE:20260329\r\nDTEND;VALUE=DATE:20260330");
 });
+
+import { effectiveEnd, longRunning } from "@/lib/all-day";
+it("ends at six hours or the next local midnight", () => {
+  const e = { startsAt: new Date("2026-03-28T23:00Z"), timezone: "Europe/Berlin", endsAt: null };
+  expect(effectiveEnd(e)).toEqual(new Date("2026-03-29T05:00Z"));
+  expect(effectiveEnd({ ...e, tags: ["all-day"] })).toEqual(new Date("2026-03-29T22:00Z"));
+  expect(longRunning({ ...e, endsAt: new Date(+e.startsAt + 14 * 86400000) })).toBe(false);
+  expect(longRunning({ ...e, endsAt: new Date(+e.startsAt + 14 * 86400000 + 1) })).toBe(true);
+});

@@ -34,7 +34,7 @@ type Entry = {
 };
 const httpsUrl = (u: string | null | undefined) => (u && /^https:\/\//i.test(u) ? u : undefined);
 
-/** Public, non-adult events that have not ended yet (an event without an end time is over once it starts). */
+/** Public, non-adult events that have not ended yet. */
 export const upcomingPublicEventWhere = (
   now = new Date(),
 ): Prisma.EventWhereInput => ({
@@ -44,7 +44,7 @@ export const upcomingPublicEventWhere = (
   title: { not: "" },
   isAdult: false,
   NOT: { venue: { adultOnly: true } },
-  OR: [{ endsAt: null, startsAt: { gt: now } }, { endsAt: { gt: now } }],
+  schedule: { effectiveEnd: { gt: now } },
   // Thin events (no venue and no address) are noindex, so they stay out of the sitemap too (seo.ts isThinEvent).
   AND: [{ OR: [{ venueId: { not: null } }, { venueName: { not: "" } }, { address: { not: "" } }] }],
 });
@@ -72,7 +72,7 @@ const venueWhere = (): Prisma.VenueWhereInput => ({
   name: { not: "" },
   OR: [
     { address: { not: "" } },
-    { events: { some: { visibility: "PUBLIC", status: "PUBLISHED", isAdult: false, startsAt: { gte: new Date() } } } },
+    { events: { some: { visibility: "PUBLIC", status: "PUBLISHED", isAdult: false, schedule: { effectiveEnd: { gt: new Date() } } } } },
   ],
 });
 // Organizer and artist pages are indexed only while they have upcoming events (seo.ts: otherwise noindex).
@@ -81,7 +81,7 @@ const upcomingEventFilter = (now: Date): Prisma.EventWhereInput => ({
   status: "PUBLISHED",
   isAdult: false,
   NOT: { venue: { adultOnly: true } },
-  startsAt: { gte: now },
+  schedule: { effectiveEnd: { gt: now } },
 });
 const organizerWhere = (now: Date): Prisma.OrganizerWhereInput => ({ name: { not: "" }, events: { some: upcomingEventFilter(now) } });
 const artistWhere = (now: Date): Prisma.ArtistWhereInput => ({ name: { not: "" }, events: { some: { event: upcomingEventFilter(now) } } });

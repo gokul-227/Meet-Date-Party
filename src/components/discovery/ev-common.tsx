@@ -19,6 +19,7 @@ export type EventCardT = {
   title: string;
   category: string;
   genres: string[];
+  longRunning?: boolean;
   allDay?: boolean;
   startsAt: string;
   endsAt: string | null;

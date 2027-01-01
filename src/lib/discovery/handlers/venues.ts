@@ -152,7 +152,7 @@ async function venueDetail(ctx: Ctx, key: string) {
   const blocked = await blockedIds(u?.id);
   const [events, reviews, myReview, fav, favCount, nearRows, claimPending] = await Promise.all([
     db.event.findMany({
-      where: { venueId: v.id, status: "PUBLISHED", visibility: "PUBLIC", startsAt: { gte: new Date(now.getTime() - 4 * 3600000) }, ...(adultOk(ctx) ? {} : { isAdult: false }), ...(blocked.length ? { OR: [{ createdById: null }, { createdById: { notIn: blocked } }] } : {}) },
+      where: { venueId: v.id, status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: now } }, ...(adultOk(ctx) ? {} : { isAdult: false }), ...(blocked.length ? { OR: [{ createdById: null }, { createdById: { notIn: blocked } }] } : {}) },
       include: eventCardInclude,
       orderBy: { startsAt: "asc" },
       take: 20,

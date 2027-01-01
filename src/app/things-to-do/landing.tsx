@@ -1,4 +1,4 @@
-import { isAllDay } from "@/lib/all-day";
+import { isAllDay, longRunning } from "@/lib/all-day";
 // Shared metadata and view for /things-to-do/<city> and /things-to-do/<city>/<topic>. Everything on the page is
 // derived from the listings (counts, dates, venue names): no generated prose and nothing invented.
 import Link from "./guide-link";
@@ -160,18 +160,20 @@ export async function landingMetadata(p: LandingParams): Promise<Metadata> {
 
 type Section = { id: string; title: string; events: LandingEvent[] };
 function sections(r: Resolved): Section[] {
-  const { w, events } = r;
-  // Multi-day events that began before today (exhibitions, markets) go last, under "Ongoing".
-  const ongoing = events.filter((e) => e.startsAt < w.todayStart);
+  const { w } = r;
+  // Long-running events (over 14 days) and events that began before today go last, under "Ongoing".
+  const ongoing = r.events.filter(e => longRunning(e) || e.startsAt < w.todayStart);
+  const events = r.events.filter(e => !ongoing.includes(e));
+  const extra = ongoing.length ? [{ id: "ongoing", title: "Ongoing", events: ongoing }] : [];
   const today = events.filter((e) => e.startsAt >= w.todayStart && e.startsAt < w.todayEnd);
-  if (r.span === TONIGHT) return [{ id: "today", title: "Today", events: today }];
+  if (r.span === TONIGHT) return [{ id: "today", title: "Today", events: today }, ...extra];
   if (r.span === WEEKEND) {
     const byDay = new Map<string, LandingEvent[]>();
     for (const e of events) {
       const day = fmt(e.startsAt < w.weekendStart ? w.weekendStart : e.startsAt, r.city.timezone, { weekday: "long", day: "numeric", month: "long" });
       byDay.set(day, [...(byDay.get(day) ?? []), e]);
     }
-    return [...byDay.entries()].map(([day, evs], i) => ({ id: `day-${i}`, title: day, events: evs }));
+    return [...byDay.entries()].map(([day, evs], i) => ({ id: `day-${i}`, title: day, events: evs })).concat(extra);
   }
   const rest = events.filter((e) => e.startsAt >= w.todayEnd);
   const weekend = rest.filter((e) => e.startsAt >= w.weekendStart && e.startsAt < w.weekendEnd);

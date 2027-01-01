@@ -1,6 +1,6 @@
 generator client {
   provider        = "prisma-client-js"
-  previewFeatures = ["postgresqlExtensions"]
+  previewFeatures = ["postgresqlExtensions", "views"]
 }
 
 datasource db {
@@ -778,6 +778,7 @@ model EventExclusion {
 }
 
 model Event {
+  schedule EventSchedule?
   calendarSequence Int @default(0)
   exclusions EventExclusion[]
   id              String                                @id @default(cuid())
@@ -1365,4 +1366,11 @@ model Referral {
   createdAt  DateTime @default(now())
 
   @@index([referrerId, createdAt])
+}
+
+view EventSchedule {
+  id String @unique
+  event Event @relation(fields: [id], references: [id])
+  effectiveEnd DateTime
+  longRunning Boolean
 }

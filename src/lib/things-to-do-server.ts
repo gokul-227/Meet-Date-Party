@@ -98,7 +98,7 @@ const baseWhere = (now: Date): Prisma.EventWhereInput => ({
   status: "PUBLISHED",
   isAdult: false,
   NOT: { venue: { adultOnly: true } },
-  OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }],
+  schedule: { effectiveEnd: { gt: now } },
 });
 const topicWhere = (t: Topic): Prisma.EventWhereInput => ({
   ...(t.free ? { isFree: true } : {}),
@@ -202,11 +202,12 @@ async function queryCounts(): Promise<Map<string, CityCounts>> {
       count(*) AS month,
       max(e."updatedAt") AS updated
     FROM "Event" e
+    JOIN "EventSchedule" schedule ON schedule.id = e.id
     JOIN "City" c ON c."id" = e."cityId"
     LEFT JOIN "Venue" v ON v."id" = e."venueId"
     WHERE e."visibility" = 'PUBLIC' AND e."status" = 'PUBLISHED' AND e."isAdult" = false
       AND coalesce(v."adultOnly", false) = false
-      AND (e."startsAt" >= now() OR e."endsAt" >= now())
+      AND schedule."effectiveEnd" > (now() AT TIME ZONE 'UTC')
       AND e."startsAt" < now() + interval '30 days'
     GROUP BY 1, 2, 3, 4, 5, 6`;
   const out = new Map<string, CityCounts>();

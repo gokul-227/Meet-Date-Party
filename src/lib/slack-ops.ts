@@ -104,9 +104,9 @@ export async function seoReport(now = new Date()) {
     sections[s] = (sections[s] ?? 0) + 1;
   }
   const [events, venues, cities] = await Promise.all([
-    db.event.count({ where: { status: "PUBLISHED", visibility: "PUBLIC", startsAt: { gte: now } } }),
+    db.event.count({ where: { status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: now } } } }),
     db.venue.count({ where: { status: "ACTIVE" } }),
-    db.city.count({ where: { events: { some: { status: "PUBLISHED", visibility: "PUBLIC", startsAt: { gte: now } } } } }),
+    db.city.count({ where: { events: { some: { status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: now } } } } } }),
   ]);
   const last = await db.jobRun.findFirst({ where: { kind: "refresh", finishedAt: { not: null } }, orderBy: { startedAt: "desc" }, select: { details: true, finishedAt: true } });
   const idx = (last?.details as { indexNow?: { submitted?: number; status?: number[]; skipped?: string } | null } | null)?.indexNow;

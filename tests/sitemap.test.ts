@@ -23,7 +23,7 @@ describe("sitemap", () => {
     const now = new Date("2026-12-04T00:00:00Z");
     expect(upcomingPublicEventWhere(now)).toMatchObject({
       visibility: "PUBLIC", status: "PUBLISHED", description: { not: "" }, isAdult: false,
-      OR: [{ endsAt: null, startsAt: { gt: now } }, { endsAt: { gt: now } }],
+      schedule: { effectiveEnd: { gt: now } },
     });
   });
 });
