@@ -54,6 +54,8 @@ describe("first-message word filter", () => {
       overview.pendingPhotos = Array.from({ length: 50 }, (_, i) => ({ ...original[0], id: String(i) }));
       const page = () => renderToStaticMarkup(element(AdminDatingSafety));
       expect(page()).toContain("Photos 1–50");
+      expect(page().match(/Photo added by Taylor/g)).toHaveLength(24);
+      expect(page()).toContain("Show the other 26 photos on this page");
       expect(page()).not.toContain(">Next<");
       overview.hasMorePhotos = true;
       expect(page()).toContain(">Next<");
