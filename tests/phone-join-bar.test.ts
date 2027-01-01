@@ -29,3 +29,7 @@ it("moves a focused element clear of the bar that covers it", () => {
   // Link at 30-60 under a 56 px top bar: scroll up 42 px.
   expect(clearanceFor({ top: 30, bottom: 60 }, { top: 0, bottom: 56 }, 640)).toBe(-42);
 });
+
+it("keeps the public top bar's Search button clear of Join free at 320 px", () => {
+  expect(css).toMatch(/@media \(max-width: 380px\) \{[^@]*\.pub-brand \{\s*font-size: 0;/);
+});

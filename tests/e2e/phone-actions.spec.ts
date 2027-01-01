@@ -41,6 +41,10 @@ test("one main action and visible focus at 320 px", async ({ browser }) => {
         let bar = top as HTMLElement | null;
         while (bar && !["fixed", "sticky"].includes(getComputedStyle(bar).position)) bar = bar.parentElement;
         if (top && !bar) return null;
+        if (bar && bar.contains(el)) {
+          // Inside the bar itself: hidden only if another part of the bar sits on top of it.
+          return top ? `${el.tagName} "${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 30)}" covered inside ${bar.className}` : null;
+        }
         return `${el.tagName} "${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 30)}"${bar ? " under " + bar.className : " off screen"}`;
       });
       if (under) hidden.push(under);
