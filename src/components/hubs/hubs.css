@@ -347,7 +347,9 @@
 .hub-comm-avatar { background: var(--brand-soft); color: var(--brand-soft-text); box-shadow: var(--shadow-card); }
 .hub-chip { min-height: 40px; border-radius: 999px; }
 .hub-chip { gap: 7px; }
-.hub-chip-icon { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+.hub-chip-icon { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--brand-soft); color: var(--brand-text); }
+/* Each category keeps its own colour on its chip (palette in lib/category-palette.ts), tuned per theme. */
+.hub-chip-icon[style] { background: light-dark(var(--cat-soft), var(--cat-soft-dark)); color: light-dark(var(--cat), var(--cat-dark)); }
 .hub-chip[aria-pressed="true"] .hub-chip-icon { background: var(--surface); color: inherit; }
 .hub-chip[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-soft-text); }
 @media (prefers-reduced-motion: reduce) { .hub-comm-card { transition: none; } }

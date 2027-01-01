@@ -336,7 +336,11 @@ export function CommunitiesHub({
                     aria-pressed={category === c}
                     onClick={() => applyFilters({ category: c })}
                   >
-                    <span className="hub-chip-icon" aria-hidden="true">
+                    <span
+                      className="hub-chip-icon"
+                      aria-hidden="true"
+                      style={{ "--cat": categoryStyle(c).color, "--cat-dark": categoryStyle(c).colorDark, "--cat-soft": categoryStyle(c).soft, "--cat-soft-dark": categoryStyle(c).softDark } as React.CSSProperties}
+                    >
                       <Icon size={14} />
                     </span>
                     {hubLabel(c)}

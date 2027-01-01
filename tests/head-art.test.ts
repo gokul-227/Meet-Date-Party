@@ -114,3 +114,8 @@ it("dating main pages (profile, membership, safety, likes, matches) have a tinte
   expect(readFileSync("src/components/dating/likes.tsx", "utf8")).toContain('art="dating"');
   expect(readFileSync("src/components/dating/matches.tsx", "utf8")).toContain('art="dating"');
 });
+
+it("community category chips carry their category colour in both themes", () => {
+  expect(readFileSync("src/components/hubs/communities-hub.tsx", "utf8")).toContain('"--cat-dark": categoryStyle(c).colorDark');
+  expect(readFileSync("src/components/hubs/hubs.css", "utf8")).toContain("color: light-dark(var(--cat), var(--cat-dark))");
+});
