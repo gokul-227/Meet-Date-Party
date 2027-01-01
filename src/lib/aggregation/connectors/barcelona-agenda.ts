@@ -7,6 +7,7 @@ import { classifyEvent } from "../classify";
 import { politeFetch } from "../http";
 import { cleanRichText, cleanText, httpOrEmpty } from "../text";
 import { SourceFetchError, type Connector, type NormalizedEvent } from "../types";
+import { streamObjects } from "./world-agendas";
 
 export const BCN_AGENDA_URL =
   "https://opendata-ajuntament.barcelona.cat/data/dataset/2767159c-1c98-46b8-a686-2b25b40cb053/resource/59b9c807-f6c1-4c10-ac51-1ace65485079/download";
@@ -84,14 +85,16 @@ export const barcelonaAgenda: Connector = {
   cityConfigKey: "citySlug",
   async *fetch(ctx) {
     const res = await politeFetch(BCN_AGENDA_URL, { timeoutMs: 300_000, retries: 2, signal: ctx.signal, label: "Barcelona open data", headers: { Accept: "application/json" } });
-    let rows: unknown;
-    try {
-      rows = JSON.parse(await res.text());
-    } catch {
-      throw new SourceFetchError("Barcelona open data: malformed JSON");
+    if (!res.body) throw new SourceFetchError("Barcelona open data: empty answer.");
+    // About 200 MB: read record by record, because the whole file does not fit into the memory of an import.
+    let page: unknown[] = [], seen = 0;
+    for await (const record of streamObjects(res.body.pipeThrough(new TextDecoderStream()) as unknown as AsyncIterable<string>)) {
+      seen++;
+      page.push(record);
+      if (page.length === 200) { yield page; page = []; }
     }
-    if (!Array.isArray(rows)) throw new SourceFetchError("Unexpected payload shape (agenda is not a list).");
-    for (let i = 0; i < rows.length; i += 500) yield rows.slice(i, i + 500);
+    if (page.length) yield page;
+    if (!seen) throw new SourceFetchError("Unexpected payload shape (agenda is not a list).");
   },
   normalize(raw, ctx) {
     return normalizeBcn(raw as BcnRecord, { citySlug: ctx.city?.slug ?? String(ctx.config.citySlug), includeImages: ctx.config.includeImages === true });
