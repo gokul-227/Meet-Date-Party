@@ -6,13 +6,26 @@
   background: var(--surface-hover);
 }
 :root:root .ui-post .ui-post__text--big[data-tone] {
-  display: block;
-  min-height: 0;
-  text-align: start;
-  padding: 20px;
-  font-size: clamp(20px, 2vw, 26px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 180px;
+  padding: 24px;
+  font-size: clamp(28px, 2.2vw, 34px);
   margin: 0 12px 8px;
   border-radius: 16px;
+}
+:root .ui-post__text--big::after {
+  content: "”";
+  position: absolute;
+  z-index: -1;
+  right: 4px;
+  top: -24px;
+  font: bold 200px/1 Georgia, serif;
+  color: rgb(0 0 0 / 14%);
+}
+@media (max-width: 600px) {
+  :root:root .ui-post .ui-post__text--big[data-tone] { min-height: 208px; }
 }
 .ui-post .ui-post__action { min-height: 44px; }
 .ui-post .post-comment-form { margin: 4px 0 12px; }

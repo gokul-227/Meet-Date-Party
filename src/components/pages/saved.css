@@ -16,3 +16,7 @@
   .saved-grid li { animation:saved-in .24s ease-out }
   @keyframes saved-in { from { opacity:0; transform:translateY(8px) } }
 }
+.saved-reading { display:flex; flex-wrap:wrap; gap:24px; align-items:start }
+.saved-stream { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; flex:2 1 540px; max-width:680px; min-width:0 }
+aside.saved-stream { flex:1 1 320px }
+.saved-more { padding:24px; background:#5b21d9; color:white; border-radius:22px; font-size:20px; font-weight:700 }
