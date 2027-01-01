@@ -33,10 +33,6 @@ for (const width of [1440, 390]) {
       await db.session.create({ data: { userId: ids.owner, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 36e5), staffVerifiedAt: new Date() } });
       const context = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 844 } });
       await context.addCookies([{ name: "fo_session", value: token, url: admin }]);
-      // The console sits on port 443 in production; the server compares the origin without the local port.
-      // Chromium keeps its own Origin header on continue(), so the request is replayed from the test.
-      await context.route((u) => u.pathname.startsWith("/api/"), async (r) =>
-        r.request().method() === "GET" ? r.continue() : r.fulfill({ response: await r.fetch({ headers: { ...r.request().headers(), origin: `http://${adminHost}` } }) }));
       page = await context.newPage();
       content = page.locator("#adm-main");
     });
@@ -127,9 +123,6 @@ test("the staff console asks for a fresh code before it opens", async ({ browser
   const context = await browser.newContext({ viewport: { width: 320, height: 640 } });
   try {
     await context.addCookies([{ name: "fo_session", value: token, url: admin }]);
-    // Chromium keeps its own Origin header on continue(), so the request is replayed from the test with the port-less origin.
-    await context.route((u) => u.pathname.startsWith("/api/"), async (r) =>
-      r.request().method() === "GET" ? r.continue() : r.fulfill({ response: await r.fetch({ headers: { ...r.request().headers(), origin: `http://${adminHost}` } }) }));
     const page = await context.newPage();
     await page.goto(`${admin}/admin`);
     await expect(page.getByRole("heading", { name: "Confirm it’s you" })).toBeVisible();
