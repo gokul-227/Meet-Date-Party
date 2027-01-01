@@ -27,7 +27,7 @@ export function MyTickets({ me }: ModuleProps) {
   return (
     <div className="ev-page">
       <header className="mdp-page-head">
-        <div className="ticket-title"><span className="ticket-title-icon" aria-hidden="true"><Ticket size={21} /></span><div><span className="mdp-kicker">Your event plans</span><h1>My tickets</h1><p className="mdp-muted">Keep event details and entry codes ready in one place.</p></div></div>
+        <div className="ticket-title"><span className="ticket-title-icon" aria-hidden="true"><Ticket size={21} /></span><div><span className="mdp-kicker">Tickets and plans</span><h1>Your events</h1><p className="mdp-muted">Keep event details and entry codes ready in one place.</p></div></div>
         <div className="ev-tabs ev-tabs-light" role="tablist">
           <button role="tab" aria-selected={!past} onClick={() => setPast(false)}>
             Upcoming

@@ -242,6 +242,16 @@ export function EventCard({ e, adult, signedIn }: { e: EventCardT; adult?: boole
 export const rsvpLabel = (s: string) =>
   ({ GOING: "Going", INTERESTED: "Interested", WAITLIST: "Waitlisted", PENDING_APPROVAL: "Awaiting approval", DECLINED: "Declined", CANCELED: "Canceled" })[s] ?? s;
 
+type Feedback = { ok?: string; err?: string; link?: { href: string; label: string } };
+/** What the event page says after an RSVP, and where the person finds it again. */
+export function rsvpFeedback(status: string | null): Feedback {
+  const plans = { href: "/events/tickets", label: "Open Your events" };
+  if (status === "GOING") return { ok: "You're going. Your entry code is in Your events.", link: plans };
+  if (status === "INTERESTED") return { ok: "Saved as Interested. You'll find it in Your events.", link: plans };
+  if (!status) return { ok: "Your RSVP was removed." };
+  return { ok: `Saved: ${rsvpLabel(status)}.`, link: plans };
+}
+
 export function VenueCard({ v, selected, onSelect, href }: { v: VenueItemT; selected?: boolean; onSelect?: () => void; href?: string }) {
   return (
     <article className={"vn-card" + (selected ? " vn-selected" : "")} onMouseEnter={onSelect}>
@@ -353,7 +363,7 @@ export function QrCode({ text, size = 220, label }: { text: string; size?: numbe
 }
 
 /** Small form status line. */
-export function Status({ msg }: { msg: { ok?: string; err?: string } }) {
+export function Status({ msg }: { msg: Feedback }) {
   if (msg.err)
     return (
       <p className="mdp-error" role="alert">
@@ -364,6 +374,12 @@ export function Status({ msg }: { msg: { ok?: string; err?: string } }) {
     return (
       <p className="ev-ok" role="status">
         {msg.ok}
+        {msg.link && (
+          <>
+            {" "}
+            <Link href={msg.link.href}>{msg.link.label}</Link>
+          </>
+        )}
       </p>
     );
   return null;

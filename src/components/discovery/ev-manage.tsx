@@ -376,7 +376,7 @@ export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
       </ul>
       {!log.length && (
         <p className="ev-checkin__hint">
-          <ScanLine size={18} aria-hidden="true" /> Guests show the QR code from <b>My tickets</b>. Scan it, or type the code printed under it. Each code works once.
+          <ScanLine size={18} aria-hidden="true" /> Guests show the QR code from <b>Your events</b>. Scan it, or type the code printed under it. Each code works once.
         </p>
       )}
       <p>

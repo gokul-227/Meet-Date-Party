@@ -158,10 +158,11 @@ export function EventsDiscover({ me }: ModuleProps) {
           {/* Visitors reach these from the section menu; here they need a city first. */}
           {me && (
             <>
-              <Link className="mdp-btn" href="/events/tickets">
-                <Ticket size={16} aria-hidden /> My tickets
+              {/* Same names as the section tabs; on phones the tab row right above already has them. */}
+              <Link className="mdp-btn ev-actions__dup" href="/events/tickets">
+                <Ticket size={16} aria-hidden /> Your events
               </Link>
-              <Link className="mdp-btn" href="/events/calendar">
+              <Link className="mdp-btn ev-actions__dup" href="/events/calendar">
                 <CalendarDays size={16} aria-hidden /> Calendar
               </Link>
             </>

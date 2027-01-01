@@ -18,7 +18,7 @@ import { coverAlt, eventCover, wideCover, type ImageCredit } from "@/lib/media/c
 import type { ModuleProps } from "./router";
 import { thingsToDoHref, topicForCategory } from "@/lib/things-to-do";
 import { setPageCity } from "./shell-widgets";
-import { Avatar, EventCard, Loading, QrCode, Status, categoryLabel, eventTime, fmtDate, relativeDay, genreLabel, priceText, rsvpLabel, useAdultPref, type EventCardT, type Person } from "./ev-common";
+import { Avatar, EventCard, Loading, QrCode, Status, categoryLabel, eventTime, fmtDate, relativeDay, genreLabel, priceText, rsvpFeedback, rsvpLabel, useAdultPref, type EventCardT, type Person } from "./ev-common";
 
 type Detail = EventCardT & {
   imageCredit?: ImageCredit | null;
@@ -65,7 +65,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
     [loading, setLoading] = useState(!seed),
     [tick, setTick] = useState(0),
     [busy, setBusy] = useState(false),
-    [msg, setMsg] = useState<{ ok?: string; err?: string }>({}),
+    [msg, setMsg] = useState<ReturnType<typeof rsvpFeedback>>({}),
     [related, setRelated] = useState<EventCardT[]>(() => (seed && seedRelated ? seedRelated.items.filter((x) => x.id !== seed.id).slice(0, 4) : []));
 
   useEffect(() => {
@@ -178,7 +178,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
     setMsg({});
     try {
       const r = await api<{ status: string | null }>(`events/${e.id}/rsvp`, { status, ...flags, ...(invite ? { invite } : {}) });
-      setMsg({ ok: r.status ? `Saved: ${rsvpLabel(r.status)}.` : "Your RSVP was removed." });
+      setMsg(rsvpFeedback(r.status));
       if (r.status === "GOING") celebrate(document.activeElement);
       setTick((t) => t + 1);
     } catch (x) {

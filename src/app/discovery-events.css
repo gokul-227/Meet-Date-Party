@@ -119,6 +119,7 @@
 .ev-check { display: inline-flex !important; align-items: center; min-height: var(--tap-min); gap: var(--space-2); font-weight: 600; font-size: var(--fs-body); cursor: pointer; }
 .ev-label { font-weight: 600; font-size: var(--fs-meta); display: block; margin-bottom: 6px; }
 .ev-ok { background: var(--success-soft); color: var(--success); border-radius: var(--radius-card); padding: var(--space-3) var(--space-4); margin: 0; }
+.ev-ok a { color: inherit; font-weight: var(--fw-semibold); text-decoration: underline; }
 .ev-danger { background: var(--danger-soft); color: var(--danger); }
 .ev-line { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: var(--fs-meta); }
 .ev-attend { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -418,6 +419,7 @@
   .ev-cityhead { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
   .ev-cityhead .ev-actions { grid-column: 1 / -1; }
   .ev-cityhead .ev-actions .mdp-btn { flex: 1 1 auto; }
+  .ev-cityhead .ev-actions__dup { display: none; }
   .ev-citybadge { width: 48px; height: 48px; font-size: 22px; }
   .ev-bar { top: var(--topbar-h); border-radius: 0; margin: 0 calc(var(--space-2) * -1); padding: 0 var(--space-2); }
   .ev-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: 100%; }
