@@ -1683,3 +1683,12 @@ body.mdp-noscroll {
   .mdp-topbar__left.is-searching ~ .mdp-topbar__right { display: none; }
   .mdp-topbar__left.is-searching .mdp-search { height: 44px; }
 }
+
+/* F092: one primary "+" on phones and tablets. Where the section bar offers its own "+" (Create event, Create
+   community …), the general create menu in the top bar and a page's duplicate create button step aside. */
+@media (max-width: 1100px) {
+  .mdp-app:has(.mdp-modulebar__create) .mdp-topbar .mdp-compose-shortcut,
+  .mdp-app:has(.mdp-modulebar__create) .hub-create {
+    display: none;
+  }
+}
