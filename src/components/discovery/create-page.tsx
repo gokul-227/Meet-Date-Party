@@ -20,7 +20,7 @@ export function CreatePage({ title, intro, art, preview, steps, children }: {
   children: ReactNode;
 }) {
   // The same picture the finished card gets; it stays put while the title is being typed.
-  const cover = /^(https:\/\/|\/photos\/)/.test(preview.image ?? "")
+  const cover = /^(https:\/\/|\/photos\/|\/covers\/|\/api\/media\/)/.test(preview.image ?? "")
     ? preview.image!
     : photoCoverPath(preview.cover, preview.kicker) ?? (preview.art ? eventArtPath : aiCoverPath)(preview.cover, preview.kicker);
   return (

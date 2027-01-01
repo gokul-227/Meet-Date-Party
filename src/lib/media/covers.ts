@@ -4,6 +4,8 @@
 // /covers/<key>.webp). The AI pick is deterministic per item (FNV-1a hash of its id/slug), so cards differ from one
 // another but never change between renders. /covers falls back to an existing slot while the library is filling.
 
+import { eventPictureId } from "./event-picture";
+
 /** Library categories. Each gets COVER_SLOTS illustrations. */
 export const COVER_CATEGORIES = [
   "concerts", "nightlife", "comedy", "theatre", "festivals", "food-drink", "art", "film", "sports", "workshops",
@@ -126,7 +128,7 @@ export function coverFor(imageUrl: string | null | undefined, category: CoverCat
   return { src: photoCoverPath(category, seed) ?? aiCoverPath(category, seed), ai: true };
 }
 export function eventCover(e: { imageUrl?: string | null; category?: string | null; title?: string | null; slug?: string; id?: string }): Cover {
-  if (e.imageUrl && /^https:\/\//.test(e.imageUrl)) return { src: e.imageUrl, ai: false };
+  if (e.imageUrl && (/^https:\/\//.test(e.imageUrl) || eventPictureId(e.imageUrl))) return { src: e.imageUrl, ai: false };
   const category = eventCoverCategory(e.category, e.title), seed = e.slug ?? e.id ?? e.title ?? "";
   return { src: photoCoverPath(category, seed) ?? eventArtPath(category, seed), ai: true };
 }

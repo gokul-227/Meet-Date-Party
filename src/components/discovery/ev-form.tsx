@@ -1,7 +1,7 @@
 "use client";
 // Event create/edit form (/events/new and the Edit tab on /events/:slug/manage).
 import { celebrate } from "@/lib/celebrate";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/client";
 import { EURO_PATTERN, centsToEuro, euroToCents } from "@/lib/euro-input";
@@ -11,8 +11,10 @@ import type { ModuleProps } from "./router";
 import { useCity, type CityChoice } from "./shell-widgets";
 import { CityField, CreatePage } from "./create-page";
 import { ShareButton } from "@/components/share/share-button";
-import { CalendarPlus, MapPin, Ticket } from "lucide-react";
-import { eventCoverCategory } from "@/lib/media/covers";
+import { ArrowLeft, ArrowRight, CalendarPlus, Check, ImagePlus, MapPin, Ticket } from "lucide-react";
+import { upload } from "@/components/workspace-forms";
+import { eventPicturePath } from "@/lib/media/event-picture";
+import { eventCover, eventCoverCategory } from "@/lib/media/covers";
 import { NeedSignIn, Status, genreLabel, whenText, type VenueItemT } from "./ev-common";
 
 export type EventFormValue = {
@@ -147,7 +149,55 @@ export function toPayload(v: EventFormValue) {
   };
 }
 
-export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, onChange }: { initial: EventFormValue; /** Selected city while creating; changing it keeps everything typed so far. */ city?: CityChoice | null; /** Every edit, for a live preview. */ onChange?: (v: EventFormValue) => void; submitLabel: string; onSubmit: (v: EventFormValue) => Promise<void>; cityLocked?: boolean }) {
+const STEP_NAMES = ["The event", "When and where", "Guests"];
+const AUDIENCE = [
+  ["PUBLIC", "Everyone", "Shown in events and search"],
+  ["UNLISTED", "People with the link", "Not listed anywhere"],
+  ["PRIVATE", "Only my guests", "Invited people only"],
+] as const;
+
+/** Choose a picture from the phone or computer; until then the picture that fits the type is used. */
+function PicturePick({ value, suggested, onChange }: { value: string; suggested: string; onChange: (url: string) => void }) {
+  const [busy, setBusy] = useState(false),
+    [err, setErr] = useState("");
+  return (
+    <div className="evf-pic">
+      {/* eslint-disable-next-line @next/next/no-img-element -- member upload or a picture from the library */}
+      <img src={value || suggested} alt="" />
+      <label className="mdp-btn">
+        <ImagePlus size={20} aria-hidden /> {busy ? "Uploading…" : value ? "Change picture" : "Add your picture"}
+        <input
+          type="file"
+          className="soc-sr"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={busy}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            setBusy(true);
+            setErr("");
+            try {
+              onChange(eventPicturePath(await upload(file, "event")));
+            } catch (x) {
+              setErr((x as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      </label>
+      {value && (
+        <button type="button" className="mdp-btn" onClick={() => onChange("")}>
+          Remove
+        </button>
+      )}
+      {err && <p role="alert">{err}</p>}
+    </div>
+  );
+}
+
+export function EventForm({ steps = false, initial, submitLabel, onSubmit, cityLocked, city, onChange }: { /** Creating: one step at a time. Editing shows everything. */ steps?: boolean; initial: EventFormValue; /** Selected city while creating; changing it keeps everything typed so far. */ city?: CityChoice | null; /** Every edit, for a live preview. */ onChange?: (v: EventFormValue) => void; submitLabel: string; onSubmit: (v: EventFormValue) => Promise<void>; cityLocked?: boolean }) {
   const [typed, setV] = useState(initial),
     [busy, setBusy] = useState(false),
     [msg, setMsg] = useState<{ ok?: string; err?: string }>({}),
@@ -173,6 +223,16 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, on
     }, 250);
     return () => clearTimeout(t);
   }, [v.city, venueQ]);
+  const form = useRef<HTMLFormElement>(null);
+  const [step, goTo] = useState(0),
+    [allKinds, setAllKinds] = useState(false);
+  const setStep = (n: number) => {
+    goTo(n);
+    requestAnimationFrame(() => {
+      form.current?.querySelector<HTMLElement>(`[data-step="${n}"] legend`)?.focus({ preventScroll: true });
+      form.current?.scrollIntoView({ block: "start" });
+    });
+  };
   const rr = v.recurrence.trim().toUpperCase();
   const rrOk = validRrule(rr);
   const choices = repeatChoices(v.start);
@@ -180,9 +240,24 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, on
   const repeat = custom || (rr && !choices.some(([rule]) => rule === rr)) ? "custom" : rr;
   return (
     <form
-      className="mdp-form ev-form"
+      ref={form}
+      className="mdp-form ev-form evf"
+      noValidate
       onSubmit={async (e) => {
         e.preventDefault();
+        // One step at a time: only what is on screen has to be right, and the cursor goes to what is not.
+        const wrong = [...e.currentTarget.querySelectorAll<HTMLInputElement>("fieldset input, fieldset select, fieldset textarea")].find((x) => (!steps || x.closest<HTMLElement>("[data-step]")?.dataset.step === String(step)) && !x.checkValidity());
+        if (wrong) {
+          const box = wrong.closest("details");
+          if (box) box.open = true;
+          wrong.reportValidity();
+          return;
+        }
+        if (steps && step < 2) {
+          if (step === 1 && (!v.city || !rrOk)) return setMsg({ err: !v.city ? "Choose a city first." : "Check the repeat rule." });
+          setMsg({});
+          return setStep(step + 1);
+        }
         setBusy(true);
         setMsg({});
         try {
@@ -194,22 +269,43 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, on
         }
       }}
     >
-      <fieldset>
-        <legend>Basics</legend>
+      {steps && (
+        <ol className="evf-steps" aria-label="Steps">
+          {STEP_NAMES.map((n, i) => (
+            <li key={n} aria-current={i === step ? "step" : undefined}>
+              <button type="button" disabled={i > step} onClick={() => setStep(i)}>
+                {i < step ? <Check size={17} aria-hidden /> : <b>{i + 1}</b>} {n}
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      <fieldset hidden={steps && step !== 0} data-step="0">
+        <legend tabIndex={-1}>What’s happening?</legend>
         <label>
-          Title
+          Name of the event
           <input name="title" required minLength={3} maxLength={140} value={v.title} onChange={(e) => set({ title: e.target.value })} />
         </label>
+        <PicturePick value={v.imageUrl} suggested={eventCover({ category: v.category, title: v.title, slug: "preview" }).src} onChange={(imageUrl) => set({ imageUrl })} />
+        <div className="evf-kinds" role="radiogroup" aria-label="Type of event">
+          {EVENT_CATEGORIES.map(([k, l], i) => (allKinds || i < 9 || v.category === k) && (
+            <label key={k} data-hue={i % 6}>
+              <input type="radio" name="category" value={k} className="soc-sr" checked={v.category === k} onChange={() => set({ category: k })} />
+              <span>{l}</span>
+            </label>
+          ))}
+          {!allKinds && (
+            <button type="button" onClick={() => setAllKinds(true)}>
+              More types
+            </button>
+          )}
+        </div>
         <label>
-          Category
-          <select name="category" value={v.category} onChange={(e) => set({ category: e.target.value })}>
-            {EVENT_CATEGORIES.map(([k, l]) => (
-              <option key={k} value={k}>
-                {l}
-              </option>
-            ))}
-          </select>
+          Tell people about it (optional)
+          <textarea name="description" rows={4} maxLength={8000} value={v.description} onChange={(e) => set({ description: e.target.value })} />
         </label>
+        <details className="goj-more" open={!steps && !!(v.genres.length || v.artists || v.tags)}>
+          <summary>Add music, line-up or tags</summary>
         <div role="group" aria-label="Music genres (up to 8)">
           <span className="ev-label">Music genres (optional, up to 8)</span>
           <div className="mdp-chips">
@@ -228,10 +324,6 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, on
           </div>
         </div>
         <label>
-          Description
-          <textarea name="description" rows={6} maxLength={8000} value={v.description} onChange={(e) => set({ description: e.target.value })} />
-        </label>
-        <label>
           Line-up (artist names, comma-separated)
           <input name="artists" maxLength={2000} value={v.artists} onChange={(e) => set({ artists: e.target.value })} placeholder="e.g. DJ Example, Live Band" />
         </label>
@@ -239,14 +331,11 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, on
           Tags (comma-separated)
           <input name="tags" maxLength={400} value={v.tags} onChange={(e) => set({ tags: e.target.value })} />
         </label>
-        <label>
-          Cover image URL (https, optional)
-          <input name="imageUrl" type="url" maxLength={2000} value={v.imageUrl} onChange={(e) => set({ imageUrl: e.target.value })} />
-        </label>
+        </details>
       </fieldset>
 
-      <fieldset>
-        <legend>When</legend>
+      <fieldset hidden={steps && step !== 1} data-step="1">
+        <legend tabIndex={-1}>When and where?</legend>
         <div className="ev-row">
           <label>
             Starts
@@ -257,6 +346,7 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, on
             <input name="end" type="datetime-local" min={v.start || undefined} value={v.end} onChange={(e) => set({ end: e.target.value })} />
           </label>
         </div>
+        <small className="mdp-muted">Times use your device&apos;s time zone and are shown to guests in the city&apos;s zone.</small>
         <label>
           Repeats
           <select
@@ -286,11 +376,6 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, on
           </label>
         )}
         {rr && <small className="mdp-muted">The repeat is shown on the event page and in calendar files. Guests sign up for the first date.</small>}
-        <small className="mdp-muted">Times use your device&apos;s time zone and are shown to guests in the city&apos;s zone.</small>
-      </fieldset>
-
-      <fieldset>
-        <legend>Where</legend>
         <CityField name={v.cityName || undefined} locked={cityLocked} />
         <label>
           Find a venue in this city
@@ -324,11 +409,34 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, on
         )}
       </fieldset>
 
-      <fieldset>
-        <legend>Tickets & capacity</legend>
-        <label className="ev-check">
-          <input name="isFree" type="checkbox" checked={v.isFree} onChange={(e) => set({ isFree: e.target.checked })} /> Free event
-        </label>
+      <fieldset hidden={steps && step !== 2} data-step="2">
+        <legend tabIndex={-1}>Who can come?</legend>
+        <div className="goj-pick goj-pick--two" role="radiogroup" aria-label="Who can see it">
+          <div>
+            {AUDIENCE.map(([k, l, hint]) => (
+              <label key={k}>
+                <input type="radio" name="visibility" value={k} className="soc-sr" checked={v.visibility === k} onChange={() => set({ visibility: k })} />
+                <span>
+                  <b>{l}</b>
+                  <small>{hint}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+        <div className="goj-pick goj-pick--two" role="radiogroup" aria-label="Price">
+          <div>
+            {([[true, "Free", "Guests answer with one tap"], [false, "Paid", "Tickets from your ticket shop"]] as const).map(([k, l, hint]) => (
+              <label key={l}>
+                <input type="radio" name="isFree" className="soc-sr" checked={v.isFree === k} onChange={() => set({ isFree: k })} />
+                <span>
+                  <b>{l}</b>
+                  <small>{hint}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
         {!v.isFree && (
           <div className="ev-row">
             <label>
@@ -345,11 +453,17 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, on
             </label>
           </div>
         )}
+        {(!v.isFree || v.ticketUrl) && (
+          <>
         <label>
           External ticket link (optional)
           <input name="ticketUrl" type="url" maxLength={2000} value={v.ticketUrl} onChange={(e) => set({ ticketUrl: e.target.value })} placeholder="https://" />
         </label>
         <small className="mdp-muted">Payments are not taken on Meet-Date-Party: link to your ticket provider, or use free RSVPs with QR tickets.</small>
+          </>
+        )}
+        <details className="goj-more" open={!steps && !!(v.capacity || v.requireApproval || v.isAdult || v.organizerId)}>
+          <summary>Guest limit, 18+, approval, organiser</summary>
         <div className="ev-row">
           <label>
             Capacity (optional)
@@ -362,22 +476,9 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, on
             <input name="requireApproval" type="checkbox" checked={v.requireApproval} onChange={(e) => set({ requireApproval: e.target.checked })} /> Approve each guest
           </label>
         </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Audience</legend>
-        <label>
-          Visibility
-          <select name="visibility" value={v.visibility} onChange={(e) => set({ visibility: e.target.value as EventFormValue["visibility"] })}>
-            <option value="PUBLIC">Public: listed in discovery and search</option>
-            <option value="UNLISTED">Unlisted: anyone with the invite link</option>
-            <option value="PRIVATE">Private: invited guests and invite-link holders only</option>
-          </select>
-        </label>
         <label className="ev-check">
           <input name="isAdult" type="checkbox" checked={v.isAdult} onChange={(e) => set({ isAdult: e.target.checked })} /> 18+ content (reviewed by moderators before it goes live)
         </label>
-        {v.category === "private-party" && v.visibility === "PUBLIC" && <p className="mdp-muted">Public private-party listings are reviewed by moderators before they go live.</p>}
         <label>
           Publish as
           <select name="organizerId" value={v.organizerId} onChange={(e) => set({ organizerId: e.target.value })}>
@@ -396,12 +497,28 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, on
             <input name="newOrganizer" required minLength={2} maxLength={100} value={v.newOrganizer} onChange={(e) => set({ newOrganizer: e.target.value })} />
           </label>
         )}
+        </details>
+        {v.category === "private-party" && v.visibility === "PUBLIC" && <p className="mdp-muted">Public private-party listings are reviewed by moderators before they go live.</p>}
+        {v.isAdult && <p className="mdp-muted">A moderator checks 18+ events before they go live.</p>}
       </fieldset>
       <Status msg={msg} />
-      <button className="mdp-btn mdp-primary" type="submit" disabled={busy || !v.city || !rrOk}>
-        {busy ? "Saving…" : submitLabel}
-      </button>
-      {!v.city && <small className="mdp-muted">Choose a city under “Where” to publish.</small>}
+      <div className="evf-foot">
+        {steps && step > 0 && (
+          <button className="mdp-btn" type="button" onClick={() => setStep(step - 1)}>
+            <ArrowLeft size={19} aria-hidden /> Back
+          </button>
+        )}
+        {steps && step < 2 ? (
+          <button className="mdp-btn mdp-primary" type="submit">
+            Next: {STEP_NAMES[step + 1].toLowerCase()} <ArrowRight size={19} aria-hidden />
+          </button>
+        ) : (
+          <button className="mdp-btn mdp-primary" type="submit" disabled={busy || !v.city || !rrOk}>
+            {busy ? "Saving…" : submitLabel}
+          </button>
+        )}
+      </div>
+      {!v.city && (!steps || step > 0) && <small className="mdp-muted">Choose a city to publish.</small>}
     </form>
   );
 }
@@ -417,7 +534,7 @@ export function EventCreate({ me }: ModuleProps) {
   const preview = {
     cover: eventCoverCategory(draft.category, draft.title),
     art: true,
-    image: draft.imageUrl,
+    image: eventCover({ imageUrl: draft.imageUrl, category: draft.category, title: draft.title, slug: "preview" }).src,
     kicker: start ? whenText(start.toISOString()) : "Date and time",
     title: draft.title || "Your event title",
     lines: [
@@ -444,7 +561,7 @@ export function EventCreate({ me }: ModuleProps) {
             <code className="ev-code">{window.location.origin + done.inviteUrl}</code>
           </p>
         )}
-        <p className="ev-actions">
+        <div className="ev-actions">
           <Link className="mdp-btn mdp-primary" href={`/events/${done.slug}`}>
             View event
           </Link>
@@ -454,7 +571,7 @@ export function EventCreate({ me }: ModuleProps) {
           {!review && !done.inviteUrl && (
             <ShareButton className="mdp-btn" path={`/events/${done.slug}`} title={draft.title} text={`${draft.title}${start ? `, ${whenText(start.toISOString())}` : ""}. Are you coming?`} label="Invite friends" />
           )}
-        </p>
+        </div>
         <p className="ev-done__more">
           <Link href={`/go-together/new?event=${encodeURIComponent(done.id)}`}>Plan an outing around it</Link>
           <Link href="/events/calendar">Open your calendar</Link>
@@ -479,6 +596,7 @@ export function EventCreate({ me }: ModuleProps) {
         <span>Many events, or your own calendar? <Link href="/events/import">Add them all at once</Link></span>
       </p>
       <EventForm
+        steps
         initial={draft}
         city={city}
         onChange={setDraft}

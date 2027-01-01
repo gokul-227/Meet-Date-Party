@@ -108,3 +108,38 @@
 .goj .avatar.large, .goj-person .avatar.large, .goj-plan__who .avatar { background: linear-gradient(var(--brand-soft), var(--brand-soft)), var(--surface); }
 .goj-asks .soc-answer .mdp-btn { white-space: nowrap; padding-inline: 16px; }
 .mdp-form .goj-pick input:checked + span small { color: #fff; }
+
+/* create an event: three short steps */
+.evf-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.evf-steps li { flex: 1 1 auto; }
+.evf-steps button { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 44px; padding: 0 8px; border: 0; border-radius: 14px; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; color: var(--text-2); background: var(--surface-2); }
+.evf-steps button:not(:disabled) { cursor: pointer; }
+.evf-steps [aria-current] button { color: var(--on-brand); background: var(--brand); }
+:root:root .mk-page .evf.evf { gap: 20px; }
+:root:root .evf.evf > fieldset { display: grid; gap: 18px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+:root:root .evf.evf > fieldset[hidden] { display: none; }
+:root:root .evf.evf > fieldset > legend { float: left; margin: 0; padding: 0; font-size: 28px; font-weight: 800; letter-spacing: -.04em; line-height: 1.1; outline: none; }
+.evf-pic { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; min-height: 190px; padding: 14px; overflow: hidden; border-radius: 24px; background: #2a0618; }
+.evf-pic > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
+.mdp-form .evf-pic > .mdp-btn.mdp-btn { position: relative; display: inline-flex; flex-direction: row; align-items: center; gap: 8px; width: auto; min-height: 48px; padding: 0 18px; border: 0; border-radius: 16px; font-size: 16px; font-weight: 700; color: #8d0035; background: #fff; cursor: pointer; }
+.evf-pic > label:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+.evf-pic p { flex-basis: 100%; margin: 0; padding: 8px 12px; border-radius: 12px; color: #fff; background: #8d0035; }
+.evf-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.mdp-form .evf-kinds > label { --hue: var(--cat-pink-fg); position: relative; display: block; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.mdp-form .evf-kinds > label[data-hue="1"] { --hue: var(--cat-violet-fg); }
+.mdp-form .evf-kinds > label[data-hue="2"] { --hue: var(--cat-blue-fg); }
+.mdp-form .evf-kinds > label[data-hue="3"] { --hue: var(--cat-orange-fg); }
+.mdp-form .evf-kinds > label[data-hue="4"] { --hue: var(--cat-green-fg); }
+.mdp-form .evf-kinds > label[data-hue="5"] { --hue: var(--cat-amber-fg); }
+.evf-kinds span { display: inline-flex; align-items: center; min-height: 46px; padding: 0 16px; border-radius: 99px; font-size: 15px; font-weight: 700; color: color-mix(in srgb, var(--hue) 84%, var(--text-1)); background: var(--surface-2); }
+.evf-kinds input:checked + span { color: var(--surface); background: var(--hue); }
+.evf-kinds input:focus-visible + span { outline: 3px solid var(--text-1); outline-offset: 2px; }
+.evf-foot { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 10px; margin-inline: -24px; padding: 14px 24px; background: var(--surface); }
+.evf-foot .mdp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border-radius: 18px; font-size: 17px; }
+.evf-foot .mdp-primary { flex: 1; }
+@media (max-width: 720px) { .evf-foot { bottom: var(--mdp-bottom-bar-h, 0px); margin-inline: -16px; padding-inline: 16px; } .evf-steps button { font-size: 13px; padding: 0 4px; gap: 4px; } }
+.evf-kinds > button { min-height: 46px; padding: 0 14px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 750; color: var(--brand-text); cursor: pointer; }
+:root:root .mk-page .mk-form > .evf { padding: 20px 24px 0; background: var(--surface); }
+.mdp-layout--full .mk-side { align-self: start; }
+@media (max-width: 720px) { :root:root .mk-page .mk-form > .evf { padding: 18px 16px 0; border-radius: 28px; } }
+.mdp-form.evf .ev-check > input[type="checkbox"] { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 8px; }

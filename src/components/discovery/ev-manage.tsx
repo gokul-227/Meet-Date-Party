@@ -5,7 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Clock3, Gauge, ScanLine, Star, UserCheck, Users, type LucideIcon } from "lucide-react";
 import { RemoteImg } from "@/components/remote-img";
-import { eventCover } from "@/lib/media/covers";
+import { coverAlt, eventCover, wideCover } from "@/lib/media/covers";
+import { ShareButton } from "@/components/share/share-button";
+import "@/app/detail-pages.css";
+import "@/app/event-journey.css";
+import "@/app/go-journey.css";
 import { api } from "@/lib/client";
 import type { ModuleProps } from "./router";
 import { Avatar, Empty, ErrorBox, Loading, NeedSignIn, Status, fmtDate, rsvpLabel, useApi, type EventCardT, type Person } from "./ev-common";
@@ -41,7 +45,8 @@ function DashStats({ items }: { items: [name: string, value: number | string, ic
 export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
   const askConfirm = useConfirm();
   const { data, error, loading, reload } = useApi<ManageData>(me ? `events/${encodeURIComponent(slug)}/manage` : null);
-  const [tab, setTab] = useState<"overview" | "guests" | "invites" | "edit">("overview");
+  const [tab, setTab] = useState<"guests" | "invites" | "edit" | "more">("guests");
+  const [openedAt] = useState(() => Date.now());
   const [msg, setMsg] = useState<{ ok?: string; err?: string }>({}),
     [busy, setBusy] = useState(false),
     [usernames, setUsernames] = useState(""),
@@ -64,127 +69,146 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
   };
   const c = data.stats.counts;
   const maxDaily = Math.max(1, ...Object.values(data.stats.daily));
+  const cover = eventCover(e);
+  const canceled = e.status === "CANCELED";
+  const waiting = data.rsvps.filter((r) => r.status === "PENDING_APPROVAL"),
+    others = data.rsvps.filter((r) => r.status !== "PENDING_APPROVAL");
+  const today = Math.abs(new Date(e.startsAt).getTime() - openedAt) < 18 * 3600000;
+  const answer = (id: string, yes: boolean) =>
+    act(async () => {
+      if (yes) return `Approved: ${rsvpLabel((await api<{ status: string }>(`events/${e.id}/rsvps/${id}/approve`, {})).status)}.`;
+      await api(`events/${e.id}/rsvps/${id}/decline`, {});
+      return "Declined.";
+    });
+  const share = e.visibility === "PUBLIC" && !canceled && (
+    <ShareButton className="mdp-btn mdp-primary" path={`/events/${e.slug}`} title={e.title} text={`${e.title}, ${fmtDate(e.startsAt, e.timezone)}. Are you coming?`} label="Invite friends" />
+  );
   return (
-    <div className="ev-page">
-      <header className="mdp-page-head">
-        <div>
-          <p className="mdp-kicker">Manage event</p>
-          <h1>{e.title}</h1>
-          <p className="mdp-muted">
-            <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone)}</time> · {e.status.replace("_", " ").toLowerCase()} · {e.visibility.toLowerCase()}
-          </p>
+    <div className="ev-page mdp-detail evj goj">
+      <header className="mdp-head ev-head evj-hero">
+        <div className="mdp-cover">
+          <RemoteImg src={wideCover(cover.src)} alt={coverAlt(cover, e.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
         </div>
-        <nav className="ev-actions">
-          <Link className="mdp-btn" href={`/events/${e.slug}`}>
-            View page
-          </Link>
-          <Link className="mdp-btn mdp-primary" href={`/events/${e.slug}/check-in`}>
-            Check-in
-          </Link>
+        <nav className="evj-crumbs" aria-label="Breadcrumb">
+          <Link href="/events/tickets">‹ Your events</Link>
+          <Link href={`/events/${e.slug}`}>View page</Link>
         </nav>
-        <HeadArt name="events" priority />
-      </header>
-      <div className="ev-tabs ev-tabs-light" role="tablist">
-        {(["overview", "guests", "invites", "edit"] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-            {t[0].toUpperCase() + t.slice(1)}
-            {t === "guests" && c.PENDING_APPROVAL ? ` (${c.PENDING_APPROVAL} pending)` : ""}
-          </button>
-        ))}
-      </div>
-      <Status msg={msg} />
-
-      {tab === "overview" && (
-        <>
-          {e.recurrence && e.status !== "CANCELED" && (
-            <form className="mdp-card" onSubmit={event => {
-              event.preventDefault();
-              const date = String(new FormData(event.currentTarget).get("date"));
-              void act(async () => {
-                await api(`events/${encodeURIComponent(slug)}/skip`, { date });
-                return `Skipped ${date} in the series and calendar download.`;
-              });
-            }}>
-              <h2>Skip one occurrence</h2>
-              <label>Event date ({e.timezone}) <input type="date" name="date" required /></label>
-              <button type="submit" className="mdp-btn" disabled={busy}>Skip date</button>
-              {!!e.skipped?.length && <p>Skipped dates — {e.skipped.join(", ")}</p>}
-            </form>
-          )}
-          <DashStats
-            items={[
-              ["Going", data.stats.capacity ? `${c.GOING ?? 0} of ${data.stats.capacity}` : (c.GOING ?? 0), Users],
-              ["Interested", c.INTERESTED ?? 0, Star],
-              ["Waitlist", c.WAITLIST ?? 0, Clock3],
-              ["Waiting for your approval", c.PENDING_APPROVAL ?? 0, UserCheck],
-              ["Checked in", data.stats.checkedIn, ScanLine],
-              data.stats.fillRate != null ? ["Places taken", `${data.stats.fillRate}%`, Gauge] : ["Places", "No limit", Gauge],
-            ]}
-          />
-          <section className="mdp-card">
-            <h2>RSVPs in the last 14 days</h2>
-            <div className="ev-bars" role="img" aria-label={Object.entries(data.stats.daily).map(([d, n]) => `${d}: ${n}`).join(", ")}>
-              {Object.entries(data.stats.daily).map(([d, n]) => (
-                <span key={d} title={`${d}: ${n}`} style={{ height: `${(n / maxDaily) * 100}%` }} />
-              ))}
+        <div className="mdp-event-body">
+          <div className="ev-head__title">
+            <div>
+              <p className="ev-head__when">
+                <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone)}</time>
+              </p>
+              <h1>{e.title}</h1>
+              <p className="ev-badges">
+                <span className="mdp-badge">{canceled ? "Canceled" : e.status === "PENDING_REVIEW" ? "Being checked" : "Live"}</span>
+                <span className="mdp-badge">{e.visibility === "PUBLIC" ? "Everyone" : e.visibility === "UNLISTED" ? "People with the link" : "Only your guests"}</span>
+              </p>
             </div>
-          </section>
-          {e.status !== "CANCELED" && (
-            <section className="mdp-card">
-              <h2>Cancel event</h2>
-              <p className="mdp-muted">Everyone who RSVPed is notified. This cannot be undone.</p>
-              <button className="mdp-btn ev-danger" disabled={busy} onClick={async () => (await askConfirm({ title: "Cancel this event?", message: "Everyone who RSVPed is notified. This cannot be undone.", confirmLabel: "Cancel event", cancelLabel: "Keep event", danger: true })) && act(async () => (await api(`events/${e.id}/cancel`, {}), "Event canceled."))}>
-                Cancel event
-              </button>
-            </section>
-          )}
-        </>
-      )}
+          </div>
+        </div>
+      </header>
 
-      {tab === "guests" && (
-        <section className="mdp-card">
-          <h2>Registrations</h2>
-          {data.rsvps.length === 0 ? (
-            <Empty art="people" title="No registrations yet">
-              <p>Guests appear here when they RSVP as going, join the waitlist or request to join.</p>
-            </Empty>
-          ) : (
-            <table className="ev-table">
-              <thead>
-                <tr>
-                  <th scope="col">Guest</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Checked in</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.rsvps.map((r) => (
-                  <tr key={r.id}>
-                    <td>
-                      <Avatar p={r.user} size={24} /> {r.user.name} <small className="mdp-muted">@{r.user.username}</small>
-                    </td>
-                    <td>{rsvpLabel(r.status)}</td>
-                    <td>{r.checkedInAt ? fmtDate(r.checkedInAt) : "No"}</td>
-                    <td className="ev-actions">
-                      {(r.status === "PENDING_APPROVAL" || r.status === "DECLINED") && (
-                        <button className="mdp-btn mdp-primary" disabled={busy} onClick={() => act(async () => `Approved: ${rsvpLabel((await api<{ status: string }>(`events/${e.id}/rsvps/${r.id}/approve`, {})).status)}.`)}>
-                          Approve
-                        </button>
-                      )}
-                      {r.status !== "DECLINED" && (
-                        <button className="mdp-btn" disabled={busy} onClick={() => act(async () => (await api(`events/${e.id}/rsvps/${r.id}/decline`, {}), "Declined."))}>
-                          Decline
-                        </button>
-                      )}
-                    </td>
-                  </tr>
+      {!canceled && (
+        <section className="evj-next goj-next" aria-labelledby="mng-next">
+          {waiting.length > 0 ? (
+            <>
+              <h2 id="mng-next">{waiting.length === 1 ? `${waiting[0].user.name} wants to come` : `${waiting.length} people want to come`}</h2>
+              <ul className="goj-asks">
+                {waiting.map((r) => (
+                  <li key={r.id}>
+                    <Avatar p={r.user} size={56} />
+                    <b className="soc-grow">{r.user.name}</b>
+                    <div className="soc-answer">
+                      <button className="mdp-btn mdp-primary" disabled={busy} onClick={() => answer(r.id, true)}>
+                        Approve
+                      </button>
+                      <button className="mdp-btn" disabled={busy} onClick={() => answer(r.id, false)}>
+                        Decline
+                      </button>
+                    </div>
+                  </li>
                 ))}
-              </tbody>
-            </table>
+              </ul>
+            </>
+          ) : (
+            <>
+              <h2 id="mng-next">
+                {today ? "It’s on. Scan tickets at the door." : (c.GOING ?? 0) === 0 ? "Bring in your first guests." : `${c.GOING} ${c.GOING === 1 ? "guest is" : "guests are"} going. Keep it growing.`}
+              </h2>
+              <div className="mdp-actions">
+                {today && (
+                  <Link className="mdp-btn mdp-primary" href={`/events/${e.slug}/check-in`}>
+                    <ScanLine size={20} aria-hidden /> Check-in
+                  </Link>
+                )}
+                {share}
+                <button type="button" className="mdp-btn" onClick={() => setTab("invites")}>
+                  Invite members
+                </button>
+                {!today && (
+                  <Link className="mdp-btn" href={`/events/${e.slug}/check-in`}>
+                    Check-in
+                  </Link>
+                )}
+              </div>
+            </>
           )}
         </section>
       )}
+      <Status msg={msg} />
+
+      <DashStats
+        items={[
+          ["Going", data.stats.capacity ? `${c.GOING ?? 0} of ${data.stats.capacity}` : (c.GOING ?? 0), Users],
+          ["Interested", c.INTERESTED ?? 0, Star],
+          ["Checked in", data.stats.checkedIn, ScanLine],
+          ...(c.WAITLIST ? ([["Waitlist", c.WAITLIST, Clock3]] as [string, number, LucideIcon][]) : []),
+          ...(data.stats.fillRate != null ? ([["Places taken", `${data.stats.fillRate}%`, Gauge]] as [string, string, LucideIcon][]) : []),
+        ]}
+      />
+      <div className="evj-row" role="tablist" aria-label="Event tools">
+        {TABS.map(([t, l]) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {tab === "guests" &&
+        (others.length === 0 ? (
+          <section className="mdp-card">
+            <Empty art="people" title="No guests yet">
+              {waiting.length ? <p>Approve the first one above.</p> : <p>Share your event to get the first ones.</p>}
+            </Empty>
+          </section>
+        ) : (
+          <section className="mdp-card" aria-label="Guests">
+            <ul className="mng-guests">
+              {others.map((r) => (
+                <li key={r.id}>
+                  <Avatar p={r.user} size={56} />
+                  <span>
+                    <b>{r.user.name}</b>
+                    <small>
+                      {rsvpLabel(r.status)}
+                      {r.checkedInAt && ` · Arrived ${fmtDate(r.checkedInAt)}`}
+                    </small>
+                  </span>
+                  {r.status === "DECLINED" ? (
+                    <button className="mdp-btn mdp-primary" disabled={busy} onClick={() => answer(r.id, true)}>
+                      Approve
+                    </button>
+                  ) : (
+                    <button className="mdp-btn" disabled={busy} aria-label={`Decline ${r.user.name}`} onClick={() => answer(r.id, false)}>
+                      Decline
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
 
       {tab === "invites" && (
         <section className="mdp-card">
@@ -258,9 +282,52 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
           )}
         </section>
       )}
+      {tab === "more" && (
+        <>
+          <section className="mdp-card">
+            <h2>RSVPs in the last 14 days</h2>
+            <div className="ev-bars" role="img" aria-label={Object.entries(data.stats.daily).map(([d, n]) => `${d}: ${n}`).join(", ")}>
+              {Object.entries(data.stats.daily).map(([d, n]) => (
+                <span key={d} title={`${d}: ${n}`} style={{ height: `${(n / maxDaily) * 100}%` }} />
+              ))}
+            </div>
+          </section>
+          {e.recurrence && e.status !== "CANCELED" && (
+            <form className="mdp-card" onSubmit={event => {
+              event.preventDefault();
+              const date = String(new FormData(event.currentTarget).get("date"));
+              void act(async () => {
+                await api(`events/${encodeURIComponent(slug)}/skip`, { date });
+                return `Skipped ${date} in the series and calendar download.`;
+              });
+            }}>
+              <h2>Skip one occurrence</h2>
+              <label>Event date ({e.timezone}) <input type="date" name="date" required /></label>
+              <button type="submit" className="mdp-btn" disabled={busy}>Skip date</button>
+              {!!e.skipped?.length && <p>Skipped dates — {e.skipped.join(", ")}</p>}
+            </form>
+          )}
+          {e.status !== "CANCELED" && (
+            <section className="mdp-card">
+              <h2>Cancel event</h2>
+              <p className="mdp-muted">Everyone who RSVPed is notified. This cannot be undone.</p>
+              <button className="mdp-btn ev-danger" disabled={busy} onClick={async () => (await askConfirm({ title: "Cancel this event?", message: "Everyone who RSVPed is notified. This cannot be undone.", confirmLabel: "Cancel event", cancelLabel: "Keep event", danger: true })) && act(async () => (await api(`events/${e.id}/cancel`, {}), "Event canceled."))}>
+                Cancel event
+              </button>
+            </section>
+          )}
+        </>
+      )}
     </div>
   );
 }
+
+const TABS = [
+  ["guests", "Guests"],
+  ["invites", "Invite"],
+  ["edit", "Edit"],
+  ["more", "More"],
+] as const;
 
 type BarcodeDetectorT = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 

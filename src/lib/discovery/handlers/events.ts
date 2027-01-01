@@ -29,6 +29,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { resolveCitySlug } from "./geo";
 import { HttpError, assert, audit, hash, rateLimit, token } from "@/lib/security";
+import { eventPictureId } from "@/lib/media/event-picture";
 import { body, httpUrl, idSchema, ok, q, qFloat, qInt, signedIn, admin, slugify, type Ctx, type Handler } from "../http";
 import { idsNear, validNear } from "../geo";
 import { EVENT_CATEGORY_SLUGS, MUSIC_GENRES, NIGHTLIFE_CATEGORIES, NIGHTLIFE_VENUE_CATEGORIES, qualifiesForNightlife } from "../taxonomy";
@@ -420,7 +421,7 @@ export const eventInput = z.object({
   priceMaxCents: priceCents,
   currency: z.string().regex(/^[A-Z]{3}$/).default("EUR"),
   ticketUrl: httpUrl.default(""),
-  imageUrl: httpUrl.default(""),
+  imageUrl: z.union([httpUrl, z.string().refine((v) => !!eventPictureId(v), "Choose a picture.")]).default(""),
   capacity: z.number().int().min(1).max(1_000_000).nullable().optional(),
   waitlist: z.boolean().default(true),
   requireApproval: z.boolean().default(false),
@@ -432,6 +433,13 @@ export const eventInput = z.object({
   artists: z.array(z.string().trim().min(1).max(100)).max(20).default([]),
 });
 type EventInput = z.infer<typeof eventInput>;
+
+/** A picture uploaded here can only be used by the person who uploaded it; an event keeps the one it already has. */
+async function assertOwnPicture(u: User, imageUrl: string, current?: string) {
+  const id = eventPictureId(imageUrl);
+  if (!id || imageUrl === current) return;
+  assert(await db.media.findFirst({ where: { id, ownerId: u.id, purpose: "event" }, select: { id: true } }), 400, "Upload the picture again.");
+}
 
 export async function resolveRefs(u: User, input: EventInput) {
   const city = await db.city.findUnique({ where: { slug: input.city }, select: { id: true, timezone: true, lat: true, lng: true } });
@@ -503,6 +511,7 @@ async function createEvent(ctx: Ctx) {
   const input = await body(ctx.req, eventInput);
   await assertAllowedText(input.title, input.description, input.venueName);
   assert(input.startsAt.getTime() > Date.now() - 86400000, 400, "The start time cannot be in the past.");
+  await assertOwnPicture(u, input.imageUrl);
   const refs = await resolveRefs(u, input);
   const data = eventData(input, refs);
   const status = submissionStatus({ isAdult: data.isAdult, category: data.category, visibility: data.visibility }, isAdminUser(u), await setting("events.requireReview", false));
@@ -526,6 +535,7 @@ async function updateEvent(ctx: Ctx, e: FullEvent) {
   assert(e.status !== "CANCELED", 400, "Canceled events cannot be edited.");
   const input = await body(ctx.req, eventInput);
   await assertAllowedText(input.title, input.description, input.venueName);
+  await assertOwnPicture(u, input.imageUrl, e.imageUrl);
   const refs = await resolveRefs(u, { ...input, organizerId: input.organizerId === undefined ? e.organizerId : input.organizerId });
   const data = eventData(input, refs);
   let status = e.status;

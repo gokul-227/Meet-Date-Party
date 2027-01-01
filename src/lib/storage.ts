@@ -11,6 +11,8 @@ import { stripMp4Metadata } from "./media/video-metadata";
 import { db } from "./db";
 import { assert, token, HttpError, canRead, canViewProfile, isBlockedEitherWay } from "./security";
 import { explicitVisible, isExplicit } from "./discovery/adult-content";
+import { eventPicturePath } from "./media/event-picture";
+import { socialEventWhere } from "./discovery/social-core";
 import type { User } from "@prisma/client";
 const root = () => path.join(process.cwd(), ".local", "media");
 const s3 = () =>
@@ -23,9 +25,10 @@ const s3 = () =>
  * SEC-002: re-encode images so EXIF/GPS/XMP metadata is dropped (sharp keeps none unless asked) and pixels are
  * auto-oriented first. Same format out as in; animated WebP keeps its frames. Videos are stored unchanged.
  */
-export async function sanitizeImage(input: Buffer, mime: string) {
+export async function sanitizeImage(input: Buffer, mime: string, maxWidth?: number) {
   try {
-    const img = sharp(input, { limitInputPixels: 50_000_000, animated: mime === "image/webp" }).rotate();
+    let img = sharp(input, { limitInputPixels: 50_000_000, animated: mime === "image/webp" }).rotate();
+    if (maxWidth) img = img.resize({ width: maxWidth, withoutEnlargement: true });
     if (mime === "image/jpeg") return await img.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
     if (mime === "image/png") return await img.png().toBuffer();
     return await img.webp({ quality: 90 }).toBuffer();
@@ -35,14 +38,14 @@ export async function sanitizeImage(input: Buffer, mime: string) {
 }
 export async function storeMedia(user: User, file: File, purpose: string) {
   assert(
-    ["post", "message", "avatar", "cover"].includes(purpose),
+    ["post", "message", "avatar", "cover", "event"].includes(purpose),
     400,
     "Invalid upload purpose.",
   );
   assert(
     file.size > 0 &&
       file.size <=
-        (purpose === "post" || purpose === "message" ? 10 : 5) * 1024 * 1024,
+        (purpose === "avatar" || purpose === "cover" ? 5 : 10) * 1024 * 1024,
     400,
     "Upload must be smaller than 10 MB (5 MB for profile images).",
   );
@@ -63,13 +66,13 @@ export async function storeMedia(user: User, file: File, purpose: string) {
     "Use a JPEG, PNG, WebP, MP4 or WebM file.",
   );
   assert(
-    !["avatar", "cover"].includes(purpose) || type.mime.startsWith("image/"),
+    !["avatar", "cover", "event"].includes(purpose) || type.mime.startsWith("image/"),
     400,
-    "Profile images must be images.",
+    purpose === "event" ? "Choose a picture: JPEG, PNG or WebP." : "Profile images must be images.",
   );
   // Location and device metadata never reach storage: images are re-encoded, MP4 metadata boxes are blanked.
   const buffer = type.mime.startsWith("image/")
-    ? await sanitizeImage(original, type.mime)
+    ? await sanitizeImage(original, type.mime, purpose === "event" ? 1600 : undefined)
     : type.mime === "video/mp4"
       ? stripMp4Metadata(original)
       : original;
@@ -129,6 +132,20 @@ export async function readMedia(id: string, user: User | null, adult = false) {
       !!(await db.creatorProfile.findFirst({
         where: { coverId: id, user: { suspended: false } },
       })) && (await canViewProfile(media.ownerId, user));
+  // An event picture is seen by whoever can open an event that uses it. Ids cannot be guessed, so unlisted events count;
+  // 18+ events need an account; private ones an invitation or an answer.
+  if (!allowed && media.purpose === "event")
+    allowed = !!(await db.event.findFirst({
+      where: {
+        imageUrl: eventPicturePath(id),
+        createdById: media.ownerId,
+        OR: [
+          socialEventWhere(user),
+          { status: { in: ["PUBLISHED", "CANCELED"] }, visibility: { in: ["PUBLIC", "UNLISTED"] }, ...(user ? {} : { isAdult: false }) },
+        ],
+      },
+      select: { id: true },
+    }));
   for (const link of media.posts) {
     if (
       link.post.published &&

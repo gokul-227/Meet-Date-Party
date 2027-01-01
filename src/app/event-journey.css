@@ -101,3 +101,13 @@
   .evj-next b { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .evj-row > button, .evj-lead > img, .evj-next li > a { transition: none; } }
+
+/* organiser tools */
+.evj-row > button[aria-selected="true"] { color: var(--on-brand); background: var(--brand); }
+.mng-guests { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px 24px; margin: 0; padding: 0; list-style: none; }
+.mng-guests li { display: flex; align-items: center; gap: 14px; min-height: 64px; }
+.mng-guests li > span:nth-child(2) { display: grid; flex: 1; min-width: 0; }
+.mng-guests b { font-size: 17px; letter-spacing: -.02em; }
+.mng-guests small { font-size: 15px; color: var(--text-2); }
+.evj .ev-stats--dash { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+@media (max-width: 720px) { .evj .ev-stats--dash { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-inline: 12px; } .evj .ev-stats--dash .mdp-card { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 14px 6px; text-align: center; } .evj > .evj-row { margin-inline: 0; } }

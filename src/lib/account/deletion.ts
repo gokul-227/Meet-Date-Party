@@ -10,6 +10,7 @@
 //   purge    -> after the grace period (worker, hourly) or at once (admin delete): personal data and media objects
 //               are deleted; the User row is kept as an anonymised tombstone because payments, payouts, tips,
 //               purchases, subscriptions and reports reference it (financial/legal records, anonymised).
+import { eventPicturePath } from "@/lib/media/event-picture";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError } from "@/lib/security";
@@ -141,6 +142,7 @@ export async function purgeUser(userId: string, opts: { actorId?: string | null;
         datingPurgePending: true,
       },
     }),
+    db.event.updateMany({ where: { imageUrl: { in: mediaIds.map(eventPicturePath) } }, data: { imageUrl: "" } }),
     db.media.deleteMany({ where: { id: { in: mediaIds } } }),
     db.auditLog.create({ data: { actorId: opts.actorId ?? null, action: "account.purge", targetId: userId, detail: (opts.reason ?? "").slice(0, 500) } }),
   ];
