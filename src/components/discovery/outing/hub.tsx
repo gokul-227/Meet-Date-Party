@@ -53,6 +53,8 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
     }
   }
   const list = cityData.data?.[tab] ?? [];
+  const hosted = hosting.data?.items ?? [];
+  const plans = [...hosted, ...(mine.data?.requests ?? []).filter((o) => !hosted.some((h) => h.id === o.id))];
   return (
     <div className="soc-page">
       <header className="mdp-page-head">
@@ -60,8 +62,7 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
           <span className="mdp-kicker">Go out together</span>
           <h1>Find people to go out with{city ? ` in ${city.name}` : ""}</h1>
           <p className="mdp-muted">
-            Join open outings, or ask someone going to the same event.
-            Everything is opt-in, and only your city is ever shared.
+            Join a plan or start your own. You choose who comes.
           </p>
         </div>
         <div className="soc-row">
@@ -136,6 +137,17 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
           </section>
         )}
 
+      {me && plans.length > 0 && (
+        <section aria-labelledby="gt-mine">
+          <h2 id="gt-mine">Your plans</h2>
+          <div className="goj-plans">
+            {plans.map((o) => (
+              <OutingCard key={o.id} o={o} />
+            ))}
+          </div>
+        </section>
+      )}
+
       <section aria-labelledby="gt-open">
         <div className="soc-row soc-between">
           <h2 id="gt-open">
@@ -166,12 +178,10 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
             art="calendar"
             title={`No open outings ${tab === "tonight" ? "tonight" : "this weekend"} in ${city.name} yet`}
           >
-            Outings are created by members.{" "}
-            <Link href="/go-together/new">Start one</Link> and others can ask to
-            join.
+            <Link href="/go-together/new">Start one</Link> and others can ask to join.
           </Empty></div>
         ) : (
-          <div className="mdp-grid">
+          <div className="goj-plans">
             {list.map((o) => (
               <OutingCard key={o.id} o={o} />
             ))}
@@ -184,25 +194,25 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
         <h2 id="gt-people">
           People looking for company in {city.name}
         </h2>
-        <p className="mdp-muted">
-          To go with someone, open an <Link href={`/events?city=${city.slug}`}>event you both like</Link> and choose “Find people to go with”.
-        </p>
         {!me ? (
           <SignInPrompt what="see people who opted in to go out together" />
         ) : cityData.loading ? (
           <Skeleton rows={2} />
         ) : (cityData.data?.people.length ?? 0) === 0 ? (
           <div className="ui-card"><Empty art="people" title="Nobody has opted in here yet">
-            People appear here only after turning on “Show me in Go Together”
-            and choosing “Someone to go out with”.{" "}
-            <Link href="/go-together/settings">Opt in yourself</Link>.
+            <Link href="/go-together/settings">Show yourself here</Link> and be the first.
           </Empty></div>
         ) : (
-          <div className="mdp-grid">
+          <div className="goj-people">
             {cityData.data!.people.map((p) => (
               <PersonCard
                 key={p.user.id}
                 p={p}
+                action={
+                  <Link className="mdp-btn" href={`/events?city=${city.slug}`}>
+                    Pick an event together
+                  </Link>
+                }
               />
             ))}
           </div>
@@ -210,31 +220,6 @@ export function Hub({ me }: { me: ModuleProps["me"] }) {
       </section>
       )}
 
-      {me && (
-        <section aria-labelledby="gt-mine" className="soc-section">
-          <h2 id="gt-mine">My outings and requests</h2>
-          {hosting.loading || mine.loading ? (
-            <Skeleton rows={2} />
-          ) : (hosting.data?.items.length ?? 0) +
-              (mine.data?.requests.length ?? 0) ===
-            0 ? (
-            <div className="ui-card"><Empty art="calendar" title="You have no outings yet">
-              Create one, or ask to join an open outing above.
-            </Empty></div>
-          ) : (
-            <div className="mdp-grid">
-              {hosting.data?.items.map((o) => (
-                <OutingCard key={o.id} o={o} />
-              ))}
-              {mine.data?.requests
-                .filter((o) => !hosting.data?.items.some((h) => h.id === o.id))
-                .map((o) => (
-                  <OutingCard key={o.id} o={o} />
-                ))}
-            </div>
-          )}
-        </section>
-      )}
     </div>
   );
 }

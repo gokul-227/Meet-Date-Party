@@ -62,7 +62,7 @@ it("opens create pages full width: form panel on the left, live preview on the r
   const shell = readFileSync("src/components/social-shell.tsx", "utf8");
   expect(shell).toMatch(/CREATE_ROUTES = \["\/events\/new", "\/go-together\/new", "\/outings\/new", "\/communities\/new", "\/venues\/new"\]/);
   const css = readFileSync("src/app/discovery-social.css", "utf8");
-  expect(css).toMatch(/\.mdp-layout--full \.mk-page \{ grid-template-columns: 360px minmax\(0, 1fr\)/);
+  expect(css).toMatch(/\.mdp-layout--full \.mk-page \{ grid-template-columns: clamp\(380px, 33vw, 500px\) minmax\(0, 1fr\)/);
 });
 
 it("one-line form fields are 56 px boxes with the small label inside, with a blue border on focus", () => {

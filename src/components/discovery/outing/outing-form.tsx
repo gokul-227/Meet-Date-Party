@@ -2,17 +2,20 @@
 import { CalendarDays, MapPin, UsersRound } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ModuleProps } from "../router";
 import { CityField, CreatePage } from "../create-page";
+import { eventCover } from "@/lib/media/covers";
 import { whenText } from "../ev-common";
 import { useCity } from "../shell-widgets";
 import { ErrorBox, OUTING_KIND_LABELS, SignInPrompt, Skeleton, useAction, useApi } from "../soc-ui";
 
+type FormEvent = { title: string; startsAt: string; slug?: string; category?: string; imageUrl?: string | null };
+
 export function NewOuting({ me }: { me: ModuleProps["me"] }) {
   const params = useSearchParams();
   const eventId = params.get("event") ?? params.get("eventId"); // eventId: links shared before the two were unified
-  const ev = useApi<{ event: { title: string; startsAt: string } }>(
+  const ev = useApi<{ event: FormEvent }>(
     eventId ? `go-together/event/${eventId}` : null,
   );
   // Prefilled by an idea (/ideas/<city>, planHref): a title and, when the idea names a place, its slug.
@@ -40,7 +43,7 @@ export function OutingForm({
   title = "",
 }: {
   eventId: string | null;
-  event: { title: string; startsAt: string } | null;
+  event: FormEvent | null;
   destination?: { slug: string; name: string } | null;
   venue?: { id: string; slug: string; name: string } | null;
   title?: string;
@@ -78,13 +81,103 @@ export function OutingForm({
     });
     if (r) window.location.href = `/outings/${r.id}`;
   }
+  // A group for an event is ready to go: everything is filled in, so the rest sits behind one line.
+  const more = useRef<HTMLDetailsElement>(null);
+  const showMore = () => more.current && (more.current.open = true);
+  const type = (
+      <label>
+        Type
+        <select
+          value={form.kind}
+          onChange={(e) => setForm({ ...form, kind: e.target.value })}
+        >
+          {Object.entries(OUTING_KIND_LABELS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
+  );
+  const name = (
+      <label>
+        Title
+        <input
+          required
+          onInvalid={showMore}
+          minLength={3}
+          maxLength={120}
+          value={form.title}
+          onChange={(e) => setForm({ ...form, title: e.target.value })}
+          placeholder="Drinks before the show"
+        />
+      </label>
+  );
+  const about = (
+      <label>
+        Say a few words (optional)
+        <textarea
+          maxLength={2000}
+          rows={4}
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+          placeholder="What's the plan? Who would you like to meet?"
+        />
+      </label>
+  );
+  const start = (
+      <label>
+        Starts
+        <input
+          required
+          onInvalid={showMore}
+          type="datetime-local"
+          value={form.startsAt}
+          onChange={(e) => setForm({ ...form, startsAt: e.target.value })}
+        />
+      </label>
+  );
+  const size = (
+    <fieldset className="goj-pick">
+      <legend>How many people, with you?</legend>
+      <div>
+        {[...new Set([2, 3, 4, 6, 8, 12, form.maxSize])].sort((a, b) => a - b).map((n) => (
+          <label key={n}>
+            <input type="radio" name="size" className="soc-sr" checked={form.maxSize === n} onChange={() => setForm({ ...form, maxSize: n })} />
+            <span>{n}</span>
+          </label>
+        ))}
+      </div>
+      <label>
+        Another number
+        <input type="number" inputMode="numeric" min={2} max={50} value={form.maxSize || ""} onChange={(e) => setForm({ ...form, maxSize: Math.min(50, Number(e.target.value)) })} required />
+      </label>
+    </fieldset>
+  );
+  const who = (
+    <fieldset className="goj-pick goj-pick--two">
+      <legend>Who can see it?</legend>
+      <div>
+        {([["PUBLIC", "Everyone", "People ask, you say yes or no"], ["INVITE_ONLY", "Only people I invite", "Hidden from everyone else"]] as const).map(([v, l, hint]) => (
+          <label key={v}>
+            <input type="radio" name="vis" className="soc-sr" checked={form.visibility === v} onChange={() => setForm({ ...form, visibility: v })} />
+            <span>
+              <b>{l}</b>
+              <small>{hint}</small>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
   return (
     <CreatePage
-      title="Create an outing"
-      intro="A small plan with people you approve. Only your city is shown, never your address."
+      title={event ? "Start a group" : "Plan an outing"}
+      intro="You approve everyone. Only your city is shown, never your address."
       art="people"
       preview={{
         cover: "outings",
+        image: event?.category ? eventCover(event).src : undefined,
         kicker: OUTING_KIND_LABELS[form.kind],
         title: form.title || "Your plan",
         lines: [
@@ -100,7 +193,6 @@ export function OutingForm({
       ]}
     >
       <div className="ui-card mk-card">
-      {event && <p className="mdp-muted">For the event: {event.title}</p>}
       {venue && (
         <p className="mdp-muted">
           Place: <Link href={`/venues/${venue.slug}`}>{venue.name}</Link>
@@ -109,82 +201,28 @@ export function OutingForm({
       {!eventId && <CityField name={city?.name} locked={!!preset} />}
       {preset && <button type="button" onClick={() => setChangeCity(true)}>Change city</button>}
       <form className="mdp-form" onSubmit={submit}>
-        <label>
-          Type
-          <select
-            value={form.kind}
-            onChange={(e) => setForm({ ...form, kind: e.target.value })}
-          >
-            {Object.entries(OUTING_KIND_LABELS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Title
-          <input
-            required
-            minLength={3}
-            maxLength={120}
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            placeholder="Drinks before the show"
-          />
-        </label>
-        <label>
-          Description
-          <textarea
-            maxLength={2000}
-            rows={4}
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            placeholder="What's the plan? Who would you like to meet?"
-          />
-        </label>
-        <label>
-          Starts
-          <input
-            required
-            type="datetime-local"
-            value={form.startsAt}
-            onChange={(e) => setForm({ ...form, startsAt: e.target.value })}
-          />
-        </label>
-        <label>
-          Group size (including you): {form.maxSize}
-          <input
-            type="range"
-            min={2}
-            max={50}
-            value={form.maxSize}
-            onChange={(e) =>
-              setForm({ ...form, maxSize: Number(e.target.value) })
-            }
-          />
-        </label>
-        <fieldset className="soc-fieldset">
-          <legend>Who can see it</legend>
-          <label className="soc-check">
-            <input
-              type="radio"
-              name="vis"
-              checked={form.visibility === "PUBLIC"}
-              onChange={() => setForm({ ...form, visibility: "PUBLIC" })}
-            />{" "}
-            Public: anyone can ask to join; you approve each request
-          </label>
-          <label className="soc-check">
-            <input
-              type="radio"
-              name="vis"
-              checked={form.visibility === "INVITE_ONLY"}
-              onChange={() => setForm({ ...form, visibility: "INVITE_ONLY" })}
-            />{" "}
-            Invite only: only people you invite
-          </label>
-        </fieldset>
+        {event ? (
+          <>
+            {size}
+            {about}
+            {who}
+            <details className="goj-more" ref={more}>
+              <summary>Change name, time or type</summary>
+              {name}
+              {start}
+              {type}
+            </details>
+          </>
+        ) : (
+          <>
+            {name}
+            {start}
+            {size}
+            {about}
+            {type}
+            {who}
+          </>
+        )}
         <ErrorBox error={act.error} />
         <button
           className="mdp-btn mdp-primary"
@@ -194,7 +232,9 @@ export function OutingForm({
             ? "Creating…"
             : !city && !eventId
               ? "Choose a city first"
-              : "Create outing"}
+              : event
+                ? "Start the group"
+                : "Create outing"}
         </button>
       </form>
       </div>
