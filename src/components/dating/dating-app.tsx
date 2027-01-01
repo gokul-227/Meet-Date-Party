@@ -23,6 +23,7 @@ import {
   ArrowRight,
   MapPin,
   Camera,
+  Trash2,
 } from "lucide-react";
 import { api, post, patch, remove, profileLoadFailure, type Profile } from "./api";
 import {
@@ -1406,7 +1407,7 @@ function Account() {
           disabled={pw !== "DELETE"}
           onClick={() => setConfirm(true)}
         >
-          Delete dating profile
+          <Trash2 size={18} aria-hidden="true" /> Delete dating profile
         </button>
       </div>
       {confirm && (
