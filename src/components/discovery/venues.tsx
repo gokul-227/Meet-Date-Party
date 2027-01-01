@@ -693,8 +693,12 @@ function VenueSubmit({ me }: ModuleProps) {
             <input name="address" maxLength={300} value={v.address} onChange={(e) => set({ address: e.target.value })} />
           </label>
           <label>
-            Opening hours (OpenStreetMap format)
-            <input name="openingHours" maxLength={500} placeholder="Mo-Fr 09:00-17:00; Sa 10:00-14:00" value={v.openingHours} onChange={(e) => set({ openingHours: e.target.value })} />
+            Opening hours (optional)
+            <input name="openingHours" maxLength={500} placeholder="Mo-Fr 09:00-17:00; Sa 10:00-14:00" aria-describedby="venue-hours-hint" value={v.openingHours} onChange={(e) => set({ openingHours: e.target.value })} />
+            <small id="venue-hours-hint" className="mdp-muted">
+              Days, then times, separated by “;”. For example: Tu-Sa 18:00-02:00 for a bar open Tuesday to Saturday
+              evenings, or 24/7. Leave it empty if you are not sure: the place is still listed.
+            </small>
           </label>
           <div className="ev-row">
             <label>

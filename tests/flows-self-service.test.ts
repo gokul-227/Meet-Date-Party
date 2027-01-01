@@ -23,3 +23,12 @@ it("one button turns on Go Together, RSVPs and marks looking for company (B5)", 
   expect(src).toContain('act.run("profile/me", { showInGoTogether: true })');
   expect(src).toContain("lookingForCompany: true");
 });
+
+it("the opening-hours example shown on the place form is understood, past midnight too (B8)", async () => {
+  const { isOpenAt } = await import("@/lib/discovery/venues-hours");
+  expect(readFileSync("src/components/discovery/venues.tsx", "utf8")).toContain("Tu-Sa 18:00-02:00");
+  // 2026-12-08 is a Tuesday.
+  expect(isOpenAt("Tu-Sa 18:00-02:00", new Date("2026-12-08T20:00:00Z"), "UTC")).toBe(true);
+  expect(isOpenAt("Tu-Sa 18:00-02:00", new Date("2026-12-09T01:00:00Z"), "UTC")).toBe(true);
+  expect(isOpenAt("Tu-Sa 18:00-02:00", new Date("2026-12-07T20:00:00Z"), "UTC")).toBe(false);
+});
