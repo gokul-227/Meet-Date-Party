@@ -55,7 +55,7 @@ export function Appeals({ review = false }: { review?: boolean }) {
   return <details open={review && total > 0 ? true : undefined}>
     <summary>{review ? `Appeals to decide${total ? ` (${total})` : ""}` : "Appeal a report decision"}</summary>
     {review && !error && suspensions.map(s => (
-      <article key={s.id}>
+      <article key={s.id} className="mdp-card">
         <h3>Suspended account · @{s.user.username}</h3>
         <p>Suspended on {day(s.createdAt)}{s.mine ? " by you" : ""}. Reason: {s.reason || "none recorded"}</p>
         <p>Their appeal, {day(s.appealedAt)}: {s.appeal}</p>
@@ -64,9 +64,11 @@ export function Appeals({ review = false }: { review?: boolean }) {
           const lift = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "LIFTED";
           void submit({ suspensionId: s.id, decision: lift ? "LIFTED" : "UPHELD", note: String(new FormData(event.currentTarget).get("note")) });
         }}>
-          <label>Answer to the member, shown when they next sign in <textarea name="note" maxLength={500} /></label>
-          <Button type="submit" value="LIFTED" disabled={busy}>Lift the suspension</Button>
-          <Button type="submit" value="UPHELD" disabled={busy}>Keep the suspension</Button>
+          <label className="adm-field">Answer to the member, shown when they next sign in <textarea name="note" maxLength={500} /></label>
+          <div className="adm-actions">
+            <Button type="submit" value="LIFTED" disabled={busy}>Lift the suspension</Button>
+            <Button type="submit" value="UPHELD" disabled={busy}>Keep the suspension</Button>
+          </div>
         </form>
       </article>
     ))}
@@ -74,7 +76,7 @@ export function Appeals({ review = false }: { review?: boolean }) {
       : !rows ? <p>Loading…</p>
       : !rows.length ? (total ? null : <p>{review ? "No appeals waiting." : "No closed reports yet."}</p>)
       : rows.map(row => "reportId" in row ? (
-        <article key={row.reportId}>
+        <article key={row.reportId} className="mdp-card">
           <h3>{row.report.targetType} · {row.report.status}</h3>
           <p>Report — {row.report.reason}</p>
           <p>Original decision{row.mine ? " (yours)" : ""} — {row.report.resolution}</p>

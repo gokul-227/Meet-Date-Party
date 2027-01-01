@@ -24,7 +24,8 @@ for (const width of [1440, 390]) {
     test.beforeAll(async ({ browser }) => {
       for (const [n, data] of Object.entries({ owner: { role: "ADMIN", staffRole: "OWNER" }, one: {}, two: {} } as const))
         ids[n] = (await db.user.create({ data: { email: `${P}${n}@example.test`, username: `${P}${n}`, name: `${P} ${n}`, ageConfirmedAt: new Date(), emailVerifiedAt: new Date(), ...data } })).id;
-      const city = await db.city.findFirstOrThrow();
+      await db.country.upsert({ where: { code: "XS" }, create: { code: "XS", name: "Staff test" }, update: {} });
+      const city = await db.city.create({ data: { slug: P, name: P, asciiName: P, countryCode: "XS", lat: 1, lng: 1, timezone: "UTC" } });
       for (const n of ["keep", "drop"])
         ids[n] = (await db.venue.create({ data: { slug: `${P}-${n}`, name: `${P} ${n}`, category: "BAR", cityId: city.id, lat: city.lat, lng: city.lng } })).id;
       ids.dup = (await db.duplicateCandidate.create({ data: { entityType: "VENUE", primaryId: ids.keep, duplicateId: ids.drop, score: 0.93, reason: "same name" } })).id;
@@ -33,8 +34,9 @@ for (const width of [1440, 390]) {
       const context = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 844 } });
       await context.addCookies([{ name: "fo_session", value: token, url: admin }]);
       // The console sits on port 443 in production; the server compares the origin without the local port.
-      await context.route((u) => u.pathname.startsWith("/api/"), (r) =>
-        r.request().method() === "GET" ? r.continue() : r.continue({ headers: { ...r.request().headers(), origin: `http://${adminHost}` } }));
+      // Chromium keeps its own Origin header on continue(), so the request is replayed from the test.
+      await context.route((u) => u.pathname.startsWith("/api/"), async (r) =>
+        r.request().method() === "GET" ? r.continue() : r.fulfill({ response: await r.fetch({ headers: { ...r.request().headers(), origin: `http://${adminHost}` } }) }));
       page = await context.newPage();
       content = page.locator("#adm-main");
     });
@@ -42,7 +44,8 @@ for (const width of [1440, 390]) {
       await page?.context().close();
       await db.featureFlag.deleteMany({ where: { key: `${P}-flag` } });
       await db.duplicateCandidate.deleteMany({ where: { id: ids.dup } });
-      await db.venue.deleteMany({ where: { id: { in: [ids.keep, ids.drop] } } });
+      await db.venue.deleteMany({ where: { slug: { startsWith: P } } });
+      await db.city.deleteMany({ where: { slug: P } });
       await db.auditLog.deleteMany({ where: { actorId: ids.owner } });
       await db.user.deleteMany({ where: { username: { startsWith: P } } });
     });
@@ -65,6 +68,20 @@ for (const width of [1440, 390]) {
       await expect(content.getByRole("status").filter({ hasText: "Done for 2 accounts." })).toContainText(`Not changed: @${P}owner`);
       const suspended = await db.user.findMany({ where: { username: { startsWith: P }, suspended: true }, select: { id: true } });
       expect(suspended.map((u) => u.id).sort()).toEqual([ids.one, ids.two].sort());
+    });
+
+    test("decides a suspended member's appeal", async () => {
+      // Old enough to come back to the person who suspended them, whoever else is on staff.
+      await db.suspension.updateMany({ where: { userId: ids.one }, data: { appeal: `${P} is a real person`, appealedAt: new Date(Date.now() - 8 * 864e5) } });
+      await page.goto(`${admin}/admin/queue`);
+      const appeal = content.getByRole("article").filter({ hasText: `@${P}one` });
+      await expect(appeal).toContainText("by you. Reason: Made-up accounts for a test.");
+      await expect(appeal).toContainText(`${P} is a real person`);
+      await appeal.screenshot({ path: `.local/appeal-${width}.png` });
+      await appeal.getByRole("button", { name: "Lift the suspension" }).click();
+      await expect(appeal).toHaveCount(0);
+      expect(await db.user.findUnique({ where: { id: ids.one }, select: { suspended: true } })).toEqual({ suspended: false });
+      expect(await db.suspension.count({ where: { userId: ids.one, decision: "LIFTED" } })).toBe(1);
     });
 
     test("creates a feature flag, turns it on and deletes it", async () => {

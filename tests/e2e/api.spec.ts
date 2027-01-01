@@ -155,7 +155,7 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
           data: {
             body: "Cannot create",
             preview: "Cannot create",
-            visibility: "PUBLIC",
+            visibility: "SUBSCRIBERS",
             published: true,
             mediaIds: [],
             consent: true,

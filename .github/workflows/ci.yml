@@ -97,6 +97,8 @@ jobs:
     needs: verify
     runs-on: ubuntu-24.04 # Playwright does not support ubuntu-latest (26.04) yet
     timeout-minutes: 40
+    env:
+      ADMIN_HOST: admin.localhost # lets the staff console tests run
     services: *services
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
