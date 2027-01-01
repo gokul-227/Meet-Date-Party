@@ -125,13 +125,13 @@ export async function messageRoutes({ req, path, route }: ApiCall, user: Awaited
     }
   }
   if (route === "notifications/read") {
-    const { id: notificationId } = z
-      .object({ id: id.optional() })
+    const { id: notificationId, ids } = z
+      .object({ id: id.optional(), ids: z.array(id).min(1).max(100).optional() })
       .parse(await json(req));
     await db.notification.updateMany({
       where: {
         userId: user.id,
-        ...(notificationId ? { id: notificationId } : {}),
+        ...(ids ? { id: { in: ids } } : notificationId ? { id: notificationId } : {}),
       },
       data: { readAt: new Date() },
     });

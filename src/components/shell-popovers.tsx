@@ -41,7 +41,8 @@ import { api } from "@/lib/client";
 import type { Conversation, NotificationDTO } from "@/lib/types";
 import { Avatar } from "./ui/avatar";
 import { CitySelector } from "./discovery/shell-widgets";
-import { NOTIFICATION_ICONS, isDating, notificationText } from "./pages/notifications-page";
+import { NoticeFace } from "./notifications/notice-face";
+import { isDating, notificationText } from "./pages/notifications-page";
 import { timeAgo } from "./pages/time";
 
 /** One round top-bar button with its panel. Closes on a click outside, on Escape (focus returns) and on any link. */
@@ -190,7 +191,7 @@ function RowLink({ r }: { r: Row }) {
   );
 }
 
-export function MenuPopover({ isCreator }: { isCreator: boolean }) {
+export function MenuPopover() {
   return (
     <TopPopover label="Menu" icon={<LayoutGrid size={20} aria-hidden="true" />} wide>
       {() => (
@@ -332,8 +333,6 @@ function NotificationsPanel() {
       {shown.length > 0 && (
         <ul className="mdp-pop__list">
           {shown.map((n) => {
-            const kind = NOTIFICATION_ICONS[n.type] ?? { icon: Bell, tone: "brand" };
-            const Icon = kind.icon;
             return (
               <li key={n.id}>
                 <Link
@@ -343,9 +342,7 @@ function NotificationsPanel() {
                     if (!n.readAt) api("notifications/read", { id: n.id }).catch(() => {});
                   }}
                 >
-                  <span className={"mdp-pop__type ntf-tone-" + kind.tone} aria-hidden="true">
-                    <Icon size={24} />
-                  </span>
+                  <NoticeFace type={n.type} image={n.image} size={52} />
                   <span className="mdp-pop__text">
                     <span>
                       {isDating(n) && <span className="ntf-tag">Dating</span>}

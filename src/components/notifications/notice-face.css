@@ -1,0 +1,10 @@
+.ntc { --tone: linear-gradient(135deg, #6d28d9, #a21caf); position: relative; flex: none; display: grid; place-items: center; border-radius: 22px; color: #fff; }
+.ntc[data-tone="pink"] { --tone: linear-gradient(135deg, #e0005a, #a3127a); }
+.ntc[data-tone="green"] { --tone: linear-gradient(135deg, #00704f, #0b7285); }
+.ntc[data-tone="blue"] { --tone: linear-gradient(135deg, #1d4ed8, #6d28d9); }
+.ntc[data-tone="orange"] { --tone: linear-gradient(135deg, #c2410c, #be185d); }
+.ntc[data-tone="red"] { --tone: linear-gradient(135deg, #b91c1c, #7f1d1d); }
+.ntc:not(.has-photo) { background: var(--tone); }
+.ntc .ntc__img { object-fit: cover; border-radius: 22px; }
+.ntc__badge { display: grid; place-items: center; }
+.ntc.has-photo .ntc__badge { position: absolute; right: -6px; bottom: -6px; width: 46%; height: 46%; border-radius: 12px; background: var(--tone); box-shadow: 0 0 0 3px var(--surface); }

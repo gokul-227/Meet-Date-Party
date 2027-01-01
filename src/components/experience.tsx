@@ -93,6 +93,7 @@ const withAdult = (path: string) =>
 /** What the page says after an action. Empty: the page already shows the result (a toast or the changed button). */
 const ACT_NOTICES: Record<string, string> = {
   settings: "",
+  "notifications/read": "",
   follow: "",
   conversations: "",
   "subscriptions/checkout": "",

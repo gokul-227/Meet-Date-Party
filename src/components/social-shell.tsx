@@ -313,7 +313,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           {/* Computers: the menu grid opens everything plus a Create list; signed-out visitors get it too. */}
           {(user || !authPending) && (
             <span className="mdp-desk-only">
-              <MenuPopover isCreator={isCreator} />
+              <MenuPopover />
             </span>
           )}
           {/* Inbox and alerts only mean something once signed in; guests get Join free / Log in instead. */}
