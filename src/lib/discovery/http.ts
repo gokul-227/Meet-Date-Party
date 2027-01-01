@@ -20,8 +20,8 @@ export type Handler = (ctx: Ctx) => Promise<Response | null>;
 
 export const ok = (data: unknown, status = 200) => NextResponse.json(data, { status });
 
-export async function body<T extends z.ZodTypeAny>(req: Request, schema: T): Promise<z.infer<T>> {
-  const text = new TextDecoder().decode(await readBoundedBody(req, 65536));
+export async function body<T extends z.ZodTypeAny>(req: Request, schema: T, maxBytes = 65536): Promise<z.infer<T>> {
+  const text = new TextDecoder().decode(await readBoundedBody(req, maxBytes));
   let parsed: unknown;
   try {
     parsed = text ? JSON.parse(text) : {};

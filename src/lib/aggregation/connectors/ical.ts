@@ -2,7 +2,7 @@
 // DataSource (key ical:<slug>) and must record the publisher's licence and attribution before it is enabled.
 import { z } from "zod";
 import { EVENT_CATEGORY_SLUGS } from "@/lib/discovery/taxonomy";
-import { politeFetch } from "../http";
+import { PublicFetchError, publicText } from "@/lib/public-fetch";
 import { contentHash } from "../hash";
 import { cleanText, cleanRichText, httpOrEmpty } from "../text";
 import { SourceFetchError, type Connector, type NormalizedEvent } from "../types";
@@ -16,10 +16,11 @@ const configSchema = z.object({
   category: z.enum(EVENT_CATEGORY_SLUGS).default("other"),
   license: z.string().max(200).default(""),
   attribution: z.string().max(300).default(""),
+  isAdult: z.boolean().default(false),
   horizonDays: z.number().int().min(1).max(730).default(365),
 });
 
-export function icalToNormalized(ev: IcalEvent, opts: { citySlug: string; category: NormalizedEvent["category"]; now?: Date; horizonDays?: number }): NormalizedEvent | null {
+export function icalToNormalized(ev: IcalEvent, opts: { citySlug: string; category: NormalizedEvent["category"]; now?: Date; horizonDays?: number; isAdult?: boolean }): NormalizedEvent | null {
   const now = opts.now ?? new Date();
   if (!ev.summary || ev.status === "CANCELLED") return null;
   const lastMoment = ev.end ?? ev.start;
@@ -50,7 +51,7 @@ export function icalToNormalized(ev: IcalEvent, opts: { citySlug: string; catego
     externalUrl: url,
     imageUrl: "",
     recurrence: ev.rrule.slice(0, 1000),
-    isAdult: false,
+    isAdult: opts.isAdult ?? false,
     citySlug: opts.citySlug,
   };
 }
@@ -70,11 +71,9 @@ export const icalFeed: Connector = {
   cityConfigKey: "citySlug",
   async *fetch(ctx) {
     const cfg = configSchema.parse(ctx.config);
-    const res = await politeFetch(cfg.url, { headers: { Accept: "text/calendar, text/plain;q=0.8" }, signal: ctx.signal, label: "iCal feed" });
-    const len = Number(res.headers.get("content-length") ?? 0);
-    if (len > MAX_BYTES) throw new SourceFetchError("iCal feed larger than 5 MB.");
-    const text = await res.text();
-    if (text.length > MAX_BYTES) throw new SourceFetchError("iCal feed larger than 5 MB.");
+    const { text } = await publicText(cfg.url, { accept: "text/calendar, text/plain;q=0.8", maxBytes: MAX_BYTES, signal: ctx.signal }).catch((e) => {
+      throw e instanceof PublicFetchError ? new SourceFetchError(e.message) : e;
+    });
     if (!/BEGIN:VCALENDAR/i.test(text)) throw new SourceFetchError("Response is not an iCalendar document.");
     const { events, errors } = parseIcal(text, ctx.city?.timezone ?? "UTC");
     if (errors.length) ctx.log("warn", "iCal parse warnings", { count: errors.length, sample: errors.slice(0, 5) });
@@ -82,6 +81,6 @@ export const icalFeed: Connector = {
   },
   normalize(raw, ctx) {
     const cfg = configSchema.parse(ctx.config);
-    return icalToNormalized(raw as IcalEvent, { citySlug: ctx.city?.slug ?? cfg.citySlug, category: cfg.category, horizonDays: cfg.horizonDays });
+    return icalToNormalized(raw as IcalEvent, { citySlug: ctx.city?.slug ?? cfg.citySlug, category: cfg.category, horizonDays: cfg.horizonDays, isAdult: cfg.isAdult });
   },
 };

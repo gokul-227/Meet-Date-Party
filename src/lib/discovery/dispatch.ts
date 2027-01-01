@@ -5,6 +5,7 @@ import { staffSessionFresh } from "@/lib/admin/staff-session";
 import type { Ctx, Handler } from "./http";
 import { geoHandler } from "./handlers/geo";
 import { eventsHandler } from "./handlers/events";
+import { eventImportHandler } from "./handlers/event-import";
 import { venuesHandler } from "./handlers/venues";
 import { outingsHandler } from "./handlers/outings";
 import { communitiesHandler } from "./handlers/communities";
@@ -29,6 +30,7 @@ const owners: Record<string, Handler> = {
   cities: geoHandler,
   health: geoHandler,
   events: eventsHandler,
+  "event-import": eventImportHandler, // many events at once and connected calendars (/events/import)
   organizers: eventsHandler,
   artists: eventsHandler,
   tickets: eventsHandler,

@@ -9,7 +9,7 @@ type Shape = string[];
 const SHAPES: Record<string, Shape[]> = {
   discover: [[], ["search"]],
   cities: [[], [ANY]],
-  events: [[], ["new"], ["tickets"], ["calendar"], [ANY], [ANY, "manage"], [ANY, "check-in"]],
+  events: [[], ["new"], ["import"], ["tickets"], ["calendar"], [ANY], [ANY, "manage"], [ANY, "check-in"]],
   nightlife: [[], ["clubs"], ["clubs", ANY]],
   venues: [[], ["new"], ["favorites"], [ANY]],
   organizers: [[], [ANY], [ANY, "dashboard"]],

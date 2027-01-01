@@ -1,5 +1,5 @@
 "use client";
-// Events module router: /events, /events/new, /events/tickets, /events/calendar, /events/:slug,
+// Events module router: /events, /events/new, /events/import, /events/tickets, /events/calendar, /events/:slug,
 // /events/:slug/manage, /events/:slug/check-in, /organizers, /organizers/:slug, /organizers/:slug/dashboard,
 // /artists, /artists/:slug.
 import type { ModuleProps } from "./router";
@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 const EventsDiscover = dynamic(() => import("./ev-discover").then((m) => m.EventsDiscover));
 const EventDetail = dynamic(() => import("./ev-detail").then((m) => m.EventDetail));
 const EventCreate = dynamic(() => import("./ev-form").then((m) => m.EventCreate));
+const EventImport = dynamic(() => import("./ev-import").then((m) => m.EventImport));
 const EventManage = dynamic(() => import("./ev-manage").then((m) => m.EventManage));
 const EventCheckIn = dynamic(() => import("./ev-manage").then((m) => m.EventCheckIn));
 const OrganizerDashboard = dynamic(() => import("./ev-manage").then((m) => m.OrganizerDashboard));
@@ -28,6 +29,7 @@ export function EventsModule(props: ModuleProps) {
   if (head === "artists") return a ? <ArtistPage {...props} slug={a} /> : <ArtistsList {...props} />;
   if (!a) return <EventsDiscover {...props} />;
   if (a === "new") return <EventCreate {...props} />;
+  if (a === "import") return <EventImport {...props} />;
   if (a === "tickets") return <MyTickets {...props} />;
   if (a === "calendar") return <EventCalendar {...props} />;
   if (b === "manage") return <EventManage {...props} slug={a} />;

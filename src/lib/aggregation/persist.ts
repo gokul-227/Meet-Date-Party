@@ -1,6 +1,9 @@
 // Persistence of normalized records: upsert Venue / Event / City with sourceKey + attribution and keep the
 // SourceRecord (sourceId+externalId → entity, contentHash) in step. Admin moderation state (status) is never
 // overwritten by a re-import.
+import { assertAllowedText } from "@/lib/discovery/admin-moderation";
+import { notify } from "@/lib/discovery/events-data";
+import { ACTIVE_STATUSES, editNeedsReview, submissionStatus } from "@/lib/discovery/events-rules";
 import { db } from "@/lib/db";
 import { slugify } from "@/lib/discovery/http";
 import { idsNear } from "@/lib/discovery/geo";
@@ -18,6 +21,8 @@ export type PersistCtx = {
   defaultCity?: CityRef | null;
   /** Venue matcher state (per-city venue index); created lazily. */
   link?: LinkCtx;
+  /** A calendar a member connected: events belong to them and follow the same rules as events they type in. */
+  owner?: { id: string; organizerId: string | null; reviewAll: boolean; pending: number };
 };
 export type PersistResult = { change: Change; entityId: string; duplicates: number };
 
@@ -98,6 +103,17 @@ async function persistVenue(ctx: PersistCtx, v: NormalizedVenue): Promise<Persis
   return { change, entityId: id, duplicates };
 }
 
+/** Same notice guests get when an organiser edits the time or place by hand. */
+async function tellGuestsAboutMove(before: { id: string; slug: string; startsAt: Date; venueName: string; status: string }, after: { title: string; startsAt: Date; venueName: string }) {
+  const changed = [+before.startsAt !== +after.startsAt && "time", before.venueName !== after.venueName && "place"].filter(Boolean).join(" and ");
+  if (!changed || before.status !== "PUBLISHED" || +after.startsAt < Date.now()) return;
+  const guests = await db.eventRsvp.findMany({ where: { eventId: before.id, status: { in: ACTIVE_STATUSES } }, select: { userId: true } });
+  await notify(guests.map((g) => g.userId), "event.changed", `${after.title} has a new ${changed}. Check the details.`, `/events/${before.slug}`);
+}
+
+/** Content hash of a record whose event left the calendar and was cancelled for that reason. */
+export const VANISHED = "vanished";
+
 async function persistEvent(ctx: PersistCtx, e: NormalizedEvent): Promise<PersistResult> {
   const hash = contentHash(e);
   const prev = await existing(ctx, e.externalId);
@@ -107,9 +123,10 @@ async function persistEvent(ctx: PersistCtx, e: NormalizedEvent): Promise<Persis
     await db.sourceRecord.update({ where: { id: prev!.id }, data: { lastSeenAt: new Date() } });
     return { change, entityId: prev!.entityId, duplicates: 0 };
   }
+  if (ctx.owner) await assertAllowedText(e.title, e.description, e.venueName);
   const city = await resolveCity(ctx, e.citySlug, e.lat, e.lng);
   if (!city) throw new Error("No city within 50 km and no valid city hint.");
-  ctx.link ??= newLinkCtx({ sourceKey: ctx.sourceKey, attribution: ctx.attribution, sourceId: ctx.sourceId });
+  ctx.link ??= newLinkCtx({ matchOnly: !!ctx.owner, sourceKey: ctx.sourceKey, attribution: ctx.attribution, sourceId: ctx.sourceId });
   const linked = await linkEventVenue(ctx.link, city.id, {
     venueName: e.venueName,
     address: e.address,
@@ -150,9 +167,16 @@ async function persistEvent(ctx: PersistCtx, e: NormalizedEvent): Promise<Persis
   let id: string;
   let duplicates = 0;
   if (change === "updated") {
-    id = (await db.event.update({ where: { id: prev!.entityId }, data, select: { id: true } })).id;
+    const before = ctx.owner ? await db.event.findUnique({ where: { id: prev!.entityId } }) : null;
+    const review = !!ctx.owner && before?.status === "PUBLISHED" && editNeedsReview(before, { ...data, visibility: before.visibility }, false, ctx.owner.reviewAll);
+    const back = prev!.contentHash === VANISHED && before?.status === "CANCELED";
+    if (review) ctx.owner!.pending++;
+    id = (await db.event.update({ where: { id: prev!.entityId }, data: { ...data, ...(review ? { status: "PENDING_REVIEW" as const } : back ? { status: submissionStatus({ isAdult: e.isAdult, category: e.category, visibility: "PUBLIC" }, false, ctx.owner!.reviewAll) } : {}) }, select: { id: true } })).id;
+    if (before) await tellGuestsAboutMove(before, data);
   } else {
-    id = (await db.event.create({ data: { ...data, slug: slugify(e.title), visibility: "PUBLIC", status: "PUBLISHED" }, select: { id: true } })).id;
+    const status = ctx.owner ? submissionStatus({ isAdult: e.isAdult, category: e.category, visibility: "PUBLIC" }, false, ctx.owner.reviewAll) : "PUBLISHED";
+    if (ctx.owner && status === "PENDING_REVIEW") ctx.owner.pending++;
+    id = (await db.event.create({ data: { ...data, ...(ctx.owner ? { createdById: ctx.owner.id, organizerId: ctx.owner.organizerId } : {}), slug: slugify(e.title), visibility: "PUBLIC", status }, select: { id: true } })).id;
   }
   await saveRecord(ctx, e.externalId, "EVENT", id, hash);
   if (change === "created")

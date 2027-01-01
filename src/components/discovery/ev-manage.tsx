@@ -410,6 +410,9 @@ export function OrganizerDashboard({ slug, me }: ModuleProps & { slug: string })
           <button className="mdp-btn" onClick={() => setEdit(edit ? null : { name: data.organizer.name, bio: data.organizer.bio, website: data.organizer.website })}>
             Edit profile
           </button>
+          <Link className="mdp-btn" href="/events/import">
+            Add many events
+          </Link>
           <Link className="mdp-btn mdp-primary" href="/events/new">
             New event
           </Link>

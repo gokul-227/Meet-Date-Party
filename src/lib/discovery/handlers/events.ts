@@ -396,7 +396,7 @@ async function eventDetail(ctx: Ctx, key: string) {
 
 // ── create / update ──
 const priceCents = z.number().int().min(0).max(10_000_000).nullable().optional();
-const eventInput = z.object({
+export const eventInput = z.object({
   title: z.string().trim().min(3).max(140),
   description: z.string().max(8000).default(""),
   category: z.enum(EVENT_CATEGORY_SLUGS),
@@ -429,7 +429,7 @@ const eventInput = z.object({
 });
 type EventInput = z.infer<typeof eventInput>;
 
-async function resolveRefs(u: User, input: EventInput) {
+export async function resolveRefs(u: User, input: EventInput) {
   const city = await db.city.findUnique({ where: { slug: input.city }, select: { id: true, timezone: true, lat: true, lng: true } });
   assert(city, 400, "Choose a valid city.");
   if (input.endsAt) assert(input.endsAt > input.startsAt, 400, "The end time must be after the start time.");
@@ -460,7 +460,7 @@ async function resolveRefs(u: User, input: EventInput) {
   return { city, venue, organizerId, artistIds };
 }
 
-function eventData(input: EventInput, refs: Awaited<ReturnType<typeof resolveRefs>>) {
+export function eventData(input: EventInput, refs: Awaited<ReturnType<typeof resolveRefs>>) {
   const { venue, city } = refs;
   return {
     title: input.title,

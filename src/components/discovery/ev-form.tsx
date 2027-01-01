@@ -10,7 +10,7 @@ import type { ModuleProps } from "./router";
 import { useCity, type CityChoice } from "./shell-widgets";
 import { CityField, CreatePage } from "./create-page";
 import { ShareButton } from "@/components/share/share-button";
-import { MapPin, Ticket } from "lucide-react";
+import { CalendarPlus, MapPin, Ticket } from "lucide-react";
 import { eventCoverCategory } from "@/lib/media/covers";
 import { NeedSignIn, Status, genreLabel, whenText, type VenueItemT } from "./ev-common";
 
@@ -473,6 +473,10 @@ export function EventCreate({ me }: ModuleProps) {
         "You can edit or cancel at any time. Guests are told about a new time, a new place or a cancellation.",
       ]}
     >
+      <p className="ui-card ev-import-hint">
+        <CalendarPlus size={20} aria-hidden="true" />
+        <span>Many events, or your own calendar? <Link href="/events/import">Add them all at once</Link></span>
+      </p>
       <EventForm
         initial={draft}
         city={city}

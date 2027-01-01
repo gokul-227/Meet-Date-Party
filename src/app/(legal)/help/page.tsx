@@ -92,7 +92,7 @@ export default function HelpPage() {
       </p>
       <h3>Can I create an event?</h3>
       <p>
-        Yes, signed-in members can choose <Link href="/events/new">Create event</Link>. To go with others instead, start an
+        Yes, signed-in members can choose <Link href="/events/new">Create event</Link>. For many events, <Link href="/events/import">connect your calendar or upload a file</Link>. To go with others instead, start an
         outing in <Link href="/go-together">Go Together</Link>.
       </p>
 

@@ -18,6 +18,12 @@ export default function ContactPage() {
         The fastest way to reach us is email: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We usually reply
         within a few working days.
       </p>
+      <h2>List your events</h2>
+      <p>
+        You do not need to write to us for this. <Link href="/events/new">Publish an event</Link> yourself, or{" "}
+        <Link href="/events/import">add many events at once</Link>: connect your calendar and it stays up to date, or
+        upload a file. It is free.
+      </p>
       <h2>Send us a message</h2>
       <ContactForm />
       <h2>Please include</h2>

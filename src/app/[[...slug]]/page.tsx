@@ -24,7 +24,7 @@ import { landingCounts } from "@/lib/things-to-do-server";
 import { archiveHref } from "@/lib/event-archive";
 import { SeoSummary } from "@/components/seo-summary";
 import { discoveryMetadata, loadEvent, MISSING, NOINDEX, removedEventTarget, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
-const NON_ENTITY_EVENT = new Set(["new", "tickets", "calendar", "favorites"]);
+const NON_ENTITY_EVENT = new Set(["new", "import", "tickets", "calendar", "favorites"]);
 import { prefetchCreatorPage, prefetchDiscovery } from "@/lib/discovery/prefetch-server";
 import { isKnownDiscoveryPath } from "@/lib/discovery/known-paths";
 import { LandingLive } from "@/components/onboarding/landing-live";

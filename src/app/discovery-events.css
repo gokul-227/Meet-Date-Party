@@ -559,3 +559,22 @@
 @media (max-width: 900px) {
   .ev-row-meta a, .vn-row a, .mdp-topbar a[href^="/login"] { display: inline-flex; align-items: center; min-height: 28px; }
 }
+
+/* Add your events (/events/import) */
+.ev-import form { display: grid; gap: var(--space-3); }
+.ev-import form > .mdp-btn { justify-self: start; }
+.ev-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.ev-ways button { display: grid; gap: 6px; justify-items: start; padding: 16px; text-align: start; color: var(--text-1); background: var(--surface); border: 2px solid var(--divider-soft); border-radius: var(--radius-card); cursor: pointer; }
+.ev-ways button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); }
+.ev-ways small { color: var(--text-2); }
+.ev-import-rows, .ev-feeds { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ev-import-rows { max-height: 60vh; overflow: auto; }
+.ev-import-rows > li { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--divider-soft); border-radius: var(--radius-card); }
+.ev-import-rows > li > span { color: var(--text-2); }
+.ev-import-rows > li.has-problem { border-color: var(--danger); }
+.ev-import-rows > li > small { color: var(--danger); font-weight: 600; }
+.ev-import-rows .ev-row > .mdp-btn { flex: none; }
+.ev-feeds > li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px; border: 1px solid var(--divider-soft); border-radius: var(--radius-card); }
+.ev-feeds > li > div:first-child { display: grid; gap: 2px; min-width: 0; }
+.ev-feeds small { color: var(--text-2); }
+.ev-import-hint { display: flex; gap: 10px; align-items: center; margin: 0 0 var(--space-3); padding: 12px 16px; }

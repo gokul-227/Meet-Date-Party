@@ -118,6 +118,8 @@ export function planLink(e: EventVenueInput, candidates: VenueCandidate[]): Link
 // DB layer
 
 export type LinkCtx = {
+  /** Calendars members connect may link to an existing place, never add one: new places go through review. */
+  matchOnly?: boolean;
   sourceKey: string | null;
   attribution: string;
   sourceId?: string | null;
@@ -155,6 +157,7 @@ export async function linkEventVenue(ctx: LinkCtx, cityId: string | null, e: Eve
   const list = await cityIndex(ctx, cityId);
   const plan = planLink(e, list);
   if (plan.kind !== "create") return plan;
+  if (ctx.matchOnly) return { kind: "unlinked", reason: "no-coordinates" };
 
   const cand: VenueCandidate = { id: "", name: e.venueName.slice(0, 200), address: e.address.slice(0, 400), lat: e.lat!, lng: e.lng! };
   if (ctx.dryRun) {
