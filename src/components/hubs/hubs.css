@@ -195,7 +195,7 @@
 }
 
 .hub-btn:hover:not(:disabled) {
-  background: var(--divider);
+  background: var(--surface-3-hover);
 }
 
 .hub-btn--primary {

@@ -3,7 +3,6 @@
 import { FooterUpdates } from "@/components/footer-updates";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Heart } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal";
 
 const HELP_LINKS = new Set<string>(["/help", "/support", "/safety", "/community-guidelines", "/accessibility"]);
@@ -11,6 +10,7 @@ import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { ThemeToggle } from "@/components/ui/theme";
 import { JoinActions } from "./join-actions";
 import "@/app/public-kit.css";
+import { BrandLogo } from "@/components/ui/brand-logo";
 
 /** `?next=` for /register and /login; only same-origin paths are accepted. */
 export const nextQuery = (path?: string) =>
@@ -62,7 +62,7 @@ export function PublicFooter() {
       <div className="pk-foot__in">
         <div className="pk-foot__brand">
           <span className="pk-foot__logo">
-            <Heart size={20} fill="currentColor" aria-hidden="true" /> Meet-Date-Party
+            <BrandLogo size={32} /> Meet-Date-Party
           </span>
           <p>Local events, communities, outings and optional dating in one account. Free during launch.</p>
           <ThemeToggle />

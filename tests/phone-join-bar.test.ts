@@ -31,5 +31,6 @@ it("moves a focused element clear of the bar that covers it", () => {
 });
 
 it("keeps the public top bar's Search button clear of Join free at 320 px", () => {
-  expect(css).toMatch(/@media \(max-width: 380px\) \{[^@]*\.pub-brand \{\s*font-size: 0;/);
+  // The name beside the logo is dropped at 380 px and below; the logo (named by the link) stays.
+  expect(css).toMatch(/@media \(max-width: 380px\) \{[^@]*\.pub-brand__word \{\s*display: none;/);
 });

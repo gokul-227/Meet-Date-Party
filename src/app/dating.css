@@ -178,7 +178,7 @@
   color: var(--text-1);
 }
 .dt-round:hover {
-  background: var(--divider);
+  background: var(--surface-3-hover);
 }
 .dt-card {
   min-width: 0;

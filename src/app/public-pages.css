@@ -31,7 +31,15 @@
   letter-spacing: -0.5px;
   white-space: nowrap;
 }
-.pub-brand span,
+/* Computers: logo alone, as in the app shell; phones add the name. */
+.pub-brand__word {
+  display: none;
+}
+@media (max-width: 900px) {
+  .pub-brand__word {
+    display: inline;
+  }
+}
 .pub-round,
 .pub-bar button,
 .pub-login {
@@ -43,10 +51,6 @@
   background: var(--surface-3);
   padding: 0;
 }
-.pub-brand span {
-  flex: none;
-}
-.pub-brand span,
 .pub-login {
   background: var(--brand);
   color: var(--on-brand);
@@ -168,9 +172,8 @@
 @media (max-width: 380px) {
   /* F092 (320 px): the name does not fit beside Search, Join free and Log in; the heart (link named "Meet-Date-Party home")
      stays, so the Search button is no longer pushed under Join free. */
-  .pub-brand {
-    font-size: 0;
-    gap: 0;
+  .pub-brand__word {
+    display: none;
   }
 }
 html:has(.pub-bar) {

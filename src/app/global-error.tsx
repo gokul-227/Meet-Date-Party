@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { captureClientError } from "@/lib/sentry-client";
 import { useEffect } from "react";
-import { Heart, RefreshCw, TriangleAlert } from "lucide-react";
+import { RefreshCw, TriangleAlert } from "lucide-react";
 import { CONTACT_EMAIL } from "@/lib/legal";
 import "./globals.css";
 import "./public-pages.css";
+import { BrandLogo } from "@/components/ui/brand-logo";
 
 // Last-resort boundary for errors in the root layout itself (must render its own <html>).
 export default function GlobalError({
@@ -22,7 +23,7 @@ export default function GlobalError({
     <html lang="en">
       <body>
         <Link className="recovery-brand" href="/">
-          <Heart size={24} fill="currentColor" aria-hidden="true" />{" "}
+          <BrandLogo size={32} />{" "}
           Meet-Date-Party
         </Link>
         <main className="recovery recovery-root" id="main-content">

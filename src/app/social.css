@@ -62,17 +62,9 @@ body.mdp-noscroll {
   border-radius: var(--radius-card);
   padding: 4px 4px 4px 0;
 }
-.mdp-brand__mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--brand);
-  color: var(--on-brand);
-}
+/* Computers show the logo alone (the name is the link's accessible name); phones add the name beside it. */
 .mdp-brand__word {
+  display: none;
   color: var(--brand-text);
   font-size: 22px;
   font-weight: 700;
@@ -195,7 +187,7 @@ body.mdp-noscroll {
 }
 .mdp-round:hover,
 .mdp-compose-shortcut:hover {
-  background: var(--divider);
+  background: var(--surface-3-hover);
 }
 .mdp-round--ghost {
   background: transparent;
@@ -884,9 +876,6 @@ body.mdp-noscroll {
   .mdp-topbar__left.is-searching .mdp-search input {
     width: 100%;
   }
-  .mdp-brand__word {
-    display: none;
-  }
 }
 @media (max-width: 1200px) {
   .mdp-layout--feed .mdp-layout,
@@ -1005,9 +994,6 @@ body.mdp-noscroll {
   .mdp-brand__word {
     display: inline;
     font-size: 21px;
-  }
-  .mdp-brand__mark {
-    display: none;
   }
   .mdp-topbar__left.is-searching .mdp-brand {
     display: none;
@@ -1192,11 +1178,6 @@ body.mdp-noscroll {
 @media (max-width: 420px) {
   .mdp-topbar__left:not(.is-searching) .mdp-brand__word {
     display: none;
-  }
-  .mdp-topbar__left:not(.is-searching) .mdp-brand__mark {
-    display: inline-flex;
-    width: var(--tap-min);
-    height: var(--tap-min);
   }
   .mdp-topbar__right {
     gap: var(--space-1);

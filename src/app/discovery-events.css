@@ -77,11 +77,11 @@
 
 /* ---- Re-skinned building blocks (scoped) ---- */
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-card { background: var(--surface); color: var(--text-1); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--space-4); margin: 0; }
-:is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-btn:hover:not(:disabled) { background: var(--divider); }
+:is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-btn:hover:not(:disabled) { background: var(--surface-3-hover); }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-btn:active:not(:disabled) { transform: scale(.97); }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-btn.mdp-primary:hover:not(:disabled) { background: var(--brand-hover); }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-btn[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-soft-text); }
-:is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-chip:hover { background: var(--divider); }
+:is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-chip:hover { background: var(--surface-3-hover); }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form) .mdp-chip[aria-pressed="true"], :is(.ev-page, .vn-page, .nl-wrap) .mdp-chip.mdp-on { background: var(--brand-soft); color: var(--brand-soft-text); }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap) .mdp-badge { border-radius: var(--radius-pill); padding: 2px 8px; font-size: var(--fs-small); font-weight: 600; background: var(--surface-2); color: var(--text-2); }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap) .mdp-badge.mdp-adult { background: var(--danger-soft); color: var(--danger); }
@@ -154,7 +154,7 @@
 .ev-tabs-light { background: var(--surface); border-radius: var(--radius-card); padding: 0 var(--space-2); box-shadow: var(--shadow-card); }
 .ev-pills { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; padding: var(--space-2) 0; }
 .ev-pill { min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-sm); border: 0; background: var(--surface-3); color: var(--text-1); font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; font-size: var(--fs-meta); white-space: nowrap; }
-.ev-pill:hover { background: var(--divider); }
+.ev-pill:hover { background: var(--surface-3-hover); }
 .ev-pill-on, .ev-pill-on:hover { background: var(--brand-soft); color: var(--brand-soft-text); }
 .ev-subbar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .ev-search { display: flex; gap: var(--space-2); align-items: center; flex: 1 1 260px; background: var(--surface-2); border-radius: var(--radius-pill); padding: 0 var(--space-4); min-height: 40px; color: var(--text-2); }
@@ -184,7 +184,7 @@
 .ev-row-meta a { color: var(--text-1); font-weight: 600; }
 .ev-row-meta a:hover { text-decoration: underline; }
 .ev-bm { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0; background: var(--surface-3); display: grid; place-items: center; cursor: pointer; color: var(--text-1); flex: none; }
-.ev-bm:hover { background: var(--divider); }
+.ev-bm:hover { background: var(--surface-3-hover); }
 .ev-bm-on, .ev-bm-on:hover { background: var(--brand); color: var(--on-brand); }
 
 /* ---- Filter sheet ---- */

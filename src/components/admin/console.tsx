@@ -34,6 +34,7 @@ import { AdminDatingSafety } from "./dating-safety";
 import { AdminQueue } from "./queue";
 import { AdminBlocks, AdminComments, AdminCommunitiesV3, AdminCreators, AdminOutings, AdminPosts } from "./content";
 import { AdminPlans, AdminPurchases, AdminRefunds, AdminRevenue, AdminSubscriptionsV3 } from "./billing";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import {
   AdminAnnouncements,
   AdminAuditV3,
@@ -321,7 +322,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
       <header className="adm-top">
         <div className="adm-start">
           <Link className="adm-brand" href="/admin">
-            <span className="adm-brand__mark">MDP</span> Admin
+            <BrandLogo /> Admin
           </Link>
           <button className="adm-round adm-find" aria-label="Search admin: people, posts, events and venues" onClick={() => setPanel("Search")}>
             <Search size={20} />

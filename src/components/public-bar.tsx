@@ -3,13 +3,13 @@ import {
   CalendarDays,
   CircleHelp,
   Compass,
-  Heart,
   House,
   Search,
   UsersRound,
 } from "lucide-react";
 import { PublicBarAccount } from "./public-bar-account";
 import "@/app/public-pages.css";
+import { BrandLogo } from "@/components/ui/brand-logo";
 
 const tabs = [
   ["home", "/", "Home", House],
@@ -46,10 +46,8 @@ export function PublicBar({
             href="/"
             aria-label="Meet-Date-Party home"
           >
-            <span>
-              <Heart size={23} fill="currentColor" aria-hidden />
-            </span>
-            Meet-Date-Party
+            <BrandLogo />
+            <span className="pub-brand__word">Meet-Date-Party</span>
           </Link>
           <form action="/discover/search" role="search">
             <button aria-label="Search">

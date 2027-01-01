@@ -45,6 +45,7 @@ import { ThemeToggle } from "./ui/theme";
 import { AuthGateProvider, GatePrompts } from "./auth-gate";
 import { ModuleBar, ModuleNav, moduleFor } from "./shell-modules";
 import dynamic from "next/dynamic";
+import { BrandLogo } from "@/components/ui/brand-logo";
 // Right rail (desktop only, client-fetched suggestions) loads after hydration, off the critical path.
 const ShellRightRail = dynamic(() => import("./shell-rail").then((m) => m.ShellRightRail), { ssr: false });
 
@@ -255,9 +256,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
             </button>
           ) : (
             <Link className="mdp-brand" href={user ? "/home" : "/"} aria-label="Meet-Date-Party home">
-              <span className="mdp-brand__mark" aria-hidden="true">
-                <Heart size={20} fill="currentColor" strokeWidth={0} />
-              </span>
+              <BrandLogo />
               <span className="mdp-brand__word">Meet-Date-Party</span>
             </Link>
           )}
