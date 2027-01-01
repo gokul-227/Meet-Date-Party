@@ -37,7 +37,7 @@ test("public creator discovery and intentional responsive shell at all requested
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/creators");
     await expect(
-      page.getByRole("heading", { name: "Creators", exact: true }),
+      page.getByRole("heading", { name: "Creators", exact: true, level: 1 }),
     ).toBeVisible();
     await expect(page.locator(".pg-creator").first()).toBeVisible();
     const overflow = await page.evaluate(
