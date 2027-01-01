@@ -16,7 +16,6 @@ import {
   Shield,
   Star,
   LogOut,
-  ChevronLeft,
   ChevronRight,
   Check,
   ArrowRight,
@@ -25,8 +24,6 @@ import {
 } from "lucide-react";
 import { api, post, patch, remove, profileLoadFailure, type Profile } from "./api";
 import {
-  IntentionPill,
-  ProfileExtras,
   MessageFirstSetting,
   VerificationPanel,
   SafetyTips,
@@ -37,6 +34,7 @@ import {
 import { SocialShell, type SocialUser } from "../social-shell";
 import { DatingContext, SocialContext, useApp, useLoad } from "./context";
 import { ProfileSetup } from "./profile-setup";
+import { OwnProfile } from "./own-profile";
 import { Chats } from "./chat";
 import { Likes } from "./likes";
 import { Matches } from "./matches";
@@ -175,7 +173,7 @@ function Shell() {
         <Route path="matches" element={<Matches />} />
         <Route path="messages" element={<Chats />} />
         <Route path="messages/:id" element={<Chats />} />
-        <Route path="profile" element={old(<OwnProfile />)} />
+        <Route path="profile" element={<OwnProfile />} />
         <Route path="profile/edit" element={<ProfileSetup />} />
         <Route path="onboarding" element={<ProfileSetup onboarding />} />
         <Route path="preferences" element={<Preferences />} />
@@ -238,98 +236,6 @@ function LoadError({ error, onRetry }: { error: string; onRetry: () => void }) {
     </div>
   ) : null;
 }
-function Photo({ p, index = 0 }: { p: Profile; index?: number }) {
-  return p.photos?.[index] ? (
-    <img
-      src={p.photos[index].url}
-      alt={`${p.name}, profile photo ${index + 1}`}
-    />
-  ) : (
-    <div className={"synthetic-art art-" + (p.name?.charCodeAt(0) % 4 || 0)}>
-      <div className="sun" />
-      <div className="head" />
-      <div className="body" />
-      <span>MEET-DATE-PARTY · {p.name?.toUpperCase()}</span>
-    </div>
-  );
-}
-function ProfileCard({
-  p,
-  detail = false,
-  onReact,
-}: {
-  p: Profile;
-  detail?: boolean;
-  onReact?: (
-    target: { kind: "prompt" | "photo"; ref: string },
-    comment?: string,
-  ) => Promise<void>;
-}) {
-  const [image, setImage] = useState(0);
-  return (
-    <div className="profile-card">
-      <div className="photo-frame">
-        <Photo p={p} index={image} />
-        <div className="photo-bars">
-          {Array.from({ length: Math.max(p.photos.length, 1) }, (_, i) => (
-            <span key={i} className={i === image ? "current" : ""} />
-          ))}
-        </div>
-        {p.photos.length > 1 && (
-          <div className="photo-controls">
-            <button
-              aria-label="Previous photo"
-              onClick={() =>
-                setImage((image - 1 + p.photos.length) % p.photos.length)
-              }
-            >
-              <ChevronLeft />
-            </button>
-            <button
-              aria-label="Next photo"
-              onClick={() => setImage((image + 1) % p.photos.length)}
-            >
-              <ChevronRight />
-            </button>
-          </div>
-        )}
-        <div className="photo-label">
-          <IntentionPill value={p.intention} />
-          <h2>
-            {p.name} <span>{p.age}</span>
-            {p.verified && <Check className="verified" size={23} />}
-          </h2>
-          <p>
-            <MapPin size={15} />
-            {p.city}
-            {p.distance != null ? ` · about ${p.distance} km away` : ""}
-          </p>
-        </div>
-      </div>
-      <div className="card-bio">
-        <p>{p.bio}</p>
-        <div className="chips">
-          {p.interests.map((x) => (
-            <span key={x}>{x}</span>
-          ))}
-        </div>
-        <ProfileExtras p={p} onReact={onReact} />
-        {detail && (
-          <>
-            <div className="attributes">
-              {Object.entries(p.attributes || {}).map(([k, v]) => (
-                <p key={k}>
-                  <strong>{k}</strong>
-                  <span>{v}</span>
-                </p>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
 function Pager({
   offset,
   setOffset,
@@ -389,94 +295,6 @@ function Confirm({
         }
       }}
     />
-  );
-}
-function OwnProfile() {
-  const { me } = useApp();
-  return (
-    <>
-      <Heading
-        title="Your dating profile"
-        sub="This is how people see you in Discover."
-      >
-        <Link className="button outline" to="/profile/edit">
-          Edit profile
-        </Link>
-      </Heading>
-      <div className="own-profile">
-        <div className="narrow">
-          <ProfileCard p={me!} detail />
-        </div>
-        <ProfileChecklist p={me!} />
-      </div>
-    </>
-  );
-}
-/** What makes the profile easier to say hello to, from the profile itself. */
-function ProfileChecklist({ p }: { p: Profile }) {
-  const photos = p.photos?.length ?? 0;
-  const prompts = (p.prompts || []).filter((x: any) =>
-    x?.answer?.trim(),
-  ).length;
-  const items = [
-    {
-      done: photos >= 3,
-      label: "Photos",
-      note: `${photos} added · 3 or more help people say hello`,
-    },
-    {
-      done: p.bio?.trim().length >= 40,
-      label: "About you",
-      note: p.bio?.trim() ? "A few lines about you" : "Not written yet",
-    },
-    {
-      done: (p.interests?.length ?? 0) >= 3,
-      label: "Interests",
-      note: `${p.interests?.length ?? 0} chosen`,
-    },
-    {
-      done: prompts > 0,
-      label: "Prompts",
-      note: prompts
-        ? `${prompts} answered`
-        : "Answer one to start a conversation",
-    },
-    {
-      done: Boolean(p.verified),
-      label: "Photo verification",
-      note: p.verified ? "Verified" : "Ask our team in the Safety center",
-    },
-  ];
-  const done = items.filter((i) => i.done).length;
-  return (
-    <aside className="profile-checklist" aria-label="Profile checklist">
-      <h2>Your profile</h2>
-      <p>
-        {done} of {items.length} done
-      </p>
-      <div className="profile-meter" aria-hidden="true">
-        <span style={{ width: `${(done / items.length) * 100}%` }} />
-      </div>
-      <ul>
-        {items.map((i) => (
-          <li key={i.label} data-done={i.done || undefined}>
-            <span className="profile-check" aria-hidden="true">
-              {i.done ? "✓" : ""}
-            </span>
-            <span>
-              <b>{i.label}</b>
-              <small>{i.note}</small>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <Link className="button" to="/profile/edit">
-        Edit profile
-      </Link>
-      <Link className="button outline" to="/safety">
-        Safety center
-      </Link>
-    </aside>
   );
 }
 function SettingsPage({ onLogout }: { onLogout: () => Promise<void> }) {

@@ -50,7 +50,8 @@ export function PageHead({
   children,
   art = "party",
 }: {
-  art?: HeadArtName;
+  /** null: a compact head for tool screens, no picture. */
+  art?: HeadArtName | null;
   icon: ReactNode;
   title: string;
   sub?: ReactNode;
@@ -70,7 +71,7 @@ export function PageHead({
           </div>
         </div>
         {actions && <div className="acc-head__actions">{actions}</div>}
-        <HeadArt name={art} priority />
+        {art && <HeadArt name={art} priority />}
       </header>
       {children}
     </Card>

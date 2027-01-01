@@ -6,12 +6,15 @@ import { creatorCoverPath, wideCover } from "@/lib/media/covers";
 import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BadgeCheck, Search, Users } from "lucide-react";
+import { BadgeCheck, Search, UserCheck, UserPlus, Users } from "lucide-react";
+import { useAuthState, useRequireAuth } from "@/components/auth-gate";
+import { api } from "@/lib/client";
 import type { Creator } from "@/lib/types";
 import { SuggestedCommunities, SuggestedEvents } from "../suggestions";
-import { Avatar, Card, Chip, EmptyState, ListSkeleton, PillRow } from "../ui";
+import { Avatar, Button, Card, Chip, EmptyState, ListSkeleton, PillRow, useToast } from "../ui";
 import "./pages.css";
 import "@/app/detail-pages.css";
+import "./creators-follow.css";
 
 const BASE_CATEGORIES = ["Art & design", "Photography", "Music", "Wellness", "Food"];
 
@@ -73,26 +76,7 @@ export function CreatorsPage({ creators, loading }: { creators: Creator[]; loadi
         <>
         <div className="pg-creator-grid">
           {rows.map((c) => (
-            <Link className="ui-card pg-creator" href={"/" + c.username} key={c.id}>
-              <div className="pg-creator__cover">
-                <img alt="" loading="lazy" src={c.coverId ? "/api/media/" + c.coverId : wideCover(creatorCoverPath(c))} />
-              </div>
-              <Avatar user={c} size={72} ring className="pg-creator__avatar" />
-              <div className="pg-creator__body">
-                <h2>
-                  {c.name}
-                  {c.verification === "APPROVED" && <BadgeCheck size={16} aria-label="Verified creator" />}
-                </h2>
-                <small>
-                  @{c.username} · {c.category}
-                </small>
-                <p>{c.bio}</p>
-                <div className="pg-creator__foot">
-                  <span>{c.followerCount} {c.followerCount === 1 ? "follower" : "followers"}</span>
-                  <b>{!c.sandboxCheckout ? "Free during launch" : c.monthlyPriceCents ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free"}</b>
-                </div>
-              </div>
-            </Link>
+            <CreatorCard c={c} key={c.id} />
           ))}
         </div>
         {rows.length < 4 && <SuggestedCommunities limit={3} />}
@@ -100,5 +84,69 @@ export function CreatorsPage({ creators, loading }: { creators: Creator[]; loadi
         </>
       )}
     </div>
+  );
+}
+
+/** One creator: the card opens their page; Follow works right here, so following several people takes one tap each. */
+function CreatorCard({ c }: { c: Creator }) {
+  const { signedIn } = useAuthState();
+  const gate = useRequireAuth();
+  const toast = useToast();
+  const [following, setFollowing] = useState(c.following);
+  const [count, setCount] = useState(c.followerCount);
+  const [busy, setBusy] = useState(false);
+  const follow = async () => {
+    if (!signedIn)
+      return gate({ action: "follow", target: c.name, payload: { kind: "api", path: "follow", body: { creatorId: c.id, following: true } } });
+    setBusy(true);
+    try {
+      const r = await api<{ following: boolean }>("follow", { creatorId: c.id, following: !following });
+      if (r.following !== following) setCount((n) => n + (r.following ? 1 : -1));
+      setFollowing(r.following);
+      toast(r.following ? `You follow ${c.name}. Their public posts show on Home.` : `You no longer follow ${c.name}`, "success");
+    } catch (e) {
+      toast((e as Error).message || "Couldn't follow. Try again.", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+            <article className="ui-card pg-creator pg-creator--follow">
+              <div className="pg-creator__cover">
+                <img alt="" loading="lazy" src={c.coverId ? "/api/media/" + c.coverId : wideCover(creatorCoverPath(c))} />
+              </div>
+              <Avatar user={c} size={72} ring className="pg-creator__avatar" />
+              <div className="pg-creator__body">
+                <h2>
+                  <Link className="pg-creator__link" href={"/" + c.username}>
+                    {c.name}
+                  </Link>
+                  {c.verification === "APPROVED" && <BadgeCheck size={16} aria-label="Verified creator" />}
+                </h2>
+                <small>
+                  @{c.username} · {c.category}
+                </small>
+                <p>{c.bio}</p>
+                <div className="pg-creator__foot">
+                  <span>
+                    {count} {count === 1 ? "follower" : "followers"}
+                    <br />
+                    <b>{!c.sandboxCheckout ? "Free during launch" : c.monthlyPriceCents ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free"}</b>
+                  </span>
+                  <Button
+                    size="sm"
+                    className="pg-creator__follow"
+                    variant={following ? "secondary" : "primary"}
+                    icon={following ? <UserCheck size={16} /> : <UserPlus size={16} />}
+                    aria-pressed={following}
+                    aria-label={(following ? "Following " : "Follow ") + c.name}
+                    loading={busy}
+                    onClick={follow}
+                  >
+                    {following ? "Following" : "Follow"}
+                  </Button>
+                </div>
+              </div>
+            </article>
   );
 }
