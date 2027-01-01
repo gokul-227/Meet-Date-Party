@@ -124,11 +124,11 @@ export const communitiesHandler: Handler = async (ctx) => {
     if (sub === "events") {
       const events = await db.event.findMany({
         where: { communityId: c.id, status: "PUBLISHED", visibility: "PUBLIC", OR: [{ createdById: null }, { createdBy: visiblePeer(ctx.user?.id) }], schedule: { effectiveEnd: { gt: new Date() } }, ...(ctx.user && q(ctx, "adult") === "1" ? {} : { isAdult: false }) },
-        select: { id: true, slug: true, title: true, startsAt: true, timezone: true, venueName: true, imageUrl: true, category: true, city: { select: { name: true } } },
+        select: { id: true, slug: true, title: true, startsAt: true, timezone: true, venueName: true, imageUrl: true, category: true, city: { select: { name: true } }, createdById: true },
         orderBy: { startsAt: "asc" },
         take: 50,
       });
-      return ok({ items: events });
+      return ok({ items: events.map(({ createdById, ...e }) => ({ ...e, mine: !!ctx.user && createdById === ctx.user.id })) });
     }
     return null;
   }
@@ -205,6 +205,16 @@ export const communitiesHandler: Handler = async (ctx) => {
     assert(p.authorId === user.id || amAdmin, 403, "You cannot delete this post.");
     await db.post.update({ where: { id: p.id }, data: { removed: true } });
     if (p.authorId !== user.id) await audit(user.id, "community.post.remove", p.id, `community=${c.id}`);
+    return ok({ ok: true });
+  }
+  if (sub === "events-remove") {
+    // Takes the event out of the community; the event itself stays.
+    const d = await body(ctx.req, z.object({ eventId: idSchema }));
+    const e = await db.event.findFirst({ where: { id: d.eventId, communityId: c.id }, select: { id: true, createdById: true } });
+    assert(e, 404, "Event not found.");
+    assert(e.createdById === user.id || amAdmin, 403, "Only its organizer or a community admin can do this.");
+    await db.event.update({ where: { id: e.id }, data: { communityId: null } });
+    if (e.createdById !== user.id) await audit(user.id, "community.event.remove", c.id, `event=${e.id}`);
     return ok({ ok: true });
   }
   if (sub === "chat") {

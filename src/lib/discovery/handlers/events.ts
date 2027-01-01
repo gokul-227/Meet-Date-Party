@@ -431,6 +431,8 @@ export const eventInput = z.object({
   organizerId: idSchema.nullable().optional(),
   newOrganizer: z.object({ name: z.string().trim().min(2).max(100), bio: z.string().max(2000).default(""), website: httpUrl.default("") }).nullable().optional(),
   artists: z.array(z.string().trim().min(1).max(100)).max(20).default([]),
+  /** Creating only: list the event in a community the creator belongs to. */
+  community: z.string().trim().max(200).optional(),
 });
 type EventInput = z.infer<typeof eventInput>;
 
@@ -514,6 +516,12 @@ async function createEvent(ctx: Ctx) {
   await assertOwnPicture(u, input.imageUrl);
   const refs = await resolveRefs(u, input);
   const data = eventData(input, refs);
+  let communityId: string | null = null;
+  if (input.community) {
+    const c = await db.community.findFirst({ where: { slug: input.community, members: { some: { userId: u.id, status: "ACTIVE" } } }, select: { id: true } });
+    assert(c, 403, "Join the community before you plan an event for it.");
+    communityId = c.id;
+  }
   const status = submissionStatus({ isAdult: data.isAdult, category: data.category, visibility: data.visibility }, isAdminUser(u), await setting("events.requireReview", false));
   const inviteRaw = data.visibility === "PUBLIC" ? null : token();
   const e = await db.event.create({
@@ -522,6 +530,7 @@ async function createEvent(ctx: Ctx) {
       slug: slugify(input.title),
       status,
       createdById: u.id,
+      communityId,
       inviteToken: inviteRaw ? hash(inviteRaw) : null,
       artists: { create: refs.artistIds.map((artistId) => ({ artistId })) },
     },

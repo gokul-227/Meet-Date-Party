@@ -3,6 +3,7 @@
 import { celebrate } from "@/lib/celebrate";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/client";
 import { EURO_PATTERN, centsToEuro, euroToCents } from "@/lib/euro-input";
 import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/lib/discovery/taxonomy";
@@ -11,11 +12,11 @@ import type { ModuleProps } from "./router";
 import { useCity, type CityChoice } from "./shell-widgets";
 import { CityField, CreatePage } from "./create-page";
 import { ShareButton } from "@/components/share/share-button";
-import { ArrowLeft, ArrowRight, CalendarPlus, Check, ImagePlus, MapPin, Ticket } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarPlus, Check, ImagePlus, MapPin, Ticket, UsersRound } from "lucide-react";
 import { upload } from "@/components/workspace-forms";
 import { eventPicturePath } from "@/lib/media/event-picture";
 import { eventCover, eventCoverCategory } from "@/lib/media/covers";
-import { NeedSignIn, Status, genreLabel, whenText, type VenueItemT } from "./ev-common";
+import { NeedSignIn, Status, genreLabel, useApi, whenText, type VenueItemT } from "./ev-common";
 
 export type EventFormValue = {
   title: string;
@@ -525,6 +526,8 @@ export function EventForm({ steps = false, initial, submitLabel, onSubmit, cityL
 
 export function EventCreate({ me }: ModuleProps) {
   const city = useCity();
+  const group = useSearchParams().get("community") ?? "";
+  const { data: community } = useApi<{ name: string; myStatus: string | null }>(group && me ? `communities/${encodeURIComponent(group)}` : null);
   const [draft, setDraft] = useState(() => emptyForm(null));
   const [done, setDone] = useState<{ id: string; slug: string; status: string; inviteUrl: string | null } | null>(null);
   if (!me) return <NeedSignIn what="create an event" />;
@@ -574,6 +577,7 @@ export function EventCreate({ me }: ModuleProps) {
         </div>
         <p className="ev-done__more">
           <Link href={`/go-together/new?event=${encodeURIComponent(done.id)}`}>Plan an outing around it</Link>
+          {community?.myStatus === "ACTIVE" && <Link href={`/communities/${group}?tab=events`}>Back to {community.name}</Link>}
           <Link href="/events/calendar">Open your calendar</Link>
         </p>
       </section>
@@ -591,6 +595,14 @@ export function EventCreate({ me }: ModuleProps) {
         "You can edit or cancel at any time. Guests are told about a new time, a new place or a cancellation.",
       ]}
     >
+      {community?.myStatus === "ACTIVE" && (
+        <p className="ui-card ev-import-hint">
+          <UsersRound size={20} aria-hidden="true" />
+          <span>
+            For <b>{community.name}</b>
+          </span>
+        </p>
+      )}
       <p className="ui-card ev-import-hint">
         <CalendarPlus size={20} aria-hidden="true" />
         <span>Many events, or your own calendar? <Link href="/events/import">Add them all at once</Link></span>
@@ -602,7 +614,7 @@ export function EventCreate({ me }: ModuleProps) {
         onChange={setDraft}
         submitLabel="Publish event"
         onSubmit={async (v) => {
-          setDone(await api("events", toPayload(v)));
+          setDone(await api("events", { ...toPayload(v), ...(community?.myStatus === "ACTIVE" ? { community: group } : {}) }));
           celebrate();
           window.scrollTo(0, 0); // The button is at the bottom of a long form; the result starts at the top.
         }}

@@ -143,3 +143,32 @@
 .mdp-layout--full .mk-side { align-self: start; }
 @media (max-width: 720px) { :root:root .mk-page .mk-form > .evf { padding: 18px 16px 0; border-radius: 28px; } }
 .mdp-form.evf .ev-check > input[type="checkbox"] { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 8px; }
+
+/* communities */
+.cmy-say { display: grid; gap: 12px; }
+.cmy-say__row { display: flex; align-items: flex-start; gap: 12px; }
+.cmy-say textarea { flex: 1; min-width: 0; min-height: 52px; padding: 14px 18px; border: 0; border-radius: 20px; font: inherit; font-size: 17px; line-height: 1.4; resize: none; color: var(--text-1); background: var(--surface-2); }
+.cmy-say > .mdp-btn { justify-self: end; min-height: 50px; padding-inline: 28px; border-radius: 16px; font-size: 16px; }
+.cmy-event { display: grid; gap: 8px; }
+.cmy-event > .mdp-btn { justify-self: start; }
+.cmy-manage { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.cmy-more > summary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; font-weight: 700; color: var(--brand-text); cursor: pointer; }
+.cmy-more[open] > .mdp-btn { width: 100%; margin-top: 6px; }
+.goj-crew li > span { display: grid; justify-items: center; gap: 2px; }
+.goj > .evj-row { padding-block: 2px; }
+.cmy-edit { margin-top: 20px; }
+.cmy-card.cmy-card { border: 0; padding: 20px; gap: 6px; min-height: 300px; }
+.cmy-card .hub-comm-banner { position: absolute; inset: 0; z-index: -2; height: auto; margin: 0; }
+.cmy-card .hub-comm-banner__cover, .cmy-card .hub-comm-banner__cover > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cmy-card .hub-comm-banner__pill { top: 16px; left: 16px; bottom: auto; padding: 7px 13px; font-size: 14px; }
+.cmy-card > em { left: auto; right: 16px; }
+.goj-plan.cmy-card .hub-comm-name { font-size: 25px; white-space: normal; }
+.goj-plan.cmy-card .hub-comm-desc { margin: 0; font-size: 15px; line-height: 1.4; color: #ffe6f0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.goj-plan.cmy-card .hub-comm-footer { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; border: 0; color: #ffe6f0; }
+.hub-page .evj-find, .hub-page .evj-head { margin: 0; }
+:root:root .cmy-card .hub-comm-banner.hub-comm-banner { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; border-radius: 0; }
+:root:root .cmy-card .hub-comm-banner__cover.hub-comm-banner__cover { height: 100%; border-radius: 0; }
+:root:root .cmy-card .hub-comm-desc.hub-comm-desc { padding: 0; text-align: left; }
+:root:root .cmy-card .cover-credit { inset: auto 14px 14px auto; }
+#cmy-tabs { scroll-margin-top: calc(var(--topbar-h) + 60px); }
+.goj-crew .mdp-btn { min-height: 40px; padding-inline: 12px; font-size: 14px; }

@@ -7,7 +7,7 @@
 .evj-find { display: grid; gap: 12px; min-width: 0; }
 .evj-search { display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 6px 6px 6px 20px; border-radius: 22px; background: var(--surface); color: var(--text-2); }
 .evj-search:focus-within { box-shadow: 0 0 0 2px var(--brand-text); }
-.ev-page .evj-search input[type="search"] { flex: 1; min-width: 0; min-height: 48px; padding: 0; border: 0; background: none; box-shadow: none; font-size: 18px; outline: none; }
+:root:root .evj-search input[type="search"] { flex: 1; min-width: 0; min-height: 48px; padding: 0; border: 0; background: none; box-shadow: none; font-size: 18px; outline: none; }
 .evj-search > button { min-height: 50px; padding: 0 22px; border: 0; border-radius: 17px; font: inherit; font-size: 16px; font-weight: 700; color: var(--on-brand); background: var(--brand); cursor: pointer; }
 .evj-row { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .evj-row > button { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 99px; font: inherit; font-size: 15px; font-weight: 650; color: var(--text-1); background: var(--surface); cursor: pointer; transition: transform .2s; }

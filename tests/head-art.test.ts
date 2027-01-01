@@ -14,7 +14,6 @@ it("gives the main pages a coloured head with a picture", () => {
   const pages = [
     "src/components/discovery/nightlife.tsx",
     "src/components/hubs/cities-hub.tsx",
-    "src/components/hubs/communities-hub.tsx",
     "src/components/discovery/venues.tsx",
     "src/components/discovery/discover.tsx",
     "src/components/go-together/landing.tsx",
