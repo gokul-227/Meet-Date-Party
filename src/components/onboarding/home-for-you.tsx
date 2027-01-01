@@ -7,7 +7,7 @@ import { RemoteImg } from "@/components/remote-img";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
-import { isOfficial, memberText } from "@/lib/official";
+import { isOfficial, memberText, showOfficialBadge } from "@/lib/official";
 import { TONIGHT, TOPICS, thingsToDoHref, topicBySlug } from "@/lib/things-to-do";
 import { useCity } from "@/components/discovery/shell-widgets";
 import { Button } from "@/components/ui";
@@ -131,7 +131,7 @@ export function HomeForYou() {
                       </span>
                       <span>
                         <strong>{c.name}</strong>
-                        {isOfficial(c.owner) && <span className="hfy-official">Official</span>}
+                        {showOfficialBadge(c) && <span className="hfy-official">Official</span>}
                         <small>{memberText(c.memberCount)}</small>
                       </span>
                     </Link>

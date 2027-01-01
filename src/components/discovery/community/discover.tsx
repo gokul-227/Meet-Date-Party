@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BriefcaseBusiness, Code2, Heart, Music2, Plane, Sparkles, Utensils, Trophy, Palette, UsersRound } from "lucide-react";
 import { COMMUNITY_CATEGORIES } from "@/lib/discovery/taxonomy";
-import { isOfficial, memberText } from "@/lib/official";
+import { isActiveCommunity, isOfficial, memberText, showOfficialBadge } from "@/lib/official";
 import { thingsToDoHref } from "@/lib/things-to-do";
 import type { ModuleProps } from "../router";
 import { useCity } from "../shell-widgets";
@@ -25,7 +25,7 @@ export function CommunityCard({ c }: { c: Community }) {
           {label(c.category)} · {label(c.kind)}
         </span>
         <strong>{c.name}</strong>
-        {isOfficial(c.owner) && <span className="mdp-badge soc-official-badge">Official</span>}
+        {showOfficialBadge(c) && <span className="mdp-badge soc-official-badge">Official</span>}
         <span className="mdp-muted">
           {memberText(c.memberCount)}
           {c.city ? ` · ${c.city.name}` : ""} ·{" "}
@@ -49,7 +49,8 @@ export function Discover({ me }: { me: ModuleProps["me"] }) {
     [kind, setKind] = useState(""),
     [search, setSearch] = useState(""),
     [q, setQ] = useState(""),
-    [anywhere, setAnywhere] = useState(false);
+    [anywhere, setAnywhere] = useState(false),
+    [showAll, setShowAll] = useState(false);
   // Read ?category= and ?q= after mount: `window` does not exist during server rendering.
   useEffect(() => {
     const initial = new URLSearchParams(window.location.search);
@@ -68,9 +69,14 @@ export function Discover({ me }: { me: ModuleProps["me"] }) {
     `communities?${params}`,
   );
   const communities = data?.items ?? [];
-  const popular = [...communities].sort((a, b) => b.memberCount - a.memberCount).slice(0, 4);
+  const lively = communities.filter((c) => isActiveCommunity(c) || c.myStatus);
+  const popular = [...(lively.length ? lively : communities)].sort((a, b) => b.memberCount - a.memberCount).slice(0, 4);
   const popularIds = new Set(popular.map((c) => c.id));
-  const moreCommunities = communities.filter((c) => !popularIds.has(c.id));
+  const rest = communities.filter((c) => !popularIds.has(c.id));
+  // Quiet communities (few members, nothing coming up) wait behind "Show all" unless nothing else is listed.
+  const quiet = rest.filter((c) => !isActiveCommunity(c) && !c.myStatus);
+  const hideQuiet = !showAll && quiet.length > 0 && quiet.length < communities.length;
+  const moreCommunities = hideQuiet ? rest.filter((c) => !quiet.includes(c)) : rest;
   return (
     <div className="soc-page">
       <header className="mdp-page-head">
@@ -182,6 +188,7 @@ export function Discover({ me }: { me: ModuleProps["me"] }) {
             <div className="mdp-grid">{popular.map((c) => <CommunityCard key={c.id} c={c} />)}</div>
           </section>
           {moreCommunities.length > 0 && <section className="soc-community-section" aria-labelledby="comm-more-title"><h2 id="comm-more-title">More communities</h2><div className="mdp-grid">{moreCommunities.map((c) => <CommunityCard key={c.id} c={c} />)}</div></section>}
+          {hideQuiet && <div className="soc-row"><button type="button" className="mdp-btn" onClick={() => setShowAll(true)}>Show all communities ({quiet.length} more)</button></div>}
           <aside className="soc-start-community"><div><span className="mdp-kicker">Make it happen</span><h2>Start a community of your own</h2><p>Bring people together around a shared interest, city or project.</p><Link className="mdp-btn mdp-primary" href="/communities/new">Create a community</Link></div><div className="soc-start-community-art" aria-hidden="true"><span>✦</span><span>♥</span><span>●</span><span>✦</span></div></aside>
         </>
       )}

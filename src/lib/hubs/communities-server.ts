@@ -14,6 +14,13 @@ import {
   type HubCommunity,
 } from "./communities-logic";
 
+/** Public events of a community that have not ended (counted for ordering, never shown as a number). */
+export const upcomingCommunityEvent = (now = new Date()): Prisma.EventWhereInput => ({
+  status: "PUBLISHED",
+  visibility: "PUBLIC",
+  schedule: { effectiveEnd: { gt: now } },
+});
+
 export type HubCommunitiesQuery = {
   viewerId: string | null;
   citySlug?: string | null;
@@ -60,6 +67,7 @@ export async function loadHubCommunities(query: HubCommunitiesQuery): Promise<Hu
     include: {
       city: { select: { slug: true, name: true } },
       owner: { select: { id: true, name: true, username: true, avatarId: true } },
+      _count: { select: { events: { where: upcomingCommunityEvent() } } },
       ...(query.viewerId
         ? {
             members: {
@@ -85,6 +93,7 @@ export async function loadHubCommunities(query: HubCommunitiesQuery): Promise<Hu
       kind: r.kind,
       visibility: r.visibility,
       memberCount: r.memberCount,
+      upcomingEvents: r._count.events,
       createdAt: r.createdAt.toISOString(),
       city: r.city,
       owner: r.owner,

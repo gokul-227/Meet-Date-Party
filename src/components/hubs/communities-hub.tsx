@@ -7,7 +7,7 @@ import { Brain, BriefcaseBusiness, Building2, CalendarDays, Code2, Globe2, Heart
 import { SocialShell, type SocialUser } from "@/components/social-shell";
 import { EmptyState, ErrorState } from "@/components/ui";
 import { COMMUNITY_CATEGORIES } from "@/lib/discovery/taxonomy";
-import { isOfficial } from "@/lib/official";
+import { isActiveCommunity, showOfficialBadge } from "@/lib/official";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { categoryStyle } from "@/lib/category-palette";
 
@@ -39,7 +39,7 @@ function CommunityHubCard({ c }: { c: HubCommunity }) {
         <span className="hub-comm-banner__pill">
           <Icon size={13} /> {hubLabel(c.category)}
         </span>
-        {isOfficial(c.owner) && <span className="hub-comm-banner__official">Official</span>}
+        {showOfficialBadge(c) && <span className="hub-comm-banner__official">Official</span>}
       </div>
       <div className="hub-comm-top">
         <div className="hub-comm-avatar" aria-hidden="true">
@@ -149,6 +149,7 @@ export function CommunitiesHub({
   const [q, setQ] = useState(initialQuery);
 
   const [page, setPage] = useState<HubCommunitiesPage>(initialPage);
+  const [showAll, setShowAll] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(loadError);
@@ -232,6 +233,7 @@ export function CommunitiesHub({
   }, [category, kind, q, fetchCommunities]);
 
   const applyFilters = (patch: Partial<QueryState>) => {
+    setShowAll(false);
     const next: QueryState = { city, anywhere, category, kind, q, ...patch };
     setCity(next.city);
     setAnywhere(next.anywhere);
@@ -244,6 +246,10 @@ export function CommunitiesHub({
   const hasFilters = Boolean(category || kind || q);
   const scopedToCity = Boolean(city && !anywhere);
   const remaining = Math.max(page.total - page.items.length, 0);
+  // Communities with members or upcoming events lead; quiet ones wait behind "Show all" (all shown when none is active).
+  const active = page.items.filter((c) => isActiveCommunity(c) || c.ownerOnly || c.myStatus);
+  const collapsed = !showAll && active.length > 0 && active.length < page.items.length;
+  const shown = collapsed ? active : page.items;
 
   return (
     <SocialShell user={user} activeRoute="/communities">
@@ -436,7 +442,7 @@ export function CommunitiesHub({
             <>
               <div className="hub-meta-bar">
                 <span>
-                  Showing {page.items.length} of {page.total} {page.total === 1 ? "community" : "communities"}
+                  Showing {shown.length} of {page.total} {page.total === 1 ? "community" : "communities"}
                 </span>
                 {scopedToCity && city && (
                   <button type="button" className="soc-link" onClick={() => applyFilters({ anywhere: true })}>
@@ -445,11 +451,17 @@ export function CommunitiesHub({
                 )}
               </div>
               <div className="hub-comm-grid">
-                {page.items.map((c) => (
+                {shown.map((c) => (
                   <CommunityHubCard key={c.id} c={c} />
                 ))}
               </div>
-              {(page.hasMore || moreError) && (
+              {collapsed ? (
+                <div className="hub-more">
+                  <button type="button" className="hub-btn" onClick={() => setShowAll(true)}>
+                    Show all communities ({page.total - shown.length} more)
+                  </button>
+                </div>
+              ) : (page.hasMore || moreError) && (
                 <div className="hub-more">
                   {moreError && (
                     <p className="mdp-error" role="alert" style={{ margin: 0 }}>

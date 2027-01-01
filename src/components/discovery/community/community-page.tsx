@@ -11,7 +11,7 @@ import { communityCover, wideCover } from "@/lib/media/covers";
 import { Crown, Globe2, Lock, MapPin, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { isOfficial, memberText } from "@/lib/official";
+import { isOfficial, memberText, showOfficialBadge } from "@/lib/official";
 import { thingsToDoHref } from "@/lib/things-to-do";
 import type { ModuleProps } from "../router";
 import { ChatPanel } from "../soc-chat";
@@ -100,7 +100,7 @@ export function CommunityPage({
             </span>
             <h1>
               {c.name}
-              {isOfficial(c.owner) && (
+              {showOfficialBadge(c) && (
                 <>
                   {" "}
                   <span className="mdp-badge soc-official-badge">Official</span>

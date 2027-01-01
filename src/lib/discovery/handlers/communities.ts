@@ -1,3 +1,5 @@
+import { upcomingCommunityEvent } from "@/lib/hubs/communities-server";
+import { isActiveCommunity } from "@/lib/official";
 import { can } from "@/lib/admin/permissions";
 import { visiblePeer } from "../chat-access";
 // Communities, groups and professional networks (Meetup / Facebook Groups / LinkedIn-inspired).
@@ -66,8 +68,13 @@ export const communitiesHandler: Handler = async (ctx) => {
     const search = q(ctx, "q");
     if (search) where.OR = [{ name: { contains: search, mode: "insensitive" } }, { description: { contains: search, mode: "insensitive" } }];
     if (ctx.user) where.members = { none: { userId: ctx.user.id, status: "BANNED" } };
-    const items = await db.community.findMany({ where, include: cardInclude, orderBy: [{ memberCount: "desc" }, { createdAt: "desc" }], take: qInt(ctx, "limit", 48, 1, 100) });
-    return ok({ items });
+    const rows = await db.community.findMany({
+      where, include: { ...cardInclude, _count: { select: { events: { where: upcomingCommunityEvent() } } } },
+      orderBy: [{ memberCount: "desc" }, { createdAt: "desc" }], take: qInt(ctx, "limit", 48, 1, 100),
+    });
+    const items = rows.map(({ _count, ...c }) => ({ ...c, upcomingEvents: _count.events }));
+    // Communities with members or upcoming events first; the order within each group is kept.
+    return ok({ items: [...items.filter(isActiveCommunity), ...items.filter((c) => !isActiveCommunity(c))] });
   }
   if (slug === "mine" && ctx.method === "GET") {
     const user = signedIn(ctx);

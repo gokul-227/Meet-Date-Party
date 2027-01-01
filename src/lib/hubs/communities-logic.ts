@@ -1,4 +1,5 @@
 // Client-safe ranking, filtering and formatting helpers for the /communities hub.
+import { MEMBER_COUNT_MIN, isActiveCommunity, memberText } from "@/lib/official";
 
 export const HUB_COMMUNITIES_PAGE_SIZE = 12;
 
@@ -13,6 +14,8 @@ export type HubCommunity = {
   kind: string;
   visibility: string;
   memberCount: number;
+  /** Upcoming public events of the community. */
+  upcomingEvents?: number;
   createdAt: string;
   city: { slug: string; name: string } | null;
   owner: { id: string; name: string; username: string; avatarId: string | null };
@@ -50,10 +53,10 @@ export function isEmptyPlaceholderCommunity(c: Pick<HubCommunity, "name" | "memb
   return isPlaceholderCommunityName(c.name) && count <= 1;
 }
 
-/** Quality tier for ordering: real name + multiple members first, real name + 1 member next, owner-only last. */
-export function communityRankTier(c: Pick<HubCommunity, "name" | "memberCount">): 0 | 1 | 2 {
+/** Quality tier for ordering: real names with members or upcoming events first, other real names next, owner-only last. */
+export function communityRankTier(c: Pick<HubCommunity, "name" | "memberCount" | "upcomingEvents">): 0 | 1 | 2 {
   if (isEmptyPlaceholderCommunity(c)) return 2;
-  if (!isPlaceholderCommunityName(c.name) && c.memberCount >= 2) return 0;
+  if (!isPlaceholderCommunityName(c.name) && isActiveCommunity(c)) return 0;
   return 1;
 }
 
@@ -83,7 +86,7 @@ export function filterVisibleCommunities<T extends Pick<HubCommunity, "name" | "
  * 5. Name ascending
  */
 export function sortCommunitiesForHub<
-  T extends Pick<HubCommunity, "name" | "memberCount" | "createdAt"> & { city: { slug: string } | null },
+  T extends Pick<HubCommunity, "name" | "memberCount" | "upcomingEvents" | "createdAt"> & { city: { slug: string } | null },
 >(items: readonly T[], preferredCitySlug?: string | null): T[] {
   const pref = preferredCitySlug?.trim() || "";
   return [...items].sort((a, b) => {
@@ -123,8 +126,7 @@ export function paginateCommunities<T>(
 /** Honest member count label (never hides small counts behind "New community"). */
 export function honestMemberCountText(count: number): string {
   const n = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
-  if (n === 0) return "Be the first to join";
-  if (n === 1) return "1 member";
+  if (n < MEMBER_COUNT_MIN) return memberText(n);
   return `${new Intl.NumberFormat("en").format(n)} members`;
 }
 

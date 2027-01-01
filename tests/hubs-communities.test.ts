@@ -99,10 +99,10 @@ describe("communities hub logic", () => {
   });
 
   it("formats honest member counts, labels and initials", () => {
-    expect(honestMemberCountText(0)).toBe("Be the first to join");
-    expect(honestMemberCountText(1)).toBe("1 member");
+    expect(honestMemberCountText(0)).toBe("New community");
+    expect(honestMemberCountText(2)).toBe("New community");
+    expect(honestMemberCountText(3)).toBe("3 members");
     expect(honestMemberCountText(42)).toBe("42 members");
-    expect(honestMemberCountText(0)).not.toContain("New community");
 
     expect(hubLabel("NIGHTLIFE")).toBe("Nightlife");
     expect(hubLabel("ARTS_AND_CULTURE")).toBe("Arts and culture");
@@ -111,5 +111,26 @@ describe("communities hub logic", () => {
     expect(communityInitials("Berlin Jazz")).toBe("BJ");
     expect(communityInitials("Runners")).toBe("RU");
     expect(communityInitials("")).toBe("CO");
+  });
+});
+
+import { isActiveCommunity, showOfficialBadge } from "@/lib/official";
+describe("quiet and seeded communities", () => {
+  const official = { username: "meetdateparty" };
+  it("shows the Official badge on a seeded community only once it has three members", () => {
+    expect(showOfficialBadge({ owner: official, memberCount: 0 })).toBe(false);
+    expect(showOfficialBadge({ owner: official, memberCount: 2 })).toBe(false);
+    expect(showOfficialBadge({ owner: official, memberCount: 3 })).toBe(true);
+    expect(showOfficialBadge({ owner: { username: "someone" }, memberCount: 30 })).toBe(false);
+  });
+  it("puts communities with members or upcoming events ahead of quiet ones", () => {
+    expect(isActiveCommunity({ memberCount: 2 })).toBe(false);
+    expect(isActiveCommunity({ memberCount: 2, upcomingEvents: 1 })).toBe(true);
+    const sorted = sortCommunitiesForHub([
+      comm({ id: "quiet", name: "Berlin Readers", memberCount: 2 }),
+      comm({ id: "events", name: "Berlin Hikers", memberCount: 1, upcomingEvents: 2 }),
+      comm({ id: "members", name: "Berlin Runners", memberCount: 4 }),
+    ]);
+    expect(sorted.map((c) => c.id)).toEqual(["members", "events", "quiet"]);
   });
 });
