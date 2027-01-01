@@ -139,7 +139,7 @@ function moduleMeta(title: string): { Icon: typeof Activity; accent: Accent } {
   const n = title.toLowerCase();
   if (/overview|dashboard/.test(n)) return { Icon: LayoutDashboard, accent: "blue" };
   if (/queue|moderation/.test(n)) return { Icon: Shield, accent: "red" };
-  if (/report|trust|safety|age|dating/.test(n)) return { Icon: Shield, accent: "purple" };
+  if (/report|trust|safety|\bage\b|dating/.test(n)) return { Icon: Shield, accent: "purple" };
   if (/people|user|directory/.test(n)) return { Icon: Users, accent: "green" };
   if (/staff|role/.test(n)) return { Icon: Users, accent: "teal" };
   if (/creator/.test(n)) return { Icon: Users, accent: "purple" };

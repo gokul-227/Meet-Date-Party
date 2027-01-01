@@ -202,6 +202,7 @@ export function AdminDashboard() {
 
 // ───────────── Data: refresh job + SerpApi ─────────────
 type Run = { id: string; status: string; trigger: string; startedAt: string; finishedAt: string | null; eventsDeleted: number; units: number; fetched: number; created: number; updated: number; failed: number; error: string };
+const TRIGGER: Record<string, string> = { http: "Schedule or Run now", cli: "Server task" };
 export function AdminJobs() {
   const list = useList<Run>("console/jobs");
   const serp = useAdmin<{ key: string; enabled: boolean; month: string; searches: number; cap: number; lastSyncAt: string | null }[]>("console/serpapi");
@@ -209,13 +210,13 @@ export function AdminJobs() {
   const [open, setOpen] = useState<Run | null>(null);
   return (
     <section>
-      <Head title="Background processing" sub="The refresh job: past-event cleanup and a time-boxed slice of source imports (every 2 hours).">
+      <Head title="Refresh jobs and search usage" sub="Every 2 hours a refresh job removes past events and runs part of the source imports, up to 20 minutes at a time.">
         <Button variant="primary" size="sm" onClick={() => ask({ title: "Run the refresh job now?", text: "Starts cleanup and an import slice in the background (up to 20 minutes).", path: "console/jobs/run", label: "Run now" })}>Run now</Button>
       </Head>
       <Toolbar><Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["", "All runs"], ["RUNNING", "Running"], ["SUCCEEDED", "Succeeded"], ["PARTIAL", "Partial"], ["FAILED", "Failed"]]} /></Toolbar>
-      <ListBody details={false} search state={list} caption="Refresh job runs" cols={["Started", "Trigger", "Status", "Deleted", "Units", "Fetched", "Created", "Updated", "Failed", "Actions"]} empty="No runs yet."
-        row={(r) => <tr key={r.id}><td data-sort={r.startedAt ?? ""}>{when(r.startedAt)}</td><td>{r.trigger || "—"}</td><td><Status value={r.status} /></td><td>{r.eventsDeleted}</td><td>{r.units}</td><td>{r.fetched}</td><td>{r.created}</td><td>{r.updated}</td><td>{r.failed}</td><td><Button size="sm" onClick={() => setOpen(r)}>Details</Button></td></tr>} />
-      <h2 className="adm-h2">Monthly search usage</h2>
+      <ListBody details={false} search state={list} caption="Refresh job runs" cols={["Started", "How it started", "Status", "Past events removed", "Imports run", "Fetched", "Created", "Updated", "Failed", "Actions"]} empty="No refresh runs yet. Choose Run now to start one."
+        row={(r) => <tr key={r.id}><td data-sort={r.startedAt ?? ""}>{when(r.startedAt)}</td><td>{TRIGGER[r.trigger] ?? (r.trigger || "—")}</td><td><Status value={r.status} /></td><td>{r.eventsDeleted}</td><td>{r.units}</td><td>{r.fetched}</td><td>{r.created}</td><td>{r.updated}</td><td>{r.failed}</td><td><Button size="sm" onClick={() => setOpen(r)}>Details</Button></td></tr>} />
+      <h2 className="adm-h2">Monthly event search usage</h2>
       {serp.error ? <Failure error={serp.error} retry={serp.reload} /> : serp.data ? serp.data.length ? (
         <div className="adm-chart-grid">
           {serp.data.map((s) => (
@@ -225,8 +226,8 @@ export function AdminJobs() {
             </Card>
           ))}
         </div>
-      ) : <CompactEmpty>No search source configured.</CompactEmpty> : <Loading />}
-      {open && <Drawer title={`Run ${open.id}`} onClose={() => setOpen(null)}><dl className="adm-dl"><dt>Status</dt><dd><Status value={open.status} /></dd><dt>Started</dt><dd>{when(open.startedAt)}</dd><dt>Finished</dt><dd>{when(open.finishedAt)}</dd></dl><h3>Error</h3><pre className="adm-pre">{open.error || "None"}</pre></Drawer>}
+      ) : <CompactEmpty>No event search source is set up. Add one in <Link className="adm-link" href="/admin/sources">Data sources</Link>.</CompactEmpty> : <Loading />}
+      {open && <Drawer title={`Refresh run ${open.id.slice(-8)}`} onClose={() => setOpen(null)}><dl className="adm-dl"><dt>Status</dt><dd><Status value={open.status} /></dd><dt>Started</dt><dd>{when(open.startedAt)}</dd><dt>Finished</dt><dd>{when(open.finishedAt)}</dd></dl><h3>Error</h3><pre className="adm-pre">{open.error || "None"}</pre></Drawer>}
       {dialog}
     </section>
   );

@@ -1,7 +1,7 @@
 import { reportActions, ReportsEmpty } from "@/components/admin/trust";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { actionWords, Donut, ListBody, Monogram, Pager, shortDay, signupHint, words } from "@/components/admin/kit";
+import { actionWords, Donut, Head, ListBody, Monogram, Pager, shortDay, signupHint, words } from "@/components/admin/kit";
 import { bulkSummary } from "@/components/admin/people";
 
 describe("staff console wording", () => {
@@ -82,5 +82,12 @@ describe("list empty states", () => {
   it("shows paging buttons only when there is another page", () => {
     expect(renderToStaticMarkup(<Pager page={1} pages={1} total={3} onPage={() => {}} />)).not.toContain("Next");
     expect(renderToStaticMarkup(<Pager page={1} pages={2} total={30} onPage={() => {}} />)).toContain("page 1 of 2");
+  });
+});
+
+describe("page heads", () => {
+  it("does not mistake words containing \"age\" for age verification", () => {
+    expect(renderToStaticMarkup(<Head title="Usage and limits" />)).toContain("adm-accent-blue");
+    expect(renderToStaticMarkup(<Head title="Age verification" />)).toContain("adm-accent-purple");
   });
 });

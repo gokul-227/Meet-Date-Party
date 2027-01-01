@@ -582,7 +582,7 @@ function GeoPanel() {
   return (
     <>
       <div className="mdp-card">
-        <h2>Gazetteer</h2>
+        <h2>Places on file</h2>
         {geo.error && <Failure error={geo.error} retry={geo.reload}/>}
         {!geo.data && !geo.error && <div className="mdp-skeleton" aria-busy="true" />}
         {geo.data && (geo.data.cities === 0 ? (
