@@ -3,13 +3,15 @@ import { safeTimezone, zonedToUtc } from "./discovery/events-dates";
 
 type Schedule = { startsAt: Date; timezone: string; endsAt: Date | null; tags?: string[]; sourceKey?: string | null };
 
+/** Tagged all day, or from local midnight for a day or longer, or an imported date without any time. */
 export function isAllDay(e: Schedule) {
-  return !!e.tags?.includes("all-day") || (!!e.sourceKey && !e.endsAt &&
-    wallClock(e.startsAt, safeTimezone(e.timezone)).toISOString().slice(11) === "00:00:00.000Z");
+  if (e.tags?.includes("all-day")) return true;
+  if (e.endsAt ? +e.endsAt - +e.startsAt < 86400000 : !e.sourceKey) return false;
+  return wallClock(e.startsAt, safeTimezone(e.timezone)).toISOString().slice(11) === "00:00:00.000Z";
 }
 
 /** A date without a time that the source did not call all day (an imported event at local midnight, no end). */
-export const timeNotGiven = (e: Schedule) => isAllDay(e) && !e.tags?.includes("all-day");
+export const timeNotGiven = (e: Schedule) => isAllDay(e) && !e.endsAt && !e.tags?.includes("all-day");
 
 // An iCalendar end is exclusive. A feed ending at 23:59 includes that date.
 export function calendarDates(e: Schedule) {
