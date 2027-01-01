@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/admin/permissions";
 import { CONSOLE_SCREENS } from "@/lib/admin/routes";
-import AdminConsole, { SECTIONS } from "@/components/admin/console";
+import AdminConsole, { Directory, SECTIONS, sectionsFor } from "@/components/admin/console";
 import { Table } from "@/components/admin/kit";
 import { StaffLogin } from "@/components/admin/staff-login";
 
@@ -53,4 +53,16 @@ describe("Staff console layout", () => {
   it("identifies the staff sign-in page", () => {
     expect(renderToStaticMarkup(element(StaffLogin, { next: "/admin" }))).toContain("Meet Date Party Admin");
   });
+});
+
+it("lists permitted screens directly and filters by section or screen name", () => {
+  const render = (filter: string) => renderToStaticMarkup(element(Directory, {
+    sections: sectionsFor(["content.read"]), mod: "duplicates", filter, setFilter: () => {},
+  }));
+  expect(render("")).not.toContain("/admin/staff");
+  expect(render("")).toContain("/admin/comments");
+  expect(render(" imports ")).toContain('/admin/duplicates');
+  expect(render("DUPL")).toContain('aria-current="page"');
+  expect(render("DUPL")).not.toContain("/admin/imports");
+  expect(render("xyz")).toContain("No screens match");
 });

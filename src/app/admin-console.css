@@ -2001,3 +2001,28 @@ html[data-scheme="dark"] .adm-login {
 .adm-empty-ico--sm { width: 32px; height: 32px; flex: none; }
 /* v4: no decorative motion in the console (chart bars still render, just without the rise). */
 .adm-welcome, .adm-welcome__dot, .adm-welcome__art, .adm-empty-art, .adm-chart svg rect { animation: none; }
+
+.adm-directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+}
+.adm-directory :is(label, p) { grid-column: 1 / -1; }
+.adm-directory input, .adm-directory a {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--brand-text);
+}
+.adm-directory input {
+  margin-top: 6px;
+  background: var(--surface);
+  color: var(--text-1);
+  border: 1px solid var(--border-strong);
+}
+.adm-directory a:is(:hover, [aria-current]) { background: var(--brand-soft); }
+.adm-directory [aria-current] { font-weight: 700; text-decoration: underline; }
+.adm-directory :focus-visible { outline: 2px solid var(--focus-ring); }

@@ -109,7 +109,7 @@ export const SECTIONS: Section[] = [
       ["imports", "Import runs and failures"],
       ["duplicates", "Possible duplicates"],
       ["geo", "Countries and cities"],
-      ["jobs", "Refresh jobs and SerpApi"],
+      ["jobs", "Refresh jobs and search usage"],
     ],
   },
   {
@@ -119,7 +119,7 @@ export const SECTIONS: Section[] = [
     items: [
       ["analytics", "Analytics"],
       ["usage", "Usage and limits"],
-      ["seo", "Google search"],
+      ["seo", "Search visibility"],
     ],
   },
   {
@@ -297,6 +297,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
     const nav = tab?.parentElement;
     if (tab && nav) nav.scrollLeft = tab.offsetLeft - nav.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
   }, [mod]);
+  const [filter, setFilter] = useState("");
   const navigation = (
     <nav className="adm-nav" aria-label="All sections">
       {sections.map((s) => {
@@ -359,7 +360,10 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
           </button>
         </div>
       </header>
-      <aside className="adm-rail">{navigation}</aside>
+      <aside className="adm-rail">
+        <Button onClick={() => setPanel("More")}>Explore everything</Button>
+        {navigation}
+      </aside>
       <main id="adm-main" className="adm-main" tabIndex={-1}>
         {section && section.items.length > 1 && (
           <nav className={`adm-subnav adm-accent-${section.accent}`} aria-label={section.name}>
@@ -398,9 +402,9 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
         </footer>
       </main>
       {panel && (
-        <Modal open onClose={() => setPanel(null)} title={panel}>
+        <Modal open onClose={() => { setPanel(null); setFilter(""); }} title={panel === "More" ? "Explore everything" : panel}>
           {panel === "More" ? (
-            navigation
+            <Directory sections={sections} mod={mod} filter={filter} setFilter={setFilter} />
           ) : panel === "Account" ? (
             <div className="adm-actions">
               <strong>{staff.name}</strong>
@@ -477,5 +481,34 @@ function NotYourRole() {
         </Button>
       </EmptyState>
     </Card>
+  );
+}
+
+export function Directory({ sections, mod, filter, setFilter }: {
+  sections: Section[];
+  mod: string;
+  filter: string;
+  setFilter: (value: string) => void;
+}) {
+  const matches = sections.map(({ name, items }) => ({
+    name,
+    items: items.filter(([, label]) => (name + " " + label).toLowerCase().includes(filter.trim().toLowerCase())),
+  })).filter(({ items }) => items.length);
+  return (
+    <nav className="adm-directory" aria-label="All sections">
+      <label>
+        Find a screen
+        <input type="search" data-autofocus="" value={filter} onChange={(event) => setFilter(event.target.value)} />
+      </label>
+      {!matches.length && <p role="status">No screens match. Try a shorter name or clear the search.</p>}
+      {matches.map(({ name, items }) => (
+        <section key={name}>
+          <h3>{name}</h3>
+          {items.map(([slug, label]) => (
+            <a key={slug} href={href(slug)} aria-current={slug === mod ? "page" : undefined}>{label}</a>
+          ))}
+        </section>
+      ))}
+    </nav>
   );
 }

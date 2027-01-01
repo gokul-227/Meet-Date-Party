@@ -215,7 +215,7 @@ export function AdminJobs() {
       <Toolbar><Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["", "All runs"], ["RUNNING", "Running"], ["SUCCEEDED", "Succeeded"], ["PARTIAL", "Partial"], ["FAILED", "Failed"]]} /></Toolbar>
       <ListBody details={false} search state={list} caption="Refresh job runs" cols={["Started", "Trigger", "Status", "Deleted", "Units", "Fetched", "Created", "Updated", "Failed", "Actions"]} empty="No runs yet."
         row={(r) => <tr key={r.id}><td data-sort={r.startedAt ?? ""}>{when(r.startedAt)}</td><td>{r.trigger || "—"}</td><td><Status value={r.status} /></td><td>{r.eventsDeleted}</td><td>{r.units}</td><td>{r.fetched}</td><td>{r.created}</td><td>{r.updated}</td><td>{r.failed}</td><td><Button size="sm" onClick={() => setOpen(r)}>Details</Button></td></tr>} />
-      <h2 className="adm-h2">SerpApi monthly usage</h2>
+      <h2 className="adm-h2">Monthly search usage</h2>
       {serp.error ? <Failure error={serp.error} retry={serp.reload} /> : serp.data ? serp.data.length ? (
         <div className="adm-chart-grid">
           {serp.data.map((s) => (
@@ -225,7 +225,7 @@ export function AdminJobs() {
             </Card>
           ))}
         </div>
-      ) : <CompactEmpty>No SerpApi source configured.</CompactEmpty> : <Loading />}
+      ) : <CompactEmpty>No search source configured.</CompactEmpty> : <Loading />}
       {open && <Drawer title={`Run ${open.id}`} onClose={() => setOpen(null)}><dl className="adm-dl"><dt>Status</dt><dd><Status value={open.status} /></dd><dt>Started</dt><dd>{when(open.startedAt)}</dd><dt>Finished</dt><dd>{when(open.finishedAt)}</dd></dl><h3>Error</h3><pre className="adm-pre">{open.error || "None"}</pre></Drawer>}
       {dialog}
     </section>
