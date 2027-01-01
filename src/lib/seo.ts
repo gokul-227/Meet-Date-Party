@@ -444,6 +444,15 @@ export function shortDate(d: Date, timeZone: string) {
       .replace(",", "");
   }
 }
+/** "January 2027" in the city's own time zone, for titles of pages that list the month's events. */
+export function monthYear(d: Date, timeZone: string) {
+  const o: Intl.DateTimeFormatOptions = { month: "long", year: "numeric" };
+  try {
+    return new Intl.DateTimeFormat("en-GB", { ...o, timeZone }).format(d);
+  } catch {
+    return new Intl.DateTimeFormat("en-GB", { ...o, timeZone: "UTC" }).format(d);
+  }
+}
 export function longDateTime(d: Date, timeZone: string) {
   const o: Intl.DateTimeFormatOptions = {
     weekday: "long",
@@ -694,9 +703,11 @@ export async function discoveryMetadata(
     const c = await loadCity(slug);
     if (!c) return MISSING;
     // "Things to do in <city> this week" belongs to /things-to-do/<city>; this page targets the city guide.
+    const month = monthYear(new Date(), c.timezone);
     const title = fitTitle(
-      `${c.name} events, nightlife and venues guide`,
-      `${c.name} events, nightlife and venues`,
+      `${c.name} events, nightlife and venues: ${month}`,
+      `${c.name} events and venues, ${month}`,
+      `${c.name} events, ${month}`,
       `${c.name} events and venues`,
     );
     const n = (x: number) => x.toLocaleString("en-GB");

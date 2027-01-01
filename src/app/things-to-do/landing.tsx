@@ -10,7 +10,7 @@ import { CoverCredit } from "@/components/cover-credit";
 import { cityCoverPath, readCredit } from "@/lib/media/covers";
 import { Card, CardTitle } from "@/components/ui/card";
 import { JoinCard } from "@/components/auth-gate";
-import { absUrl, breadcrumbJsonLd, clip, fitTitle, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
+import { absUrl, breadcrumbJsonLd, clip, fitTitle, monthYear, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
 import { tidyName } from "@/lib/seo-descriptions";
 import { archiveHref } from "@/lib/event-archive";
 import { ideasHref } from "@/lib/ideas";
@@ -123,6 +123,7 @@ export async function landingMetadata(p: LandingParams): Promise<Metadata> {
   const t = r.topic && !isPseudoTopic(r.topic) ? topicBySlug(r.topic) : null;
   const short = r.span === TONIGHT ? "" : range(r.span === WEEKEND ? r.w.weekendStart : r.w.now, r.span === WEEKEND ? r.w.weekendEnd : t ? r.w.monthEnd : r.w.weekEnd, r.city.timezone).replace(/ \d{4}$/, "");
   const name = r.city.name;
+  const month = monthYear(r.w.now, r.city.timezone);
   // Titles follow how people search: "things to do in X this weekend", "X events tonight", "concerts in X",
   // "free events in X today", "nightlife in X this weekend".
   const titleObj =
@@ -136,7 +137,8 @@ export async function landingMetadata(p: LandingParams): Promise<Metadata> {
         ? fitTitle(`Things to do in ${name} this weekend (${short})`, `Things to do in ${name} this weekend`, `${name} this weekend`)
         : t
           ? fitTitle(
-              t.slug === "concerts" ? `Concerts in ${name}: gigs this month` : `${t.label} in ${name}: upcoming events`,
+              t.slug === "concerts" ? `Concerts in ${name}: ${month} gigs` : `${t.label} in ${name}: ${month}`,
+              `${t.label} in ${name}, ${month}`,
               `${t.label} in ${name}`,
             )
           : fitTitle(`Things to do in ${name} this week (${short})`, `Things to do in ${name} this week`, `${name} this week`);
