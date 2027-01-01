@@ -1,4 +1,4 @@
-// The EventSchedule view must agree with effectiveEnd/longRunning in src/lib/all-day.ts, which cards and JSON-LD use.
+// The EventSchedule table (kept by a trigger on Event) must agree with effectiveEnd/longRunning in src/lib/all-day.ts, which cards and JSON-LD use.
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { effectiveEnd, longRunning } from "@/lib/all-day";
@@ -55,4 +55,16 @@ it("keeps an event without an end listed for six hours after it starts", async (
   const listed = (now: Date) => db.event.count({ where: { AND: [upcomingPublicEventWhere(now), { id: e.id }] } });
   expect(await listed(new Date())).toBe(1);
   expect(await listed(new Date(+startsAt + 6 * 3600000 + 1000))).toBe(0);
+});
+
+it("follows an event when its dates change, and leaves with it", async () => {
+  if (!ready) return;
+  const startsAt = new Date("2026-06-01T10:00Z");
+  const e = await db.event.create({ data: { slug: `${P}-moves`, title: "Moves", category: "concert", cityId, timezone: "Europe/Berlin", startsAt } });
+  const end = async () => (await db.eventSchedule.findUnique({ where: { id: e.id } }))?.effectiveEnd;
+  expect(await end()).toEqual(new Date("2026-06-01T16:00Z"));
+  await db.event.update({ where: { id: e.id }, data: { endsAt: new Date("2026-06-20T10:00Z") } });
+  expect(await db.eventSchedule.findUnique({ where: { id: e.id } })).toMatchObject({ effectiveEnd: new Date("2026-06-20T10:00Z"), longRunning: true });
+  await db.event.delete({ where: { id: e.id } });
+  expect(await end()).toBeUndefined();
 });
