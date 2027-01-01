@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { ViewTransition } from "react";
 import { BRAND } from "@/lib/brand-colors";
 import { VisitBeacon } from "@/components/analytics/visit-beacon";
 import { siteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
@@ -14,6 +15,7 @@ import "./discovery-data.css";
 import "./admin-console.css";
 import "@/components/ui/ui.css";
 import "@/components/artwork/artwork.css";
+import "./motion.css";
 import { THEME_SCRIPT } from "@/components/ui/theme-script";
 import { SiteBanner } from "@/components/site-banner";
 import { ConfirmProvider } from "@/components/ui/confirm-dialog";
@@ -50,7 +52,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <FocusClear />
         {/* App-wide in-app confirm dialog (useConfirm) and toasts (useToast); see docs/design/INTERACTION_PATTERNS.md. */}
         <ToastProvider>
-          <ConfirmProvider>{children}</ConfirmProvider>
+          <ConfirmProvider>
+            {/* Page changes crossfade where the browser supports view transitions (motion.css; off with reduced motion). */}
+            <ViewTransition>{children}</ViewTransition>
+          </ConfirmProvider>
         </ToastProvider>
         <VisitBeacon />
         {CF_BEACON_TOKEN && (

@@ -1,0 +1,190 @@
+/* Shared motion (brief 107: show, don't tell). Only transform and opacity move, plus background-position on one
+   hero layer. Everything is off with prefers-reduced-motion, and content never depends on an animation to be
+   seen: without JavaScript or without scroll-driven animations the page simply shows still. */
+
+/* ---- Page changes: a short crossfade where the browser supports view transitions ---- */
+::view-transition-group(root) {
+  animation-duration: var(--motion-3);
+  animation-timing-function: var(--ease-glide);
+}
+::view-transition {
+  pointer-events: none;
+}
+
+/* ---- Hero stage: moving lights (aurora) and floating product pieces ---- */
+.mo-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.mo-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 55% at 20% 25%, rgb(255 209 102 / 0.38), transparent 70%),
+    radial-gradient(38% 50% at 80% 30%, rgb(124 58 237 / 0.42), transparent 70%),
+    radial-gradient(45% 60% at 55% 85%, rgb(37 99 235 / 0.32), transparent 70%),
+    radial-gradient(35% 45% at 35% 70%, rgb(255 45 122 / 0.45), transparent 70%);
+  background-size: 180% 180%;
+  background-position: 0% 0%;
+  opacity: 0.9;
+}
+.mo-float {
+  /* The float loop uses transform; pointer parallax uses the separate translate property so they add up. */
+  translate: calc(var(--mo-px, 0) * var(--depth, 10px)) calc(var(--mo-py, 0) * var(--depth, 10px));
+  transition: translate var(--motion-4) var(--ease-glide);
+  will-change: transform;
+}
+.mo-pause {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.5);
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.mo-pause:hover { background: rgb(0 0 0 / 0.55); }
+.mo-pause:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 900px) {
+  .mo-pause { width: 44px; height: 44px; }
+}
+
+/* ---- Marquee of real items ---- */
+.mo-marquee {
+  position: relative;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.mo-marquee__track {
+  display: flex;
+  width: max-content;
+  gap: var(--mo-gap, 12px);
+}
+.mo-marquee:hover .mo-marquee__track,
+.mo-marquee:focus-within .mo-marquee__track {
+  animation-play-state: paused;
+}
+
+/* ---- Cards: lift, picture zoom, gradient glow border; buttons press ---- */
+.mo-lift {
+  position: relative;
+  transition: transform var(--motion-2) var(--ease-glide), box-shadow var(--motion-2) var(--ease-glide);
+}
+.mo-lift::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: var(--hero-gradient-vivid);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity var(--motion-2) var(--ease-glide);
+  pointer-events: none;
+}
+.mo-lift :where(img, svg.mo-zoom, .mo-zoom) {
+  transition: transform var(--motion-3) var(--ease-glide);
+}
+@media (hover: hover) {
+  .mo-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover, 0 12px 28px rgb(0 0 0 / 0.14));
+  }
+  .mo-lift:hover::after { opacity: 1; }
+  .mo-lift:hover :where(img, .mo-zoom) { transform: scale(1.05); }
+}
+.mo-lift:focus-within::after { opacity: 1; }
+.mo-press {
+  transition: transform var(--motion-1) var(--ease-bounce);
+}
+.mo-press:active { transform: scale(0.96); }
+
+/* ---- Feedback ---- */
+.mo-pop { animation: mo-pop var(--motion-3) var(--ease-bounce); }
+@keyframes mo-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+.mo-check path {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 0;
+  animation: mo-check var(--motion-4) var(--ease-glide) both;
+}
+@keyframes mo-check {
+  from { stroke-dashoffset: 48; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* ---- Animated things that only run with motion allowed ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .mo-aurora { animation: mo-aurora 24s ease-in-out infinite alternate; }
+  .mo-float { animation: mo-float 7s ease-in-out infinite; animation-delay: var(--delay, 0s); }
+  .mo-marquee__track { animation: mo-marquee var(--mo-duration, 40s) linear infinite; }
+  .mo-live-dot { animation: mo-live 1.6s ease-in-out infinite; }
+
+  /* A stage that is off screen, in a hidden tab or paused by its button stops all its loops. */
+  .mo-stage[data-running="false"] *,
+  .mo-stage[data-running="false"],
+  .mo-marquee[data-running="false"] .mo-marquee__track {
+    animation-play-state: paused !important;
+  }
+
+  /* Reveal once on scroll: CSS scroll-driven, so it needs no JavaScript, crawlers see every word, and anything
+     already on the first screen is at the end of its range (fully shown). */
+  @supports (animation-timeline: view()) {
+    .mo-reveal,
+    .mo-stagger > * {
+      animation: mo-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .mo-stagger > :nth-child(3n + 2) { animation-range: entry 8% entry 78%; }
+    .mo-stagger > :nth-child(3n + 3) { animation-range: entry 16% entry 86%; }
+  }
+}
+@keyframes mo-aurora {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 100% 40%; }
+  100% { background-position: 30% 100%; }
+}
+@keyframes mo-float {
+  0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
+  50% { transform: translateY(-10px) rotate(calc(var(--tilt, 0deg) * -1)); }
+}
+@keyframes mo-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-50% - var(--mo-gap, 12px) / 2)); }
+}
+@keyframes mo-reveal {
+  from { opacity: 0; transform: translateY(28px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mo-live {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .mo-float { translate: none; }
+  .mo-marquee { overflow-x: auto; mask-image: none; }
+  .mo-pause { display: none; }
+  .mo-marquee [data-clone] { display: none; }
+}
