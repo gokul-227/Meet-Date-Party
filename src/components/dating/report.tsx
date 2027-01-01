@@ -6,6 +6,7 @@ import { Button, FormCheckbox, Modal, Select, Textarea, useConfirm, useToast } f
 import { post } from "./api";
 import { Note } from "./parts";
 import { REPORT_CATEGORIES } from "./options";
+import { reportSubmitLabel } from "@/components/safety/report-or-block";
 
 export type Person = { id: string; name: string };
 
@@ -105,8 +106,14 @@ export function ReportForm({
       <Note tone="error">{error}</Note>
       <div className="dt-actions-end">
         {onCancel && <Button onClick={onCancel}>Cancel</Button>}
-        <Button type="submit" variant="primary" loading={busy}>
-          Send report
+        <Button
+          type="submit"
+          variant="primary"
+          className={block ? "ui-btn--danger" : undefined}
+          loading={busy}
+          icon={block ? <Ban size={16} aria-hidden="true" /> : <Flag size={16} aria-hidden="true" />}
+        >
+          {reportSubmitLabel(true, block)}
         </Button>
       </div>
     </form>

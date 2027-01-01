@@ -4,7 +4,7 @@
 // social app and dating (POST /api/blocks).
 import { useState } from "react";
 import Link from "next/link";
-import { Flag } from "lucide-react";
+import { Ban, Flag } from "lucide-react";
 import { api } from "@/lib/client";
 import { Button, FormCheckbox, Modal, Textarea, useToast } from "../ui";
 
@@ -23,6 +23,13 @@ const NOUN: Record<ReportTargetType, string> = {
 };
 
 type Person = { username: string; name: string };
+
+/** The submit button says exactly what will happen: report, block, or both. */
+export function reportSubmitLabel(wantsReport: boolean, block: boolean): string {
+  if (wantsReport && block) return "Report and block";
+  if (block) return "Block";
+  return "Send report";
+}
 
 export function ReportOrBlockDialog({
   targetType,
@@ -44,6 +51,7 @@ export function ReportOrBlockDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const wantsReport = reason.trim().length > 0;
+  const willBlock = block && !!person;
   const send = async () => {
     if (!wantsReport && !block) return setError("Write what happened, or choose to block.");
     if (wantsReport && reason.trim().length < 10) return setError("Please write at least 10 characters so moderators understand the problem.");
@@ -70,8 +78,14 @@ export function ReportOrBlockDialog({
           <Button onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="primary" loading={busy} onClick={send}>
-            {wantsReport ? "Send report" : "Block"}
+          <Button
+            variant="primary"
+            className={willBlock ? "ui-btn--danger" : undefined}
+            loading={busy}
+            onClick={send}
+            icon={willBlock ? <Ban size={16} aria-hidden="true" /> : <Flag size={16} aria-hidden="true" />}
+          >
+            {reportSubmitLabel(wantsReport, willBlock)}
           </Button>
         </>
       }
