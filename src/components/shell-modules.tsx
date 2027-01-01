@@ -38,6 +38,7 @@ import {
   Users,
   UsersRound,
   type LucideIcon,
+  Flag,
 } from "lucide-react";
 import { COMMUNITY_CATEGORIES, EVENT_CATEGORIES } from "@/lib/discovery/taxonomy";
 import { CategoryGlyph } from "./category-icons";
@@ -147,6 +148,7 @@ const SETTINGS: ShellModule = {
     { href: "/settings#privacy", label: "Privacy and safety", icon: ShieldCheck },
     { href: "/settings#appearance", label: "Appearance", icon: SunMoon },
     { href: "/settings#sign-in", label: "Sign-in and email", icon: KeyRound },
+    { href: "/settings#appeals", label: "Report decisions", icon: Flag },
     { href: "/settings#billing", label: "Subscriptions", icon: CreditCard },
     { href: "/settings#account", label: "Your data and account", icon: Database },
   ],
