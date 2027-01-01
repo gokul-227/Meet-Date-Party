@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { api } from "@/lib/client";
 import type { Growth } from "@/lib/analytics/growth";
-import { Can, CompactEmpty, Donut, Empty, Failure, Filter, Head, Kpi, Loading, Table, shortDay, useAdmin, when, usePerms, words } from "./kit";
+import { actionWords, Can, CompactEmpty, Donut, Empty, Failure, Filter, Head, Kpi, Loading, Table, shortDay, useAdmin, when, usePerms, words } from "./kit";
 
 type Analytics = {
   days: number;
@@ -82,7 +82,7 @@ function GateFunnel({ days }: { days: string }) {
             <Table caption="Gate funnel by action" head={["Action", "Shown", "Started", "Completed", "Conversion"]}>
               {data.byAction.map((r) => (
                 <tr key={r.action}>
-                  <td>{words(r.action)}</td>
+                  <td>{actionWords(r.action)}</td>
                   <td>{r.shown}</td>
                   <td>{r.started} <span className="mdp-muted">({pct(r.started, r.shown)})</span></td>
                   <td>{r.completed}</td>

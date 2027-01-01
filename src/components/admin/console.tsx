@@ -2,7 +2,7 @@
 // Authorization: the page checks the ADMIN role before rendering; every console/admin-v2 API re-checks it.
 // Shared services: src/lib/admin/* (also used by Slack /mdp). Slack link-code panel: ./slack-link.tsx.
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   Bell,
   Menu,
@@ -109,7 +109,7 @@ export const SECTIONS: Section[] = [
       ["imports", "Import runs and failures"],
       ["duplicates", "Possible duplicates"],
       ["geo", "Countries and cities"],
-      ["jobs", "Refresh jobs and SerpApi"],
+      ["jobs", "Refresh jobs and search usage"],
     ],
   },
   {
@@ -119,7 +119,7 @@ export const SECTIONS: Section[] = [
     items: [
       ["analytics", "Analytics"],
       ["usage", "Usage and limits"],
-      ["seo", "Google search"],
+      ["seo", "Search visibility"],
     ],
   },
   {
@@ -277,6 +277,13 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
   const showContextRail = mod === "" || SIDE_MODULES.has(mod);
   const [badges, setBadges] = useState<Partial<Badges>>({});
   const [panel, setPanel] = useState<"More" | "Search" | "Account" | null>(null);
+  const searchable = ([
+    ["users", "People", AdminUsers],
+    ["posts", "Posts", AdminPosts],
+    ["events", "Events", AdminEvents],
+    ["venues", "Venues", AdminVenues],
+  ] as const).filter(([slug]) => canOpen(staff.permissions, slug));
+  const searchLabel = searchable.map(([, label]) => label).join(", ");
   const [scope, setScope] = useState("all");
   const [query, setQuery] = useState("");
   useEffect(() => {
@@ -297,6 +304,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
     const nav = tab?.parentElement;
     if (tab && nav) nav.scrollLeft = tab.offsetLeft - nav.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
   }, [mod]);
+  const [filter, setFilter] = useState("");
   const navigation = (
     <nav className="adm-nav" aria-label="All sections">
       {sections.map((s) => {
@@ -324,10 +332,10 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
           <Link className="adm-brand" href="/admin">
             <BrandLogo /> Admin
           </Link>
-          <button className="adm-round adm-find" aria-label="Search admin: people, posts, events and venues" onClick={() => setPanel("Search")}>
+          {searchable.length > 0 && <button className="adm-round adm-find" aria-label={`Search admin: ${searchLabel}`} onClick={() => setPanel("Search")}>
             <Search size={20} />
             <span>Search admin</span>
-          </button>
+          </button>}
         </div>
         <nav className="adm-tabs" aria-label="Shortcuts">
           {tabs.map((s) => (
@@ -345,7 +353,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
           <span className="adm-theme-btn">
             <ThemeToggle />
           </span>
-          <Link
+          {canOpen(staff.permissions, "queue") && <Link
             className="adm-round"
             href="/admin/queue"
             title="Open social and legacy reports"
@@ -353,13 +361,16 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
           >
             <Bell size={20} />
             {badges.openReports != null && badges.openReports > 0 && <b className="adm-count">{badges.openReports}</b>}
-          </Link>
+          </Link>}
           <button className="adm-round" onClick={() => setPanel("Account")} aria-label="Staff account">
             <Avatar user={staff} />
           </button>
         </div>
       </header>
-      <aside className="adm-rail">{navigation}</aside>
+      <aside className="adm-rail">
+        <Button onClick={() => setPanel("More")}>Explore everything</Button>
+        {navigation}
+      </aside>
       <main id="adm-main" className="adm-main" tabIndex={-1}>
         {section && section.items.length > 1 && (
           <nav className={`adm-subnav adm-accent-${section.accent}`} aria-label={section.name}>
@@ -373,6 +384,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
         )}
         <div className={showContextRail ? "adm-body adm-body--side" : "adm-body"}>
           <div className="adm-content">
+            {allowed && !mod && <FirstSteps key={staff.id} staff={staff} explore={() => setPanel("More")} />}
             {allowed && !canChange(staff.permissions, mod) && (
               <p className="adm-note">Your role can look at this page but not change it.</p>
             )}
@@ -398,9 +410,9 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
         </footer>
       </main>
       {panel && (
-        <Modal open onClose={() => setPanel(null)} title={panel}>
+        <Modal open onClose={() => { setPanel(null); setFilter(""); }} title={panel === "More" ? "Explore everything" : panel}>
           {panel === "More" ? (
-            navigation
+            <Directory sections={sections} mod={mod} filter={filter} setFilter={setFilter} />
           ) : panel === "Account" ? (
             <div className="adm-actions">
               <strong>{staff.name}</strong>
@@ -419,9 +431,11 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
                 <input
                   data-autofocus=""
                   name="q"
+                  pattern=".*\S.*"
+                  title="Enter a search term with at least one non-space character."
                   maxLength={100}
-                  aria-label="People, posts, events and venues"
-                  placeholder="People, posts, events and venues"
+                  aria-label={searchLabel}
+                  placeholder={searchLabel}
                   type="search"
                   defaultValue={query}
                   required
@@ -432,30 +446,17 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
               </form>
               {query && (
                 <div key={query}>
-                  <Filter
+                  {searchable.length > 1 && <Filter
                     label="Show results"
                     value={scope}
                     onChange={setScope}
-                    options={[
-                      ["all", "All"],
-                      ["users", "People"],
-                      ["posts", "Posts"],
-                      ["events", "Events"],
-                      ["venues", "Venues"],
-                    ]}
-                  />
-                  <div hidden={scope !== "all" && scope !== "users"}>
-                    <AdminUsers query={query} />
-                  </div>
-                  <div hidden={scope !== "all" && scope !== "posts"}>
-                    <AdminPosts query={query} />
-                  </div>
-                  <div hidden={scope !== "all" && scope !== "events"}>
-                    <AdminEvents query={query} />
-                  </div>
-                  <div hidden={scope !== "all" && scope !== "venues"}>
-                    <AdminVenues query={query} />
-                  </div>
+                    options={[["all", "All"], ...searchable.map(([slug, label]) => [slug, label] as const)]}
+                  />}
+                  {searchable.map(([slug, , Results]) => (
+                    <div key={slug} hidden={scope !== "all" && scope !== slug}>
+                      <Results query={query} />
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -478,4 +479,69 @@ function NotYourRole() {
       </EmptyState>
     </Card>
   );
+}
+
+export function Directory({ sections, mod, filter, setFilter }: {
+  sections: Section[];
+  mod: string;
+  filter: string;
+  setFilter: (value: string) => void;
+}) {
+  const matches = sections.map(({ name, items }) => ({
+    name,
+    items: items.filter(([, label]) => (name + " " + label).toLowerCase().includes(filter.trim().toLowerCase())),
+  })).filter(({ items }) => items.length);
+  return (
+    <nav className="adm-directory" aria-label="All sections">
+      <label>
+        Find a screen
+        <input type="search" data-autofocus="" value={filter} onChange={(event) => setFilter(event.target.value)} />
+      </label>
+      {!matches.length && <p role="status">No screens match. Try a shorter name or clear the search.</p>}
+      {matches.map(({ name, items }) => (
+        <section key={name}>
+          <h3>{name}</h3>
+          {items.map(([slug, label]) => (
+            <a key={slug} href={href(slug)} aria-current={slug === mod ? "page" : undefined}>{label}</a>
+          ))}
+        </section>
+      ))}
+    </nav>
+  );
+}
+
+function FirstSteps({ staff, explore }: { staff: StaffMember; explore: () => void }) {
+  const key = "staff:firstSteps:" + staff.id;
+  const [visible, setVisible] = useState(true);
+  const dismissed = useSyncExternalStore(
+    subscribeToStorage,
+    () => {
+      try { return !!localStorage.getItem(key); } catch { return false; }
+    },
+    () => false,
+  );
+  if (!visible || dismissed) return null;
+  return (
+    <Card pad>
+      <strong>First steps</strong>
+      <p>
+        {canOpen(staff.permissions, "queue")
+          ? "Start in the moderation queue. Open a report and review the evidence before taking action."
+          : "Start with the overview. Choose a section to see the work available to your role."}
+        {" "}Choose Explore everything to find a screen by name.
+      </p>
+      <div className="adm-actions">
+        <Button onClick={explore}>Explore everything</Button>
+        <Button onClick={() => {
+          setVisible(false);
+          try { localStorage.setItem(key, "dismissed"); } catch { /* Dismiss for this visit. */ }
+        }}>Dismiss tips</Button>
+      </div>
+    </Card>
+  );
+}
+
+function subscribeToStorage(update: () => void) {
+  window.addEventListener("storage", update);
+  return () => window.removeEventListener("storage", update);
 }

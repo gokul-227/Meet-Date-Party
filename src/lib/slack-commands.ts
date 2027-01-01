@@ -496,7 +496,7 @@ command("announce end", "", "Take the banner down", async (c) => {
 
 command("seo", "", "Sitemap counts and IndexNow status", async () => kv(":mag: SEO", await seoReport()), { aliases: ["seo status"] });
 
-command("usage", "", "Usage: database size, server disk, SerpApi searches", async () =>
+command("usage", "", "Usage: database size, server disk, event search lookups", async () =>
   ["*Usage*", ...(await usage()).map((u) => `• ${pct(u) >= 90 ? ":red_circle:" : pct(u) >= 70 ? ":large_orange_circle:" : ":large_green_circle:"} ${u.name}: ${u.used} / ${u.limit} ${u.unit} (${pct(u)}%)`)].join("\n"));
 
 // ═════════════════════════ Compliance ═════════════════════════

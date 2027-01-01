@@ -152,7 +152,7 @@ export async function usage(now = new Date()): Promise<UsageItem[]> {
   return [
     { name: "Database size", used: Math.round(Number(size?.bytes ?? 0) / 1048576), limit: DB_LIMIT_MB(), unit: "MB" },
     ...(disk && disk.total > 0 ? [{ name: "Server disk", used: disk.used, limit: disk.total, unit: "GB" }] : []),
-    { name: "SerpApi searches", used: searches, limit: cap || 250, unit: "searches" },
+    { name: "Event search lookups", used: searches, limit: cap || 250, unit: "searches" },
   ];
 }
 

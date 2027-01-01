@@ -1,6 +1,7 @@
 "use client";
 // Trust & content: creator approvals, blocks, posts, comments, outings, communities, event delete.
 import { Button } from "@/components/ui";
+import Link from "next/link";
 import { Can, Head, ListBody, Monogram, Search, Select, Status, Toolbar, useConfirm, useList, when, UserIdentity, type UserCard } from "./kit";
 
 type Creator = { id: string; verification: string; verificationNote: string; category: string; bio: string; updatedAt: string; user: { id: string; username: string; name: string; email: string } };
@@ -9,12 +10,12 @@ export function AdminCreators() {
   const { ask, dialog } = useConfirm(list.reload);
   return (
     <section>
-      <Head title="Creator verification" sub="Creators are auto-approved after the 18+ check unless “Require manual creator approval” is on in Config. Rejecting a creator blocks posting." />
+      <Head title="Creator approvals" sub={<>Creators are approved automatically after the 18+ check unless “Require manual creator approval” is on in <Link href="/admin/config">Configuration</Link>. Rejecting a creator stops them posting.</>} />
       <Toolbar>
         <Search label="Search creators" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
         <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["PENDING", "Pending"], ["APPROVED", "Approved"], ["REJECTED", "Rejected"], ["NOT_SUBMITTED", "Not submitted"], ["", "All"]]} />
       </Toolbar>
-      <ListBody state={list} caption="Creators" cols={["Creator", "Category", "Bio", "Status", "Updated", "Actions"]} empty="No creators in this state."
+      <ListBody state={list} caption="Creators" cols={["Creator", "Category", "Bio", "Status", "Updated", "Actions"]} empty={list.params.status === "PENDING" ? "No creators are waiting for approval." : "No creators with this status."}
         row={(c) => (
           <tr key={c.id}>
             <td><span className="adm-identity"><Monogram label={c.user.name || c.user.username} /><span><strong>{c.user.name}</strong><br /><span className="mdp-muted">@{c.user.username} · {c.user.email}</span></span></span></td>

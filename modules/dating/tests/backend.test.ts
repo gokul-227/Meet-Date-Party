@@ -1096,6 +1096,7 @@ try {
     assert.ok(filtered.pendingPhotos.some(
       (p: any) => p.id === c.photo && p.moderation_status === "approved" && p.model === "fixture",
     ));
+    assert.equal(filtered.hasMorePhotos, false);
   });
   await test("provider-verified subscription lifecycle grants and revokes entitlements idempotently", async () => {
     const price = process.env.STRIPE_PREMIUM_PRICE;

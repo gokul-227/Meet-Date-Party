@@ -7,11 +7,11 @@ import { Empty, Failure, Head, Kpi, Loading, Monogram, Search, Status, Table, To
 
 type Member = { id: string; email: string; status: string; role: string; created_at: string; name: string };
 type Report = { id: string; target_id: string | null; target_name: string | null; target_status: string | null; reporter_name: string | null; reason: string; category: string | null; status: string; created_at: string };
-type Photo = { result?: string; model?: string; scores?: number[]; moderation_status: string; id: string; user_id: string; name: string };
+type Photo = { result?: string; scores?: number[]; moderation_status: string; id: string; user_id: string; name: string };
 type Verification = { id: string; photo_id: string | null; name: string; created_at: string };
 type Held = { id: string; sender_id: string; sender_name: string | null; body: string; terms: string[]; created_at: string };
 type Overview = {
-  users: Member[]; reports: Report[]; pendingPhotos: Photo[]; pendingVerifications: Verification[]; heldMessages?: Held[];
+  users: Member[]; reports: Report[]; pendingPhotos: Photo[]; hasMorePhotos: boolean; pendingVerifications: Verification[]; heldMessages?: Held[];
   stats: { users: number; matches: number; messages: number; reports: number };
 };
 const API = "dating/v1/admin/";
@@ -54,7 +54,14 @@ export function AdminDatingSafety() {
             <Kpi accent="pink" label="Active matches" value={data.stats.matches.toLocaleString("en-GB")} />
             <Kpi accent="purple" label="Messages sent" value={data.stats.messages.toLocaleString("en-GB")} />
           </div>
-          <h2 className="adm-h2">Reports</h2>
+          <nav className="adm-jump" aria-label="On this page">
+            <a href="#dating-reports">Reports ({data.reports.filter((r) => r.status === "open").length} open)</a>
+            <a href="#dating-held">Messages on hold ({data.heldMessages?.length ?? 0})</a>
+            <a href="#dating-verify">Verification ({data.pendingVerifications.length})</a>
+            <a href="#dating-photos">Photo review</a>
+            <a href="#dating-members">Dating members</a>
+          </nav>
+          <h2 className="adm-h2" id="dating-reports">Reports</h2>
           <Table caption="Dating reports" filterBy="Status" head={["Reported member", "Reason", "Reported by", "Received", "Status", "Actions"]}>
             {!data.reports.length ? (
               <tr><td colSpan={6} className="adm-empty-cell"><Empty title="No dating reports">Reports made in dating profiles and chats show up here.</Empty></td></tr>
@@ -78,7 +85,7 @@ export function AdminDatingSafety() {
             ))}
           </Table>
           <Card pad className="adm-overview-card adm-accent-red">
-            <h2>First messages on hold</h2>
+            <h2 id="dating-held">First messages on hold</h2>
             <p className="mdp-muted">Opening messages with blocked words that the sender chose to send anyway. Nothing is delivered until you release it.</p>
             {data.heldMessages?.length ? (
               <ul className="adm-held">
@@ -98,38 +105,9 @@ export function AdminDatingSafety() {
               </ul>
             ) : <p className="mdp-muted">No messages are on hold.</p>}
           </Card>
-          <div className="adm-two">
-            <Card pad className="adm-overview-card adm-accent-orange">
-              <h2>Photos to review</h2>
-              <label>Photo decisions <select value={result} onChange={e=>{filter(e.target.value);page(0)}}>
-                <option value="pending">Awaiting staff</option><option value="forbidden">Priority</option>
-                <option value="doubtful">Doubtful</option><option value="safe">Safe</option>
-              </select></label>
-              {offset>0 && <Button onClick={()=>page(offset-50)}>Previous</Button>}
-              {data.pendingPhotos.length===50 && <Button onClick={()=>page(offset+50)}>Next</Button>}
-              {data.pendingPhotos.length ? (
-                <ul className="adm-photos">
-                  {data.pendingPhotos.map((p) => (
-                    <li key={p.id}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session */}
-                      <img src={photo(p.id)} alt={`Photo added by ${p.name}`} loading="lazy" />
-                      <strong>{p.name}</strong>
-                      <small>{p.moderation_status} · {p.result ?? "Unchecked"} {p.model}
-                        {p.scores && <> · Harmless {Math.round((p.scores[0]+p.scores[2])*100)}% · Explicit {Math.round(Math.max(p.scores[1],p.scores[3])*100)}%</>}
-                      </small>
-                      {canAct && (
-                        <span className="adm-actions">
-                          <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve ${p.name}’s photo?`, path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "approved" }, label: "Approve" })}>Approve</Button>
-                          <Button size="sm" onClick={() => ask({ title: `Reject ${p.name}’s photo?`, text: "Other members will not see it.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "rejected" }, danger: true, label: "Reject" })}>Reject</Button>
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="mdp-muted">No photos are waiting.</p>}
-            </Card>
+          <div className="adm-stack">
             <Card pad className="adm-overview-card adm-accent-teal">
-              <h2>Verification requests</h2>
+              <h2 id="dating-verify">Verification requests</h2>
               {data.pendingVerifications.length ? (
                 <ul className="adm-photos">
                   {data.pendingVerifications.map((v) => (
@@ -149,12 +127,53 @@ export function AdminDatingSafety() {
                 </ul>
               ) : <p className="mdp-muted">No requests are waiting. Members ask for verification on the dating safety page.</p>}
             </Card>
+            <Card pad className="adm-overview-card adm-accent-orange">
+              <h2 id="dating-photos">Photo review</h2>
+              <p className="mdp-muted">Start with Awaiting staff. Other filters include past decisions.</p>
+              <label>Photo decisions <select value={result} onChange={e=>{filter(e.target.value);page(0)}}>
+                <option value="pending">Awaiting staff</option><option value="forbidden">Priority</option>
+                <option value="doubtful">Doubtful</option><option value="safe">Safe</option>
+              </select></label>
+              {loading ? <p role="status">Loading photos…</p> : (
+                <>
+                  {data.pendingPhotos.length > 0 && (
+                    <p role="status">Photos {offset + 1}–{offset + data.pendingPhotos.length}</p>
+                  )}
+                  {offset>0 && <Button onClick={()=>page(offset-50)}>Previous</Button>}
+                  {data.hasMorePhotos && <Button onClick={()=>page(offset+50)}>Next</Button>}
+                  {data.pendingPhotos.length ? (
+                    <ul className="adm-photos">
+                      {data.pendingPhotos.map((p) => (
+                        <li key={p.id}>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session */}
+                          <img src={photo(p.id)} alt={`Photo added by ${p.name}`} loading="lazy" />
+                          <strong>{p.name}</strong>
+                          <small>{words(p.moderation_status)} · {p.result === "forbidden" ? "Priority" : words(p.result ?? "unchecked")}
+                            {p.scores?.length === 4 && <> · Harmless {Math.round((p.scores[0]+p.scores[2])*100)}% · Explicit {Math.round(Math.max(p.scores[1],p.scores[3])*100)}%</>}
+                          </small>
+                          {canAct && (
+                            <span className="adm-actions">
+                              <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve ${p.name}’s photo?`, text: "This clears the photo for display on their dating profile.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "approved" }, label: "Approve" })}>Approve</Button>
+                              <Button size="sm" onClick={() => ask({ title: `Reject ${p.name}’s photo?`, text: "Other members will not see it.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "rejected" }, danger: true, label: "Reject" })}>Reject</Button>
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="mdp-muted" role="status">
+                    {offset > 0 ? "No more photos. Choose Previous to go back."
+                      : result === "pending" ? "No photos are waiting."
+                      : "No photos match this filter. Choose Awaiting staff to check the queue."}
+                  </p>}
+                </>
+              )}
+            </Card>
           </div>
         </>
       )}
       {!error && (
         <>
-          <h2 className="adm-h2">Dating members</h2>
+          <h2 className="adm-h2" id="dating-members">Dating members</h2>
           <Toolbar><Search value={search} onChange={setSearch} label="Search dating members by name" /></Toolbar>
           <Table search={false} caption="Dating members" head={["Member", "Joined dating", "Status", "Actions"]}>
             {loading || !data?.users.length ? (
