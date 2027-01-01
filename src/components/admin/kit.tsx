@@ -171,13 +171,14 @@ function moduleMeta(title: string): { Icon: typeof Activity; accent: Accent } {
   return { Icon: Activity, accent: "blue" };
 }
 
-export function Head({ title, children, sub, accent }: { title: string; sub?: React.ReactNode; accent?: Accent; children?: React.ReactNode }) {
+/** Page head; `compact` drops the banner art for work screens where the list must start near the top. */
+export function Head({ title, children, sub, accent, compact = false }: { title: string; sub?: React.ReactNode; accent?: Accent; children?: React.ReactNode; compact?: boolean }) {
   const meta = moduleMeta(title);
   const Icon = meta.Icon;
   const tone = accent ?? meta.accent;
   return (
-    <header className={`mdp-page-head adm-head adm-accent-${tone}`}>
-      <span className="adm-head__art" aria-hidden="true"><Icon size={128} strokeWidth={1.4} /></span>
+    <header className={`mdp-page-head adm-head adm-accent-${tone}${compact ? " adm-head--compact" : ""}`}>
+      {!compact && <span className="adm-head__art" aria-hidden="true"><Icon size={128} strokeWidth={1.4} /></span>}
       <div className="adm-title-group">
         <span className="adm-title-icon" aria-hidden="true"><Icon size={22} /></span>
         <div>

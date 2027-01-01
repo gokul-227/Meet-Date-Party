@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile, unlink } from "node:fs/promises";
+import { readFile, unlink, writeFile } from "node:fs/promises";
 import pg from "pg";
 import sharp from "sharp";
 import WebSocket from "ws";
@@ -211,6 +211,15 @@ try {
     const r = await req("GET", "/media/" + a.photo, undefined, b.cookie);
     assert.equal(r.statusCode, 200);
     assert.match(r.headers["content-type"] as string, /image\/webp/);
+    // A photo row whose file is gone answers "unavailable", not a server error.
+    const { storage_key } = (await query("SELECT storage_key FROM profile_photos WHERE id=$1", [a.photo])).rows[0];
+    const bytes = await readFile(".data/media/" + storage_key);
+    await unlink(".data/media/" + storage_key);
+    try {
+      assert.equal((await req("GET", "/media/" + a.photo, undefined, a.cookie)).statusCode, 404);
+    } finally {
+      await writeFile(".data/media/" + storage_key, bytes);
+    }
     assert.equal(
       (await req("DELETE", "/profile/photos/" + a.photo, undefined, b.cookie))
         .statusCode,

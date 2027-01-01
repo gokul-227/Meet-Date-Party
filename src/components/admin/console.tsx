@@ -363,8 +363,11 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
             <Bell size={20} />
             {badges.openReports != null && badges.openReports > 0 && <b className="adm-count">{badges.openReports}</b>}
           </Link>}
-          <button className="adm-round" onClick={() => setPanel("Account")} aria-label="Staff account">
-            <Avatar user={staff} />
+          <button className="adm-round" onClick={() => setPanel("Account")}>
+            <span className="adm-sr">Staff account</span>
+            <span aria-hidden="true">
+              <Avatar user={staff} />
+            </span>
           </button>
         </div>
       </header>
