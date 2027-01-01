@@ -503,9 +503,40 @@ export default function Experience({
                         {c.author.hasPage ? <Link href={"/" + c.author.username}>{c.author.name}</Link> : <b>{c.author.name}</b>}
                         {c.body}
                       </div>
+                      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>
                       <time className="post-comment__time" dateTime={String(c.createdAt)}>
                         {timeAgo(c.createdAt)}
                       </time>
+                      {me && me.id !== c.author.id && (
+                        <Button variant="ghost" size="sm" onClick={(event) => {
+                          const input = event.currentTarget.closest("section")?.querySelector<HTMLInputElement>("input[name=comment]");
+                          if (!input) return;
+                          const prefix = "@" + c.author.username + " ";
+                          if (!input.value.startsWith(prefix) && prefix.length + input.value.length <= input.maxLength)
+                            input.value = prefix + input.value;
+                          input.focus();
+                          input.scrollIntoView({ block: "center" });
+                        }}>Reply</Button>
+                      )}
+                      {me?.id === c.author.id && (
+                        <Button variant="ghost" size="sm" onClick={async () => {
+                          if (!(await confirm({
+                            title: "Delete your comment?",
+                            message: "This removes it for everyone and cannot be undone.",
+                            confirmLabel: "Delete comment",
+                            danger: true,
+                          }))) return;
+                          try {
+                            const result = await api<{ removed: boolean }>(withAdult("posts/" + p.id + "/comments/" + c.id + "/delete"), {});
+                            patchPost(p.id, (x) => ({ ...x, commentCount: Math.max(0, x.commentCount - 1) }));
+                            await loadComments();
+                            toast(result.removed ? "Comment deleted." : "Comment already removed.", "success");
+                          } catch (error) {
+                            toast((error as Error).message, "error");
+                          }
+                        }}>Delete</Button>
+                      )}
+                      </div>
                     </div>
                   </div>
                 ))}
