@@ -651,7 +651,7 @@ export default function Experience({
       )}
       {(route === "/creator" || route.startsWith("/creator/")) && <StudioHead route={route} creator={isCreator} />}
       {(route === "/explore" || route === "/creators") && (!error || creators.length > 0) && (
-        <CreatorsPage creators={creators} loading={busy} explore={route === "/explore"} />
+        <CreatorsPage creators={creators} loading={busy} />
       )}
       {busy && !["/home", "/feed", "/bookmarks"].includes(route) && !accountPage && !redesigned && (
         <div role="status" aria-label="Loading">

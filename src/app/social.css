@@ -1900,3 +1900,20 @@ body.mdp-noscroll {
 .mdp-pop__everything:hover { background: color-mix(in srgb, var(--brand-soft) 80%, var(--brand) 8%); }
 .mdp-pop__everything span { display: grid; }
 .mdp-pop__everything small { color: var(--text-2); font-size: var(--fs-meta); }
+
+/* Inbox panel: every way to talk, one tap from the message icon. */
+.mdp-doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 8px 12px; }
+.mdp-doors a { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 92px; padding: 10px 4px 8px; border-radius: 18px; font-size: 14px; font-weight: 700; text-align: center; color: var(--text-1); text-decoration: none; }
+.mdp-doors a > span { --hue: var(--cat-pink-grad); display: grid; place-items: center; width: 52px; height: 52px; border-radius: 18px; color: #fff; background: var(--hue); transition: transform .2s ease-out; }
+.mdp-doors [data-tone="violet"] > span { --hue: var(--cat-violet-grad); }
+.mdp-doors [data-tone="orange"] > span { --hue: var(--cat-orange-grad); }
+.mdp-doors a:hover { background: var(--surface-hover); }
+.mdp-doors a:hover > span { transform: translateY(-2px) scale(1.06); }
+.mdp-pop__label { margin: 0; padding: 4px 16px 8px; font-size: 15px; font-weight: 750; }
+.mdp-module__group { margin: 14px 0 2px; padding: 0 8px; font-size: 14px; font-weight: 750; color: var(--text-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .mdp-doors a { animation: mdp-door-in .32s cubic-bezier(.2, .8, .3, 1) backwards; }
+  .mdp-doors a:nth-child(2) { animation-delay: .05s; }
+  .mdp-doors a:nth-child(3) { animation-delay: .1s; }
+  @keyframes mdp-door-in { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+}

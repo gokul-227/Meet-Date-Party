@@ -26,6 +26,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     title: "Meet people",
     intro: "Go out with others, join groups, or date if you want to.",
     items: [
+      { label: "Meet people", href: "/people", icon: "users-round", what: "Dating, going out, communities and networking on one page." },
       { label: "Go together", href: "/go-together", icon: "handshake", what: "Join an open outing or ask someone going to the same event.", account: true },
       { label: "Communities", href: "/communities", icon: "users", what: "Local groups with posts, events, members and a group chat." },
       { label: "Your groups", href: "/groups", icon: "users-round", what: "The communities you joined, with their latest activity.", account: true },

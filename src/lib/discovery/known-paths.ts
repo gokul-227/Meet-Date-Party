@@ -16,6 +16,7 @@ const SHAPES: Record<string, Shape[]> = {
   artists: [[], [ANY]],
   invite: [[]],
   everything: [[]],
+  people: [[]],
 };
 
 /** True when the module renders this path, or when the head is not one this table governs. */

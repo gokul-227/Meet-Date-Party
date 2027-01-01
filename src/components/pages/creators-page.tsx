@@ -6,7 +6,7 @@ import { creatorCoverPath, wideCover } from "@/lib/media/covers";
 import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BadgeCheck, CalendarDays, Compass, Search, Store, Users, UsersRound } from "lucide-react";
+import { BadgeCheck, Search, Users } from "lucide-react";
 import type { Creator } from "@/lib/types";
 import { SuggestedCommunities, SuggestedEvents } from "../suggestions";
 import { Avatar, Card, Chip, EmptyState, ListSkeleton, PillRow } from "../ui";
@@ -15,8 +15,8 @@ import "@/app/detail-pages.css";
 
 const BASE_CATEGORIES = ["Art & design", "Photography", "Music", "Wellness", "Food"];
 
-/** /creators and /explore: searchable creator grid with category chips. /explore adds shortcuts to the rest of the app. */
-export function CreatorsPage({ creators, loading, explore = false }: { creators: Creator[]; loading: boolean; explore?: boolean }) {
+/** /creators and /explore: searchable creator grid with category chips. Both addresses open the same page. */
+export function CreatorsPage({ creators, loading }: { creators: Creator[]; loading: boolean }) {
   const params = useSearchParams();
   // Seeded from ?q= on mount; the route change remounts this component, so no effect is needed.
   const [q, setQ] = useState(() => params.get("q") ?? "");
@@ -34,25 +34,13 @@ export function CreatorsPage({ creators, loading, explore = false }: { creators:
       <Card pad className="pg-head">
         <div className="pg-head__row">
           <span className="pg-head__icon" aria-hidden="true">
-            {explore ? <Compass size={22} /> : <Users size={22} />}
+            <Users size={22} />
           </span>
           <div>
-            <h1>{explore ? "Explore" : "Creators"}</h1>
-            <p>
-              {explore
-                ? "Creators to follow, plus what's on around you."
-                : "Find people who make things you love, then follow their updates."}
-            </p>
+            <h1>Creators</h1>
+            <p>Follow people who make things you love.</p>
           </div>
         </div>
-        {explore && (
-          <nav className="pg-shortcuts" aria-label="Explore more">
-            <Link href="/events"><CalendarDays size={18} aria-hidden="true" /> Events</Link>
-            <Link href="/venues"><Store size={18} aria-hidden="true" /> Places</Link>
-            <Link href="/communities"><UsersRound size={18} aria-hidden="true" /> Communities</Link>
-            <Link href="/discover/search"><Search size={18} aria-hidden="true" /> Search everything</Link>
-          </nav>
-        )}
         <label className="pg-search">
           <Search size={18} aria-hidden="true" />
           <span className="pg-sr">Search creators</span>

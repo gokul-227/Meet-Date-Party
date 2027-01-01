@@ -15,6 +15,7 @@ const HEADINGS: [RegExp, string][] = [
   [/^\/subscriptions(\/|$)/, "Subscriptions"],
   [/^\/invite(\/|$)/, "Invite friends"],
   [/^\/dating(\/|$)/, "Dating"],
+  [/^\/people$/, "Meet people"],
   [/^\/everything$/, "Explore everything"],
 ];
 

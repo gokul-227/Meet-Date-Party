@@ -3,7 +3,7 @@
 // events hub) instead of the general shortcuts, so the content gets the full width. The general list stays one click
 // away under "All of Meet-Date-Party", and phones and tablets get the same links as a scrolling row above the page.
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BarChart3,
   Bell,
@@ -26,10 +26,15 @@ import {
   Martini,
   MessageCircle,
   MessagesSquare,
-  Moon,
   Music2,
   Plus,
   Search,
+  Heart,
+  Star,
+  Store,
+  Clapperboard,
+  Sparkles,
+  UserPlus,
   Settings,
   ShieldCheck,
   SunMoon,
@@ -45,7 +50,8 @@ import { CategoryGlyph } from "./category-icons";
 import { useRequireAuth } from "./auth-gate";
 import { OUTING_KIND_LABELS } from "./discovery/outing-kinds";
 
-type Item = { href: string; label: string; icon: LucideIcon };
+/** `group` starts a named group in the desktop menu; the phone row shows every item in the same order. */
+type Item = { href: string; label: string; icon: LucideIcon; group?: string };
 export type ShellModule = {
   id: string;
   title: string;
@@ -66,10 +72,16 @@ const EVENTS: ShellModule = {
   title: "Events",
   items: [
     { href: "/events", label: "All events", icon: CalendarDays },
-    { href: "/events/tickets", label: "Your events", icon: Ticket },
+    { href: "/discover", label: "What's on", icon: Compass },
+    { href: "/events/tickets", label: "Your events", icon: Ticket, group: "Your plans" },
     { href: "/events/calendar", label: "Calendar", icon: CalendarRange },
-    { href: "/go-together", label: "Go together", icon: Handshake },
     { href: "/saved", label: "Saved", icon: Bookmark },
+    { href: "/nightlife", label: "Nightlife", icon: Music2, group: "Places" },
+    { href: "/nightlife/clubs", label: "Clubs and bars", icon: Martini },
+    { href: "/venues", label: "Places map", icon: MapPin },
+    { href: "/venues/favorites", label: "Saved places", icon: Bookmark },
+    { href: "/cities", label: "Cities", icon: Globe2 },
+    { href: "/organizers", label: "Organisers", icon: Store },
   ],
   create: { href: "/events/new", label: "Create new event" },
   createMore: { href: "/events/import", label: "Add many events", hint: "Connect a calendar, upload a file or paste a table" },
@@ -79,30 +91,31 @@ const EVENTS: ShellModule = {
     items: POPULAR_EVENT_TYPES.map((slug) => ({ href: `/events?category=${slug}`, label: EVENT_CATEGORIES.find(([s]) => s === slug)![1], category: slug })),
   },
 };
+/** Places, nightlife and cities: the Events menu, with "Add a place" as the thing to create. */
 const PLACES: ShellModule = {
-  id: "places",
-  title: "Discover",
-  items: [
-    { href: "/discover", label: "What's on", icon: Compass },
-    { href: "/venues", label: "Places map", icon: MapPin },
-    { href: "/nightlife", label: "Nightlife", icon: Music2 },
-    { href: "/nightlife/clubs", label: "Clubs and bars", icon: Martini },
-    { href: "/cities", label: "Cities", icon: Globe2 },
-    { href: "/venues/favorites", label: "Saved places", icon: Bookmark },
-    { href: "/discover/search", label: "Search", icon: Search },
-  ],
+  ...EVENTS,
   create: { href: "/venues/new", label: "Add a place" },
-  search: { action: "/discover/search", placeholder: "Search events, places, people" },
+  createMore: undefined,
+  categories: undefined,
+  search: { action: "/discover/search", placeholder: "Search events and places" },
+};
+const PEOPLE: ShellModule = {
+  id: "people",
+  title: "People",
+  items: [
+    { href: "/people", label: "Meet people", icon: Users },
+    { href: "/dating/discover", label: "Dating", icon: Heart },
+    { href: "/go-together", label: "Go together", icon: Handshake },
+    { href: "/go-together/settings", label: "Who can ask you", icon: LockKeyhole },
+    { href: "/communities", label: "Communities", icon: UsersRound, group: "Groups" },
+    { href: "/groups", label: "Your groups", icon: MessagesSquare },
+    { href: "/networking", label: "Networking", icon: BriefcaseBusiness },
+    { href: "/invite", label: "Invite friends", icon: UserPlus, group: "Your friends" },
+  ],
+  create: { href: "/go-together/new", label: "Plan an outing" },
 };
 const COMMUNITIES: ShellModule = {
-  id: "communities",
-  title: "Communities",
-  items: [
-    { href: "/communities", label: "Discover", icon: Compass },
-    { href: "/groups", label: "Your groups", icon: UsersRound },
-    { href: "/networking", label: "Networking", icon: BriefcaseBusiness },
-    { href: "/chats", label: "Group chats", icon: MessagesSquare },
-  ],
+  ...PEOPLE,
   create: { href: "/communities/new", label: "Create community" },
   search: { action: "/communities", placeholder: "Search communities" },
   categories: {
@@ -111,33 +124,58 @@ const COMMUNITIES: ShellModule = {
   },
 };
 const TOGETHER: ShellModule = {
-  id: "together",
-  title: "Go together",
-  items: [
-    { href: "/go-together", label: "Tonight and outings", icon: Moon },
-    { href: "/go-together/settings", label: "Profile and privacy", icon: LockKeyhole },
-    { href: "/chats", label: "Group chats", icon: MessagesSquare },
-    { href: "/saved", label: "Saved", icon: Bookmark },
-  ],
-  create: { href: "/go-together/new", label: "Create outing" },
+  ...PEOPLE,
   categories: {
     title: "Kinds of outing",
     items: Object.entries(OUTING_KIND_LABELS).map(([k, v]) => ({ href: `/go-together?kind=${k}`, label: v, category: k })),
   },
 };
-const STUDIO: ShellModule = {
-  id: "studio",
-  title: "Creator studio",
+const CREATOR_ITEMS: Item[] = [
+  { href: "/explore", label: "Discover creators", icon: Star },
+  { href: "/videos", label: "Videos", icon: Clapperboard },
+];
+const CREATOR_YOURS: Item[] = [
+  { href: "/subscriptions", label: "Your subscriptions", icon: CreditCard },
+  { href: "/bookmarks", label: "Saved posts", icon: Bookmark },
+];
+const VISITOR_CREATORS: ShellModule = { id: "creators", title: "Creators", items: CREATOR_ITEMS };
+/** Every member can post; the studio opens once they have a creator page. */
+const CREATORS: ShellModule = {
+  id: "creators",
+  title: "Creators",
   items: [
-    { href: "/creator/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/creator/posts", label: "Posts", icon: FileText },
+    ...CREATOR_ITEMS,
+    ...CREATOR_YOURS,
+    { href: "/creator/posts", label: "Your posts", icon: FileText, group: "Create" },
+    { href: "/creator/settings", label: "Become a creator", icon: Sparkles },
+  ],
+  create: { href: "/creator/posts/new", label: "Write a post" },
+};
+const STUDIO: ShellModule = {
+  id: "creators",
+  title: "Creators",
+  items: [
+    ...CREATOR_ITEMS,
+    ...CREATOR_YOURS,
+    { href: "/creator/dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Creator studio" },
+    { href: "/creator/posts", label: "Your posts", icon: FileText },
     { href: "/creator/subscribers", label: "Subscribers", icon: Users },
     { href: "/creator/earnings", label: "Earnings", icon: DollarSign },
     { href: "/creator/analytics", label: "Analytics", icon: BarChart3 },
     { href: "/creator/messages", label: "Messages", icon: MessageCircle },
-    { href: "/creator/settings", label: "Settings", icon: Settings },
+    { href: "/creator/settings", label: "Creator profile", icon: Settings },
   ],
-  create: { href: "/creator/posts/new", label: "Create post" },
+  create: { href: "/creator/posts/new", label: "Write a post" },
+};
+/** The Inbox opens from the message icon at the top; this row switches between its parts. */
+export const INBOX: ShellModule = {
+  id: "inbox",
+  title: "Inbox",
+  items: [
+    { href: "/messages", label: "Messages", icon: MessageCircle },
+    { href: "/chats", label: "Group chats", icon: MessagesSquare },
+    { href: "/dating/messages", label: "Dating chats", icon: Heart },
+  ],
 };
 const SETTINGS: ShellModule = {
   id: "settings",
@@ -155,14 +193,16 @@ const SETTINGS: ShellModule = {
 };
 
 /** The section menu for a route, or null when the page keeps the general shortcuts. */
-export function moduleFor(route: string, isCreator: boolean): ShellModule | null {
-  const [head] = route.split("/").filter(Boolean);
-  if (head === "events" || head === "organizers" || head === "artists" || head === "saved" || head === "bookmarks") return EVENTS;
+export function moduleFor(route: string, isCreator: boolean, signedIn = true): ShellModule | null {
+  const [head, second] = route.split("/").filter(Boolean);
+  if (head === "events" || head === "organizers" || head === "artists" || head === "saved") return EVENTS;
   if (head === "discover" || head === "venues" || head === "nightlife" || head === "cities") return PLACES;
-  if (head === "communities" || head === "groups" || head === "networking") return COMMUNITIES;
+  if (head === "communities" || head === "groups") return COMMUNITIES;
   if (head === "go-together" || head === "outings") return TOGETHER;
-  // People who are not creators yet only have the application page, so they keep the general shortcuts.
-  if (head === "creator" && isCreator) return STUDIO;
+  if (head === "people" || head === "networking" || head === "invite") return PEOPLE;
+  if (head === "explore" || head === "creators" || head === "videos" || head === "subscriptions" || head === "bookmarks" || (head === "creator" && second !== "messages"))
+    return !signedIn ? VISITOR_CREATORS : isCreator ? STUDIO : CREATORS;
+  if (head === "messages" || head === "chats" || head === "creator") return INBOX;
   if (head === "settings") return SETTINGS;
   return null;
 }
@@ -232,12 +272,15 @@ export function ModuleNav({ m, route, signedIn }: { m: ShellModule; route: strin
       )}
       <nav aria-label={m.title + " menu"} className="mdp-shortcuts">
         {m.items.map((i) => (
-          <ItemLink key={i.href} i={i} on={i.href === active} className="mdp-shortcut">
-            <span className="mdp-ico" aria-hidden="true">
-              <i.icon size={20} />
-            </span>
-            <span className="mdp-shortcut__label">{i.label}</span>
-          </ItemLink>
+          <Fragment key={i.href}>
+            {i.group && <h3 className="mdp-module__group">{i.group}</h3>}
+            <ItemLink i={i} on={i.href === active} className="mdp-shortcut">
+              <span className="mdp-ico" aria-hidden="true">
+                <i.icon size={20} />
+              </span>
+              <span className="mdp-shortcut__label">{i.label}</span>
+            </ItemLink>
+          </Fragment>
         ))}
       </nav>
       {m.create && <CreateLink create={m.create} signedIn={signedIn} className="ui-btn ui-btn--soft mdp-module__create" />}
