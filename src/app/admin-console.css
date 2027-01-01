@@ -2122,3 +2122,23 @@ html[data-scheme="dark"] .adm-kpi2 {
   background: repeating-linear-gradient(135deg, var(--surface-2) 0 10px, var(--surface-3) 10px 20px);
 }
 .adm-photo-missing svg { color: var(--cat-pink-fg); }
+
+/* ---- Design standard 108, staff side: each section in its full colour. --adm-fill always carries white text. ---- */
+:root:root .adm-shell .adm-head { min-height: 190px; align-items: end; padding: 32px; overflow: hidden; border: 0; border-radius: var(--radius-hero); color: var(--on-brand); background: var(--adm-fill); }
+:root:root .adm-shell .adm-head :is(h1, h2, p, small) { color: var(--on-brand); }
+:root:root .adm-shell .adm-head h1 { font-size: clamp(32px, 3.6vw, 52px); font-weight: 800; line-height: 1; letter-spacing: var(--tracking-display); }
+:root:root .adm-shell .adm-head p { font-size: 17px; }
+:root:root .adm-shell .adm-head__art { color: rgb(255 255 255 / .2); background: none; }
+:root:root .adm-shell .adm-kpi2 { min-height: 148px; border: 0; border-radius: 24px; padding: 20px; color: var(--on-brand); background: var(--adm-fill); }
+:root:root .adm-shell .adm-kpi2::before { display: none; }
+:root:root .adm-shell .adm-kpi2 :is(.adm-kpi2-label, .adm-kpi2-value, .adm-kpi2-hint) { color: var(--on-brand); }
+:root:root .adm-shell .adm-kpi2-value { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+:root:root .adm-shell .adm-kpi2-icon { color: var(--on-brand); background: rgb(255 255 255 / .2); box-shadow: none; }
+:root:root .adm-shell .ui-card { border-radius: 24px; }
+/* Staff lists: a calm field instead of a party photo. */
+:root:root .adm-shell .ui-empty:not(.ui-error) { min-height: 220px; background: var(--cat-violet-grad); }
+/* Top shortcuts carry their name where there is room. */
+@media (min-width: 1180px) {
+  :root:root .adm-shell .adm-tabs > a { width: auto; gap: 8px; padding-inline: 14px; display: inline-flex; align-items: center; }
+  :root:root .adm-shell .adm-tabs > a > span { display: inline; position: static; width: auto; height: auto; clip: auto; clip-path: none; overflow: visible; font-size: 15px; font-weight: 600; white-space: nowrap; }
+}
