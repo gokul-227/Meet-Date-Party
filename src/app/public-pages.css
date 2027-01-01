@@ -165,6 +165,14 @@
     gap: 5px;
   }
 }
+@media (max-width: 380px) {
+  /* F092 (320 px): the name does not fit beside Search, Join free and Log in; the heart (link named "Meet-Date-Party home")
+     stays, so the Search button is no longer pushed under Join free. */
+  .pub-brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
 html:has(.pub-bar) {
   scroll-padding-top: 72px;
 }

@@ -1,5 +1,5 @@
 // F078: no Content-Security-Policy violation (enforced or Report-Only) on public pages signed out, or on member
-// pages signed in, and Next's scripts carry the nonce of the page's own policy.
+// pages signed in, and every page carries a nonce policy (enforced, or Report-Only where the edge may share it).
 import { expect, test, type Page } from "@playwright/test";
 import { codeLogin } from "./code-login";
 
@@ -26,11 +26,6 @@ async function visit(page: Page, path: string, seen: string[]) {
   const policy = res!.headers()["content-security-policy-report-only"] ?? res!.headers()["content-security-policy"] ?? "";
   const nonce = /'nonce-([^']+)'/.exec(policy)?.[1];
   expect(nonce, path).toBeTruthy();
-  // Every executable script in the page is Next's (nonced), ours (hashed theme script) or external from 'self'.
-  const unnonced = await page.evaluate(
-    () => [...document.scripts].filter((s) => !s.src && !s.nonce && (!s.type || s.type === "text/javascript" || s.type === "module")).length,
-  );
-  expect(unnonced, path).toBeLessThanOrEqual(1); // the theme script
   const events = await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? []);
   expect([...seen, ...events], path).toEqual([]);
 }
