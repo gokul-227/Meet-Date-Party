@@ -1,5 +1,6 @@
 "use client";
 // "Explore everything": every feature on one page, grouped by the job it does (data: src/lib/feature-map.ts).
+import { HeadArt } from "@/components/artwork/head-art";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -19,6 +20,9 @@ const ICONS: Record<string, LucideIcon> = {
   "calendar-plus": CalendarPlus, "file-up": FileUp, "pin-plus": MapPinPlus, store: Store, pen: PenSquare, sparkles: Sparkles,
   settings: Settings, lock: LockKeyhole, shield: ShieldCheck, help: HelpCircle, flag: Flag, "life-buoy": LifeBuoy,
 };
+
+/** Each group keeps one category colour on every visit (tokens --cat-*). */
+const TONES: Record<string, string> = { find: "pink", people: "violet", plans: "orange", talk: "blue", create: "amber", account: "green" };
 
 export function EverythingPage({ signedIn }: { signedIn: boolean }) {
   const [q, setQ] = useState("");
@@ -62,6 +66,7 @@ export function EverythingPage({ signedIn }: { signedIn: boolean }) {
             </a>
           ))}
         </nav>
+        <HeadArt name="party" priority />
       </Card>
       <p className="evr-count" role="status">
         {needle ? (count ? `${count} ${count === 1 ? "feature matches" : "features match"} “${q.trim()}”` : "") : ""}
@@ -78,7 +83,7 @@ export function EverythingPage({ signedIn }: { signedIn: boolean }) {
         </Card>
       )}
       {groups.map((g) => (
-        <Card key={g.id} pad className="evr-group" aria-labelledby={`evr-${g.id}`}>
+        <Card key={g.id} pad className="evr-group" data-tone={TONES[g.id] ?? "pink"} aria-labelledby={`evr-${g.id}`}>
           <h2 id={`evr-${g.id}`}>
             <span id={g.id} className="evr-anchor" />
             {g.title}

@@ -1,6 +1,7 @@
 "use client";
 /* Covers are authenticated no-store media; skip next/image caching. */
 /* eslint-disable @next/next/no-img-element */
+import { HeadArt } from "@/components/artwork/head-art";
 import { creatorCoverPath, wideCover } from "@/lib/media/covers";
 import Link from "next/link";
 import { useState } from "react";
@@ -64,6 +65,7 @@ export function CreatorsPage({ creators, loading, explore = false }: { creators:
             </Chip>
           ))}
         </PillRow>
+        <HeadArt name="party" priority />
       </Card>
       {loading && !creators.length ? (
         <Card pad>

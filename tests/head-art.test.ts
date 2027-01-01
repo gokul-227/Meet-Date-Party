@@ -73,3 +73,11 @@ it("no browser disclosure triangles: summaries get the product chevron", () => {
   expect(css).toContain(":where(summary)::-webkit-details-marker { display: none; }");
   expect(css).toMatch(/:where\(summary\):not\(:has\(svg\)\)::after \{[^}]*--icon-chevron/);
 });
+
+it("Explore everything: each group has its own category colour; 404 shows a drawing", () => {
+  const src = readFileSync("src/components/everything/everything.tsx", "utf8");
+  expect(src).toContain("data-tone={TONES[g.id]");
+  const css = readFileSync("src/components/everything/everything.css", "utf8");
+  for (const t of ["pink", "orange", "violet", "blue", "green", "amber"]) expect(css).toContain(`[data-tone="${t}"] .evr-item__ico`);
+  expect(readFileSync("src/app/not-found.tsx", "utf8")).toContain('className="recovery-art"');
+});

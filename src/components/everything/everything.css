@@ -57,3 +57,11 @@
 .fst__step strong::before { content: counter(fst) ". "; color: var(--brand-text); }
 .fst__step span { color: var(--text-2); font-size: var(--fs-meta); }
 .fst__all { justify-self: start; color: var(--brand-text); font-weight: var(--fw-semibold); font-size: var(--fs-meta); }
+
+/* Group colours: soft tile + strong icon from the six category tokens (icon 3:1+, both themes). */
+.evr-group[data-tone="pink"] .evr-item__ico { background: var(--cat-pink-soft); color: var(--cat-pink-fg); }
+.evr-group[data-tone="orange"] .evr-item__ico { background: var(--cat-orange-soft); color: var(--cat-orange-fg); }
+.evr-group[data-tone="violet"] .evr-item__ico { background: var(--cat-violet-soft); color: var(--cat-violet-fg); }
+.evr-group[data-tone="blue"] .evr-item__ico { background: var(--cat-blue-soft); color: var(--cat-blue-fg); }
+.evr-group[data-tone="green"] .evr-item__ico { background: var(--cat-green-soft); color: var(--cat-green-fg); }
+.evr-group[data-tone="amber"] .evr-item__ico { background: var(--cat-amber-soft); color: var(--cat-amber-fg); }
