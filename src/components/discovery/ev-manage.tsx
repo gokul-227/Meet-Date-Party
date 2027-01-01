@@ -1,5 +1,6 @@
 "use client";
 // Organizer tools: /events/:slug/manage, /events/:slug/check-in, /organizers/:slug/dashboard.
+import { HeadArt } from "@/components/artwork/head-art";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Clock3, Gauge, ScanLine, Star, UserCheck, Users, type LucideIcon } from "lucide-react";
@@ -81,6 +82,7 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
             Check-in
           </Link>
         </nav>
+        <HeadArt name="events" priority />
       </header>
       <div className="ev-tabs ev-tabs-light" role="tablist">
         {(["overview", "guests", "invites", "edit"] as const).map((t) => (
@@ -417,6 +419,7 @@ export function OrganizerDashboard({ slug, me }: ModuleProps & { slug: string })
             New event
           </Link>
         </nav>
+        <HeadArt name="events" priority />
       </header>
       {edit && (
         <form

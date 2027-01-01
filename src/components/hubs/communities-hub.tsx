@@ -1,4 +1,5 @@
 "use client";
+import { HeadArt } from "@/components/artwork/head-art";
 import "./hubs.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -271,6 +272,7 @@ export function CommunitiesHub({
                 </Link>
               </div>
             </div>
+            <HeadArt name="people" priority />
           </header>
 
           <div className="hub-controls">

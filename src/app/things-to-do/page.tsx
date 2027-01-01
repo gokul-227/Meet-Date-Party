@@ -1,4 +1,5 @@
 // /things-to-do: hub listing every city with an indexable "things to do" page and its top topics.
+import { HeadArt } from "@/components/artwork/head-art";
 import Link from "./guide-link";
 import type { Metadata } from "next";
 import { CalendarDays, MapPin } from "lucide-react";
@@ -76,6 +77,7 @@ export default async function Page() {
           Find a city
         </Link>
         </div>
+        <HeadArt name="city" priority />
       </header>
       <nav className="ttd-moods" aria-label="Browse events by type">
         {MOODS.map(([href, topic, label]) => (

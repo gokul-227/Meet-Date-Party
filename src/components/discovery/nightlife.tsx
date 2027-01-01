@@ -1,6 +1,7 @@
 "use client";
 // /nightlife: dark city guide (RA-inspired layout, original design). /nightlife/clubs reuses the venue search,
 // /nightlife/clubs/:slug reuses the venue page with nightlife styling.
+import { HeadArt } from "@/components/artwork/head-art";
 import { AuthGate } from "@/components/auth-gate";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -68,6 +69,7 @@ function NightlifeGuide({ me }: ModuleProps) {
           <h1>{city ? `Nightlife in ${city.name}` : "Find your night out"}</h1>
           <p className="nl-sub">Club nights, live music and line-ups from organizers and open city listings.</p>
         </div>
+        <HeadArt name="night" priority />
       </header>
       <div className="ev-bar nl-bar">
         <div className="ev-tabs" role="tablist" aria-label="When">

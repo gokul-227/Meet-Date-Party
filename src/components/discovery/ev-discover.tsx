@@ -1,4 +1,5 @@
 "use client";
+import { HeadArt } from "@/components/artwork/head-art";
 import { Modal } from "@/components/ui/modal";
 // /events: city listing. City header, sticky control bar (feed tabs + filter pills with counts), result count,
 // popular rail, day-grouped rows with "Load more" (layout per UI_UX_REFERENCE_LIBRARY_B S1-S3, original design).
@@ -171,6 +172,7 @@ export function EventsDiscover({ me }: ModuleProps) {
             </span>
           )}
         </nav>
+        <HeadArt name="events" priority />
       </header>
       <div className="ev-columns">
       <div className="ev-main-col">

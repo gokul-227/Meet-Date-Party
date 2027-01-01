@@ -51,6 +51,24 @@
   --brand-gradient: linear-gradient(120deg, #ff2d7a 0%, #e4004f 52%, #ff5a1f 100%);
   /* The create button: every stop keeps white text at 4.5:1 or more. */
   --brand-gradient-strong: linear-gradient(120deg, #d1006b 0%, #e4004f 55%, #c93a0a 100%);
+  /* Hero heads (home, sign-in, dating): 3 stops, white text 4.5:1 or more at each (see brand-colors test). */
+  --hero-gradient: linear-gradient(125deg, #d1006b 0%, #e4004f 48%, #c93a0a 100%);
+  /* Decorative only (artwork, glows), never under text. */
+  --hero-gradient-vivid: linear-gradient(125deg, #ff2d7a 0%, #e4004f 50%, #ff5a1f 100%);
+  --night-violet: #7c3aed;
+  --night-blue: #2563eb;
+  --night-gradient: linear-gradient(125deg, #4c1d95 0%, #6d28d9 45%, #1d4ed8 100%);
+  /* Page heads: a soft party tint with a faint glow; body text on it stays AA (--text-2 4.9:1, --brand-text 5.6:1). */
+  --head-tint: linear-gradient(115deg, #fff0f5 0%, #fff3ea 55%, #f4efff 100%);
+  --head-glow: radial-gradient(60% 120% at 100% 0%, rgb(255 45 122 / 0.16), transparent 70%), radial-gradient(40% 90% at 0% 100%, rgb(255 90 31 / 0.10), transparent 70%);
+  --head-border: rgb(228 0 79 / 0.12);
+  /* Six category colours: soft background, strong foreground (AA on soft and on white), gradient (white text AA). */
+  --cat-pink-soft: #ffe4ef; --cat-pink-fg: #be185d; --cat-pink-grad: linear-gradient(135deg, #be185d, #e4004f);
+  --cat-orange-soft: #ffedd5; --cat-orange-fg: #c2410c; --cat-orange-grad: linear-gradient(135deg, #c2410c, #c93a0a);
+  --cat-violet-soft: #ede9fe; --cat-violet-fg: #6d28d9; --cat-violet-grad: linear-gradient(135deg, #5b21b6, #7c3aed);
+  --cat-blue-soft: #dbeafe; --cat-blue-fg: #1d4ed8; --cat-blue-grad: linear-gradient(135deg, #1e40af, #2563eb);
+  --cat-green-soft: #d1fae5; --cat-green-fg: #047857; --cat-green-grad: linear-gradient(135deg, #065f46, #047857);
+  --cat-amber-soft: #fef3c7; --cat-amber-fg: #b45309; --cat-amber-grad: linear-gradient(135deg, #92400e, #b45309);
   --bg-app: var(--canvas);
   --bg-surface: var(--surface);
   --bg-hover: var(--surface-hover);
@@ -142,6 +160,7 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2); /* level 1: cards */
   --shadow-bar: 0 2px 4px rgba(0, 0, 0, 0.1); /* level 2: the fixed top bar and sticky bars */
   --shadow-pop: 0 12px 28px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.1); /* level 3: menus, dialogs */
+  --shadow-hover: 0 8px 20px rgb(228 0 79 / 0.12), 0 2px 6px rgba(0, 0, 0, 0.08); /* cards that lift on hover */
 
   /* ---- Sizing ---- */
   --tap-min: 44px; /* WCAG 2.5.5 target size for primary controls */
@@ -254,6 +273,16 @@
     --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2);
     --shadow-pop: 0 12px 28px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
     --shadow-bar: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --head-tint: linear-gradient(115deg, #3a1830 0%, #35201c 55%, #2a2140 100%);
+    --head-glow: radial-gradient(60% 120% at 100% 0%, rgb(255 45 122 / 0.22), transparent 70%), radial-gradient(40% 90% at 0% 100%, rgb(255 90 31 / 0.14), transparent 70%);
+    --head-border: rgb(255 107 152 / 0.18);
+    --shadow-hover: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 0 1px rgb(255 107 152 / 0.18);
+    --cat-pink-soft: rgb(236 72 153 / 0.2); --cat-pink-fg: #f9a8d4;
+    --cat-orange-soft: rgb(249 115 22 / 0.2); --cat-orange-fg: #fdba74;
+    --cat-violet-soft: rgb(139 92 246 / 0.22); --cat-violet-fg: #c4b5fd;
+    --cat-blue-soft: rgb(59 130 246 / 0.22); --cat-blue-fg: #93c5fd;
+    --cat-green-soft: rgb(16 185 129 / 0.2); --cat-green-fg: #6ee7b7;
+    --cat-amber-soft: rgb(245 158 11 / 0.2); --cat-amber-fg: #fcd34d;
   }
 }
 :root[data-theme="dark"] {
@@ -292,6 +321,16 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2);
   --shadow-pop: 0 12px 28px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
   --shadow-bar: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --head-tint: linear-gradient(115deg, #3a1830 0%, #35201c 55%, #2a2140 100%);
+  --head-glow: radial-gradient(60% 120% at 100% 0%, rgb(255 45 122 / 0.22), transparent 70%), radial-gradient(40% 90% at 0% 100%, rgb(255 90 31 / 0.14), transparent 70%);
+  --head-border: rgb(255 107 152 / 0.18);
+  --shadow-hover: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 0 1px rgb(255 107 152 / 0.18);
+  --cat-pink-soft: rgb(236 72 153 / 0.2); --cat-pink-fg: #f9a8d4;
+  --cat-orange-soft: rgb(249 115 22 / 0.2); --cat-orange-fg: #fdba74;
+  --cat-violet-soft: rgb(139 92 246 / 0.22); --cat-violet-fg: #c4b5fd;
+  --cat-blue-soft: rgb(59 130 246 / 0.22); --cat-blue-fg: #93c5fd;
+  --cat-green-soft: rgb(16 185 129 / 0.2); --cat-green-fg: #6ee7b7;
+  --cat-amber-soft: rgb(245 158 11 / 0.2); --cat-amber-fg: #fcd34d;
 }
 
 @media (max-width: 900px) {

@@ -1,5 +1,6 @@
 "use client";
 // /organizers, /organizers/:slug, /artists, /artists/:slug.
+import { HeadArt } from "@/components/artwork/head-art";
 import { useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, CalendarDays, Clock3, ExternalLink, Music2, Users } from "lucide-react";
@@ -128,6 +129,7 @@ export function OrganizersList({ me }: ModuleProps) {
     <div className="ev-page">
       <header className="mdp-page-head">
         <div className="ev-directory-title"><span className="ev-directory-icon ev-directory-blue" aria-hidden="true"><CalendarDays size={21} /></span><div><span className="mdp-kicker">Event partners</span><h1>Organizers{city ? ` in ${city.name}` : ""}</h1><p className="mdp-muted">Find the teams behind local events and follow their upcoming plans.</p></div></div>
+        <HeadArt name="events" priority />
       </header>
       {me && (
         <section className="mdp-card">
@@ -201,6 +203,7 @@ export function ArtistsList(_: ModuleProps) {
       <header className="mdp-page-head">
         <div className="ev-directory-title"><span className="ev-directory-icon ev-directory-pink" aria-hidden="true"><Music2 size={21} /></span><div><span className="mdp-kicker">Discover music</span><h1>Artists{city && !q ? ` playing in ${city.name}` : ""}</h1><p className="mdp-muted">Explore artists from event line-ups and find their upcoming shows.</p></div></div>
         <input className="ev-inline-search" aria-label="Search artists" placeholder="Search all artists" value={q} onChange={(e) => setQ(e.target.value)} />
+        <HeadArt name="night" priority />
       </header>
       {error && <ErrorBox error={error} retry={reload} />}
       {loading ? (

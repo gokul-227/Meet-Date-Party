@@ -1,6 +1,7 @@
 "use client";
 // /events/import: an organiser lists many events without staff. Connect a calendar link (stays up to date) or bring a
 // file or a copied table, check every event, publish.
+import { HeadArt } from "@/components/artwork/head-art";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, FileUp, RefreshCw, Trash2 } from "lucide-react";
@@ -87,6 +88,7 @@ export function EventImport({ me }: ModuleProps) {
           <h1>Add your events</h1>
           <p>Free for clubs, organisers, venues and city guides. You check everything before it goes live.</p>
         </div>
+        <HeadArt name="events" priority />
       </header>
 
       {!!feeds.data?.items.length && (

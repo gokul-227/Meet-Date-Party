@@ -1,5 +1,6 @@
 "use client";
 // /events/tickets (QR tickets) and /events/calendar (month view of the user's RSVPs).
+import { HeadArt } from "@/components/artwork/head-art";
 import { useMemo, useState } from "react";
 import { api } from "@/lib/client";
 import Link from "next/link";
@@ -35,6 +36,7 @@ export function MyTickets({ me }: ModuleProps) {
             Past
           </button>
         </div>
+        <HeadArt name="plans" priority />
       </header>
       {!!data?.length && (
         <section className="ev-overview" aria-label="Ticket overview">
@@ -151,6 +153,7 @@ export function EventCalendar({ me }: ModuleProps) {
             <ChevronRight size={16} />
           </button>
         </div>
+        <HeadArt name="events" priority />
       </header>
       <CalendarSubscription key={me.id} />
       {items.length > 0 && (

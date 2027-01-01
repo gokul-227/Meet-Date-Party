@@ -1,0 +1,32 @@
+import { readFileSync, statSync } from "node:fs";
+import { expect, it } from "vitest";
+import { HEAD_ART } from "@/components/artwork/head-art";
+
+it("ships a small original drawing for every head-art name", () => {
+  for (const name of HEAD_ART) {
+    const file = `public/art/head-${name}.svg`;
+    expect(statSync(file).size, file).toBeLessThan(40_000);
+    expect(readFileSync(file, "utf8")).toMatch(/^<svg [^>]*viewBox="0 0 320 200"/);
+  }
+});
+
+it("gives the main pages a coloured head with a picture", () => {
+  const pages = [
+    "src/components/discovery/ev-discover.tsx",
+    "src/components/discovery/nightlife.tsx",
+    "src/components/hubs/cities-hub.tsx",
+    "src/components/hubs/communities-hub.tsx",
+    "src/components/discovery/venues.tsx",
+    "src/components/discovery/discover.tsx",
+    "src/components/go-together/landing.tsx",
+    "src/app/ideas/page.tsx",
+    "src/components/pricing/pricing-view.tsx",
+  ];
+  for (const p of pages) expect(readFileSync(p, "utf8"), p).toMatch(/<HeadArt name="/);
+});
+
+it("keeps head text readable: the tint is declared in both themes", () => {
+  const tokens = readFileSync("src/app/tokens.css", "utf8");
+  expect(tokens.match(/--head-tint:/g)?.length).toBe(3);
+  expect(tokens.match(/--cat-violet-fg:/g)?.length).toBe(3);
+});
