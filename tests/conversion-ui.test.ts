@@ -11,7 +11,7 @@ describe("conversion fixes and legal hygiene", () => {
     expect(auth).toContain("payload.ageConfirmed = accepted;");
     expect(auth).toContain("payload.termsAccepted = accepted;");
 
-    const api = readFileSync("src/app/api/[...path]/route.ts", "utf8");
+    const api = readFileSync("src/lib/api/sign-in.ts", "utf8");
     expect(api).toContain("ageConfirmed: z.literal(true)");
     expect(api).toContain("termsAccepted: z.literal(true)");
   });

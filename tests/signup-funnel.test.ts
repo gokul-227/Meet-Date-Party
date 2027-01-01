@@ -170,7 +170,7 @@ describe("sign-up funnel architecture invariants", () => {
     }
     expect(welcomeDestination("/saved")).toBe("/saved");
 
-    const apiRoute = readFileSync("src/app/api/[...path]/route.ts", "utf8");
+    const apiRoute = ["reads", "sign-in"].map((area) => readFileSync(`src/lib/api/${area}.ts`, "utf8")).join("\n");
     expect(apiRoute).toContain('route === "auth/providers"');
     expect(apiRoute).toContain("alreadySent: true");
     expect(apiRoute).toContain("username: username.optional()");
