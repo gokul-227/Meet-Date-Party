@@ -3,7 +3,7 @@
 /* ---------- Frame: rail + content on desktop, tabs + content on smaller screens ---------- */
 .dt-app {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: var(--module-w, 360px) minmax(0, 1fr);
   min-height: calc(100dvh - var(--topbar-h));
   color: var(--text-1);
 }
@@ -40,8 +40,9 @@
 }
 .dt-rail__me strong {
   display: block;
-  font-size: var(--fs-h2);
-  line-height: 1.2;
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 700;
 }
 .dt-rail hr {
   margin: var(--space-2);
@@ -178,7 +179,7 @@
   color: var(--text-1);
 }
 .dt-round:hover {
-  background: var(--divider);
+  background: var(--surface-3-hover);
 }
 .dt-card {
   min-width: 0;
@@ -1330,6 +1331,24 @@
     gap: var(--space-3);
     padding: var(--space-2) var(--space-2) var(--space-4);
   }
+}
+/* Phones: dating cards run edge to edge with square corners, like the rest of the app. */
+@media (max-width: 680px) {
+  .dt-main {
+    gap: var(--space-2);
+    padding-inline: 0;
+  }
+  .dt-main :is(.dt-card, .dt-discover__deck, .ui-card, .mdp-card) {
+    border-radius: 0;
+  }
+  .dt-main .dt-head {
+    padding: 0 var(--space-3);
+  }
+  .dt-tiles {
+    padding-inline: var(--space-2);
+  }
+}
+@media (max-width: 760px) {
   .dt-head {
     padding: 0 var(--space-1);
   }
@@ -2323,7 +2342,7 @@
   position: absolute;
   top: var(--space-6);
   left: var(--space-4);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.15em;
   color: var(--text-2);
@@ -3020,30 +3039,25 @@
   margin: var(--space-6) auto;
   padding: var(--space-6);
   background: var(--surface);
-  border: 1px solid #f4d8e1;
-
+  border: 0;
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   color: var(--text-1);
 }
-.dating-app :is(.page-heading, .dating-header) h1 { color: #b91f48; }
 .dating-app .page-heading { border-radius: var(--radius-card); background: var(--surface); color: var(--text-1); box-shadow: var(--shadow-card); }
 .dating-app .page-heading :is(h1, p, .eyebrow) { color: var(--text-1); }
 .dating-app .page-heading .eyebrow { opacity: .9; }
 .dating-app :is(.dt-card, .dating-card, .profile-card) { border-radius: var(--radius-card); }
-.dating-app :is(.dt-chip[aria-pressed="true"], .dt-filter[aria-pressed="true"]) { background: #e4405f; color: #fff; }
-.dating-app :is(button, a) { transition: background-color .15s ease-out, box-shadow .15s ease-out; }
-.dating-app :is(button, a):hover { box-shadow: var(--shadow-card); }
+.dating-app :is(.dt-chip[aria-pressed="true"], .dt-filter[aria-pressed="true"]) { background: var(--brand-soft); color: var(--brand-soft-text); }
+.dating-app :is(button, a) { transition: background-color .15s ease-out; }
 @media (prefers-reduced-motion: reduce) { .dating-app :is(button, a) { transition: none; } }
 .dating-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 var(--space-4); }
 .dating-overview > div { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
 .dating-overview > div > span:last-child { display: grid; gap: 3px; }
-.dating-overview b { font-size: 19px; }
+.dating-overview b { font-size: 17px; line-height: 20px; }
 .dating-overview small { color: var(--text-2); }
-.dating-overview__icon { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: var(--radius-card); color: var(--brand-soft-text); background: var(--brand-soft); }
+.dating-overview__icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; color: var(--brand-soft-text); background: var(--brand-soft); }
 .dt-discover__deck { border-radius: var(--radius-card); padding: clamp(12px, 2vw, 22px); background: var(--surface); }
-/* On the stack only: a filter on .dt-deck would become the containing block of the fixed answer bar on phones. */
-.dt-discover .dt-deck__stack { filter: drop-shadow(0 12px 26px rgb(70 20 60 / 16%)); }
 .dt-person__photo { border-radius: var(--radius-card); overflow: hidden; box-shadow: var(--shadow-card); }
 .own-profile .narrow { border-radius: var(--radius-card); overflow: hidden; box-shadow: var(--shadow-card); }
 .profile-checklist { border-radius: var(--radius-card); }
@@ -3078,7 +3092,7 @@
 }
 .dating-enroll input:not([type="checkbox"]) {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   margin: 0;
   padding: 8px 12px;
   border: 1px solid transparent;
@@ -3091,7 +3105,7 @@
   background: var(--surface);
 }
 .dating-enroll button {
-  min-height: 40px;
+  min-height: 44px;
   border: 0;
   border-radius: var(--radius-sm);
   background: var(--brand);

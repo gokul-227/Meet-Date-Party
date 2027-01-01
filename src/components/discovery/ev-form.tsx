@@ -408,7 +408,7 @@ export function EventForm({ initial, submitLabel, onSubmit, cityLocked, city, on
 export function EventCreate({ me }: ModuleProps) {
   const city = useCity();
   const [draft, setDraft] = useState(() => emptyForm(null));
-  const [done, setDone] = useState<{ slug: string; status: string; inviteUrl: string | null } | null>(null);
+  const [done, setDone] = useState<{ id: string; slug: string; status: string; inviteUrl: string | null } | null>(null);
   if (!me) return <NeedSignIn what="create an event" />;
   const start = draft.start ? new Date(draft.start) : null;
   const place = draft.venueName || city?.name || "";
@@ -455,7 +455,7 @@ export function EventCreate({ me }: ModuleProps) {
           )}
         </p>
         <p className="ev-done__more">
-          <Link href="/go-together/new">Plan an outing around it</Link>
+          <Link href={`/go-together/new?event=${encodeURIComponent(done.id)}`}>Plan an outing around it</Link>
           <Link href="/events/calendar">Open your calendar</Link>
         </p>
       </section>

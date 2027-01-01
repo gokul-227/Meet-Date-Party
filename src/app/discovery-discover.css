@@ -4,9 +4,9 @@
 .dsc .mdp-kicker { color: var(--brand-text); font-size: var(--fs-small); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .dsc .mdp-muted { color: var(--text-2); }
 .dsc .mdp-card { background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--space-4); margin: 0; }
-.dsc .mdp-btn:hover:not(:disabled) { background: var(--divider); }
+.dsc .mdp-btn:hover:not(:disabled) { background: var(--surface-3-hover); }
 .dsc .mdp-btn.mdp-primary:hover:not(:disabled) { background: var(--brand-hover); }
-.dsc .mdp-chip:hover { background: var(--divider); }
+.dsc .mdp-chip:hover { background: var(--surface-3-hover); }
 .dsc .mdp-chip.mdp-on, .dsc .mdp-chip[aria-selected="true"] { background: var(--brand-soft); color: var(--brand-soft-text); }
 .dsc .mdp-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
 .dsc .mdp-badge { display: inline-flex; align-items: center; gap: 4px; border-radius: var(--radius-pill); padding: 2px 8px; font-size: var(--fs-small); font-weight: 600; background: var(--surface-2); color: var(--text-2); }

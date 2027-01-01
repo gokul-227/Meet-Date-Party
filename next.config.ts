@@ -67,7 +67,12 @@ const config: NextConfig = {
       },
       {
         // F064: the app icons in public/ (Next serves public files with max-age=0). Cloudflare caches them by extension.
-        source: "/:icon(icon-192\\.png|icon-512\\.png|icon-maskable-512\\.png|apple-touch-icon\\.png|icon\\.svg)",
+        source: "/:icon(icon-192\\.png|icon-512\\.png|icon-maskable-512\\.png|apple-touch-icon\\.png)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" }],
+      },
+      {
+        // The logo files in public/brand: cached like the app icons.
+        source: "/brand/:file*",
         headers: [{ key: "Cache-Control", value: "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" }],
       },
       {

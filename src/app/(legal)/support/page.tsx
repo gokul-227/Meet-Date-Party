@@ -27,9 +27,10 @@ export default function SupportPage() {
 
       <h2 id="report">Report a person or content</h2>
       <p>
-        Use Report on the post or Safety &amp; reporting on the dating profile or match: it reaches our moderators
-        directly. For an event, venue, community or message, email us a link to it. How reports are handled is described
-        in the <Link href="/community-guidelines">community guidelines</Link>.
+        Use Report on the post, comment, event, place, community, outing or message, or Safety &amp; reporting on the
+        dating profile or match: it reaches our moderators directly, and you can follow it under{" "}
+        <Link href="/settings">Settings</Link> › Report decisions. How reports are handled is described in the{" "}
+        <Link href="/community-guidelines">community guidelines</Link>.
       </p>
 
       <h2 id="email">Email us</h2>
@@ -48,7 +49,7 @@ export default function SupportPage() {
       <ul>
         <li><strong>Account access:</strong> sign-in uses a code sent to your email, so check spam and the spelling of the address first.</li>
         <li><strong>Restore a deleted account:</strong> within 30 days, sign in at <Link href="/account/restore">/account/restore</Link>.</li>
-        <li><strong>Your data:</strong> download it from <Link href="/settings">Settings</Link> › Account, or email us a privacy request.</li>
+        <li><strong>Your data:</strong> download it or delete your account yourself in <Link href="/settings">Settings</Link> › Account. Email us only for a request Settings cannot do.</li>
         <li><strong>Appeals:</strong> if we removed your content or restricted your account and you disagree, email us and say why.</li>
         <li><strong>Accessibility problems:</strong> see the <Link href="/accessibility">accessibility statement</Link>.</li>
         <li><strong>Security issues:</strong> report them to {mail} (also listed in our <a href="/.well-known/security.txt">security.txt</a>).</li>

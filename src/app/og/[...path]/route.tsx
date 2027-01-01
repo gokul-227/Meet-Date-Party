@@ -4,6 +4,8 @@
 //   /og/ideas[/<city>]  /og/page/<listing>  /og/join  anything else: the site card
 // next/og ships one font weight; a text stroke makes the headline bold.
 // Own design and own drawings: no photo, no name of a member, no outside asset.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { FriendsOutArt, SkylineArt, TOPIC_COLORS, TopicArt } from "@/components/artwork/scenes";
 import { GENERIC, ogCard, type Card } from "@/lib/og-cards";
@@ -13,8 +15,9 @@ import { svgDataUri } from "@/lib/svg-string";
 export const dynamic = "force-dynamic";
 
 const PANEL = 452;
-// v4: share cards use the solid brand raspberry (no gradients); the drawn panel stays so links still carry a picture.
-const BRAND = "#BA1C5E";
+// Share cards use the solid accent blue (no gradients); the drawn panel stays so links still carry a picture.
+// #0756D6 rather than #0866FF: the card's small grey-white lines need 4.5:1 on it.
+const BRAND = "#0756D6";
 function look(art: Card["art"]): { colors: [string, string]; src: string; width: number; height: number } {
   if (art.type === "topic")
     return { colors: TOPIC_COLORS[art.topic] ?? TOPIC_COLORS.OTHER, src: svgDataUri(<TopicArt topic={art.topic} bare />, 450, 400), width: 450, height: 400 };
@@ -22,7 +25,18 @@ function look(art: Card["art"]): { colors: [string, string]; src: string; width:
   return { colors: ["#0756d6", "#be185d"], src: svgDataUri(<FriendsOutArt />, 468, 324), width: 468, height: 324 };
 }
 const clipped = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
-const HEART = "M12 21S1 14.5 1 7.2C1 3.6 3.8 1 7 1c2.3 0 4.1 1.2 5 3 .9-1.8 2.7-3 5-3 3.2 0 6 2.6 6 6.2C23 14.5 12 21 12 21z";
+// The product logo (owner's artwork, public/brand), read once; a card still renders if the file is missing.
+let logoUri: string | null | undefined;
+function logo(): string | null {
+  if (logoUri === undefined) {
+    try {
+      logoUri = "data:image/png;base64," + readFileSync(join(process.cwd(), "public/brand/logo-light-192.png")).toString("base64");
+    } catch {
+      logoUri = null;
+    }
+  }
+  return logoUri;
+}
 
 export async function GET(_req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   let path: string[] = [];
@@ -39,11 +53,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: BRAND, color: "#fff", fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 1200 - PANEL, height: 630, padding: "52px 28px 52px 60px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 28, WebkitTextStroke: "0.8px #fff" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 52, height: 52, borderRadius: 26, background: "#fff" }}>
-              <svg width="28" height="26" viewBox="0 0 24 22">
-                <path d={HEART} fill={BRAND} />
-              </svg>
-            </div>
+            {logo() && (
+              // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- drawn into the card by Satori, not HTML
+              <img src={logo()!} width={64} height={64} />
+            )}
             {SITE_NAME}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>

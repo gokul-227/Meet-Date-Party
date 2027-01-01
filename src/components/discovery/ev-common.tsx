@@ -6,7 +6,10 @@ import { RemoteImg } from "@/components/remote-img";
 import { eventCover, venueCover } from "@/lib/media/covers";
 import Link from "next/link";
 import type { EmptyArtName } from "@/components/artwork/empty-art";
-import { MapPin, Users, Star, ShieldAlert } from "lucide-react";
+import { Star, ShieldAlert, Handshake } from "lucide-react";
+import { ShareButton } from "@/components/share/share-button";
+import { InterestedButton } from "./ev-list";
+import { useAuthState } from "@/components/auth-gate";
 import { api } from "@/lib/client";
 import { EVENT_CATEGORIES, VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import { encodeQr, qrSvgPath } from "@/lib/discovery/events-qr";
@@ -183,51 +186,53 @@ export function DateStamp({ iso, tz }: { iso: string; tz?: string }) {
   );
 }
 
-export function Media({ src, label, children }: { src?: string; label: string; children?: React.ReactNode }) {
+/** Event card in the agreed look: cover 1.91:1, accent date, two-line title, place, people, then a grey button row
+ *  (Interested, Go with someone, Share). The cover and title link to the event; the buttons act on their own. */
+export function EventCard({ e, adult, signedIn }: { e: EventCardT; adult?: boolean; signedIn?: boolean }) {
+  const auth = useAuthState();
+  const member = signedIn ?? auth.signedIn;
+  const href = `/events/${e.slug}${e.isAdult && adult ? "?adult=1" : ""}`;
+  const place = e.venueName ? (e.city?.name && !e.venueName.includes(e.city.name) ? `${e.venueName}, ${e.city.name}` : e.venueName) : e.city?.name || "Venue to be announced";
+  const people = [e.counts.interested ? `${e.counts.interested} interested` : "", e.counts.going ? `${e.counts.going} going` : ""].filter(Boolean).join(" · ");
   return (
-    <div className="mdp-tile-media ev-media">
-      {src ? <RemoteImg src={src} width={640} height={360} sizes="(max-width: 600px) 100vw, 360px" /> : <span aria-hidden>{label.slice(0, 1).toUpperCase()}</span>}
-      {children}
-    </div>
-  );
-}
-
-export function EventCard({ e, adult }: { e: EventCardT; adult?: boolean }) {
-  return (
-    <Link className="mdp-tile ev-card" href={`/events/${e.slug}${e.isAdult && adult ? "?adult=1" : ""}`}>
-      <Media src={eventCover(e).src} label={e.title}>
-        <DateStamp iso={e.startsAt} tz={e.timezone} />
-      </Media>
-      <div className="mdp-tile-body">
-        <span className="mdp-kicker">
-          <time dateTime={e.startsAt} suppressHydrationWarning>{e.allDay ? dayOnlyLabel(e) : whenText(e.startsAt, e.timezone)}</time>
-        </span>
-        <strong>{e.title}</strong>
-        <span className="mdp-muted ev-line">
-          <MapPin size={14} aria-hidden /> {e.venueName ? (e.city?.name && !e.venueName.includes(e.city.name) ? `${e.venueName}, ${e.city.name}` : e.venueName) : e.city?.name || "Venue to be announced"}
+    <article className="ev-card">
+      <Link className="ev-card__media" href={href} tabIndex={-1} aria-hidden="true">
+        <RemoteImg src={eventCover(e).src} width={382} height={200} sizes="(max-width: 600px) 100vw, 382px" />
+      </Link>
+      <div className="ev-card__body">
+        <time className="ev-card__date" dateTime={e.startsAt} suppressHydrationWarning>
+          {e.allDay ? dayOnlyLabel(e) : whenText(e.startsAt, e.timezone)}
+        </time>
+        <h3 className="ev-card__title">
+          <Link href={href}>{e.title}</Link>
+        </h3>
+        <span className="ev-card__meta">
+          {place}
           {e.distanceKm != null && ` · ${e.distanceKm} km`}
         </span>
-        <span className="ev-line">
-          <b>{priceText(e)}</b>
-          {e.counts.going + e.counts.interested > 0 && (
-            <span className="mdp-muted ev-attend">
-              <Users size={13} aria-hidden /> {e.counts.going} going · {e.counts.interested} interested
-            </span>
-          )}
+        <span className="ev-card__meta">
+          {priceText(e)}
+          {people && ` · ${people}`}
         </span>
         <span className="ev-badges">
-          <span className="mdp-badge">{categoryLabel(e.category)}</span>
           {e.isAdult && <span className="mdp-badge mdp-adult">18+</span>}
           {e.status === "CANCELED" && <span className="mdp-badge ev-canceled">Canceled</span>}
           {e.status === "PENDING_REVIEW" && <span className="mdp-badge">In review</span>}
           {e.visibility !== "PUBLIC" && <span className="mdp-badge">{e.visibility === "PRIVATE" ? "Private" : "Unlisted"}</span>}
-          {e.myRsvp && ["GOING", "INTERESTED", "WAITLIST", "PENDING_APPROVAL"].includes(e.myRsvp) && <span className="mdp-badge ev-mine">{rsvpLabel(e.myRsvp)}</span>}
+          {e.myRsvp && ["WAITLIST", "PENDING_APPROVAL"].includes(e.myRsvp) && <span className="mdp-badge ev-mine">{rsvpLabel(e.myRsvp)}</span>}
           <span className="mdp-badge" title={e.source.label}>
             {e.source.kind === "user" ? "User-submitted" : "Imported"}
           </span>
         </span>
       </div>
-    </Link>
+      <div className="ev-card__actions">
+        <InterestedButton e={e} signedIn={member} wide />
+        <Link className="ev-card__round" href={`/go-together/event/${e.id}`} aria-label={`Go with someone to ${e.title}`} title="Go with someone">
+          <Handshake size={18} aria-hidden />
+        </Link>
+        <ShareButton path={`/events/${e.slug}`} title={e.title} label="Share" iconOnly className="ev-card__round" />
+      </div>
+    </article>
   );
 }
 

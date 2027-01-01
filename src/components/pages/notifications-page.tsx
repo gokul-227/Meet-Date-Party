@@ -7,7 +7,7 @@ import { Button, Card, EmptyState, ListSkeleton, Tabs } from "../ui";
 import { timeAgo } from "./time";
 import "./notifications.css";
 
-const ICONS: Record<string, { icon: typeof Bell; tone: string }> = {
+export const NOTIFICATION_ICONS: Record<string, { icon: typeof Bell; tone: string }> = {
   follow: { icon: UserPlus, tone: "brand" },
   like: { icon: Heart, tone: "danger" },
   comment: { icon: MessageCircle, tone: "success" },
@@ -21,9 +21,9 @@ const ICONS: Record<string, { icon: typeof Bell; tone: string }> = {
   dating_match: { icon: HeartHandshake, tone: "dating" },
   dating_message: { icon: MessageCircle, tone: "dating" },
 };
-const isDating = (n: NotificationDTO) => n.type.startsWith("dating_");
+export const isDating = (n: NotificationDTO) => n.type.startsWith("dating_");
 /** Dating items arrive as "Dating: …"; the row shows a Dating tag instead of the prefix. */
-const text = (n: NotificationDTO) => (isDating(n) ? n.text.replace(/^Dating:\s*/, "") : n.text);
+export const notificationText = (n: NotificationDTO) => (isDating(n) ? n.text.replace(/^Dating:\s*/, "") : n.text);
 
 const DAY = 86_400_000;
 function bucket(iso: string) {
@@ -108,7 +108,7 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
             <h2 id={"ntf-g-" + g.label.replace(" ", "-")}>{g.label}</h2>
             <ul className="ntf__list">
               {g.items.map((n) => {
-                const kind = ICONS[n.type] ?? { icon: Bell, tone: "brand" };
+                const kind = NOTIFICATION_ICONS[n.type] ?? { icon: Bell, tone: "brand" };
                 const Icon = kind.icon;
                 return (
                   <li key={n.id}>
@@ -125,7 +125,7 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
                       <span className="ntf-row__text">
                         <span>
                           {isDating(n) && <span className="ntf-tag">Dating</span>}
-                          {text(n)}
+                          {notificationText(n)}
                         </span>
                         <time dateTime={n.createdAt} title={new Date(n.createdAt).toLocaleString("en-GB", { timeZone: "UTC" })}>
                           {timeAgo(n.createdAt)}

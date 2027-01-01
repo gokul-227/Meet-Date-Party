@@ -94,12 +94,14 @@
 .adm-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--fs-meta);
+  font-size: 15px;
+  line-height: 20px;
 }
 .adm-table th {
   text-align: left;
-  font-size: var(--fs-small);
-  font-weight: 700;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
   color: var(--text-2);
   padding: 8px var(--space-3);
   border-bottom: 1px solid var(--divider);

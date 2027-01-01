@@ -15,7 +15,7 @@
 }
 .msg-inbox {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: 360px minmax(0, 1fr);
   height: calc(100dvh - var(--topbar-h) - 2 * var(--space-5));
   min-height: 460px;
   overflow: hidden;
@@ -93,15 +93,16 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 64px;
+  min-height: 72px;
   padding: var(--space-2);
   border: 0;
-  border-radius: var(--radius-card);
+  border-radius: 8px;
   background: transparent;
   color: var(--text-1);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color .16s ease;
 }
 .msg-convo:hover {
   background: var(--surface-hover);
@@ -503,14 +504,8 @@ a.msg-thread__who:hover {
   color: var(--text-2);
 }
 
-/* Inbox surfaces keep the familiar conversation layout while adding clearer product colour. */
-.msg-inbox { border: 1px solid color-mix(in srgb, var(--brand) 13%, var(--divider-soft)); border-radius: 14px; box-shadow: var(--shadow-card); background: var(--surface); }
-.msg-convo { min-height: 72px; transition: background-color .16s ease, transform .16s ease; }
-
-.msg-convo.is-active { box-shadow: inset 3px 0 var(--brand); }
-.msg:not(.is-mine) .msg__bubble { border: 1px solid color-mix(in srgb, var(--divider) 100%, var(--divider-soft)); }
-.msg.is-mine .msg__bubble { background: var(--brand); color: var(--on-brand); }
-.msg-composer { background: color-mix(in srgb, var(--brand) 4%, var(--surface)); }
+/* Inbox: one card, a 360 px list, grey bubbles for others and blue for your own. */
+.msg-inbox { border: 0; border-radius: 8px; box-shadow: var(--shadow-card); background: var(--surface); }
 @media (prefers-reduced-motion: reduce) { .msg-convo { transition: none; } }
 
 @media (max-width: 900px) {

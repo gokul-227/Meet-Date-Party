@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Heart } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Button, Card, Input } from "@/components/ui";
 import { api } from "@/lib/client";
 import "./account.css";
 import "./account-deletion.css";
+import { BrandLogo } from "@/components/ui/brand-logo";
 
 const longDate = (iso: string) => {
   const d = new Date(iso);
@@ -42,7 +42,7 @@ export function RestoreAccount() {
   return (
     <main className="acc-restore" id="main-content">
       <Link href="/" className="acc-restore__brand">
-        <Heart size={20} fill="currentColor" aria-hidden="true" /> Meet-Date-Party
+        <BrandLogo size={32} /> Meet-Date-Party
       </Link>
       <Card className="acc-restore__card">
         <ol className="acc-restore__steps" aria-label="Steps">

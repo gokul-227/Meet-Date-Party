@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/client";
+import { BrandLogo } from "@/components/ui/brand-logo";
 
 export function StaffVerify({ hours }: { hours: number }) {
   const [code, setCode] = useState("");
@@ -43,9 +44,7 @@ export function StaffVerify({ hours }: { hours: number }) {
     <main className="adm-login" id="main-content">
       <div className="adm-login-card">
         <div className="adm-login-brand">
-          <span className="adm-brand__mark" aria-hidden="true">
-            MDP
-          </span>
+          <BrandLogo />
           <div>
             <h1>Confirm it’s you</h1>
             <p className="mdp-muted">

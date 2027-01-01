@@ -4,7 +4,7 @@ import Link from "next/link";
 import { RemoteImg } from "@/components/remote-img";
 import { eventCover } from "@/lib/media/covers";
 import { useState } from "react";
-import { Bookmark, BookmarkCheck, MapPin, Ticket, Users } from "lucide-react";
+import { Bookmark, BookmarkCheck, CircleCheck, MapPin, Star, Ticket, Users } from "lucide-react";
 import { api } from "@/lib/client";
 import { eventTime, fmtDate, priceText, type EventCardT } from "./ev-common";
 
@@ -12,20 +12,25 @@ export function dayKey(e: EventCardT) {
   return fmtDate(e.startsAt, e.timezone, { weekday: "short", day: "numeric", month: "short" }).toUpperCase();
 }
 
-export function InterestedButton({ e, signedIn, onChange }: { e: EventCardT; signedIn: boolean; onChange?: (s: string | null) => void }) {
+/** Interested toggle. `wide` is the card's full-width grey button with a word; the default is the small round one in rows. */
+export function InterestedButton({ e, signedIn, onChange, wide }: { e: EventCardT; signedIn: boolean; onChange?: (s: string | null) => void; wide?: boolean }) {
   const [status, setStatus] = useState(e.myRsvp ?? null),
     [busy, setBusy] = useState(false),
     [err, setErr] = useState("");
   const on = status === "INTERESTED" || status === "GOING";
   if (!signedIn)
-    return (
+    return wide ? (
+      <Link className="ev-card__btn" href={`/login?next=${encodeURIComponent("/events/" + e.slug)}`} aria-label={`Sign in to mark ${e.title} as interested`}>
+        <Star size={18} aria-hidden /> Interested
+      </Link>
+    ) : (
       <Link className="ev-bm" href="/login" aria-label={`Sign in to mark ${e.title} as interested`}>
         <Bookmark size={18} />
       </Link>
     );
   return (
     <button
-      className={"ev-bm" + (on ? " ev-bm-on" : "")}
+      className={(wide ? "ev-card__btn" : "ev-bm") + (on ? (wide ? " is-on" : " ev-bm-on") : "")}
       aria-pressed={on}
       aria-label={on ? `${status === "GOING" ? "Going to" : "Interested in"} ${e.title}` : `Mark ${e.title} as interested`}
       title={err || (status === "GOING" ? "You're going (manage on the event page)" : on ? "Remove interest" : "Interested")}
@@ -45,7 +50,16 @@ export function InterestedButton({ e, signedIn, onChange }: { e: EventCardT; sig
         }
       }}
     >
-      {on ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
+      {wide ? (
+        <>
+          {status === "GOING" ? <CircleCheck size={18} aria-hidden /> : <Star size={18} aria-hidden fill={on ? "currentColor" : "none"} />}
+          {status === "GOING" ? "Going" : "Interested"}
+        </>
+      ) : on ? (
+        <BookmarkCheck size={18} />
+      ) : (
+        <Bookmark size={18} />
+      )}
     </button>
   );
 }

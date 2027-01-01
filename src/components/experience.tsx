@@ -2,6 +2,7 @@
 
 import { routeHeading } from "@/lib/route-heading";
 import { FooterUpdates } from "@/components/footer-updates";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { HomeForYou } from "@/components/onboarding/home-for-you";
 import { useEffect, useEffectEvent, useState } from "react";
 import Link from "next/link";
@@ -56,7 +57,6 @@ import {
   Image as ImageIcon,
   CalendarDays,
   Handshake,
-  Heart,
 } from "lucide-react";
 import type {
   Account,
@@ -575,7 +575,7 @@ export default function Experience({
       <div className="acc-standalone">
         {/* Phones show the card first, so the logo link home also sits on top there. */}
         <Link href="/" className="acc-standalone__brand" aria-label="Meet-Date-Party home">
-          <Heart size={18} fill="currentColor" aria-hidden="true" /> Meet-Date-Party
+          <BrandLogo size={32} /> Meet-Date-Party
         </Link>
         <main id="main-content">
           {notice && (
@@ -662,23 +662,28 @@ export default function Experience({
       {["/home", "/feed"].includes(route) && me && (
         <>
           <h1 className="sr-only">{route === "/home" ? "Home" : "Feed"}</h1>
-          {route === "/home" && <HomeStories />}
           <PostPrompt
             id="composer"
             user={me}
-            prompt={me.role === "CREATOR" || me.role === "ADMIN" ? undefined : "Want to share posts and photos? Become a creator"}
+            prompt={
+              me.role === "CREATOR" || me.role === "ADMIN"
+                ? `What's on your mind, ${me.name.split(" ")[0]}?`
+                : `Share posts and photos, ${me.name.split(" ")[0]}? Turn on your creator page`
+            }
             href={me.role === "CREATOR" || me.role === "ADMIN" ? "/creator/posts/new" : "/creator/settings"}
             actions={[
               {
                 label: "Photo/video",
-                icon: <ImageIcon size={22} />,
+                icon: <ImageIcon size={24} />,
                 color: "var(--success)",
                 href: me.role === "CREATOR" || me.role === "ADMIN" ? "/creator/posts/new" : "/creator/settings",
               },
-              { label: "Event", icon: <CalendarDays size={22} />, color: "var(--warning)", href: "/events/new" },
-              { label: "Go together", icon: <Handshake size={22} />, color: "var(--brand-text)", href: "/go-together/new" },
+              { label: "Event", icon: <CalendarDays size={24} />, color: "var(--warning)", href: "/events/new" },
+              { label: "Go together", icon: <Handshake size={24} />, color: "var(--brand-text)", href: "/go-together/new" },
             ]}
           />
+          {/* Home order as agreed: composer, then the stories row, then what is on. */}
+          {route === "/home" && <HomeStories />}
           {route === "/home" && <HomeForYou />}
           {route === "/home" && <HomeExtras stories={false} communities={false} />}
           {route === "/home" && postsPage && postsPage.items.length > 0 && (

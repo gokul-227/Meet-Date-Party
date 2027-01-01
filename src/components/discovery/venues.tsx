@@ -8,6 +8,7 @@ import { CoverCredit } from "@/components/cover-credit";
 import { coverAlt, venueCover, type ImageCredit } from "@/lib/media/covers";
 import { CalendarDays, Copy, Heart, Navigation, Share2, Star, MapPin, Globe, Phone, Clock} from "lucide-react";
 import { api } from "@/lib/client";
+import { ReportButton } from "@/components/safety/report-or-block";
 import { AuthGate, GateButton, JoinCard, useGateReplayed, useRequireAuth } from "@/components/auth-gate";
 import { VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
@@ -340,6 +341,7 @@ export function VenueDetail({ slug, me, night }: ModuleProps & { slug: string; n
             <button className="mdp-btn" onClick={() => setTab("nearby")}>
               <Star size={18} aria-hidden /> Nearby
             </button>
+            {me && <ReportButton targetType="VENUE" targetId={v.id} />}
           </div>
         </div>
 
@@ -691,8 +693,12 @@ function VenueSubmit({ me }: ModuleProps) {
             <input name="address" maxLength={300} value={v.address} onChange={(e) => set({ address: e.target.value })} />
           </label>
           <label>
-            Opening hours (OpenStreetMap format)
-            <input name="openingHours" maxLength={500} placeholder="Mo-Fr 09:00-17:00; Sa 10:00-14:00" value={v.openingHours} onChange={(e) => set({ openingHours: e.target.value })} />
+            Opening hours (optional)
+            <input name="openingHours" maxLength={500} placeholder="Mo-Fr 09:00-17:00; Sa 10:00-14:00" aria-describedby="venue-hours-hint" value={v.openingHours} onChange={(e) => set({ openingHours: e.target.value })} />
+            <small id="venue-hours-hint" className="mdp-muted">
+              Days, then times, separated by “;”. For example: Tu-Sa 18:00-02:00 for a bar open Tuesday to Saturday
+              evenings, or 24/7. Leave it empty if you are not sure: the place is still listed.
+            </small>
           </label>
           <div className="ev-row">
             <label>

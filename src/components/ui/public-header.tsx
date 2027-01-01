@@ -2,7 +2,8 @@
 // header (brand mark + word, search pill, round icon buttons) without client JS, so these pages
 // stay static while looking like the rest of the product (LIVE-016).
 import Link from "next/link";
-import { CalendarDays, Heart, Search } from "lucide-react";
+import { CalendarDays, Search } from "lucide-react";
+import { BrandLogo } from "@/components/ui/brand-logo";
 
 export function PublicHeader() {
   return (
@@ -12,9 +13,7 @@ export function PublicHeader() {
       </a>
       <header className="ui-pubbar">
         <Link className="ui-pubbar__brand" href="/" aria-label="Meet-Date-Party home">
-          <span className="ui-pubbar__mark" aria-hidden="true">
-            <Heart size={20} fill="currentColor" strokeWidth={0} />
-          </span>
+          <BrandLogo />
           <span className="ui-pubbar__word">Meet-Date-Party</span>
         </Link>
         <form className="ui-pubbar__search" action="/discover/search" role="search">

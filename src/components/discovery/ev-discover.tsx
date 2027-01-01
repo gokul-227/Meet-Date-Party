@@ -5,7 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import { useRequireAuth } from "@/components/auth-gate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarPlus, Ticket, CalendarDays, Search, LayoutGrid, List } from "lucide-react";
+import { CalendarPlus, FileUp, Ticket, CalendarDays, Search, LayoutGrid, List } from "lucide-react";
 import { api } from "@/lib/client";
 import { EVENT_CATEGORIES, MUSIC_GENRES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
@@ -43,7 +43,7 @@ export function EventsDiscover({ me }: ModuleProps) {
   const search = usePrefetchSearch();
   const [f, setF] = useState<F>(() => parseEventFilters(search));
   const [qInput, setQInput] = useState(f.q),
-    [view, setView] = useState<"rows" | "grid">("rows"),
+    [view, setView] = useState<"rows" | "grid">("grid"),
     [sheet, setSheet] = useState<Sheet>(null);
   type ListResp = { items: EventCardT[]; nextCursor: string | null; total: number | null };
   type Facets = { category: Record<string, number>; genre: Record<string, number> };
@@ -146,7 +146,10 @@ export function EventsDiscover({ me }: ModuleProps) {
         </div>
         <nav className="ev-actions" aria-label="Event shortcuts">
           <Link className="mdp-btn mdp-primary" href="/events/new" onClick={(ev) => { if (!me) { ev.preventDefault(); gate({ action: "create", title: "Sign up to create an event", payload: { kind: "nav", href: "/events/new" } }); } }}>
-            <CalendarPlus size={16} aria-hidden /> Submit event
+            <CalendarPlus size={16} aria-hidden /> Create new event
+          </Link>
+          <Link className="mdp-btn" href="/events/import" onClick={(ev) => { if (!me) { ev.preventDefault(); gate({ action: "create", title: "Sign up to add many events", payload: { kind: "nav", href: "/events/import" } }); } }}>
+            <FileUp size={16} aria-hidden /> Add many events
           </Link>
           {/* Visitors reach these from the section menu; here they need a city first. */}
           {me && (

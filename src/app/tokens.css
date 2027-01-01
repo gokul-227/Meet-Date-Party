@@ -18,8 +18,9 @@
   --canvas: #f0f2f5;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --surface-2: #f0f2f5; /* inputs, secondary buttons, hover inside cards */
-  --surface-3: #e4e6eb; /* pressed secondary, round icon buttons */
+  --surface-2: #f0f2f5; /* inputs and search */
+  --surface-3: #e2e5e9; /* secondary buttons, round icon buttons, soft divider */
+  --surface-3-hover: #d8dadf;
   --surface-hover: #f2f2f2;
   --overlay: rgba(0, 0, 0, 0.55);
 
@@ -31,14 +32,14 @@
 
   /* ---- Colour: borders ---- */
   --divider: #ced0d4;
-  --divider-soft: #e4e6eb;
+  --divider-soft: #e2e5e9;
   --border-strong: #828589; /* form control outlines (3:1 non-text contrast) */
 
-  /* ---- Colour: brand ---- */
-  --raspberry-600: #d6246e;
-  --raspberry-700: #ba1c5e;
-  --raspberry-50: #fce8f0;
-  --brand: var(--raspberry-600);
+  /* ---- Colour: brand (accent blue; the logo keeps its own pink) ---- */
+  --blue-600: #0866ff;
+  --blue-700: #0055dc;
+  --blue-50: #ebf5ff;
+  --brand: var(--blue-600);
   --brand-tint: var(--brand-soft);
   --bg-app: var(--canvas);
   --bg-surface: var(--surface);
@@ -52,13 +53,17 @@
   --status-warning: #f7b928;
   --status-danger: #e41e3f;
   --status-info: var(--brand);
-  --brand-hover: var(--raspberry-700);
-  --brand-pressed: #99164d;
-  --brand-text: var(--raspberry-700); /* brand-coloured text/icons on surfaces (AA) */
-  --brand-soft: var(--raspberry-50);
-  --brand-soft-text: var(--raspberry-700);
+  --brand-hover: var(--blue-700);
+  --brand-pressed: #004bc2;
+  --brand-text: #0064d1; /* accent text/icons on white and on the grey page (AA) */
+  --brand-soft: var(--blue-50);
+  --brand-soft-text: #0064d1;
   --on-brand: #ffffff;
-  --focus-ring: var(--raspberry-700);
+  --focus-ring: #0064d1;
+  --badge: #e41e3f; /* red count badges (white 12 px bold text: 4.6:1) */
+  --event-date: #d31130; /* event dates in red: 5.4:1 on white, 4.8:1 on the grey page */
+  --green-cta: #42b72a;
+  --green-cta-solid: #2b7a1b; /* "Create new account": white text passes 4.5:1 */
 
   /* ---- Colour: status ---- */
   --success: #14773a;
@@ -85,7 +90,7 @@
   /* ---- Typography ---- */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --fs-xs: 11px;
+  --fs-xs: 12px;
   --fs-small: 13px;
   --fs-meta: 13px;
   --fs-body: 15px;
@@ -125,7 +130,7 @@
   /* ---- Elevation ---- */
   --shadow-none: none;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2); /* level 1: cards */
-  --shadow-bar: 0 1px 2px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.06); /* level 2: sticky bars */
+  --shadow-bar: 0 2px 4px rgba(0, 0, 0, 0.1); /* level 2: the fixed top bar and sticky bars */
   --shadow-pop: 0 12px 28px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.1); /* level 3: menus, dialogs */
 
   /* ---- Sizing ---- */
@@ -170,9 +175,9 @@
 
   /* ---- Shell metrics ---- */
   --topbar-h: 56px;
-  --sidebar-w: 300px;
-  --module-w: 320px;
-  --rail-w: 300px;
+  --sidebar-w: 360px;
+  --module-w: 360px;
+  --rail-w: 360px;
   --feed-w: 680px;
   --mdp-bottom-bar-h: 0px; /* height of the shell bottom tab bar (set < 900px in social.css) */
 
@@ -205,24 +210,27 @@
     color-scheme: dark;
     --tint-ink: 45%;
     --tint-toward: #fff;
-    --canvas: #18191a;
-    --surface: #242526;
-    --surface-raised: #2f3031;
-    --surface-2: #3a3b3c;
-    --surface-3: #4e4f50;
+    --canvas: #1c1c1d;
+    --surface: #252728;
+    --surface-raised: #2e3031;
+    --surface-2: #333334;
+    --surface-3: #333334;
+    --surface-3-hover: #3a3b3c;
     --surface-hover: #3a3b3c;
     --overlay: rgba(0, 0, 0, 0.7);
-    --text-1: #e4e6eb;
+    --text-1: #e2e5e9;
     --text-2: #b0b3b8;
     --text-3: #a3a6ab;
     --text-inverse: #080809;
-    --divider: #3e4042;
+    --divider: #3a3b3c;
     --divider-soft: #3a3b3c;
     --border-strong: #7c7f84;
-    --brand-text: #ff94bf;
-    --brand-soft: rgba(214, 36, 110, 0.2);
-    --brand-soft-text: #ffbad6;
-    --focus-ring: #ff94bf;
+    --brand-hover: #1877f2;
+    --brand-text: #5aa7ff;
+    --brand-soft: rgba(45, 136, 255, 0.2);
+    --brand-soft-text: #5aa7ff;
+    --focus-ring: #5aa7ff;
+    --event-date: #ff6b81;
     --success: #4ade80;
     --success-soft: rgba(34, 197, 94, 0.18);
     --warning: #fbbf24;
@@ -240,24 +248,27 @@
   color-scheme: dark;
   --tint-ink: 45%;
   --tint-toward: #fff;
-  --canvas: #18191a;
-  --surface: #242526;
-  --surface-raised: #2f3031;
-  --surface-2: #3a3b3c;
-  --surface-3: #4e4f50;
+  --canvas: #1c1c1d;
+  --surface: #252728;
+  --surface-raised: #2e3031;
+  --surface-2: #333334;
+  --surface-3: #333334;
+  --surface-3-hover: #3a3b3c;
   --surface-hover: #3a3b3c;
   --overlay: rgba(0, 0, 0, 0.7);
-  --text-1: #e4e6eb;
+  --text-1: #e2e5e9;
   --text-2: #b0b3b8;
   --text-3: #a3a6ab;
   --text-inverse: #080809;
-  --divider: #3e4042;
+  --divider: #3a3b3c;
   --divider-soft: #3a3b3c;
   --border-strong: #7c7f84;
-  --brand-text: #ff94bf;
-  --brand-soft: rgba(214, 36, 110, 0.2);
-  --brand-soft-text: #ffbad6;
-  --focus-ring: #ff94bf;
+  --brand-hover: #1877f2;
+  --brand-text: #5aa7ff;
+  --brand-soft: rgba(45, 136, 255, 0.2);
+  --brand-soft-text: #5aa7ff;
+  --focus-ring: #5aa7ff;
+  --event-date: #ff6b81;
   --success: #4ade80;
   --success-soft: rgba(34, 197, 94, 0.18);
   --warning: #fbbf24;

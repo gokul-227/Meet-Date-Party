@@ -22,21 +22,41 @@
   gap: var(--space-2) var(--space-3);
   padding: var(--space-4) var(--space-4) var(--space-2);
 }
-.ntf { border: 1px solid color-mix(in srgb, var(--brand) 12%, var(--divider-soft)); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
-.ntf__head { background: var(--surface); }
+.ntf { border: 0; border-radius: 8px; background: var(--surface); box-shadow: var(--shadow-card); }
 .ntf__head h1 {
   margin: 0;
   color: var(--text-1);
-  font-size: var(--fs-h1);
-  line-height: var(--lh-tight);
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 700;
 }
 .ntf__sub {
   margin: 2px 0 0;
   color: var(--text-2);
   font-size: var(--fs-meta);
 }
+/* All / Unread / Dating as pills: the selected one blue-soft. */
 .ntf .ui-tabs {
-  padding: 0 var(--space-2);
+  gap: 8px;
+  padding: 4px var(--space-4) var(--space-2);
+  border-bottom: 0;
+}
+.ntf .ui-tab {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 50px;
+  color: var(--text-1);
+  font-size: 15px;
+}
+.ntf .ui-tab[aria-selected="true"] {
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+}
+.ntf .ui-tab[aria-selected="true"]::after {
+  display: none;
+}
+@media (pointer: coarse) {
+  .ntf .ui-tab { height: 44px; }
 }
 .ntf__pad {
   padding: var(--space-3) var(--space-4);
@@ -45,8 +65,9 @@
   margin: 0;
   padding: var(--space-4) var(--space-4) var(--space-1);
   color: var(--text-1);
-  font-size: var(--fs-h3);
-  font-weight: var(--fw-bold);
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 600;
 }
 .ntf__list {
   display: grid;
@@ -61,22 +82,14 @@
   gap: var(--space-3);
   min-height: 64px;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-card);
+  border-radius: 8px;
   color: var(--text-1);
   text-decoration: none;
 }
 .ntf-row:hover {
   background: var(--surface-hover);
 }
-.ntf-row { transition: background-color .16s ease, transform .16s ease; }
-
-.ntf-row.is-unread { box-shadow: inset 3px 0 var(--brand); }
-.ntf-row.is-unread {
-  background: color-mix(in srgb, var(--brand-soft) 45%, transparent);
-}
-.ntf-row.is-unread:hover {
-  background: var(--surface-hover);
-}
+.ntf-row { transition: background-color .16s ease; }
 .ntf-row__icon {
   flex: none;
   display: grid;
@@ -119,8 +132,8 @@
   min-width: 0;
   display: grid;
   gap: 2px;
-  font-size: var(--fs-body);
-  line-height: 1.35;
+  font-size: 15px;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 .ntf-row.is-unread .ntf-row__text > span {
@@ -128,7 +141,8 @@
 }
 .ntf-row__text time {
   color: var(--text-2);
-  font-size: var(--fs-meta);
+  font-size: 13px;
+  line-height: 16px;
 }
 .ntf-row.is-unread .ntf-row__text time {
   color: var(--brand-text);
