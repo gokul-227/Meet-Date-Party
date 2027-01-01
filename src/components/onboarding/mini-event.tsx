@@ -3,7 +3,7 @@ import Link from "next/link";
 import { RemoteImg } from "@/components/remote-img";
 import { eventCover } from "@/lib/media/covers";
 
-export type MiniEvent = { slug: string; title: string; startsAt: string; timezone: string; place: string; imageUrl: string; category?: string };
+export type MiniEvent = { allDay?: boolean; slug: string; title: string; startsAt: string; timezone: string; place: string; imageUrl: string; category?: string };
 
 
 function when(iso: string, tz: string) {
@@ -37,7 +37,7 @@ export function MiniEventTile({ e }: { e: MiniEvent }) {
           <strong>{dp.day}</strong>
         </span>
       </div>
-      <time dateTime={e.startsAt}>{when(e.startsAt, e.timezone)}</time>
+      <time dateTime={e.startsAt}>{e.allDay ? dp.day + " " + dp.month + " · All day" : when(e.startsAt, e.timezone)}</time>
       <strong>{e.title}</strong>
       {e.place && e.place !== e.title && <small>{e.place}</small>}
     </Link>

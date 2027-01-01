@@ -1,3 +1,4 @@
+import { isAllDay, calendarDates } from "@/lib/all-day";
 import { setting } from "@/lib/platform-settings";
 import { plainEventText } from "@/lib/plain-event-text";
 // Server-only SEO helpers: canonical URLs, per-route metadata, JSON-LD and loaders for the server-rendered
@@ -81,7 +82,7 @@ export const loadEvent = cache(memoPublic(async (slug: string) =>
       where: { slug },
       select: {
         slug: true,
-        sourceKey: true,
+        sourceKey: true, tags: true,
         attribution: true,
         title: true,
         description: true,
@@ -927,8 +928,8 @@ export function eventJsonLd(e: SeoEvent, description?: string) {
     "@id": id,
     name: e.title,
     url,
-    startDate: isoWithOffset(e.startsAt, e.timezone),
-    ...(e.endsAt && e.endsAt > e.startsAt ? { endDate: isoWithOffset(e.endsAt, e.timezone) } : {}),
+    startDate: isAllDay(e) ? calendarDates(e).start : isoWithOffset(e.startsAt, e.timezone),
+    ...(e.endsAt && e.endsAt > e.startsAt ? { endDate: isAllDay(e) ? isoWithOffset(new Date(+e.endsAt - 1), e.timezone).slice(0, 10) : isoWithOffset(e.endsAt, e.timezone) } : {}),
     eventStatus:
       e.status === "CANCELED"
         ? "https://schema.org/EventCancelled"

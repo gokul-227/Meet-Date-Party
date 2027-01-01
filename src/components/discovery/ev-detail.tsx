@@ -273,7 +273,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
               </time>
               {" "}<span className="mdp-muted ev-when-time">
                 {eventTime(e)}
-                {e.endsAt && (
+                {!e.allDay && e.endsAt && (
                   <>
                     {" – "}
                     <time dateTime={e.endsAt}>

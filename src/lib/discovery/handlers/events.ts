@@ -1,3 +1,4 @@
+import { isAllDay } from "@/lib/all-day";
 import { rankedEvents } from "@/lib/event-order";
 import { requirePermission } from "@/lib/admin/permissions";
 import { visiblePeer } from "../chat-access";
@@ -964,6 +965,7 @@ export const eventsHandler: Handler = async (ctx) => {
       const { e } = await viewable(ctx, a, q(ctx, "invite", 128));
       const venue = e.venueId ? await db.venue.findUnique({ where: { id: e.venueId }, select: { name: true, address: true } }) : null;
       const ics = buildIcs({
+        allDay: isAllDay(e),
         sequence: e.calendarSequence, timezone: e.timezone, skipped: await skipped(e),
         id: e.id,
         title: e.title,

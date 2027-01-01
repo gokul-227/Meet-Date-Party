@@ -1,3 +1,4 @@
+import { isAllDay } from "@/lib/all-day";
 import { can } from "@/lib/admin/permissions";
 // Shared DB helpers for the events and venues handlers (blocks, admin notifications, card shaping).
 import { notifyAdminQueue } from "@/lib/slack";
@@ -70,7 +71,7 @@ export function eventCard(e: EventWithCard, counts?: { going: number; interested
     title: e.title,
     category: e.category,
     genres: e.genres,
-    startsAt: e.startsAt,
+    allDay: isAllDay(e), startsAt: e.startsAt,
     endsAt: e.endsAt,
     timezone: e.timezone,
     city: e.city ? { slug: e.city.slug, name: e.city.name } : null,

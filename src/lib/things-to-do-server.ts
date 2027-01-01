@@ -117,6 +117,7 @@ export const loadLandingCity = cache(async (input: string) => {
 export type LandingCity = NonNullable<Awaited<ReturnType<typeof loadLandingCity>>>;
 
 export type LandingEvent = {
+  tags?: string[]; sourceKey?: string | null;
   slug: string;
   title: string;
   category: string;
@@ -146,7 +147,7 @@ export const loadLandingEvents = cache(async (citySlug: string, topic: string | 
     orderBy: [{ startsAt: "asc" }, { id: "asc" }],
     take,
     select: {
-      id: true, slug: true,
+      id: true, slug: true, tags: true, sourceKey: true,
       title: true,
       category: true,
       startsAt: true,
