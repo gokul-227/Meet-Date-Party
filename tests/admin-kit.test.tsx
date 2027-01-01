@@ -1,3 +1,4 @@
+import { ReportsEmpty } from "@/components/admin/trust";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Donut, Monogram, shortDay, signupHint, words } from "@/components/admin/kit";
@@ -31,4 +32,14 @@ it("uses the current theme for staff chart segments", () => {
   const html = renderToStaticMarkup(<Donut title="Activity" items={[{ label: "Posts", value: 3 }, { label: "Events", value: 1 }]} />);
   expect(html).toContain('stroke="var(--brand)"');
   expect(html).toContain('stroke="var(--success)"');
+});
+
+it("distinguishes a filtered report list from an empty social queue", () => {
+  const render = (filtered: boolean) => renderToStaticMarkup(
+    <ReportsEmpty filtered={filtered} reset={() => {}} reload={() => {}} />,
+  );
+  expect(render(true)).toContain("Show all open reports");
+  expect(render(true)).not.toContain("No open social reports");
+  expect(render(false)).toContain('href="/admin/queue"');
+  expect(render(false)).toContain("Refresh");
 });

@@ -16,6 +16,23 @@ type ReportRow = {
   reporter: UserCard; post: { id: string; preview: string; removed: boolean } | null;
 };
 
+export function ReportsEmpty({ filtered, reset, reload }: {
+  filtered: boolean;
+  reset: () => void;
+  reload: () => void;
+}) {
+  return (
+    <Empty title={filtered ? "No reports match these filters" : "No open social reports"}>
+      <div className="adm-actions">
+        {filtered
+          ? <button className="ui-btn ui-btn--secondary" onClick={reset}>Show all open reports</button>
+          : <a className="ui-btn ui-btn--secondary" href="/admin/queue">Check the moderation queue</a>}
+        <button className="ui-btn ui-btn--secondary" onClick={reload}>Refresh</button>
+      </div>
+    </Empty>
+  );
+}
+
 export function AdminModeration() {
   const [status, setStatus] = useState<"OPEN" | "RESOLVED" | "DISMISSED">("OPEN");
   const [type, setType] = useState<(typeof TYPES)[number][0]>("");
@@ -37,7 +54,11 @@ export function AdminModeration() {
         {loading || error || !data?.rows.length ? (
           <tr><td className="adm-empty-cell" colSpan={5}>
             {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
-              <Empty>No reports match these filters. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
+              <ReportsEmpty
+                filtered={status !== "OPEN" || type !== ""}
+                reset={() => { setStatus("OPEN"); setType(""); }}
+                reload={reload}
+              />
             )}
           </td></tr>
         ) : data.rows.map((r) => {
