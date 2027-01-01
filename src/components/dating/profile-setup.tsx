@@ -1,7 +1,7 @@
 "use client";
 // Setting up and editing the dating profile: four named steps (or four sections when editing) beside a live
 // preview of the card other people see. Replaces the earlier 13-screen wizard; every field is still here.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import HostLink from "next/link";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -123,7 +123,13 @@ export function missingFor(p: Profile): Record<StepKey, string[]> {
 export function ProfileSetup({ onboarding = false }: { onboarding?: boolean }) {
   const { me, reload } = useApp(),
     nav = useNavigate(),
-    wanted = new URLSearchParams(useLocation().search).get("step");
+    loc = useLocation(),
+    wanted = new URLSearchParams(loc.search).get("step");
+  // A link such as /profile/edit#dps-photos opens the edit page at that section.
+  useEffect(() => {
+    if (!onboarding && loc.hash)
+      document.getElementById(loc.hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [onboarding, loc.hash]);
   const [p, setP] = useState<Profile>({
       ...me!,
       prompts: me!.prompts || [],
