@@ -106,13 +106,14 @@ test("the staff console asks for a fresh code before it opens", async ({ browser
   const context = await browser.newContext({ viewport: { width: 320, height: 640 } });
   try {
     await context.addCookies([{ name: "fo_session", value: token, url: admin }]);
-    await context.route((u) => u.pathname.startsWith("/api/"), (r) =>
-      r.request().method() === "GET" ? r.continue() : r.continue({ headers: { ...r.request().headers(), origin: `http://${adminHost}` } }));
+    // Chromium keeps its own Origin header on continue(), so the request is replayed from the test with the port-less origin.
+    await context.route((u) => u.pathname.startsWith("/api/"), async (r) =>
+      r.request().method() === "GET" ? r.continue() : r.fulfill({ response: await r.fetch({ headers: { ...r.request().headers(), origin: `http://${adminHost}` } }) }));
     const page = await context.newPage();
     await page.goto(`${admin}/admin`);
     await expect(page.getByRole("heading", { name: "Confirm it’s you" })).toBeVisible();
     await expect(page.locator("#adm-main")).toHaveCount(0);
-    expect((await page.request.get(`${admin}/api/console/dashboard`)).status()).toBe(403);
+    expect(await page.evaluate(() => fetch("/api/console/dashboard").then((r) => r.status))).toBe(403);
     const since = Date.now() - 1000;
     await page.getByRole("button", { name: "Email me a code" }).click();
     await expect(page.getByRole("status")).toContainText("We emailed you a 6-digit code");
