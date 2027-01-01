@@ -157,6 +157,8 @@
   box-shadow: var(--shadow-card);
 }
 :root:root :is(header, section):has(> .head-art) > :not(.head-art) { grid-column: 1; min-width: 0; }
+/* A lone button in the head keeps its own width instead of stretching across the column. */
+:root:root :is(header, section):has(> .head-art) > :is(a, button) { justify-self: start; }
 .head-art {
   grid-column: 2;
   grid-row: 1 / span 4;

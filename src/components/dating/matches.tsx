@@ -119,7 +119,7 @@ export function Matches() {
   ];
   return (
     <>
-      <PageHead title="Matches" sub="People who like you back. New matches last 72 hours unless one of you says hello." />
+      <PageHead art="dating" title="Matches" sub="People who like you back. New matches last 72 hours unless one of you says hello." />
       <div className="dt-cols">
         <div className="dt-stack">
           {loading ? (

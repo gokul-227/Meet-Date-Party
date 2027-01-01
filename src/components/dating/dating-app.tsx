@@ -1,4 +1,5 @@
 "use client";
+import { HeadArt, type HeadArtName } from "@/components/artwork/head-art";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 
 import {
@@ -213,19 +214,22 @@ function Heading({
   title,
   sub,
   children,
+  art = "dating",
 }: {
   title: string;
   sub?: string;
   children?: React.ReactNode;
+  art?: HeadArtName;
 }) {
   return (
-    <div className="page-heading">
+    <header className="page-heading">
       <div>
         <h1>{title}</h1>
         {sub && <p>{sub}</p>}
       </div>
       {children}
-    </div>
+      <HeadArt name={art} priority />
+    </header>
   );
 }
 /** Error with a retry button for failed loads. CODE-004. */
@@ -1101,6 +1105,7 @@ function Plans() {
   return (
     <>
       <Heading
+        art="party"
         title="Membership"
         sub="Every paid plan is free while we launch. We'll tell you before any charge."
       />
@@ -1215,6 +1220,7 @@ function Safety() {
   return (
     <>
       <Heading
+        art="safety"
         title="Safety center"
         sub="Report or block someone, get verified and share your date plans."
       />

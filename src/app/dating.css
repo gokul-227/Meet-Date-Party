@@ -3186,3 +3186,6 @@
 /* What the member asked for, shown above the set-up form (Enrollment in dating-app.tsx). */
 .dating-enroll__asked { margin: 0 0 var(--space-3); padding: var(--space-3); border-radius: var(--radius-card); background: var(--brand-soft); color: var(--text-1); font-size: var(--fs-meta); }
 .dating-enroll__asked a { color: var(--brand-soft-text); font-weight: var(--fw-semibold); }
+/* Main dating pages (Likes, Matches, profile, membership, safety): tinted head with a drawing (artwork.css). */
+:root:root .dating-app :is(header.dt-head, header.page-heading):has(> .head-art) { padding: var(--space-5); }
+@media (max-width: 760px) { :root:root .dating-app :is(header.dt-head, header.page-heading):has(> .head-art) { padding: var(--space-4); } }

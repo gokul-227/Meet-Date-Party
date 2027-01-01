@@ -52,7 +52,7 @@ export function Likes() {
   const sent = tab === "sent";
   return (
     <>
-      <PageHead title="Likes" />
+      <PageHead title="Likes" art="dating" />
       <div className="dt-card dt-card--flush">
         <Tabs
           label="Likes"

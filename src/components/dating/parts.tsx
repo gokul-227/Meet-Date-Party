@@ -1,5 +1,6 @@
 "use client";
 // Small building blocks shared by every dating screen.
+import { HeadArt, type HeadArtName } from "@/components/artwork/head-art";
 import React, { useState } from "react";
 import HostLink from "next/link";
 import { Link, useNavigate } from "react-router-dom";
@@ -42,14 +43,18 @@ export function PageHead({
   sub,
   back,
   children,
+  art,
 }: {
   title: string;
   sub?: React.ReactNode;
   back?: string;
   children?: React.ReactNode;
+  /** A drawing on the right: the head becomes a tinted card (main pages, not the Discover deck). */
+  art?: HeadArtName;
 }) {
+  const Tag = art ? "header" : "div";
   return (
-    <div className="dt-head">
+    <Tag className="dt-head">
       {back && (
         <Link to={back} className="dt-round dt-head__back" aria-label="Back">
           <ArrowLeft size={20} />
@@ -60,7 +65,8 @@ export function PageHead({
         {sub && <p>{sub}</p>}
       </div>
       {children && <div className="dt-head__actions">{children}</div>}
-    </div>
+      {art && <HeadArt name={art} priority />}
+    </Tag>
   );
 }
 
