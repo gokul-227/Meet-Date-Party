@@ -42,3 +42,14 @@ describe("event decisions", () => {
     expect(keys("PENDING_REVIEW", "UNLISTED", ["featured"])).toEqual(["publish", "reject", "unhide", "unfeature"]);
   });
 });
+
+describe("data source wording", () => {
+  it("says sync intervals in words", async () => {
+    const { everyWords } = await import("@/components/admin/sources");
+    expect(everyWords(1440)).toBe("Once a day");
+    expect(everyWords(90)).toBe("Every 1 h 30 min");
+    expect(everyWords(15)).toBe("Every 15 min");
+    expect(everyWords(2880)).toBe("Every 2 days");
+    expect(everyWords(60)).toBe("Every hour");
+  });
+});
