@@ -20,7 +20,8 @@ import { CreatorsPage } from "./pages/creators-page";
 import { NotificationsPage } from "./pages/notifications-page";
 import { MessagesPage } from "./pages/messages-page";
 import { ProfilePage } from "./pages/profile-page";
-import { BookmarksPage } from "./pages/bookmarks-page";
+import { SuggestedCreators } from "./suggestions";
+import { SavedHeader } from "./pages/bookmarks-page";
 import { ReportPostDialog } from "./pages/report-post-dialog";
 import { timeAgo } from "./pages/time";
 import { AuthPanel, AUTH_ROUTES } from "./account/auth";
@@ -340,11 +341,11 @@ export default function Experience({
     <Card>
       <EmptyState
         art={route === "/bookmarks" ? "saved" : "post"}
-        title={route === "/creator/posts" ? "No posts yet" : route === "/bookmarks" ? "Nothing saved yet" : "No posts in your feed yet"}
-        action={route === "/creator/posts" ? { label: "Create post", href: "/creator/posts/new" } : route === "/bookmarks" ? { label: "Browse events", href: "/events" } : { label: "Join a community", href: "/communities" }}
+        title={route === "/creator/posts" ? "No posts yet" : route === "/bookmarks" ? "No saved posts yet" : "No posts in your feed yet"}
+        action={route === "/creator/posts" ? { label: "Create post", href: "/creator/posts/new" } : route === "/bookmarks" ? { label: "Browse feed", href: "/feed" } : { label: "Join a community", href: "/communities" }}
       >
         {route === "/creator/posts" ? "Your posts will appear here." : route === "/bookmarks"
-          ? "Save posts to find them here later, or browse what's on this week."
+          ? "Choose Save post in the post options menu."
           : "Join a community in your city to see posts here. Meanwhile, check what's happening near you above."}
       </EmptyState>
     </Card>
@@ -714,11 +715,13 @@ export default function Experience({
           {feed}
         </ProfilePage>
       ) : route === "/bookmarks" ? (
-        <BookmarksPage count={postsPage?.items.length}>
+        <div className="mdp-fill">
+          <SavedHeader active="posts" counts={{ posts: postsPage?.items.length ?? 0 }} />
           {busy && !postsPage && <PostSkeleton count={2} />}
           {!busy && postsPage?.items.length === 0 && emptyFeed}
           {feed}
-        </BookmarksPage>
+          {postsPage && postsPage.items.length < 2 && <SuggestedCreators />}
+        </div>
       ) : (
         feed
       )}

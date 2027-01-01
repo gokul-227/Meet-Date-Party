@@ -232,7 +232,11 @@ export default async function Page({
   params: Promise<{ slug?: string[] }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const segments = (await params).slug ?? [];
+  const segments = [...((await params).slug ?? [])];
+  if (segments.length === 1 && segments[0] === "bookmarks") redirect("/saved?tab=posts");
+  if (segments.length === 1 && segments[0] === "saved" && (await searchParams).tab === "posts") {
+    segments[0] = "bookmarks";
+  }
   const route = "/" + segments.join("/");
   if (segments[0] === "admin" && segments.length <= 2 && (!segments[1] || CONSOLE_SCREENS.has(segments[1]) || adminModules.has(segments[1]))) {
     const user = await viewer();
