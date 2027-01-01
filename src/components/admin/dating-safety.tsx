@@ -7,7 +7,7 @@ import { Empty, Failure, Head, Kpi, Loading, Monogram, Search, Status, Table, To
 
 type Member = { id: string; email: string; status: string; role: string; created_at: string; name: string };
 type Report = { id: string; target_id: string | null; target_name: string | null; target_status: string | null; reporter_name: string | null; reason: string; category: string | null; status: string; created_at: string };
-type Photo = { result?: string; model?: string; scores?: number[]; moderation_status: string; id: string; user_id: string; name: string };
+type Photo = { result?: string; scores?: number[]; moderation_status: string; id: string; user_id: string; name: string };
 type Verification = { id: string; photo_id: string | null; name: string; created_at: string };
 type Held = { id: string; sender_id: string; sender_name: string | null; body: string; terms: string[]; created_at: string };
 type Overview = {
@@ -100,7 +100,8 @@ export function AdminDatingSafety() {
           </Card>
           <div className="adm-two">
             <Card pad className="adm-overview-card adm-accent-orange">
-              <h2>Photos to review</h2>
+              <h2>Photo review</h2>
+              <p className="mdp-muted">Start with Awaiting staff. Other filters include past decisions.</p>
               <label>Photo decisions <select value={result} onChange={e=>{filter(e.target.value);page(0)}}>
                 <option value="pending">Awaiting staff</option><option value="forbidden">Priority</option>
                 <option value="doubtful">Doubtful</option><option value="safe">Safe</option>
@@ -114,19 +115,23 @@ export function AdminDatingSafety() {
                       {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session */}
                       <img src={photo(p.id)} alt={`Photo added by ${p.name}`} loading="lazy" />
                       <strong>{p.name}</strong>
-                      <small>{p.moderation_status} · {p.result ?? "Unchecked"} {p.model}
-                        {p.scores && <> · Harmless {Math.round((p.scores[0]+p.scores[2])*100)}% · Explicit {Math.round(Math.max(p.scores[1],p.scores[3])*100)}%</>}
+                      <small>{words(p.moderation_status)} · {p.result === "forbidden" ? "Priority" : words(p.result ?? "unchecked")}
+                        {p.scores?.length === 4 && <> · Harmless {Math.round((p.scores[0]+p.scores[2])*100)}% · Explicit {Math.round(Math.max(p.scores[1],p.scores[3])*100)}%</>}
                       </small>
                       {canAct && (
                         <span className="adm-actions">
-                          <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve ${p.name}’s photo?`, path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "approved" }, label: "Approve" })}>Approve</Button>
+                          <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve ${p.name}’s photo?`, text: "This clears the photo for display on their dating profile.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "approved" }, label: "Approve" })}>Approve</Button>
                           <Button size="sm" onClick={() => ask({ title: `Reject ${p.name}’s photo?`, text: "Other members will not see it.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "rejected" }, danger: true, label: "Reject" })}>Reject</Button>
                         </span>
                       )}
                     </li>
                   ))}
                 </ul>
-              ) : <p className="mdp-muted">No photos are waiting.</p>}
+              ) : <p className="mdp-muted" role="status">
+                {offset > 0 ? "No more photos. Choose Previous to go back."
+                  : result === "pending" ? "No photos are waiting."
+                  : "No photos match this filter. Choose Awaiting staff to check the queue."}
+              </p>}
             </Card>
             <Card pad className="adm-overview-card adm-accent-teal">
               <h2>Verification requests</h2>

@@ -1895,7 +1895,8 @@ html[data-scheme="dark"] .adm-login {
 .adm-held p { margin: 0; overflow-wrap: anywhere; }
 .adm-photos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
 .adm-photos li { display: grid; gap: 6px; align-content: start; }
-.adm-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--surface-3); }
+.adm-photos .adm-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.adm-photos img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; background: var(--surface-3); }
 .adm-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .adm-tags li { padding: 6px 12px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); }
 .adm-tags strong { color: var(--text-1); }

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screenText } from "@/lib/text-screen";
 
 const overview = vi.hoisted(() => ({
-  users: [], reports: [], pendingPhotos: [], pendingVerifications: [],
+  users: [], reports: [], pendingPhotos: [{ id: "sample", name: "Taylor", moderation_status: "pending", result: "forbidden", model: "internal-model", scores: [] }], pendingVerifications: [],
   stats: { users: 1, matches: 1, messages: 1, reports: 0 },
   heldMessages: [{ id: "h1", sender_id: "u1", sender_name: "Sam", body: "Send money by gift card", terms: ["gift card", "send money"], created_at: "2027-01-01T10:00:00Z" }],
 }));
@@ -26,6 +26,14 @@ describe("first-message word filter", () => {
     expect(terms).toContain("cash app");
     expect(screenText("pay me on CA$H   APP pls", terms).hits).toEqual(["cash app"]);
     expect(screenText("Let us grab a coffee on Sunday?", terms).ok).toBe(true);
+  });
+
+  it("explains the photo queue without exposing model labels or incomplete scores", () => {
+    const html = renderToStaticMarkup(element(AdminDatingSafety));
+    expect(html).toContain("Other filters include past decisions");
+    expect(html).toContain("Pending · Priority");
+    expect(html).not.toContain("internal-model");
+    expect(html).not.toContain("NaN");
   });
 
   it("staff see held messages with the matched words and can release or discard them", () => {
