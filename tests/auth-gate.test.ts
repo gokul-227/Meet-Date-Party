@@ -142,3 +142,27 @@ describe("prompts", () => {
     expect(countView("/c", s)).toBe(3);
   });
 });
+
+import { BAR_AFTER_DETAILS, DETAIL_VIEWS_KEY, countDetailView } from "@/lib/auth-gate/intent";
+import { countableRequest } from "@/lib/discovery/handlers/gate";
+describe("join bar timing and counting", () => {
+  it("counts distinct detail pages only", () => {
+    const s = store();
+    expect(countDetailView("/", s)).toBe(0);
+    expect(countDetailView("/events/new", s)).toBe(0);
+    expect(countDetailView("/events/a", s)).toBe(1);
+    expect(countDetailView("/events/a", s)).toBe(1);
+    expect(countDetailView("/events", s)).toBe(1);
+    expect(countDetailView("/venues/b", s)).toBe(BAR_AFTER_DETAILS);
+    expect(JSON.parse(s.m.get(DETAIL_VIEWS_KEY)!)).toEqual(["/events/a", "/venues/b"]);
+  });
+  it("ignores crawlers, prefetches and requests without a browser", () => {
+    const req = (headers: Record<string, string>) => new Request("http://localhost/api/gate-events", { method: "POST", headers });
+    const browser = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1";
+    expect(countableRequest(req({ "user-agent": browser }))).toBe(true);
+    expect(countableRequest(req({ "user-agent": browser, "sec-purpose": "prefetch;prerender" }))).toBe(false);
+    expect(countableRequest(req({ "user-agent": browser, purpose: "prefetch" }))).toBe(false);
+    for (const ua of ["Mozilla/5.0 (compatible; Googlebot/2.1)", "Mozilla/5.0 (X11) HeadlessChrome/120", "curl/8.4", "facebookexternalhit/1.1", ""])
+      expect(countableRequest(req(ua ? { "user-agent": ua } : {})), ua).toBe(false);
+  });
+});

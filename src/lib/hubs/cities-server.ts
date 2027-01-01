@@ -37,7 +37,7 @@ export async function loadHubCities(limit = HUB_CITIES_LIMIT): Promise<HubCity[]
       status: "PUBLISHED",
       isAdult: false,
       NOT: { venue: { adultOnly: true } },
-      OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }],
+      schedule: { effectiveEnd: { gt: now } },
     },
     _count: { _all: true },
   });

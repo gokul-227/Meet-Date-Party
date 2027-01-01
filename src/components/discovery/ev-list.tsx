@@ -96,12 +96,15 @@ export function EventRow({ e, signedIn, adult, priority }: { e: EventCardT; sign
   );
 }
 
+const ONGOING = "Ongoing";
 export function DayGroupedList({ items, signedIn, adult }: { items: EventCardT[]; signedIn: boolean; adult?: boolean }) {
   const groups: [string, EventCardT[]][] = [];
+  // Events running for more than 14 days never lead a day: they go last, under "Ongoing".
+  const ordered = [...items.filter((e) => !e.longRunning), ...items.filter((e) => e.longRunning)];
   // Only the first thumbnail can be above the fold on phones: load it eagerly, lazy-load the rest.
-  const firstImage = items[0]?.id;
-  for (const e of items) {
-    const k = dayKey(e);
+  const firstImage = ordered[0]?.id;
+  for (const e of ordered) {
+    const k = e.longRunning ? ONGOING : dayKey(e);
     const g = groups[groups.length - 1];
     if (g && g[0] === k) g[1].push(e);
     else groups.push([k, [e]]);
@@ -111,7 +114,7 @@ export function DayGroupedList({ items, signedIn, adult }: { items: EventCardT[]
       {groups.map(([day, list]) => (
         <section key={day + list[0].id} aria-label={day}>
           <h2 className="ev-dayhead">
-            <time dateTime={list[0].startsAt.slice(0, 10)}>{day}</time>
+            {day === ONGOING ? day : <time dateTime={list[0].startsAt.slice(0, 10)}>{day}</time>}
           </h2>
           {list.map((e) => (
             <EventRow key={e.id} e={e} signedIn={signedIn} adult={adult} priority={e.id === firstImage} />

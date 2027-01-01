@@ -34,7 +34,7 @@ type Entry = {
 };
 const httpsUrl = (u: string | null | undefined) => (u && /^https:\/\//i.test(u) ? u : undefined);
 
-/** Public, non-adult events that have not ended yet (an event without an end time is over once it starts). */
+/** Public, non-adult events that have not ended yet. */
 export const upcomingPublicEventWhere = (
   now = new Date(),
 ): Prisma.EventWhereInput => ({
@@ -44,9 +44,20 @@ export const upcomingPublicEventWhere = (
   title: { not: "" },
   isAdult: false,
   NOT: { venue: { adultOnly: true } },
-  OR: [{ endsAt: null, startsAt: { gt: now } }, { endsAt: { gt: now } }],
+  schedule: { effectiveEnd: { gt: now } },
   // Thin events (no venue and no address) are noindex, so they stay out of the sitemap too (seo.ts isThinEvent).
   AND: [{ OR: [{ venueId: { not: null } }, { venueName: { not: "" } }, { address: { not: "" } }] }],
+});
+
+/** Characters of description an event needs to be offered to search engines in a sitemap. */
+export const SITEMAP_MIN_DESCRIPTION = 80;
+/** Sitemap events: upcoming, at a named venue, with a description of useful length. */
+export const sitemapEventWhere = (now = new Date()): Prisma.EventWhereInput => ({
+  AND: [
+    upcomingPublicEventWhere(now),
+    { OR: [{ venueId: { not: null } }, { venueName: { not: "" } }] },
+    { text: { descriptionLength: { gte: SITEMAP_MIN_DESCRIPTION } } },
+  ],
 });
 
 async function cityEntries(now: Date): Promise<Entry[]> {
@@ -65,15 +76,15 @@ async function cityEntries(now: Date): Promise<Entry[]> {
     return { loc: `/cities/${c.slug}`, lastmod: latest && latest > c.updatedAt ? latest : c.updatedAt, changefreq: "daily", priority: 0.7 };
   });
 }
-// Thin venues (no name, or neither an address nor upcoming events) are noindex: left out (seo.ts isThinVenue).
-const venueWhere = (): Prisma.VenueWhereInput => ({
+// Sitemap venues: a real address and description, and at least one upcoming public event. Other venue pages stay
+// reachable through lists and search.
+export const venueWhere = (now = new Date()): Prisma.VenueWhereInput => ({
   status: "ACTIVE",
   adultOnly: false,
   name: { not: "" },
-  OR: [
-    { address: { not: "" } },
-    { events: { some: { visibility: "PUBLIC", status: "PUBLISHED", isAdult: false, startsAt: { gte: new Date() } } } },
-  ],
+  address: { not: "" },
+  description: { not: "" },
+  events: { some: { visibility: "PUBLIC", status: "PUBLISHED", isAdult: false, schedule: { effectiveEnd: { gt: now } } } },
 });
 // Organizer and artist pages are indexed only while they have upcoming events (seo.ts: otherwise noindex).
 const upcomingEventFilter = (now: Date): Prisma.EventWhereInput => ({
@@ -81,7 +92,7 @@ const upcomingEventFilter = (now: Date): Prisma.EventWhereInput => ({
   status: "PUBLISHED",
   isAdult: false,
   NOT: { venue: { adultOnly: true } },
-  startsAt: { gte: now },
+  schedule: { effectiveEnd: { gt: now } },
 });
 const organizerWhere = (now: Date): Prisma.OrganizerWhereInput => ({ name: { not: "" }, events: { some: upcomingEventFilter(now) } });
 const artistWhere = (now: Date): Prisma.ArtistWhereInput => ({ name: { not: "" }, events: { some: { event: upcomingEventFilter(now) } } });
@@ -129,7 +140,7 @@ async function sectionStats(
     case "events":
       return pick(
         await db.event.aggregate({
-          where: upcomingPublicEventWhere(now),
+          where: sitemapEventWhere(now),
           _count: { _all: true },
           _max: { updatedAt: true },
         }),
@@ -137,7 +148,7 @@ async function sectionStats(
     case "venues":
       return pick(
         await db.venue.aggregate({
-          where: venueWhere(),
+          where: venueWhere(now),
           _count: { _all: true },
           _max: { updatedAt: true },
         }),
@@ -167,7 +178,7 @@ export async function eventSegments(now = new Date()) {
   const batchSize = 2000;
   for (;;) {
     const rows = await db.event.findMany({
-      where: { ...upcomingPublicEventWhere(now), id: { gt: after } },
+      where: { ...sitemapEventWhere(now), id: { gt: after } },
       select: { id: true, startsAt: true, updatedAt: true, city: { select: { slug: true } } },
       orderBy: { id: "asc" }, take: batchSize,
     });
@@ -207,7 +218,7 @@ export async function eventSegmentEntries(city: string, month: string, chunk: nu
   if (Number.isNaN(start.getTime())) return [];
   const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
   const rows = await db.event.findMany({
-    where: { AND: [upcomingPublicEventWhere(now), { city: { slug: city }, startsAt: { gte: start, lt: end } }] },
+    where: { AND: [sitemapEventWhere(now), { city: { slug: city }, startsAt: { gte: start, lt: end } }] },
     orderBy: { id: "asc" },
     skip: chunk * SITEMAP_CHUNK,
     take: SITEMAP_CHUNK,
@@ -272,7 +283,7 @@ async function sectionEntries(
       // remember them.
       return (
         await db.event.findMany({
-          where: upcomingPublicEventWhere(now),
+          where: sitemapEventWhere(now),
           ...page,
           select: { slug: true, updatedAt: true, imageUrl: true },
         })
@@ -293,7 +304,7 @@ async function sectionEntries(
       }));
     case "venues":
       return (
-        await db.venue.findMany({ where: venueWhere(), ...page, select: { slug: true, updatedAt: true, imageUrl: true } })
+        await db.venue.findMany({ where: venueWhere(now), ...page, select: { slug: true, updatedAt: true, imageUrl: true } })
       ).map((v) => ({
         loc: `/venues/${v.slug}`,
         lastmod: v.updatedAt,

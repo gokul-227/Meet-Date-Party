@@ -11,6 +11,7 @@ import { api } from "@/lib/client";
 import { EVENT_CATEGORIES, VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import { encodeQr, qrSvgPath } from "@/lib/discovery/events-qr";
 import { Button, EmptyState, Skeleton } from "@/components/ui";
+import { dayOnlyLabel } from "@/lib/day-only";
 
 export type Person = { id: string; name: string; username: string; avatarId: string | null };
 export type EventCardT = {
@@ -19,6 +20,9 @@ export type EventCardT = {
   title: string;
   category: string;
   genres: string[];
+  longRunning?: boolean;
+  allDay?: boolean;
+  timeNotGiven?: boolean;
   startsAt: string;
   endsAt: string | null;
   timezone: string;
@@ -151,11 +155,8 @@ export function whenText(iso: string, tz?: string) {
   const rel = relativeDay(iso, tz);
   return `${rel ?? fmtDate(iso, tz, { weekday: "short", day: "numeric", month: "short" })} · ${time}`;
 }
-export function eventTime(e: Pick<EventCardT, "startsAt" | "endsAt" | "timezone">) {
-  const midnight = fmtDate(e.startsAt, e.timezone, { hour: "2-digit", minute: "2-digit" });
-  const duration = e.endsAt ? new Date(e.endsAt).getTime() - new Date(e.startsAt).getTime() : 0;
-  if (midnight === "00:00" && (!e.endsAt || duration >= 24 * 60 * 60 * 1000)) return "All day";
-  return midnight;
+export function eventTime(e: Pick<EventCardT, "allDay" | "timeNotGiven" | "startsAt" | "endsAt" | "timezone">) {
+  return e.allDay ? dayOnlyLabel(e) : fmtDate(e.startsAt, e.timezone, { hour: "2-digit", minute: "2-digit" });
 }
 export function fmtMoney(cents: number, currency: string) {
   try {
@@ -199,7 +200,7 @@ export function EventCard({ e, adult }: { e: EventCardT; adult?: boolean }) {
       </Media>
       <div className="mdp-tile-body">
         <span className="mdp-kicker">
-          <time dateTime={e.startsAt} suppressHydrationWarning>{whenText(e.startsAt, e.timezone)}</time>
+          <time dateTime={e.startsAt} suppressHydrationWarning>{e.allDay ? dayOnlyLabel(e) : whenText(e.startsAt, e.timezone)}</time>
         </span>
         <strong>{e.title}</strong>
         <span className="mdp-muted ev-line">

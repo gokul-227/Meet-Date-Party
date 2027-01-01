@@ -19,7 +19,7 @@ async function cityEvents(cityId: string, now: Date) {
       category: { notIn: EXCLUDED_CATEGORIES },
       NOT: { venue: { adultOnly: true } },
       startsAt: { lt: new Date(now.getTime() + IDEA_DAYS * DAY) },
-      OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }],
+      schedule: { effectiveEnd: { gt: now } },
     },
     orderBy: [{ startsAt: "asc" }, { id: "asc" }],
     take: 800,
@@ -68,9 +68,9 @@ async function queryCities() {
   const rows = await db.$queryRaw<Row[]>`
     SELECT c."slug", c."name", c."countryCode" AS cc, x.kind, x.category, x.n, x.free FROM (
       SELECT e."cityId", 'event' AS kind, e."category", count(*) AS n, count(*) FILTER (WHERE e."isFree") AS free
-      FROM "Event" e LEFT JOIN "Venue" v ON v."id" = e."venueId"
+      FROM "Event" e JOIN "EventSchedule" es ON es.id = e.id LEFT JOIN "Venue" v ON v."id" = e."venueId"
       WHERE e."visibility" = 'PUBLIC' AND e."status" = 'PUBLISHED' AND e."isAdult" = false AND coalesce(v."adultOnly", false) = false
-        AND (e."startsAt" >= now() OR e."endsAt" >= now()) AND e."startsAt" < now() + ${IDEA_DAYS} * interval '1 day'
+        AND es."effectiveEnd" > (now() AT TIME ZONE 'UTC') AND e."startsAt" < now() + ${IDEA_DAYS} * interval '1 day'
         AND NOT (e."category" = ANY(${EXCLUDED_CATEGORIES as string[]}::text[]))
       GROUP BY 1, 3
       UNION ALL

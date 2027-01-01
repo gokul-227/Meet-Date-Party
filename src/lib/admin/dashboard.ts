@@ -32,7 +32,7 @@ export async function kpis(now = new Date()) {
     // Kept for Slack /mdp kpis.
     // Sessions are not refreshed after sign-in, so this is "distinct users who signed in during the last 24 h".
     db.session.findMany({ where: { createdAt: { gte: new Date(now.getTime() - DAY) } }, distinct: ["userId"], select: { userId: true } }).then((r) => r.length),
-    db.event.count({ where: { status: "PUBLISHED", visibility: "PUBLIC", startsAt: { gte: now } } }),
+    db.event.count({ where: { status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: now } } } }),
     db.venue.count({ where: { status: "ACTIVE" } }),
     db.community.count({ where: { removed: false } }),
     db.post.count({ where: { removed: false } }),

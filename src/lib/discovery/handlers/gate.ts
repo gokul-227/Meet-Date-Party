@@ -17,6 +17,16 @@ const input = z.object({
   method: z.enum(["", "google", "microsoft", "email", "bar", "banner", "slide"]).default(""),
 });
 
+/** Crawlers, link previews, headless browsers and monitors: their page loads are not visitors seeing the gate. */
+const BOT_UA = /bot\b|bot\/|crawl|spider|slurp|preview|facebookexternalhit|embedly|headless|lighthouse|pingdom|uptime|monitor|curl\/|wget|python-|go-http|axios|node-fetch|phantomjs|selenium|puppeteer|playwright/i;
+/** Prefetches and prerenders are not views; a missing user agent is not a browser. */
+export function countableRequest(req: Request) {
+  const h = req.headers;
+  const ua = h.get("user-agent") ?? "";
+  const purpose = `${h.get("sec-purpose") ?? ""} ${h.get("purpose") ?? ""} ${h.get("x-purpose") ?? ""} ${h.get("x-moz") ?? ""}`;
+  return !!ua && !BOT_UA.test(ua) && !/prefetch|prerender|preview/i.test(purpose);
+}
+
 export type GateStats = {
   cohorts: Awaited<ReturnType<typeof cohorts>>;
   configured: boolean;
@@ -80,7 +90,7 @@ export const gateHandler: Handler = async (ctx) => {
       throw e;
     }
     const v = await body(ctx.req, input);
-    if (["dating", "message"].includes(v.action)) return ok({ ok: true }, 202);
+    if (["dating", "message"].includes(v.action) || !countableRequest(ctx.req)) return ok({ ok: true }, 202);
     await db.gateEvent.create({ data: { type: v.type, action: v.action, path: "", method: v.method } });
     await captureConversion(v.type, v.action);
     return ok({ ok: true }, 202);

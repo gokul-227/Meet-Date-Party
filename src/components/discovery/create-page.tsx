@@ -3,7 +3,7 @@
 // preview of the card other people will see plus what happens after publishing.
 import { MapPin, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { aiCoverPath, type CoverCategory } from "@/lib/media/covers";
+import { aiCoverPath, eventArtPath, type CoverCategory } from "@/lib/media/covers";
 import { EmptyArt, type EmptyArtName } from "@/components/artwork/empty-art";
 import { CitySelector } from "./shell-widgets";
 
@@ -13,11 +13,11 @@ export function CreatePage({ title, intro, art, preview, steps, children }: {
   title: string;
   intro: string;
   art: EmptyArtName;
-  preview: { cover: CoverCategory; image?: string; kicker: string; title: string; lines: PreviewLine[] };
+  preview: { cover: CoverCategory; art?: boolean; image?: string; kicker: string; title: string; lines: PreviewLine[] };
   steps: string[];
   children: ReactNode;
 }) {
-  const cover = /^https:\/\//.test(preview.image ?? "") ? preview.image! : aiCoverPath(preview.cover, preview.title);
+  const cover = /^https:\/\//.test(preview.image ?? "") ? preview.image! : (preview.art ? eventArtPath : aiCoverPath)(preview.cover, preview.title);
   return (
     <div className="mk-page">
       <header className="mk-head">

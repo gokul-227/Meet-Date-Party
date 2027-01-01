@@ -1,3 +1,4 @@
+import { isAllDay, timeNotGiven, longRunning } from "@/lib/all-day";
 // Shared metadata and view for /things-to-do/<city> and /things-to-do/<city>/<topic>. Everything on the page is
 // derived from the listings (counts, dates, venue names): no generated prose and nothing invented.
 import Link from "./guide-link";
@@ -9,12 +10,12 @@ import { CoverCredit } from "@/components/cover-credit";
 import { cityCoverPath, readCredit } from "@/lib/media/covers";
 import { Card, CardTitle } from "@/components/ui/card";
 import { JoinCard } from "@/components/auth-gate";
-import { absUrl, breadcrumbJsonLd, clip, fitTitle, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
+import { absUrl, breadcrumbJsonLd, clip, fitTitle, monthYear, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
 import { tidyName } from "@/lib/seo-descriptions";
 import { archiveHref } from "@/lib/event-archive";
 import { ideasHref } from "@/lib/ideas";
 import { ideaCityMap } from "@/lib/ideas-server";
-import { HUB_MIN_ITEMS, MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, thingsToDoHref, topicBySlug, whenPhrase } from "@/lib/things-to-do";
+import { HUB_MIN_ITEMS, INDEX_MIN_ITEMS, MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, thingsToDoHref, topicBySlug, whenPhrase } from "@/lib/things-to-do";
 import {
   cityHubs,
   landingCount,
@@ -98,7 +99,7 @@ export async function resolveLanding(p: LandingParams): Promise<Resolved> {
     topic,
     when,
     span,
-    min: when ? HUB_MIN_ITEMS : MIN_ITEMS,
+    min: when ? HUB_MIN_ITEMS : INDEX_MIN_ITEMS,
     events,
     w,
     heading,
@@ -122,6 +123,7 @@ export async function landingMetadata(p: LandingParams): Promise<Metadata> {
   const t = r.topic && !isPseudoTopic(r.topic) ? topicBySlug(r.topic) : null;
   const short = r.span === TONIGHT ? "" : range(r.span === WEEKEND ? r.w.weekendStart : r.w.now, r.span === WEEKEND ? r.w.weekendEnd : t ? r.w.monthEnd : r.w.weekEnd, r.city.timezone).replace(/ \d{4}$/, "");
   const name = r.city.name;
+  const month = monthYear(r.w.now, r.city.timezone);
   // Titles follow how people search: "things to do in X this weekend", "X events tonight", "concerts in X",
   // "free events in X today", "nightlife in X this weekend".
   const titleObj =
@@ -135,7 +137,8 @@ export async function landingMetadata(p: LandingParams): Promise<Metadata> {
         ? fitTitle(`Things to do in ${name} this weekend (${short})`, `Things to do in ${name} this weekend`, `${name} this weekend`)
         : t
           ? fitTitle(
-              t.slug === "concerts" ? `Concerts in ${name}: gigs this month` : `${t.label} in ${name}: upcoming events`,
+              t.slug === "concerts" ? `Concerts in ${name}: ${month} gigs` : `${t.label} in ${name}: ${month}`,
+              `${t.label} in ${name}, ${month}`,
               `${t.label} in ${name}`,
             )
           : fitTitle(`Things to do in ${name} this week (${short})`, `Things to do in ${name} this week`, `${name} this week`);
@@ -159,18 +162,20 @@ export async function landingMetadata(p: LandingParams): Promise<Metadata> {
 
 type Section = { id: string; title: string; events: LandingEvent[] };
 function sections(r: Resolved): Section[] {
-  const { w, events } = r;
-  // Multi-day events that began before today (exhibitions, markets) go last, under "Ongoing".
-  const ongoing = events.filter((e) => e.startsAt < w.todayStart);
+  const { w } = r;
+  // Long-running events (over 14 days) and events that began before today go last, under "Ongoing".
+  const ongoing = r.events.filter(e => longRunning(e) || e.startsAt < w.todayStart);
+  const events = r.events.filter(e => !ongoing.includes(e));
+  const extra = ongoing.length ? [{ id: "ongoing", title: "Ongoing", events: ongoing }] : [];
   const today = events.filter((e) => e.startsAt >= w.todayStart && e.startsAt < w.todayEnd);
-  if (r.span === TONIGHT) return [{ id: "today", title: "Today", events: today }];
+  if (r.span === TONIGHT) return [{ id: "today", title: "Today", events: today }, ...extra];
   if (r.span === WEEKEND) {
     const byDay = new Map<string, LandingEvent[]>();
     for (const e of events) {
       const day = fmt(e.startsAt < w.weekendStart ? w.weekendStart : e.startsAt, r.city.timezone, { weekday: "long", day: "numeric", month: "long" });
       byDay.set(day, [...(byDay.get(day) ?? []), e]);
     }
-    return [...byDay.entries()].map(([day, evs], i) => ({ id: `day-${i}`, title: day, events: evs }));
+    return [...byDay.entries()].map(([day, evs], i) => ({ id: `day-${i}`, title: day, events: evs })).concat(extra);
   }
   const rest = events.filter((e) => e.startsAt >= w.todayEnd);
   const weekend = rest.filter((e) => e.startsAt >= w.weekendStart && e.startsAt < w.weekendEnd);
@@ -366,7 +371,7 @@ export async function LandingPage({ params }: { params: LandingParams }) {
                     event={{
                       href: `/events/${e.slug}`,
                       title: e.title,
-                      startsAt: e.startsAt.toISOString(),
+                      allDay: isAllDay(e), timeNotGiven: timeNotGiven(e), startsAt: e.startsAt.toISOString(),
                       timezone: e.timezone || city.timezone,
                       imageUrl: e.imageUrl || null,
                       category: e.category,

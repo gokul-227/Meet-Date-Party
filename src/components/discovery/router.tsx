@@ -17,6 +17,7 @@ const SocialModule = dynamic(() => import("./social").then((m) => m.SocialModule
 const InvitePage = dynamic(() => import("@/components/invites/invite-page").then((m) => m.InvitePage));
 const DiscoverModule = dynamic(() => import("./discover").then((m) => m.DiscoverModule));
 import { PrefetchProvider } from "./prefetch";
+import { routeHeading } from "@/lib/route-heading";
 import type { CityChoice } from "./shell-widgets";
 
 export type ModuleProps = { route: string; segments: string[]; me: SocialUser | null };
@@ -36,7 +37,13 @@ export default function DiscoveryExperience({ route, search = "", initial, child
   const props: ModuleProps = { route, segments, me };
   const head = segments[0];
   let body: React.ReactNode;
-  if (!ready) body = <div className="mdp-skeleton-page" role="status" aria-busy="true" aria-label="Loading" />;
+  if (!ready)
+    body = (
+      <>
+        <h1 className="sr-only">{routeHeading(route)}</h1>
+        <div className="mdp-skeleton-page" role="status" aria-busy="true" aria-label="Loading" />
+      </>
+    );
   else if (head === "events" || head === "organizers" || head === "artists") body = <EventsModule {...props} />;
   else if (head === "nightlife") body = <NightlifeModule {...props} />;
   else if (head === "venues") body = <VenuesModule {...props} />;

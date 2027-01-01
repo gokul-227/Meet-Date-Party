@@ -93,7 +93,7 @@ it("skips counting a busy address quietly instead of failing in the visitor's br
   const start = new Date();
   const call = () => {
     const url = new URL("http://localhost/api/gate-events");
-    const req = new Request(url, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.77", "cf-connecting-ip": "198.51.100.77" }, body: JSON.stringify({ type: "prompt_shown", action: "other", path: `/${TAG}` }) });
+    const req = new Request(url, { method: "POST", headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/133.0", "x-forwarded-for": "198.51.100.77", "cf-connecting-ip": "198.51.100.77" }, body: JSON.stringify({ type: "prompt_shown", action: "other", path: `/${TAG}` }) });
     return gateHandler({ req, method: "POST", path: ["gate-events"], route: "gate-events", url, user: null } as never);
   };
   for (let i = 0; i < 123; i++) expect((await call())!.status).toBe(202);
@@ -111,16 +111,22 @@ describe("nothing moves after the first paint", () => {
     for (const css of ["discovery-discover.css", "detail-pages.css", "hubs.css", "landing.css", "pages.css", "account.css"]) expect(page).toContain(css);
   });
   it("hides a join bar dismissed in the last 24 hours before the page is painted", () => {
-    const run = (at: number | null) => {
+    const run = (at: number | null, seen: string[] = ["/events/a"], path = "/venues/b") => {
       const attrs: Record<string, string> = {};
-      const doc = { documentElement: { setAttribute: (k: string, v: string) => void (attrs[k] = v), getAttribute: (k: string) => attrs[k] ?? null } };
+      const doc = { documentElement: { setAttribute: (k: string, v: string) => void (attrs[k] = v), getAttribute: (k: string) => attrs[k] ?? null, removeAttribute: (k: string) => void delete attrs[k] } };
       const store = { getItem: (k: string) => (k === BAR_DISMISS_KEY && at !== null ? String(at) : null) };
-      new Function("document", "matchMedia", "localStorage", "addEventListener", THEME_SCRIPT)(doc, () => ({ matches: false, addEventListener() {} }), store, () => {});
+      const session = { getItem: () => JSON.stringify(seen) };
+      new Function("document", "matchMedia", "localStorage", "addEventListener", "sessionStorage", "location", THEME_SCRIPT)(
+        doc, () => ({ matches: false, addEventListener() {} }), store, () => {}, session, { pathname: path });
       return attrs["data-join-bar"];
     };
     expect(run(Date.now() - 1000)).toBe("off");
     expect(run(Date.now() - DISMISS_MS - 1000)).toBeUndefined();
     expect(run(null)).toBeUndefined();
+    // Not before the second detail page of the session.
+    expect(run(null, [], "/events/a")).toBe("off");
+    expect(run(null, ["/events/a"], "/events/a")).toBe("off");
+    expect(run(null, ["/events/a"], "/events/new")).toBe("off");
   });
 });
 

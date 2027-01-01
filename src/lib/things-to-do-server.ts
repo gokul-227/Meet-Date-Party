@@ -1,10 +1,11 @@
+import { rankedEvents } from "@/lib/event-order";
 // Server data for the "things to do" landing pages (src/app/things-to-do). Only public listing fields of public,
 // published, non-adult upcoming events are read: never people. Topics and limits: src/lib/things-to-do.ts.
 import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { resolveCitySlug } from "@/lib/discovery/handlers/geo";
-import { HUB_MIN_ITEMS, MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, topicBySlug, type Topic } from "@/lib/things-to-do";
+import { HUB_MIN_ITEMS, INDEX_MIN_ITEMS, MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, topicBySlug, type Topic } from "@/lib/things-to-do";
 
 const DAY = 86_400_000;
 /** City pages cover the next 7 days; topic pages the next 30 (topics are thinner). */
@@ -97,7 +98,7 @@ const baseWhere = (now: Date): Prisma.EventWhereInput => ({
   status: "PUBLISHED",
   isAdult: false,
   NOT: { venue: { adultOnly: true } },
-  OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }],
+  schedule: { effectiveEnd: { gt: now } },
 });
 const topicWhere = (t: Topic): Prisma.EventWhereInput => ({
   ...(t.free ? { isFree: true } : {}),
@@ -116,6 +117,7 @@ export const loadLandingCity = cache(async (input: string) => {
 export type LandingCity = NonNullable<Awaited<ReturnType<typeof loadLandingCity>>>;
 
 export type LandingEvent = {
+  tags?: string[]; sourceKey?: string | null;
   slug: string;
   title: string;
   category: string;
@@ -140,12 +142,12 @@ export const loadLandingEvents = cache(async (citySlug: string, topic: string | 
   const span = when ?? (isPseudoTopic(topic) ? topic : null);
   const end = span === TONIGHT ? w.todayEnd : span === WEEKEND ? w.weekendEnd : t ? w.monthEnd : w.weekEnd;
   const start = span === TONIGHT ? { gte: w.todayStart } : span === WEEKEND ? { gte: w.weekendStart } : {};
-  return db.event.findMany({
-    where: { AND: [baseWhere(w.now), { cityId: city.id, startsAt: { lt: end, ...start } }, t ? topicWhere(t) : {}] },
+  return (await rankedEvents(400, undefined, (filter, take) => db.event.findMany({
+    where: { AND: [filter, baseWhere(w.now), { cityId: city.id, startsAt: { lt: end, ...start } }, t ? topicWhere(t) : {}] },
     orderBy: [{ startsAt: "asc" }, { id: "asc" }],
-    take: 400,
+    take,
     select: {
-      slug: true,
+      id: true, slug: true, tags: true, sourceKey: true,
       title: true,
       category: true,
       startsAt: true,
@@ -156,7 +158,7 @@ export const loadLandingEvents = cache(async (citySlug: string, topic: string | 
       isFree: true,
       venue: { select: { name: true } },
     },
-  });
+  }))).items;
 });
 
 export type CityCounts = {
@@ -200,11 +202,12 @@ async function queryCounts(): Promise<Map<string, CityCounts>> {
       count(*) AS month,
       max(e."updatedAt") AS updated
     FROM "Event" e
+    JOIN "EventSchedule" schedule ON schedule.id = e.id
     JOIN "City" c ON c."id" = e."cityId"
     LEFT JOIN "Venue" v ON v."id" = e."venueId"
     WHERE e."visibility" = 'PUBLIC' AND e."status" = 'PUBLISHED' AND e."isAdult" = false
       AND coalesce(v."adultOnly", false) = false
-      AND (e."startsAt" >= now() OR e."endsAt" >= now())
+      AND schedule."effectiveEnd" > (now() AT TIME ZONE 'UTC')
       AND e."startsAt" < now() + interval '30 days'
     GROUP BY 1, 2, 3, 4, 5, 6`;
   const out = new Map<string, CityCounts>();
@@ -255,19 +258,19 @@ export function cityHubs(c: CityCounts | undefined) {
 }
 
 /**
- * Every indexable landing page: city pages, "tonight"/"this weekend" and topic pages with at least MIN_ITEMS items,
+ * Every indexable landing page: city pages, "tonight"/"this weekend" and topic pages with at least INDEX_MIN_ITEMS items,
  * and topic × timeframe hubs with at least HUB_MIN_ITEMS.
  */
 export async function landingPages() {
   const counts = await landingCounts();
   const pages: { path: string; city: string; topic: string | null; count: number; lastmod: Date }[] = [];
   for (const c of [...counts.values()].sort((a, b) => b.week - a.week)) {
-    if (c.week >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}`, city: c.slug, topic: null, count: c.week, lastmod: c.updatedAt });
-    if (c.today >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${TONIGHT}`, city: c.slug, topic: TONIGHT, count: c.today, lastmod: c.updatedAt });
-    if (c.weekend >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${WEEKEND}`, city: c.slug, topic: WEEKEND, count: c.weekend, lastmod: c.updatedAt });
+    if (c.week >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}`, city: c.slug, topic: null, count: c.week, lastmod: c.updatedAt });
+    if (c.today >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${TONIGHT}`, city: c.slug, topic: TONIGHT, count: c.today, lastmod: c.updatedAt });
+    if (c.weekend >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${WEEKEND}`, city: c.slug, topic: WEEKEND, count: c.weekend, lastmod: c.updatedAt });
     for (const t of TOPICS) {
       const n = c.topics[t.slug] ?? 0;
-      if (n >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${t.slug}`, city: c.slug, topic: t.slug, count: n, lastmod: c.updatedAt });
+      if (n >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${t.slug}`, city: c.slug, topic: t.slug, count: n, lastmod: c.updatedAt });
     }
     for (const h of cityHubs(c))
       pages.push({ path: `/things-to-do/${c.slug}/${h.topic.slug}/${h.when}`, city: c.slug, topic: h.topic.slug, count: h.count, lastmod: c.updatedAt });

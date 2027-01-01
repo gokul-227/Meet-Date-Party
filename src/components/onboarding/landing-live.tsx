@@ -1,3 +1,4 @@
+import { isAllDay, timeNotGiven } from "@/lib/all-day";
 // Logged-out landing, in the centre column: real events this week in the visitor's city (cookie, Cloudflare
 // location headers or the default city), the busiest cities and a sign-up call to action. Server component.
 import Link from "next/link";
@@ -49,21 +50,8 @@ export async function load() {
     loadLandingEvents(city.slug, null),
     liveCities(),
   ]);
-  // Prefer events with a photo, keep date order, avoid repeats of the same title.
   const seen = new Set<string>();
-  const now = Date.now();
-  // Upcoming starts first (long-running markets that began weeks ago read as stale), then ongoing ones.
-  const ordered = [
-    ...all.filter((e) => +e.startsAt >= now),
-    ...all.filter((e) => +e.startsAt < now),
-  ];
-  const unique = ordered.filter((e) => !seen.has(e.title) && seen.add(e.title));
-  const picks = [
-    ...unique.filter((e) => e.imageUrl),
-    ...unique.filter((e) => !e.imageUrl),
-  ]
-    .slice(0, 8)
-    .sort((a, b) => +a.startsAt - +b.startsAt);
+  const picks = all.filter(e => !seen.has(e.title) && seen.add(e.title)).slice(0, 8);
   return { city, all, cities, picks };
 }
 
@@ -114,7 +102,7 @@ export function ThisWeek({ city, all, picks }: Live) {
             e={{
               slug: e.slug,
               title: e.title,
-              startsAt: e.startsAt.toISOString(),
+              allDay: isAllDay(e), timeNotGiven: timeNotGiven(e), startsAt: e.startsAt.toISOString(),
               timezone: e.timezone,
               place: e.venue?.name || e.venueName,
               imageUrl: e.imageUrl,

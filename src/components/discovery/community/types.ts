@@ -9,6 +9,7 @@ export type Community = {
   kind: string;
   visibility: string;
   memberCount: number;
+  upcomingEvents?: number;
   city: { slug: string; name: string } | null;
   owner: UserCard;
   myRole?: string | null;

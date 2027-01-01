@@ -1,3 +1,5 @@
+import { isAllDay } from "@/lib/all-day";
+import { rankedEvents } from "@/lib/event-order";
 import { requirePermission } from "@/lib/admin/permissions";
 import { visiblePeer } from "../chat-access";
 import { notifyOnce } from "../social-core";
@@ -29,7 +31,7 @@ import { HttpError, assert, audit, hash, rateLimit, token } from "@/lib/security
 import { body, httpUrl, idSchema, ok, q, qFloat, qInt, signedIn, admin, slugify, type Ctx, type Handler } from "../http";
 import { idsNear, validNear } from "../geo";
 import { EVENT_CATEGORY_SLUGS, MUSIC_GENRES, NIGHTLIFE_CATEGORIES, NIGHTLIFE_VENUE_CATEGORIES, qualifiesForNightlife } from "../taxonomy";
-import { asPreset, decodeDateCursor, decodeOffset, encodeDateCursor, encodeOffset, monthRange, presetRange, safeTimezone } from "../events-dates";
+import { asPreset, decodeOffset, encodeOffset, monthRange, presetRange, safeTimezone } from "../events-dates";
 import { setting } from "@/lib/platform-settings";
 import { ACTIVE_STATUSES, approvalStatus, canManage, canRsvp, canViewEvent, decideRsvp, describeRrule, normalizeTicketCode, pickPromotions, editNeedsReview, submissionStatus, ticketCode, validRrule, type AccessFacts } from "../events-rules";
 import { buildIcs } from "../events-ics";
@@ -133,7 +135,7 @@ async function listEvents(ctx: Ctx, facets = false) {
 
   const and: Prisma.EventWhereInput[] = [
     { status: "PUBLISHED", visibility: "PUBLIC" },
-    { startsAt: { gte: range.from, ...(range.to ? { lt: range.to } : {}) } },
+    { schedule: { effectiveEnd: { gt: new Date(Math.max(Date.now(), +range.from)) } }, ...(range.to ? { startsAt: { lt: range.to } } : {}) },
   ];
   if (city) and.push({ cityId: city.id });
   if (!adult) and.push({ isAdult: false });
@@ -194,14 +196,8 @@ async function listEvents(ctx: Ctx, facets = false) {
   let items: Awaited<ReturnType<typeof db.event.findMany<{ include: typeof eventCardInclude }>>>;
   let nextCursor: string | null = null;
   if (sort === "date") {
-    const c = decodeDateCursor(q(ctx, "cursor", 200));
-    if (c) and.push({ OR: [{ startsAt: { gt: c.startsAt } }, { startsAt: c.startsAt, id: { gt: c.id } }] });
-    items = await db.event.findMany({ where: { AND: and }, include: eventCardInclude, orderBy: [{ startsAt: "asc" }, { id: "asc" }], take: limit + 1 });
-    if (items.length > limit) {
-      items = items.slice(0, limit);
-      const last = items[items.length - 1];
-      nextCursor = encodeDateCursor(last.startsAt, last.id);
-    }
+    ({ items, nextCursor } = await rankedEvents(limit, q(ctx, "cursor", 200), (filter, take) =>
+      db.event.findMany({ where: { AND: [...and, filter] }, include: eventCardInclude, orderBy: [{ startsAt: "asc" }, { id: "asc" }], take })));
   } else if (sort === "popularity") {
     const offset = decodeOffset(q(ctx, "cursor", 20));
     items = await db.event.findMany({ where: { AND: and }, include: eventCardInclude, orderBy: [{ rsvps: { _count: "desc" } }, { startsAt: "asc" }, { id: "asc" }], skip: offset, take: limit + 1 });
@@ -258,18 +254,18 @@ async function nightlifeGuide(ctx: Ctx) {
   if (!adult) base.push({ isAdult: false });
   if (blocked.length) base.push({ OR: [{ createdById: null }, { createdById: { notIn: blocked } }] });
   if (genre && MUSIC_GENRES.includes(genre)) base.push({ genres: { has: genre } });
-  const inRange: Prisma.EventWhereInput = { startsAt: { gte: range.from, ...(range.to ? { lt: range.to } : {}) } };
+  const inRange: Prisma.EventWhereInput = { schedule: { effectiveEnd: { gt: new Date(Math.max(Date.now(), +range.from)) } }, ...(range.to ? { startsAt: { lt: range.to } } : {}) };
   const [rawEvents, rawPopular, clubs] = await Promise.all([
     db.event.findMany({ where: { AND: [...base, inRange] }, include: eventCardInclude, orderBy: [{ startsAt: "asc" }, { id: "asc" }], take: 80 }),
     db.event.findMany({
-      where: { AND: [...base, { startsAt: { gte: new Date(Date.now() - 4 * 3600000), lt: new Date(Date.now() + 30 * 86400000) } }] },
+      where: { AND: [...base, { schedule: { effectiveEnd: { gt: new Date() } }, startsAt: { lt: new Date(Date.now() + 30 * 86400000) } }] },
       include: eventCardInclude,
       orderBy: [{ rsvps: { _count: "desc" } }, { startsAt: "asc" }],
       take: 6,
     }),
     db.venue.findMany({
       where: { cityId: city.id, status: "ACTIVE", category: { in: [...NIGHTLIFE_VENUE_CATEGORIES] }, ...(adult ? {} : { adultOnly: false }) },
-      select: { id: true, slug: true, name: true, category: true, address: true, imageUrl: true, ratingAvg: true, ratingCount: true, openingHours: true, _count: { select: { events: { where: { startsAt: { gte: new Date() }, status: "PUBLISHED", visibility: "PUBLIC" } } } } },
+      select: { id: true, slug: true, name: true, category: true, address: true, imageUrl: true, ratingAvg: true, ratingCount: true, openingHours: true, _count: { select: { events: { where: { schedule: { effectiveEnd: { gt: new Date() } }, status: "PUBLISHED", visibility: "PUBLIC" } } } } },
       orderBy: [{ ratingCount: "desc" }, { name: "asc" }],
       take: 24,
     }),
@@ -330,13 +326,13 @@ async function eventDetail(ctx: Ctx, key: string) {
   const [similar, similarCount] = e.cityId
     ? await Promise.all([
         db.event.findMany({
-          where: { cityId: e.cityId, category: e.category, id: { not: e.id }, visibility: "PUBLIC", status: "PUBLISHED", isAdult: false, startsAt: { gte: new Date() } },
+          where: { cityId: e.cityId, category: e.category, id: { not: e.id }, visibility: "PUBLIC", status: "PUBLISHED", isAdult: false, schedule: { effectiveEnd: { gt: new Date() } } },
           include: eventCardInclude,
           orderBy: { startsAt: "asc" },
           take: 4,
         }),
         db.event.count({
-          where: { cityId: e.cityId, category: e.category, id: { not: e.id }, visibility: "PUBLIC", status: "PUBLISHED", isAdult: false, startsAt: { gte: new Date(), lt: new Date(Date.now() + 30 * 86_400_000) } },
+          where: { cityId: e.cityId, category: e.category, id: { not: e.id }, visibility: "PUBLIC", status: "PUBLISHED", isAdult: false, schedule: { effectiveEnd: { gt: new Date() } }, startsAt: { lt: new Date(Date.now() + 30 * 86_400_000) } },
         }),
       ])
     : [[], 0];
@@ -829,7 +825,7 @@ async function organizerPage(ctx: Ctx, slug: string) {
     ...(blocked.length ? { OR: [{ createdById: null }, { createdById: { notIn: blocked } }] } : {}),
   };
   const [upcoming, past, pastCount] = await Promise.all([
-    db.event.findMany({ where: { ...where, startsAt: { gte: new Date() } }, include: eventCardInclude, orderBy: { startsAt: "asc" }, take: 50 }),
+    db.event.findMany({ where: { ...where, schedule: { effectiveEnd: { gt: new Date() } } }, include: eventCardInclude, orderBy: { startsAt: "asc" }, take: 50 }),
     db.event.findMany({ where: { ...where, startsAt: { lt: new Date() } }, include: eventCardInclude, orderBy: { startsAt: "desc" }, take: 12 }),
     db.event.count({ where: { ...where, startsAt: { lt: new Date() } } }),
   ]);
@@ -873,7 +869,7 @@ async function artistPage(ctx: Ctx, slug: string) {
   const adult = q(ctx, "adult", 2) === "1" && !!u;
   const where: Prisma.EventWhereInput = { artists: { some: { artistId: a.id } }, status: "PUBLISHED", visibility: "PUBLIC", ...(adult ? {} : { isAdult: false }) };
   const [upcoming, past] = await Promise.all([
-    db.event.findMany({ where: { ...where, startsAt: { gte: new Date() } }, include: eventCardInclude, orderBy: { startsAt: "asc" }, take: 50 }),
+    db.event.findMany({ where: { ...where, schedule: { effectiveEnd: { gt: new Date() } } }, include: eventCardInclude, orderBy: { startsAt: "asc" }, take: 50 }),
     db.event.findMany({ where: { ...where, startsAt: { lt: new Date() } }, include: eventCardInclude, orderBy: { startsAt: "desc" }, take: 12 }),
   ]);
   const counts = await rsvpCounts([...upcoming, ...past].map((e) => e.id));
@@ -891,7 +887,7 @@ async function listArtists(ctx: Ctx) {
   const where: Prisma.ArtistWhereInput = {};
   if (text) where.name = { contains: text, mode: "insensitive" };
   if (genre && MUSIC_GENRES.includes(genre)) where.genres = { has: genre };
-  if (citySlug) where.events = { some: { event: { city: { slug: citySlug }, status: "PUBLISHED", visibility: "PUBLIC", startsAt: { gte: new Date() } } } };
+  if (citySlug) where.events = { some: { event: { city: { slug: citySlug }, status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: new Date() } } } } };
   const rows = await db.artist.findMany({ where, select: { slug: true, name: true, genres: true, _count: { select: { events: true } } }, orderBy: { name: "asc" }, take: qInt(ctx, "limit", 40, 1, 100) });
   return ok(rows.map(({ _count, ...a }) => ({ ...a, events: _count.events })));
 }
@@ -905,7 +901,7 @@ async function listOrganizers(ctx: Ctx) {
   const text = q(ctx, "q", 80)?.trim();
   const rows = await db.organizer.findMany({
     where: { ...(citySlug ? { city: { slug: citySlug } } : {}), ...(text ? { name: { contains: text, mode: "insensitive" } } : {}) },
-    select: { slug: true, name: true, verified: true, bio: true, _count: { select: { events: { where: { status: "PUBLISHED", visibility: "PUBLIC", startsAt: { gte: new Date() } } } } } },
+    select: { slug: true, name: true, verified: true, bio: true, _count: { select: { events: { where: { status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: new Date() } } } } } } },
     orderBy: [{ verified: "desc" }, { name: "asc" }],
     take: 60,
   });
@@ -969,6 +965,7 @@ export const eventsHandler: Handler = async (ctx) => {
       const { e } = await viewable(ctx, a, q(ctx, "invite", 128));
       const venue = e.venueId ? await db.venue.findUnique({ where: { id: e.venueId }, select: { name: true, address: true } }) : null;
       const ics = buildIcs({
+        allDay: isAllDay(e),
         sequence: e.calendarSequence, timezone: e.timezone, skipped: await skipped(e),
         id: e.id,
         title: e.title,

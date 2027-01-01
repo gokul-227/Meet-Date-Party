@@ -1,9 +1,9 @@
 // Sitemap section "guides": the /things-to-do hub, every indexable landing page (city, "tonight" and topic pages
-// with at least MIN_ITEMS upcoming items), every page of the city event archives and the /ideas pages. Kept in its own file so
+// with at least INDEX_MIN_ITEMS upcoming items), every page of the city event archives and the /ideas pages. Kept in its own file so
 // src/lib/sitemap.ts only wires it in.
 import { landingPages } from "@/lib/things-to-do-server";
 import { ARCHIVE_PAGE_SIZE, archiveCities, archiveHref } from "@/lib/event-archive";
-import { MIN_ITEMS } from "@/lib/things-to-do";
+import { INDEX_MIN_ITEMS } from "@/lib/things-to-do";
 import { ideaSitemapEntries } from "@/lib/ideas-server";
 
 type Entry = { loc: string; lastmod?: Date; changefreq?: string; priority?: number };
@@ -12,7 +12,7 @@ async function entries(): Promise<Entry[]> {
   const [pages, cities, ideas] = await Promise.all([landingPages(), archiveCities(), ideaSitemapEntries()]);
   // "All events in <city>" archives: every page of each indexable archive (src/lib/event-archive.ts).
   const archives = cities
-    .filter((c) => c.count >= MIN_ITEMS)
+    .filter((c) => c.count >= INDEX_MIN_ITEMS)
     .flatMap((c) =>
       Array.from({ length: Math.ceil(c.count / ARCHIVE_PAGE_SIZE) }, (_, i) => ({ loc: archiveHref(c.slug, null, i + 1), changefreq: "daily", priority: i ? 0.4 : 0.6 })),
     );

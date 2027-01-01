@@ -68,6 +68,8 @@ export const topicForCategory = (category: string) =>
 
 /** A page is indexed (and listed in the sitemap) only with at least this many upcoming items. */
 export const MIN_ITEMS = 3;
+/** City and topic pages with fewer upcoming items stay reachable but are noindex,follow and left out of sitemaps. */
+export const INDEX_MIN_ITEMS = 5;
 /** Topic × timeframe hubs ("Concerts in Berlin this weekend") are narrower, so they need at least this many. */
 export const HUB_MIN_ITEMS = 5;
 

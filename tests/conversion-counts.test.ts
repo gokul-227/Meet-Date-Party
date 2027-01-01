@@ -69,3 +69,16 @@ it("omits credentials, referrers and paths from anonymous counts", () => {
   expect(send.mock.calls[0][1]).toMatchObject({ credentials: "omit", referrerPolicy: "no-referrer" });
   expect(JSON.parse(send.mock.calls[0][1].body)).toEqual({ type: "shown", action: "rsvp", method: "" });
 });
+
+it("does not count automated or prerendered page loads", () => {
+  vi.stubGlobal("window", {});
+  const send = vi.fn().mockResolvedValue(new Response());
+  vi.stubGlobal("fetch", send);
+  vi.stubGlobal("navigator", { webdriver: true });
+  trackGate("prompt_shown", "prompt");
+  vi.stubGlobal("navigator", {});
+  vi.stubGlobal("document", { prerendering: true, visibilityState: "visible" });
+  trackGate("prompt_shown", "prompt");
+  expect(send).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+});

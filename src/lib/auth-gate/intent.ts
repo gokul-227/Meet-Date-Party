@@ -340,19 +340,32 @@ export const dismiss = (key: string, store: Store | null, now = Date.now()) => {
     /* storage full or blocked */
   }
 };
+/** The join bar waits until a visitor has opened this many detail pages in the session (an action opens the gate at once). */
+export const BAR_AFTER_DETAILS = 2;
+export const DETAIL_VIEWS_KEY = "mdp-gate-details";
+/** Set once the join bar has been counted as shown in this session. */
+export const PROMPT_COUNTED_KEY = "mdp-gate-prompt-counted";
+/** Event, venue, community, organizer, artist and outing pages (not the "new" forms). Also used by THEME_SCRIPT. */
+export const DETAIL_PATH = /^\/(events|venues|communities|organizers|artists|outings)\/(?!new(?:\/|$))[^/]+\/?$/;
+/** Records a detail page view this session; returns how many distinct detail pages were opened. */
+export function countDetailView(path: string, store: Store | null): number {
+  if (!DETAIL_PATH.test(path)) return countView("", store, DETAIL_VIEWS_KEY, false);
+  return countView(path, store, DETAIL_VIEWS_KEY);
+}
 /** Counts distinct page paths viewed this session; returns the new count. */
-export function countView(path: string, store: Store | null): number {
+export function countView(path: string, store: Store | null, key = VIEWS_KEY, add = true): number {
   if (!store) return 0;
   let seen: string[] = [];
   try {
-    seen = JSON.parse(store.getItem(VIEWS_KEY) ?? "[]");
+    seen = JSON.parse(store.getItem(key) ?? "[]");
     if (!Array.isArray(seen)) seen = [];
   } catch {
     seen = [];
   }
+  if (!add) return seen.length;
   if (!seen.includes(path)) seen = [...seen, path].slice(-50);
   try {
-    store.setItem(VIEWS_KEY, JSON.stringify(seen));
+    store.setItem(key, JSON.stringify(seen));
   } catch {
     /* ignore */
   }

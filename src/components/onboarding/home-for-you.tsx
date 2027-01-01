@@ -7,7 +7,7 @@ import { RemoteImg } from "@/components/remote-img";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
-import { isOfficial, memberText } from "@/lib/official";
+import { isOfficial, memberText, showOfficialBadge } from "@/lib/official";
 import { TONIGHT, TOPICS, thingsToDoHref, topicBySlug } from "@/lib/things-to-do";
 import { useCity } from "@/components/discovery/shell-widgets";
 import { Button } from "@/components/ui";
@@ -15,10 +15,10 @@ import { MiniEventTile, type MiniEvent } from "./mini-event";
 import "./onboarding.css";
 
 type Profile = { homeCity: { slug: string; name: string } | null; interests: string[]; intents: string[] };
-type Ev = { slug: string; title: string; startsAt: string; timezone: string; venueName: string; imageUrl: string; category?: string; city: { name: string } | null };
+type Ev = { allDay?: boolean; timeNotGiven?: boolean; slug: string; title: string; startsAt: string; timezone: string; venueName: string; imageUrl: string; category?: string; city: { name: string } | null };
 type Comm = { id: string; slug: string; name: string; category: string; memberCount: number; owner?: { username?: string } };
 
-const toMini = (e: Ev): MiniEvent => ({ slug: e.slug, title: e.title, startsAt: e.startsAt, timezone: e.timezone, place: e.venueName || e.city?.name || "", imageUrl: e.imageUrl, category: e.category });
+const toMini = (e: Ev): MiniEvent => ({ allDay: e.allDay, timeNotGiven: e.timeNotGiven, slug: e.slug, title: e.title, startsAt: e.startsAt, timezone: e.timezone, place: e.venueName || e.city?.name || "", imageUrl: e.imageUrl, category: e.category });
 
 export function HomeForYou() {
   const local = useCity();
@@ -36,7 +36,7 @@ export function HomeForYou() {
   useEffect(() => {
     if (!city || profile === undefined) return;
     let live = true;
-    const base = `events?city=${encodeURIComponent(city.slug)}&preset=this-week&sort=popularity&limit=6`;
+    const base = `events?city=${encodeURIComponent(city.slug)}&preset=this-week&limit=6`;
     (async () => {
       let r = cats ? await api<{ items: Ev[] }>(`${base}&category=${encodeURIComponent(cats)}`).catch(() => ({ items: [] as Ev[] })) : { items: [] as Ev[] };
       if (r.items.length < 3) r = await api<{ items: Ev[] }>(base).catch(() => ({ items: [] as Ev[] }));
@@ -131,7 +131,7 @@ export function HomeForYou() {
                       </span>
                       <span>
                         <strong>{c.name}</strong>
-                        {isOfficial(c.owner) && <span className="hfy-official">Official</span>}
+                        {showOfficialBadge(c) && <span className="hfy-official">Official</span>}
                         <small>{memberText(c.memberCount)}</small>
                       </span>
                     </Link>

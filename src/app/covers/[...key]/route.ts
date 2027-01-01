@@ -47,6 +47,8 @@ async function read(key: string): Promise<Buffer | null> {
   }
 }
 
+const SVG_HEADERS = { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400, s-maxage=86400", "X-Content-Type-Options": "nosniff" };
+
 export async function GET(req: Request, ctx: { params: Promise<{ key: string[] }> }) {
   const parts = (await ctx.params).key.map((p) => decodeURIComponent(p));
   const last = parts.at(-1) ?? "";
@@ -57,6 +59,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string[] }
   if (!valid) return new Response("Not found", { status: 404 });
   const slot = Number(m![1]);
   const want = `${group}/${slot}`;
+  const params = new URL(req.url).searchParams;
+  // Event stand-ins are always the drawn artwork (no people, no places), never a library image.
+  if (params.has("art")) return new Response(fallbackCover(want, params.has("wide"), true), { headers: SVG_HEADERS });
   const idx = await loadIndex();
   let key: string | null = idx.keys.has(want) ? want : null;
   if (!key) {
@@ -65,7 +70,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string[] }
   }
   const buf = key ? await read(key) : null;
   if (!buf) {
-    return new Response(fallbackCover(want, new URL(req.url).searchParams.has("wide")), { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=600, s-maxage=600" } });
+    return new Response(fallbackCover(want, params.has("wide")), { headers: { ...SVG_HEADERS, "Cache-Control": "public, max-age=600, s-maxage=600" } });
   }
   return new Response(new Uint8Array(buf), {
     headers: {

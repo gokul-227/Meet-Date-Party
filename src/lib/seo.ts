@@ -1,3 +1,4 @@
+import { effectiveEnd, isAllDay, calendarDates } from "@/lib/all-day";
 import { setting } from "@/lib/platform-settings";
 import { plainEventText } from "@/lib/plain-event-text";
 // Server-only SEO helpers: canonical URLs, per-route metadata, JSON-LD and loaders for the server-rendered
@@ -11,7 +12,7 @@ import { memoPublic } from "@/lib/ttl-cache";
 import { resolveCitySlug } from "@/lib/discovery/handlers/geo";
 import { eventAutoDescription, tidyName, venueAutoDescription } from "@/lib/seo-descriptions";
 import { landingCounts } from "@/lib/things-to-do-server";
-import { MIN_ITEMS, topicForCategory } from "@/lib/things-to-do";
+import { INDEX_MIN_ITEMS, topicForCategory } from "@/lib/things-to-do";
 
 export const SITE_NAME = "Meet-Date-Party";
 export const SITE_DESCRIPTION =
@@ -81,7 +82,7 @@ export const loadEvent = cache(memoPublic(async (slug: string) =>
       where: { slug },
       select: {
         slug: true,
-        sourceKey: true,
+        sourceKey: true, tags: true,
         attribution: true,
         title: true,
         description: true,
@@ -144,7 +145,7 @@ export const isThinEvent = (e: { venueName: string; address: string; venue: unkn
 /** Keep public cancellation notices readable without advertising them as upcoming events. */
 export function eligibleEvent(e: SeoEvent, now = new Date()) {
   return isIndexableEvent(e) && e.status === "PUBLISHED" && !isThinEvent(e) &&
-    (e.endsAt ?? e.startsAt) > now && !!e.title.trim() && !!plainEventText(e.description).trim();
+    effectiveEnd(e) > now && !!e.title.trim() && !!plainEventText(e.description).trim();
 }
 
 /** A venue with no name, or with neither an address nor upcoming events, is a near-empty page: noindex. */
@@ -232,7 +233,7 @@ export const loadVenue = cache(memoPublic(async (slug: string) =>
                 visibility: "PUBLIC",
                 status: "PUBLISHED",
                 isAdult: false,
-                startsAt: { gte: new Date() },
+                schedule: { effectiveEnd: { gt: new Date() } },
               },
             },
           },
@@ -250,7 +251,7 @@ export const loadVenue = cache(memoPublic(async (slug: string) =>
             visibility: "PUBLIC",
             status: "PUBLISHED",
             isAdult: false,
-            startsAt: { gte: new Date() },
+            schedule: { effectiveEnd: { gt: new Date() } },
           },
           orderBy: { startsAt: "asc" },
           take: 10,
@@ -262,16 +263,16 @@ export const loadVenue = cache(memoPublic(async (slug: string) =>
   120_000,
 ));
 
-export const isThinHub = (count: number, least = MIN_ITEMS) => count < least;
+export const isThinHub = (count: number, least = INDEX_MIN_ITEMS) => count < least;
 /** Upcoming events a city page needs to be indexed (Configuration in the staff console). */
-export const cityMinEvents = () => setting("seo.indexMinEvents", MIN_ITEMS);
+export const cityMinEvents = () => setting("seo.indexMinEvents", INDEX_MIN_ITEMS);
 
 export const cityEventFilter = (now: Date) => ({
   visibility: "PUBLIC" as const,
   status: "PUBLISHED" as const,
   isAdult: false,
   NOT: { venue: { adultOnly: true } },
-  startsAt: { gte: now },
+  schedule: { effectiveEnd: { gt: now } },
 });
 
 export const loadCity = cache(memoPublic(async (input: string) => {
@@ -340,7 +341,7 @@ const upcomingEventsWhere = () => ({
   status: "PUBLISHED" as const,
   isAdult: false,
   NOT: { venue: { adultOnly: true } },
-  startsAt: { gte: new Date() },
+  schedule: { effectiveEnd: { gt: new Date() } },
 });
 const eventTeaser = {
   orderBy: { startsAt: "asc" as const },
@@ -441,6 +442,15 @@ export function shortDate(d: Date, timeZone: string) {
     })
       .format(d)
       .replace(",", "");
+  }
+}
+/** "January 2027" in the city's own time zone, for titles of pages that list the month's events. */
+export function monthYear(d: Date, timeZone: string) {
+  const o: Intl.DateTimeFormatOptions = { month: "long", year: "numeric" };
+  try {
+    return new Intl.DateTimeFormat("en-GB", { ...o, timeZone }).format(d);
+  } catch {
+    return new Intl.DateTimeFormat("en-GB", { ...o, timeZone: "UTC" }).format(d);
   }
 }
 export function longDateTime(d: Date, timeZone: string) {
@@ -693,9 +703,11 @@ export async function discoveryMetadata(
     const c = await loadCity(slug);
     if (!c) return MISSING;
     // "Things to do in <city> this week" belongs to /things-to-do/<city>; this page targets the city guide.
+    const month = monthYear(new Date(), c.timezone);
     const title = fitTitle(
-      `${c.name} events, nightlife and venues guide`,
-      `${c.name} events, nightlife and venues`,
+      `${c.name} events, nightlife and venues: ${month}`,
+      `${c.name} events and venues, ${month}`,
+      `${c.name} events, ${month}`,
       `${c.name} events and venues`,
     );
     const n = (x: number) => x.toLocaleString("en-GB");
@@ -927,8 +939,8 @@ export function eventJsonLd(e: SeoEvent, description?: string) {
     "@id": id,
     name: e.title,
     url,
-    startDate: isoWithOffset(e.startsAt, e.timezone),
-    ...(e.endsAt && e.endsAt > e.startsAt ? { endDate: isoWithOffset(e.endsAt, e.timezone) } : {}),
+    startDate: isAllDay(e) ? calendarDates(e).start : isoWithOffset(e.startsAt, e.timezone),
+    ...(e.endsAt && e.endsAt > e.startsAt ? { endDate: isAllDay(e) ? isoWithOffset(new Date(+e.endsAt - 1), e.timezone).slice(0, 10) : isoWithOffset(e.endsAt, e.timezone) } : {}),
     eventStatus:
       e.status === "CANCELED"
         ? "https://schema.org/EventCancelled"
