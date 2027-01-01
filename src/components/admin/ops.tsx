@@ -146,10 +146,10 @@ export function AdminDashboard() {
             accent="teal"
             title="Live content & listings mix"
             items={[
-              { label: "Posts", value: d.posts, color: "var(--brand)" },
-              { label: "Events", value: d.eventsLive, color: "var(--text-2)" },
-              { label: "Venues", value: d.venues, color: "var(--warning)" },
-              { label: "Communities", value: d.communities, color: "var(--info)" },
+              { label: "Posts", value: d.posts, color: "var(--cat-orange-fg)" },
+              { label: "Events", value: d.eventsLive, color: "var(--cat-pink-fg)" },
+              { label: "Venues", value: d.venues, color: "var(--cat-violet-fg)" },
+              { label: "Communities", value: d.communities, color: "var(--cat-blue-fg)" },
             ]}
           />
           <Donut
@@ -159,7 +159,7 @@ export function AdminDashboard() {
               { label: "Open reports", value: d.queues.openReports, color: "var(--danger)" },
               { label: "Creator approvals", value: d.queues.pendingCreators, color: "var(--info)" },
               { label: "Support tickets", value: d.queues.openTickets, color: "var(--warning)" },
-              { label: "Incidents", value: d.queues.openIncidents, color: "var(--text-1)" },
+              { label: "Incidents", value: d.queues.openIncidents, color: "var(--cat-violet-fg)" },
             ]}
           />
         </div>

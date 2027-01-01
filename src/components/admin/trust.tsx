@@ -138,7 +138,7 @@ export function AdminAge() {
         {loading || error || !data?.rows.length ? (
           <tr><td className="adm-empty-cell" colSpan={5}>
             {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
-              <Empty>No verifications here. Requests arrive when members or creators submit an age check; no external provider is connected yet. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
+              <Empty title="No age checks here">Requests arrive when members or creators submit an age check. No outside checking service is connected yet. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
             )}
           </td></tr>
         ) : data.rows.map((v) => (
@@ -171,7 +171,7 @@ export function AdminPayouts() {
         {loading || error || !data?.rows.length ? (
           <tr><td className="adm-empty-cell" colSpan={5}>
             {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
-              <Empty>No payout requests here. Creators request payouts from their earnings panel. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
+              <Empty title="No payout requests">Creators request payouts from their earnings panel. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
             )}
           </td></tr>
         ) : data.rows.map((p) => (
@@ -205,7 +205,7 @@ export function AdminSubscriptions() {
         {loading || error || !data?.rows.length ? (
           <tr><td className="adm-empty-cell" colSpan={6}>
             {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
-              <Empty>No subscriptions yet. They appear when members subscribe to creators. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
+              <Empty title="No subscriptions yet">They appear when members subscribe to creators. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
             )}
           </td></tr>
         ) : data.rows.map((s) => (

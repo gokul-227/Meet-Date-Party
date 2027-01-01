@@ -4,6 +4,7 @@ import { Fragment, Children, cloneElement, createContext, isValidElement, useCon
 import { api } from "@/lib/client";
 import type { Permission } from "@/lib/admin/permissions";
 import { Button, EmptyState, ErrorState, Modal, Skeleton } from "@/components/ui";
+import type { EmptyArtName } from "@/components/artwork/empty-art";
 import { Activity, BarChart3, Inbox, CalendarDays, CircleDollarSign, Database, LayoutDashboard, Newspaper, Settings, Shield, ShieldAlert, TrendingDown, TrendingUp, Users } from "lucide-react";
 
 export type Accent = "blue" | "green" | "purple" | "orange" | "red" | "teal" | "pink" | "amber";
@@ -30,8 +31,24 @@ export function Monogram({ label, shape = "round", size = "md" }: { label: strin
   );
 }
 
+/** Picks the shared member-side drawing that matches what the empty list would hold. */
+export function emptyArtFor(title: string): EmptyArtName {
+  const n = title.toLowerCase();
+  if (/match(ing)?\b.*(row|result|screen|filter)|no results|found|search/.test(n)) return "search";
+  if (/dating|photo/.test(n)) return "heart";
+  if (/nightlife|club|bar\b/.test(n)) return "night";
+  if (/\bvenue|place|city|cities|countr|region|geo/.test(n)) return "place";
+  if (/\bage\b|security|role|verif|permission|secret|key/.test(n)) return "lock";
+  if (/event|outing|schedul|calendar|import|run|job|refresh/.test(n)) return "calendar";
+  if (/ticket|support/.test(n)) return "ticket";
+  if (/message|chat|slack/.test(n)) return "chat";
+  if (/payment|charge|revenue|refund|payout|purchase|subscri|plan|billing|money|price/.test(n)) return "money";
+  if (/post|comment|content|announcement|categor|page/.test(n)) return "post";
+  if (/member|people|user|staff|creator|block|account|organi[sz]er|communit|duplicate/.test(n)) return "people";
+  return "bell";
+}
+
 export function EmptyIllustration({ compact = false }: { compact?: boolean }) {
-  // One icon set (lucide) in a neutral tile; the drawn multi-colour picture was retired in v4.
   return (
     <span className={compact ? "adm-empty-ico adm-empty-ico--sm" : "adm-empty-ico"} aria-hidden="true">
       <Inbox size={compact ? 18 : 24} />
@@ -87,6 +104,7 @@ const ACTION_VERB: Record<string, string> = {
   update: "updated", delete: "deleted", feature: "featured", unfeature: "unfeatured", official: "marked official",
   restore: "restored", set: "changed", approve: "approved", reject: "rejected", revoke: "revoked", open: "opened",
   resolve: "resolved", run: "started", cancel: "cancelled", reveal: "revealed", dismiss: "dismissed", export: "exported",
+  approved: "approved", rejected: "rejected", verified: "approved",
   role: "role changed", signout: "signed out everywhere", suspend: "suspended", unsuspend: "unsuspended",
 };
 /** "admin.report.resolve" -> "Report resolved"; unknown codes fall back to words(). */
@@ -127,9 +145,10 @@ export function Failure({ error, retry }: { error: string; retry: () => void }) 
     </ErrorState>
   );
 }
-export function Empty({ children, title = "Nothing here" }: { children?: React.ReactNode; title?: string }) {
+/** `about` names what the list holds (its caption), so a generic title still gets the matching drawing. */
+export function Empty({ children, title = "Nothing here", about = "" }: { children?: React.ReactNode; title?: string; about?: string }) {
   return (
-    <EmptyState icon={<EmptyIllustration />} title={title} headingLevel={2}>
+    <EmptyState art={emptyArtFor(`${title} ${about}`)} title={title} headingLevel={2}>
       {children}
     </EmptyState>
   );
@@ -139,7 +158,7 @@ function moduleMeta(title: string): { Icon: typeof Activity; accent: Accent } {
   const n = title.toLowerCase();
   if (/overview|dashboard/.test(n)) return { Icon: LayoutDashboard, accent: "blue" };
   if (/queue|moderation/.test(n)) return { Icon: Shield, accent: "red" };
-  if (/report|trust|safety|\bage\b|dating/.test(n)) return { Icon: Shield, accent: "purple" };
+  if (/report|trust|safety|\bage\b|dating|block/.test(n)) return { Icon: Shield, accent: "purple" };
   if (/people|user|directory/.test(n)) return { Icon: Users, accent: "green" };
   if (/staff|role/.test(n)) return { Icon: Users, accent: "teal" };
   if (/creator/.test(n)) return { Icon: Users, accent: "purple" };
@@ -157,7 +176,8 @@ export function Head({ title, children, sub, accent }: { title: string; sub?: Re
   const Icon = meta.Icon;
   const tone = accent ?? meta.accent;
   return (
-    <header className={`mdp-page-head adm-accent-${tone}`}>
+    <header className={`mdp-page-head adm-head adm-accent-${tone}`}>
+      <span className="adm-head__art" aria-hidden="true"><Icon size={128} strokeWidth={1.4} /></span>
       <div className="adm-title-group">
         <span className="adm-title-icon" aria-hidden="true"><Icon size={22} /></span>
         <div>
@@ -425,7 +445,7 @@ export function Table({ head, children, caption, filterBy, serverPage = false, s
             {!visible.length && (
               <tr>
                 <td className="adm-empty-cell" colSpan={head.length}>
-                  <Empty title={filter ? "No matching rows" : "No records yet"}>
+                  <Empty title={filter ? "No matching rows" : "No records yet"} about={typeof caption === "string" ? caption : ""}>
                     {filter && <Button onClick={() => setFilter("")}>Clear search</Button>}
                   </Empty>
                 </td>
@@ -750,7 +770,9 @@ export function Kpi({
         : /import|source|job|database|city|region|countr/.test(normalized) ? Database
           : /revenue|payment|purchase|subscription|payout|refund|price|total/.test(normalized) ? CircleDollarSign
             : /conversion|rate|sign-in|gate|prompt/.test(normalized) ? BarChart3 : Activity;
-  const cls = ["adm-kpi2", tone ? `adm-tone-${tone}` : "", accent ? `adm-accent-${accent}` : ""].filter(Boolean).join(" ");
+  const auto: Accent = Icon === ShieldAlert ? "red" : Icon === Users ? "green" : Icon === CalendarDays ? "pink"
+    : Icon === Database ? "teal" : Icon === CircleDollarSign ? "purple" : Icon === BarChart3 ? "blue" : "orange";
+  const cls = ["adm-kpi2", tone ? `adm-tone-${tone}` : "", `adm-accent-${accent ?? auto}`].filter(Boolean).join(" ");
   return (
     <div className={cls}>
       <div className="adm-kpi2-top">
@@ -808,7 +830,7 @@ export function Columns({ title, data, accent }: { title: string; data: { day: s
   );
 }
 
-const DONUT_COLORS = ["var(--brand)", "var(--success)", "var(--info)", "var(--warning)", "var(--text-2)", "var(--text-1)"];
+const DONUT_COLORS = ["var(--brand)", "var(--cat-violet-fg)", "var(--cat-blue-fg)", "var(--cat-amber-fg)", "var(--cat-green-fg)", "var(--cat-orange-fg)"];
 
 /** Ring / donut chart built from real data slices. */
 export function Donut({ title, items, unit = "", accent }: { title: string; items: { label: string; value: number; color?: string }[]; unit?: string; accent?: Accent }) {
@@ -949,7 +971,7 @@ export function ListBody<T>({
                 ) : error ? (
                   <Failure error={error} retry={reload} />
                 ) : (
-                  <Empty title={state.filtered ? "Nothing matches this search or filter" : empty}>
+                  <Empty title={state.filtered ? "Nothing matches this search or filter" : empty} about={caption}>
                     {state.filtered ? (
                       <Button onClick={state.reset}>Reset filters</Button>
                     ) : (

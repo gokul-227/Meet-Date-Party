@@ -122,7 +122,7 @@ export function AdminRefunds() {
     <section>
       <Head title="Refunds" sub="Test refunds require a reason and confirmation." />
       {data.error && (
-        <Empty title="Test charges are unavailable">
+        <Empty title="Test charges are unavailable" about="refunds">
           Billing is switched off, so there are no charges to refund here. Past purchases are listed in{" "}
           <Link className="adm-link" href="/admin/purchases">Purchases</Link>.
         </Empty>
@@ -193,8 +193,8 @@ export function AdminRevenue() {
           unit={data.currency}
           items={[
             { label: "Subscriptions", value: Number((subTotal / 100).toFixed(2)), color: "var(--brand)" },
-            { label: "Pay-per-view", value: Number((ppvTotal / 100).toFixed(2)), color: "var(--info)" },
-            { label: "Tips", value: Number((tipTotal / 100).toFixed(2)), color: "var(--success)" },
+            { label: "Pay-per-view", value: Number((ppvTotal / 100).toFixed(2)), color: "var(--cat-violet-fg)" },
+            { label: "Tips", value: Number((tipTotal / 100).toFixed(2)), color: "var(--cat-green-fg)" },
           ]}
         />
       </div>
