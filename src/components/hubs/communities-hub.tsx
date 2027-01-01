@@ -11,6 +11,7 @@ import { COMMUNITY_CATEGORIES } from "@/lib/discovery/taxonomy";
 import { isActiveCommunity, showOfficialBadge } from "@/lib/official";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { categoryStyle } from "@/lib/category-palette";
+import { TopicArt } from "@/components/artwork/scenes";
 
 import { nextQuery } from "@/components/public/kit";
 import type { CityChoice } from "@/components/discovery/shell-widgets";
@@ -31,11 +32,12 @@ function CommunityHubCard({ c }: { c: HubCommunity }) {
     <Link
       className="hub-comm-card"
       href={`/communities/${c.slug}`}
-      style={{ "--cat": cs.color } as React.CSSProperties}
+      style={{ "--cat": cs.color, "--cat-grad": cs.gradient } as React.CSSProperties}
     >
       <div className="hub-comm-banner" aria-hidden="true">
-        <span className="hub-comm-banner__art">
-          <Icon size={40} strokeWidth={1.5} />
+        {/* No cover of its own: the category's drawing on its colour, never an empty white band. */}
+        <span className="hub-comm-banner__cover">
+          <TopicArt topic={c.category.toUpperCase()} />
         </span>
         <span className="hub-comm-banner__pill">
           <Icon size={13} /> {hubLabel(c.category)}
