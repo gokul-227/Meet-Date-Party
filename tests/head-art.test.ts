@@ -98,13 +98,10 @@ it("people without a photo get coloured initials, stable per name", async () => 
   expect(css).toContain('.ui-avatar[data-tone="violet"] { background: linear-gradient(var(--cat-violet-soft), var(--cat-violet-soft)), var(--surface); color: var(--cat-violet-fg); }');
 });
 
-it("dating main pages (profile, membership, safety) have a tinted head with a drawing; likes and matches open on the people", () => {
-  const app = readFileSync("src/components/dating/dating-app.tsx", "utf8");
-  expect(app).toMatch(/<header className="page-heading">[\s\S]*<HeadArt name=\{art\}/);
-  expect(app).toContain('art="safety"');
-  // Tool lists keep a compact head so the tiles are on the first screen.
-  expect(readFileSync("src/components/dating/likes.tsx", "utf8")).not.toContain("art=");
-  expect(readFileSync("src/components/dating/matches.tsx", "utf8")).not.toContain("art=");
+it("dating main pages open with the shared title band and its photo (profile, membership, safety, likes, matches)", () => {
+  const read = (f: string) => readFileSync("src/components/dating/" + f, "utf8");
+  expect(read("dating-app.tsx")).toMatch(/<TitleBand title="Safety center"[^>]*art="safety"/);
+  for (const f of ["membership.tsx", "likes.tsx", "matches.tsx", "preferences.tsx", "dating-settings.tsx"]) expect(read(f)).toMatch(/<TitleBand[\s\S]*?art="/);
 });
 
 it("community category chips carry their category colour in both themes", () => {

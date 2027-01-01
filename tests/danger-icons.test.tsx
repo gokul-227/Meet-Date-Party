@@ -19,5 +19,6 @@ it("starts every inline error with a warning icon", () => {
 
 it("puts a trash icon on the account and dating-profile delete buttons", () => {
   expect(readFileSync("src/components/account/account-deletion.tsx", "utf8").match(/icon=\{<Trash2/g)).toHaveLength(2);
-  expect(readFileSync("src/components/dating/dating-app.tsx", "utf8")).toContain('<Trash2 size={18} aria-hidden="true" /> Delete dating profile');
+  // The dating profile is deleted from Dating settings (one place for it).
+  expect(readFileSync("src/components/dating/dating-settings.tsx", "utf8")).toMatch(/icon=\{<Trash2 size=\{18\} \/>\}[\s\S]{0,600}Delete dating profile/);
 });

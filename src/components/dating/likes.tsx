@@ -1,4 +1,5 @@
 "use client";
+import { TitleBand } from "@/components/title-band/title-band";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Heart, Star, X } from "lucide-react";
@@ -6,7 +7,7 @@ import { Button, Tabs } from "@/components/ui";
 import { post, type Profile } from "./api";
 import { useLoad, useMatches } from "./context";
 import { MatchDialog } from "./discover";
-import { Card, Empty, LinkButton, LoadError, MatchStrip, NameLine, Note, PageHead, Pager, Photo, SafetyCard, TileSkeleton, placeLine, shortDate } from "./parts";
+import { Card, Empty, LinkButton, LoadError, MatchStrip, NameLine, Note, Pager, Photo, SafetyCard, TileSkeleton, placeLine, shortDate } from "./parts";
 
 const PAGE = 20;
 type Like = Profile & { kind: string; created_at: string };
@@ -103,7 +104,7 @@ export function Likes() {
   }
   return (
     <>
-      <PageHead title="Likes" sub={sent ? "People you liked, and where each one stands." : "Like someone back and you can chat straight away."} />
+      <TitleBand title="Likes" tone="sunset" art="dating" sub={sent ? "People you liked, and where each one stands." : "Like someone back and you can chat straight away."} />
       <Note tone="error">{err}</Note>
       <div className="dt-card dt-card--flush">
         <Tabs

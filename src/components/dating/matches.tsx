@@ -1,11 +1,12 @@
 "use client";
 // Matches page and the pieces it shares with Chats.
+import { TitleBand } from "@/components/title-band/title-band";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Clock, Flag } from "lucide-react";
 import { Button } from "@/components/ui";
 import { MATCH_PAGE, useLoad, useMatches, type Match } from "./context";
-import { Card, Empty, LinkButton, LoadError, NameLine, PageHead, Pager, Photo, SafetyCard, TileSkeleton, placeLine, shortDate } from "./parts";
+import { Card, Empty, LinkButton, LoadError, NameLine, Pager, Photo, SafetyCard, TileSkeleton, placeLine, shortDate } from "./parts";
 import { ProfileDialog } from "./profile-view";
 import { ReportDialog, type Person } from "./report";
 
@@ -119,7 +120,7 @@ export function Matches() {
   ];
   return (
     <>
-      <PageHead title="Matches" sub="People who like you back. Say hello within 72 hours to keep a new match." />
+      <TitleBand title="Matches" tone="dusk" art="night" sub="Say hello within 72 hours to keep a new match." />
       <div className="dt-cols">
         <div className="dt-stack">
           {loading ? (

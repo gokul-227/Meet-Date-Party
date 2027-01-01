@@ -1,5 +1,5 @@
 "use client";
-import { HeadArt, type HeadArtName } from "@/components/artwork/head-art";
+import { TitleBand } from "@/components/title-band/title-band";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 
 import {
@@ -183,28 +183,6 @@ function Shell() {
     </DatingShell>
   );
 }
-function Heading({
-  title,
-  sub,
-  children,
-  art = "dating",
-}: {
-  title: string;
-  sub?: string;
-  children?: React.ReactNode;
-  art?: HeadArtName;
-}) {
-  return (
-    <header className="page-heading">
-      <div>
-        <h1>{title}</h1>
-        {sub && <p>{sub}</p>}
-      </div>
-      {children}
-      <HeadArt name={art} priority />
-    </header>
-  );
-}
 /** Destructive confirmation on the shared ConfirmDialog primitive (focus trap, Escape, scrim). */
 function Confirm({
   title,
@@ -260,11 +238,7 @@ function Safety() {
     [confirm, setConfirm] = useState(false);
   return (
     <>
-      <Heading
-        art="safety"
-        title="Safety center"
-        sub="Report or block someone, get verified and share your date plans."
-      />
+      <TitleBand title="Safety center" tone="lagoon" art="safety" sub="Report or block someone, get verified and share your date plans." />
       <ErrorNote error={error} />
       {message && <div className="success">{message}</div>}
       <div className="safety-grid">
