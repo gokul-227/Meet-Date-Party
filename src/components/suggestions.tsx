@@ -10,8 +10,9 @@ import { isOfficial, memberText } from "@/lib/official";
 import type { Creator } from "@/lib/types";
 import { useCity } from "./discovery/shell-widgets";
 import { MiniEventTile } from "./onboarding/mini-event";
+import { FollowButton } from "./follow-button";
 import { RemoteImg } from "./remote-img";
-import { Avatar, Button, Card, CardTitle, Skeleton } from "./ui";
+import { Avatar, Card, CardTitle, Skeleton } from "./ui";
 import "./onboarding/onboarding.css";
 import "./suggestions.css";
 
@@ -92,9 +93,7 @@ export function SuggestedCreators({ limit = 6, className = "", exclude }: { limi
                   {c.category} · {c.followerCount} follower{c.followerCount === 1 ? "" : "s"}
                 </small>
               </span>
-              <Button size="sm" href={"/" + c.username} aria-label={"View " + c.name}>
-                View
-              </Button>
+              <FollowButton creator={c} />
             </li>
           ))}
         </ul>

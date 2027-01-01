@@ -6,25 +6,16 @@ import {
   BrowserRouter,
   Routes,
   Route,
-  Link,
   useLocation,
   Navigate,
 } from "react-router-dom";
 import {
   Heart,
-  Bell,
   Shield,
-  Star,
-  LogOut,
-  ChevronRight,
-  Check,
-  ArrowRight,
   MapPin,
-  Trash2,
 } from "lucide-react";
-import { api, post, patch, remove, profileLoadFailure, type Profile } from "./api";
+import { api, post, remove, profileLoadFailure, type Profile } from "./api";
 import {
-  MessageFirstSetting,
   VerificationPanel,
   SafetyTips,
   DatePlans,
@@ -35,6 +26,8 @@ import { SocialShell, type SocialUser } from "../social-shell";
 import { DatingContext, SocialContext, useApp, useLoad } from "./context";
 import { ProfileSetup } from "./profile-setup";
 import { OwnProfile } from "./own-profile";
+import { DatingSettings } from "./dating-settings";
+import { Membership } from "./membership";
 import { Chats } from "./chat";
 import { Likes } from "./likes";
 import { Matches } from "./matches";
@@ -43,9 +36,7 @@ import { Empty, LoadError as LoadErrorCard } from "./parts";
 import { Preferences } from "./preferences";
 import { DatingShell } from "./shell";
 import { ProfileCardSkeleton } from "./skeleton";
-import { ListSkeleton } from "@/components/ui";
 import { ConfirmDialog, useConfirm } from "@/components/ui/confirm-dialog";
-import { PLANS, PRICING_CONTACT_EMAIL, getPlan, planReference } from "@/lib/plans";
 import { usePathname, useRouter as useNextRouter } from "next/navigation";
 function App() {
   const [me, setMe] = useState<Profile | null>(null),
@@ -153,17 +144,6 @@ const old = (screen: React.ReactNode) => (
   <div className="dating-app">{screen}</div>
 );
 function Shell() {
-  const nextRouter = useNextRouter();
-  const { reload } = useApp();
-  const logout = async () => {
-    await fetch("/api/auth/logout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    });
-    await reload();
-    nextRouter.push("/login");
-  };
   return (
     <DatingShell>
       <Routes>
@@ -179,13 +159,13 @@ function Shell() {
         <Route path="preferences" element={<Preferences />} />
         <Route
           path="settings"
-          element={old(<SettingsPage onLogout={logout} />)}
+          element={<DatingSettings />}
         />
-        <Route path="notifications" element={old(<Notifications />)} />
-        <Route path="plans" element={old(<Plans />)} />
-        <Route path="checkout" element={old(<Checkout />)} />
+        <Route path="notifications" element={<ToNotifications />} />
+        <Route path="plans" element={<Membership />} />
+        <Route path="checkout" element={<Membership />} />
         <Route path="safety" element={old(<Safety />)} />
-        <Route path="account" element={old(<Account />)} />
+        <Route path="account" element={<DatingSettings at="account" />} />
         <Route
           path="*"
           element={
@@ -225,46 +205,6 @@ function Heading({
     </header>
   );
 }
-/** Error with a retry button for failed loads. CODE-004. */
-function LoadError({ error, onRetry }: { error: string; onRetry: () => void }) {
-  return error ? (
-    <div className="error" role="alert">
-      {error}{" "}
-      <button type="button" className="text-button" onClick={onRetry}>
-        Try again
-      </button>
-    </div>
-  ) : null;
-}
-function Pager({
-  offset,
-  setOffset,
-  more,
-}: {
-  offset: number;
-  setOffset: (n: number) => void;
-  more: boolean;
-}) {
-  if (!offset && !more) return null;
-  return (
-    <div className="pager">
-      <button
-        className="outline"
-        disabled={!offset}
-        onClick={() => setOffset(Math.max(0, offset - 20))}
-      >
-        Previous
-      </button>
-      <button
-        className="outline"
-        disabled={!more}
-        onClick={() => setOffset(offset + 20)}
-      >
-        Next
-      </button>
-    </div>
-  );
-}
 /** Destructive confirmation on the shared ConfirmDialog primitive (focus trap, Escape, scrim). */
 function Confirm({
   title,
@@ -297,263 +237,14 @@ function Confirm({
     />
   );
 }
-function SettingsPage({ onLogout }: { onLogout: () => Promise<void> }) {
-  const { me, reload } = useApp();
-  const [error, setError] = useState("");
-  async function update(d: unknown) {
-    try {
-      await patch("/profile/me", d);
-      await reload();
-    } catch (e: any) {
-      setError(e.message);
-    }
-  }
+/** Dating news is in the one notifications list; old links open it on the Dating filter. */
+function ToNotifications() {
+  const router = useNextRouter();
+  useEffect(() => router.replace("/notifications?filter=dating"), [router]);
   return (
-    <>
-      <Heading title="Dating settings" sub="Who can see you, and what we tell you about." />
-      <div className="form-panel">
-        <h2>Privacy & discovery</h2>
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={me!.visible}
-            onChange={(e) => update({ visible: e.target.checked })}
-          />
-          Show me in discovery
-        </label>
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={me!.hide_distance}
-            onChange={(e) => update({ hide_distance: e.target.checked })}
-          />
-          Hide my distance
-        </label>
-        <MessageFirstSetting me={me!} update={update} />
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={me!.location_consent}
-            onChange={(e) => update({ location_consent: e.target.checked })}
-          />
-          Location consent
-        </label>
-        <Link to="/profile/edit">Update location and profile</Link>
-        <h2>Notifications</h2>
-        {["match", "message", "like", "account"].map((k) => (
-          <label className="check-row" key={k}>
-            <input
-              type="checkbox"
-              checked={me!.notification_preferences[k]}
-              onChange={(e) =>
-                update({
-                  notification_preferences: {
-                    ...me!.notification_preferences,
-                    [k]: e.target.checked,
-                  },
-                })
-              }
-            />
-            {{ match: "New matches", message: "New messages", like: "New likes", account: "Account updates" }[k]}
-          </label>
-        ))}
-        <div className="settings-links">
-          <Link to="/preferences">
-            Discovery preferences <ChevronRight size={18} />
-          </Link>
-          <Link to="/plans">
-            Membership & billing <ChevronRight size={18} />
-          </Link>
-          <Link to="/safety">
-            Safety & blocked people <ChevronRight size={18} />
-          </Link>
-          <Link to="/account">
-            Account management <ChevronRight size={18} />
-          </Link>
-        </div>
-        <ErrorNote error={error} />
-        <button
-          className="outline"
-          onClick={() => onLogout().catch((e) => setError(e.message))}
-        >
-          <LogOut size={17} />
-          Log out
-        </button>
-      </div>
-    </>
-  );
-}
-/** Where each kind of dating notification leads. */
-const NOTIFICATION_LINKS: Record<string, string> = {
-  match: "/matches",
-  message: "/messages",
-  like: "/likes",
-};
-function Notifications() {
-  const [offset, setOffset] = useState(0);
-  const { data, error, loading, reload } = useLoad(
-    "/notifications?offset=" + offset,
-  );
-  return (
-    <>
-      <Heading title="Dating notifications" sub="Likes, matches and messages." />
-      <LoadError error={error} onRetry={reload} />
-      {loading && !error ? (
-        <div className="notification-list">
-          <ListSkeleton rows={4} />
-        </div>
-      ) : error && !data ? null : data?.items.length ? (
-        <div className="notification-list">
-          {data.items.map((n: any) => (
-            <div
-              key={n.id}
-              className={"notification " + (!n.read_at ? "unread" : "")}
-            >
-              <Bell size={20} />
-              <div>
-                <strong>
-                  {NOTIFICATION_LINKS[n.kind] ? (
-                    <Link to={NOTIFICATION_LINKS[n.kind]}>{n.body}</Link>
-                  ) : (
-                    n.body
-                  )}
-                </strong>
-                <p>{new Date(n.created_at).toLocaleString("en-GB")}</p>
-              </div>
-              {!n.read_at && (
-                <button
-                  className="text-button"
-                  onClick={async () => {
-                    await patch("/notifications/" + n.id + "/read", {});
-                    await reload();
-                  }}
-                >
-                  Mark read
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <Empty
-          art="bell"
-          title="No dating updates yet"
-          text="New likes, matches and messages show up here."
-        />
-      )}
-      <Pager
-        offset={offset}
-        setOffset={setOffset}
-        more={data?.items.length === 20}
-      />
-    </>
-  );
-}
-function Plans() {
-  const { data, error, reload } = useLoad("/subscriptions");
-  return (
-    <>
-      <Heading
-        art="party"
-        title="Membership"
-        sub="Every paid plan is free while we launch. We'll tell you before any charge."
-      />
-      <LoadError error={error} onRetry={reload} />
-      <div className="plans">
-        {PLANS.map((plan, i) => (
-          <div
-            data-tone={i}
-            className={"plan " + (plan.recommended ? "featured" : "")}
-            key={plan.id}
-          >
-            <Star size={25} />
-            <h2>
-              {plan.name}
-              {plan.recommended && <span className="pill">Recommended</span>}
-            </h2>
-            <p>{plan.tagline}</p>
-            <div className="plan-price">
-              {plan.contactOnly
-                ? "Contact us"
-                : plan.monthlyCents === 0
-                  ? "Free"
-                  : "Included"}
-              <small>
-                {plan.contactOnly
-                  ? "Custom plan · Free during launch"
-                  : plan.monthlyCents === 0
-                    ? "Free forever"
-                    : "Free during launch"}
-              </small>
-            </div>
-            <ul>
-              {plan.highlights.map((f) => (
-                <li key={f}>
-                  <Check size={16} />
-                  {f}
-                </li>
-              ))}
-            </ul>
-            {data?.plan && getPlan(data.plan).id === plan.id ? (
-              <span className="plan-current">
-                <Check size={17} aria-hidden="true" /> Your current plan
-              </span>
-            ) : plan.contactOnly ? (
-              <a
-                className="button"
-                href={`mailto:${PRICING_CONTACT_EMAIL}?subject=${encodeURIComponent("Meet-Date-Party Business plan")}`}
-              >
-                Contact us <ArrowRight size={17} />
-              </a>
-            ) : (
-              <a className="button" href="/pricing">
-                Compare plans <ArrowRight size={17} />
-              </a>
-            )}
-          </div>
-        ))}
-      </div>
-      <p className="muted">
-        Paid plans are free while we launch. Nobody is charged.{" "}
-        <a href="/pricing">See full comparison and FAQ</a>.
-      </p>
-      <div className="form-panel">
-        <h2>Your membership history</h2>
-        {data?.history.length ? (
-          data.history.map((s: any) => (
-            <p key={s.id}>
-              {planReference(s.plan, s.catalogue_version).name} · {s.status} ·{" "}
-              {new Date(s.created_at).toLocaleDateString("en-GB", { timeZone: "UTC" })}
-            </p>
-          ))
-        ) : (
-          <p className="muted">No paid membership yet.</p>
-        )}
-      </div>
-    </>
-  );
-}
-function Checkout() {
-  const { data, error, loading, reload } = useLoad("/subscriptions");
-  return (
-    <>
-      <Heading title="Your membership" />
-      <LoadError error={error} onRetry={reload} />
-      {loading && !error && <ListSkeleton rows={2} />}
-      <div className="form-panel">
-        <h2>
-          {data?.plan && data.plan !== "free"
-            ? "Your membership is active"
-            : data
-              ? "You are on the Free plan"
-              : "Checking your plan"}
-        </h2>
-        <p>
-          Every paid plan is free while we launch, so there is nothing to pay.
-        </p>
-        <Link to="/plans">View membership status</Link>
-      </div>
-    </>
+    <p role="status" className="dt-muted">
+      Opening your notifications…
+    </p>
   );
 }
 function Safety() {
@@ -720,61 +411,6 @@ function Safety() {
               setConfirm(false);
               setMessage("Member blocked.");
               await reload();
-            } catch (e: any) {
-              setError(e.message);
-              setConfirm(false);
-            }
-          }}
-        />
-      )}
-    </>
-  );
-}
-function Account() {
-  const { me } = useApp();
-  const accountRouter = useNextRouter();
-  const [error, setError] = useState(""),
-    [confirm, setConfirm] = useState(false),
-    [pw, setPw] = useState("");
-  return (
-    <>
-      <Heading title="Dating account" />
-      <div className="form-panel">
-        <p>{me!.email}</p>
-        <p>Email {me!.email_verified ? "verified" : "awaiting verification"}</p>
-        <h2>Delete dating profile</h2>
-        <p>
-          This hides your dating profile and ends your matches. Your
-          Meet-Date-Party account remains available. Some records are retained
-          for safety and billing obligations.
-        </p>
-        <label>
-          Type DELETE to confirm
-          <input
-            type="text"
-            autoComplete="off"
-            value={pw}
-            onChange={(e) => setPw(e.target.value)}
-          />
-        </label>
-        <ErrorNote error={error} />
-        <button
-          className="danger"
-          disabled={pw !== "DELETE"}
-          onClick={() => setConfirm(true)}
-        >
-          <Trash2 size={18} aria-hidden="true" /> Delete dating profile
-        </button>
-      </div>
-      {confirm && (
-        <Confirm
-          title="Delete your dating profile?"
-          text="Your dating profile is hidden right away and permanently deleted after 30 days (photos, matches, likes, date of birth; messages you sent show as 'Message deleted'). You can restore it from the dating page until then. Your Meet-Date-Party account remains available."
-          onCancel={() => setConfirm(false)}
-          onConfirm={async () => {
-            try {
-              await remove("/account", { confirmation: "DELETE" });
-              accountRouter.push("/settings");
             } catch (e: any) {
               setError(e.message);
               setConfirm(false);

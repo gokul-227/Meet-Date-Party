@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Bell, BellRing, CheckCheck } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { ArrowRight, CheckCheck, Settings } from "lucide-react";
 import type { Act, NotificationDTO } from "@/lib/types";
 import { mergeNotices, noticeLook, type NoticeArea } from "@/lib/notification-look";
 import { NoticeFace } from "../notifications/notice-face";
@@ -31,9 +32,17 @@ const AREAS: { id: NoticeArea; label: string }[] = [
   { id: "creators", label: "Creators" },
 ];
 
-/** /notifications: filters by what it is about, days, pictures, one clear button per row, repeats merged. */
+/** The shell's bell count reloads when the window gains focus; ask for that after marking read. */
+const refreshBell = () => window.dispatchEvent(new Event("focus"));
+const TABS = ["all", "unread", ...AREAS.map((a) => a.id)];
+
+/**
+ * /notifications, the one list for everything including dating (/dating/notifications opens it on Dating):
+ * a compact head, filters by what it is about, days, one tappable row per item, repeats merged.
+ */
 export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act: Act }) {
-  const [tab, setTab] = useState("all");
+  const wanted = useSearchParams().get("filter") ?? "";
+  const [tab, setTab] = useState(TABS.includes(wanted) ? wanted : "all");
   const [marking, setMarking] = useState(false);
   const merged = mergeNotices(rows ?? [], bucket);
   const unread = merged.filter((n) => !n.readAt).length;
@@ -43,27 +52,30 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
     .filter((g) => g.items.length);
   return (
     <section className="ntf" aria-labelledby="ntf-title">
-      <header className={"ntf-top" + (unread ? " has-news" : "")}>
-        <span className="ntf-top__bell" aria-hidden="true">
-          {unread ? <BellRing size={38} /> : <Bell size={38} />}
-        </span>
+      <header className="ntf-top">
         <div>
           <h1 id="ntf-title">Notifications</h1>
           <p role="status">{!rows ? "Loading…" : unread ? `${unread} new` : "You’re all caught up"}</p>
         </div>
         {unread > 0 && (
           <Button
-            icon={<CheckCheck size={20} />}
+            size="sm"
+            icon={<CheckCheck size={18} />}
             loading={marking}
             onClick={async () => {
               setMarking(true);
               await act("notifications/read", {});
               setMarking(false);
+              refreshBell();
             }}
           >
-            Mark all as read
+            <span className="ntf-top__long">Mark all as read</span>
+            <span className="ntf-top__short">Mark all read</span>
           </Button>
         )}
+        <Link className="ntf-top__settings" href="/settings#notifications" aria-label="Notification settings" title="Notification settings">
+          <Settings size={20} aria-hidden="true" />
+        </Link>
       </header>
       {merged.length > 0 && (
         <Tabs
@@ -100,10 +112,10 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
                       className={"ntf-row" + (n.readAt ? "" : " is-unread")}
                       href={n.href}
                       onClick={() => {
-                        if (n.ids.length) act("notifications/read", { ids: n.ids });
+                        if (n.ids.length) void act("notifications/read", { ids: n.ids }).then(refreshBell);
                       }}
                     >
-                      <NoticeFace type={n.type} image={n.image} />
+                      <NoticeFace type={n.type} image={n.image} size={44} />
                       <span className="ntf-row__text">
                         <span>
                           {!n.readAt && <span className="ntf-sr">New: </span>}

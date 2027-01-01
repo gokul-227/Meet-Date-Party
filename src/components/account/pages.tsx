@@ -108,6 +108,7 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
     <div className="mdp-fill">
       <PageHead
         icon={<CreditCard size={24} />}
+        art={null}
         title="Subscriptions"
         sub="Creators you support. You can cancel any time."
       />
@@ -116,9 +117,9 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
           <EmptyState
             art="heart"
             title="No subscriptions yet"
-            action={{ label: "Discover creators", href: "/explore" }}
+            action={{ label: "Find creators", href: "/explore" }}
           >
-            Your creator subscriptions will appear here.
+            A creator you subscribe to shows here with its renewal date. Following is free and puts their public posts on Home.
           </EmptyState>
         </Card>
       ) : (

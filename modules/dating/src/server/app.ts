@@ -116,7 +116,7 @@ export async function notify(
     [user, kind, text],
   );
   // Same preference gate: only notifications the person gets in dating are copied to the main bell.
-  if (r.rowCount) void mirrorToBell(user, kind, bell);
+  if (r.rowCount) void mirrorToBell(user, kind, kind === "account" ? { ...bell, text } : bell);
 }
 async function audit(
   q: typeof query,
@@ -169,8 +169,9 @@ async function plan(user: string) {
   );
 }
 /** Paid limits are off during launch, as the pricing page says; PLAN_LIMITS_ENFORCED=true turns them on. */
+const planLimitsOn = () => sandboxAllowed() && process.env.PLAN_LIMITS_ENFORCED === "true";
 async function canInterest(user: string) {
-  return !sandboxAllowed() || process.env.PLAN_LIMITS_ENFORCED !== "true" || (await plan(user)) !== "free";
+  return !planLimitsOn() || (await plan(user)) !== "free";
 }
 /** How long after an unmatch or block a member can still find and report the person from Matches. */
 export const REPORT_AFTER_END_DAYS = 30;
@@ -952,7 +953,7 @@ export async function buildApp(
       "/likes/" + direction,
       async (r: FastifyRequest, _p: any, u: any) => {
         const [limit, offset] = page(r);
-        if (direction === "received" && sandboxAllowed() && process.env.PLAN_LIMITS_ENFORCED === "true" && (await plan(u.id)) !== "premium") {
+        if (direction === "received" && planLimitsOn() && (await plan(u.id)) !== "premium") {
           return {
             gated: true,
             count: (
@@ -1424,6 +1425,7 @@ export async function buildApp(
           d.status === "verified"
             ? "Your photo verification was approved"
             : "Your photo verification was not approved. You can try again.",
+          { href: "/dating/safety" },
         );
       });
       await staffLog(u, "verification." + d.status, logged, d.reason);
@@ -1468,6 +1470,8 @@ export async function buildApp(
   });
   route("GET", "/subscriptions", async (_r: any, _p: any, u: any) => ({
     plan: await plan(u.id),
+    // False during launch: every member has what the paid plans include, whatever their plan.
+    limitsOn: planLimitsOn(),
     entitlements: (await query("SELECT * FROM entitlements")).rows,
     history: (
       await query(
@@ -1576,6 +1580,7 @@ export async function buildApp(
             user,
             "account",
             "Your subscription status was updated",
+            { href: "/dating/plans" },
           );
         }
       });
@@ -1703,21 +1708,20 @@ export async function buildApp(
           [u.id, photo.user_id, "photo." + d.status, d.reason],
         );
         await audit(q, u.id, "photo." + d.status, id(r));
-        await notify(
-          q,
-          photo.user_id,
-          "account",
-          "Your photo review has been updated",
-        );
+        // One notice per decision, saying what it means for this member and where to go next.
         if (d.status === "approved") {
-          void mirrorToBell(photo.user_id, "photo");
+          const state = (await q("SELECT complete, onboarding_step>=13 AS asked FROM profiles WHERE user_id=$1", [photo.user_id])).rows[0];
           // The member already asked to publish and only this check was missing: the profile goes live now.
-          const asked = (await q("SELECT onboarding_step>=13 AND NOT complete AS go FROM profiles WHERE user_id=$1", [photo.user_id])).rows[0]?.go;
-          if (asked && (await readyToPublish(q, photo.user_id))) {
+          if (state && !state.complete && state.asked && (await readyToPublish(q, photo.user_id))) {
             await q("UPDATE profiles SET complete=true,updated_at=now() WHERE user_id=$1", [photo.user_id]);
-            await notify(q, photo.user_id, "account", "Your dating profile is live. People can now find you in Discover.");
-          }
-        }
+            await notify(q, photo.user_id, "account", "Your dating profile is live. People can now find you in Discover.", { href: "/dating/discover" });
+          } else if (state && !state.complete)
+            await notify(q, photo.user_id, "account", "Your photo is approved. Finish your dating profile.", { href: "/dating/onboarding" });
+          else await notify(q, photo.user_id, "account", "Your new photo is approved and shows on your profile.", { href: "/dating/profile" });
+        } else
+          await notify(q, photo.user_id, "account", "A photo wasn't approved, so it isn't shown. You can add another.", {
+            href: "/dating/profile/edit#dps-photos",
+          });
       });
       await staffLog(u, "photo." + d.status, id(r), d.reason);
       return { ok: true };

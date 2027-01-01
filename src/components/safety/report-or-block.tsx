@@ -60,7 +60,8 @@ export function ReportOrBlockDialog({
     try {
       if (wantsReport) await api("reports-v2", { targetType, targetId, reason: reason.trim() });
       if (block && person) await api("blocks", { username: person.username, action: "block" });
-      toast(block && person ? `Thanks. ${person.name} is blocked${wantsReport ? " and moderators will review your report" : ""}.` : "Thanks. Moderators will review your report.");
+      const follow = wantsReport ? " You'll see the decision in Settings, under Your reports." : "";
+      toast(block && person ? `Thanks. ${person.name} is blocked${wantsReport ? " and moderators will review your report" : ""}.${follow}` : `Thanks. Moderators will review your report.${follow}`);
       onClose();
       if (block && person) onBlocked?.();
     } catch (e) {

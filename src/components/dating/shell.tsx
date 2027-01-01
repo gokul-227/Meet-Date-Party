@@ -4,7 +4,7 @@ import { useContext, useEffect } from "react";
 import HostLink from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Bell, GalleryHorizontalEnd, Heart, MessagesSquare, Settings, ShieldCheck, SlidersHorizontal, Star, UserRound, Users, type LucideIcon } from "lucide-react";
+import { GalleryHorizontalEnd, Heart, MessagesSquare, Settings, ShieldCheck, SlidersHorizontal, Star, UserRound, Users, type LucideIcon } from "lucide-react";
 import { cx } from "@/components/ui/cx";
 import { SocialShell } from "../social-shell";
 import { MATCH_PAGE, MatchesContext, SocialContext, unreadChats, useApp, useLoad, type Match } from "./context";
@@ -21,7 +21,6 @@ const NAV: Item[] = [
 ];
 const MORE: Item[] = [
   { to: "/preferences", label: "Preferences", icon: SlidersHorizontal },
-  { to: "/notifications", label: "Notifications", icon: Bell },
   { to: "/safety", label: "Safety center", icon: ShieldCheck },
   { to: "/plans", label: "Membership", icon: Star },
   { to: "/settings", label: "Settings", icon: Settings },

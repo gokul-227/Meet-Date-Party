@@ -7,6 +7,7 @@ import { api } from "@/lib/client";
 import "./account.css";
 import "./account-deletion.css";
 import { BrandLogo } from "@/components/ui/brand-logo";
+import { RESTORE_EMAIL_KEY } from "./account-deletion";
 
 const longDate = (iso: string) => {
   const d = new Date(iso);
@@ -21,6 +22,12 @@ export function RestoreAccount() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [wait, setWait] = useState(0);
+  // Right after deleting, the address is known on this device (Settings keeps it for this tab only).
+  useEffect(() => {
+    const known = sessionStorage.getItem(RESTORE_EMAIL_KEY);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- only known in the browser
+    if (known) setEmail((e) => e || known);
+  }, []);
   useEffect(() => {
     if (wait <= 0) return;
     const t = setTimeout(() => setWait((w) => w - 1), 1000);
@@ -84,6 +91,7 @@ export function RestoreAccount() {
               e.preventDefault();
               void run(async () => {
                 await api("account/delete/cancel", { email: email.trim(), code: code.trim() });
+                sessionStorage.removeItem(RESTORE_EMAIL_KEY);
                 location.assign("/settings");
               });
             }}

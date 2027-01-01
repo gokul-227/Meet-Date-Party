@@ -441,6 +441,7 @@ try {
           .statusCode,
         403,
       );
+      assert.equal((await req("GET", "/subscriptions", undefined, a.cookie)).json().limitsOn, true);
     } finally {
       if (before === undefined) delete process.env.PLAN_LIMITS_ENFORCED;
       else process.env.PLAN_LIMITS_ENFORCED = before;
@@ -460,6 +461,8 @@ try {
       (await req("GET", "/subscriptions", undefined, a.cookie)).json().plan,
       "free",
     );
+    // During launch the membership page may say that everything is included.
+    assert.equal((await req("GET", "/subscriptions", undefined, a.cookie)).json().limitsOn, false);
     assert.equal(
       (await req("POST", "/webhooks/billing", {}, a.cookie)).statusCode,
       503,

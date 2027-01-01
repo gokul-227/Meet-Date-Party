@@ -11,6 +11,15 @@ async function call(user: User, route: string, data?: object) {
   return result?.json();
 }
 
+it("tells a reporter the outcome in plain terms", async () => {
+  const { reportOutcome } = await import("@/lib/discovery/handlers/appeals");
+  expect(reportOutcome("OPEN", null)).toBe("WAITING");
+  expect(reportOutcome("DISMISSED", "DISMISSED: spam")).toBe("NONE");
+  expect(reportOutcome("RESOLVED", "NONE: nothing found")).toBe("NONE");
+  expect(reportOutcome("RESOLVED", "REMOVE_CONTENT: removed")).toBe("ACTION");
+  expect(reportOutcome("RESOLVED", "SUSPEND_USER")).toBe("ACTION");
+});
+
 it.runIf(process.env.DATABASE_URL)("deduplicates appeals, separates reviewers and logs one redacted decision", async () => {
   const prefix = "ap" + Date.now();
   const create = (suffix: string) => {
@@ -30,6 +39,11 @@ it.runIf(process.env.DATABASE_URL)("deduplicates appeals, separates reviewers an
     await Promise.all([call(member, "appeals", body), call(member, "appeals", body)]);
     expect(await db.reportAppeal.count({ where: { reportId } })).toBe(1);
     expect(JSON.stringify(await call(member, "appeals"))).not.toContain(first.id);
+    // The reporter sees their report, the outcome in plain terms and their appeal; never the moderator's note.
+    expect(await call(member, "appeals")).toContainEqual(
+      expect.objectContaining({ id: reportId, reason: "fixture", outcome: "NONE", eligible: true, appeal: { decision: null } }),
+    );
+    expect(JSON.stringify(await call(member, "appeals"))).not.toContain("resolution");
     const route = "appeals/review";
     const decision = { reportId, decision: "REOPENED" };
     await expect(call(member, route)).rejects.toMatchObject({ status: 403 });
@@ -42,6 +56,11 @@ it.runIf(process.env.DATABASE_URL)("deduplicates appeals, separates reviewers an
     expect(await db.report.findUnique({ where: { id: reportId }, include: { appeal: true } })).toMatchObject({
       status: "OPEN", appeal: { reviewerId: second.id, decision: "REOPENED" },
     });
+    // The reporter is told, and the list says it is being looked at again.
+    expect(await db.notification.findFirst({ where: { userId: member.id, type: "report" } })).toMatchObject({
+      text: expect.stringContaining("appeal was accepted"), href: "/settings#appeals",
+    });
+    expect(await call(member, "appeals")).toContainEqual(expect.objectContaining({ id: reportId, outcome: "WAITING", eligible: false }));
     // Nobody else picked it up in time: the person who decided may review it.
     await db.reportAppeal.update({ where: { reportId }, data: { decision: null, reviewerId: null, decidedAt: null, createdAt: new Date(Date.now() - 8 * 86_400_000) } });
     await call(first, route, { reportId, decision: "UPHELD" });
@@ -50,6 +69,7 @@ it.runIf(process.env.DATABASE_URL)("deduplicates appeals, separates reviewers an
     expect(logs.every(log => !log.detail)).toBe(true);
   } finally {
     await db.auditLog.deleteMany({ where: { targetId: reportId } });
+    await db.notification.deleteMany({ where: { userId: member.id } });
     await db.report.delete({ where: { id: reportId } });
     await db.user.deleteMany({ where: { id: { in: [member.id, first.id, second.id] } } });
   }

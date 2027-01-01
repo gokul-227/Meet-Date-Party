@@ -25,3 +25,8 @@ describe("notifications", () => {
     expect(mergeNotices([row("2", null), row("1", null)], () => days.shift()!)).toHaveLength(2);
   });
 });
+
+it("dating account updates are filed under Dating and open", async () => {
+  const { noticeLook } = await import("@/lib/notification-look");
+  expect(noticeLook("dating_account")).toEqual({ area: "dating", action: "Open" });
+});
