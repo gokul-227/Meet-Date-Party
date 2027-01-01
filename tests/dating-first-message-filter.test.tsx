@@ -63,6 +63,15 @@ describe("first-message word filter", () => {
     }
   });
 
+  it("links to each part of the long dating page", () => {
+    const html = renderToStaticMarkup(element(AdminDatingSafety));
+    for (const id of ["dating-reports", "dating-held", "dating-verify", "dating-photos", "dating-members"]) {
+      expect(html).toContain(`href="#${id}"`);
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(html).toContain("Messages on hold (1)");
+  });
+
   it("staff see held messages with the matched words and can release or discard them", () => {
     const html = renderToStaticMarkup(element(AdminDatingSafety));
     expect(html).toContain("First messages on hold");

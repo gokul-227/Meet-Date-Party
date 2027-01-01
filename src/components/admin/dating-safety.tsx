@@ -54,7 +54,14 @@ export function AdminDatingSafety() {
             <Kpi accent="pink" label="Active matches" value={data.stats.matches.toLocaleString("en-GB")} />
             <Kpi accent="purple" label="Messages sent" value={data.stats.messages.toLocaleString("en-GB")} />
           </div>
-          <h2 className="adm-h2">Reports</h2>
+          <nav className="adm-jump" aria-label="On this page">
+            <a href="#dating-reports">Reports ({data.reports.filter((r) => r.status === "open").length} open)</a>
+            <a href="#dating-held">Messages on hold ({data.heldMessages?.length ?? 0})</a>
+            <a href="#dating-verify">Verification ({data.pendingVerifications.length})</a>
+            <a href="#dating-photos">Photo review</a>
+            <a href="#dating-members">Dating members</a>
+          </nav>
+          <h2 className="adm-h2" id="dating-reports">Reports</h2>
           <Table caption="Dating reports" filterBy="Status" head={["Reported member", "Reason", "Reported by", "Received", "Status", "Actions"]}>
             {!data.reports.length ? (
               <tr><td colSpan={6} className="adm-empty-cell"><Empty title="No dating reports">Reports made in dating profiles and chats show up here.</Empty></td></tr>
@@ -78,7 +85,7 @@ export function AdminDatingSafety() {
             ))}
           </Table>
           <Card pad className="adm-overview-card adm-accent-red">
-            <h2>First messages on hold</h2>
+            <h2 id="dating-held">First messages on hold</h2>
             <p className="mdp-muted">Opening messages with blocked words that the sender chose to send anyway. Nothing is delivered until you release it.</p>
             {data.heldMessages?.length ? (
               <ul className="adm-held">
@@ -98,9 +105,30 @@ export function AdminDatingSafety() {
               </ul>
             ) : <p className="mdp-muted">No messages are on hold.</p>}
           </Card>
-          <div className="adm-two">
+          <div className="adm-stack">
+            <Card pad className="adm-overview-card adm-accent-teal">
+              <h2 id="dating-verify">Verification requests</h2>
+              {data.pendingVerifications.length ? (
+                <ul className="adm-photos">
+                  {data.pendingVerifications.map((v) => (
+                    <li key={v.id}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session */}
+                      {v.photo_id && <img src={photo(v.photo_id)} alt={`Verification photo of ${v.name}`} loading="lazy" />}
+                      <strong>{v.name}</strong>
+                      <small className="mdp-muted">{when(v.created_at)}</small>
+                      {canAct && (
+                        <span className="adm-actions">
+                          <Button size="sm" variant="primary" onClick={() => ask({ title: `Verify ${v.name}?`, text: "Their profile gets the verified badge.", path: `${API}verifications/${v.id}`, method: "PATCH", body: { status: "verified" }, label: "Verify" })}>Verify</Button>
+                          <Button size="sm" onClick={() => ask({ title: `Reject ${v.name}’s request?`, text: "They are told and can try again.", path: `${API}verifications/${v.id}`, method: "PATCH", body: { status: "rejected" }, danger: true, label: "Reject" })}>Reject</Button>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mdp-muted">No requests are waiting. Members ask for verification on the dating safety page.</p>}
+            </Card>
             <Card pad className="adm-overview-card adm-accent-orange">
-              <h2>Photo review</h2>
+              <h2 id="dating-photos">Photo review</h2>
               <p className="mdp-muted">Start with Awaiting staff. Other filters include past decisions.</p>
               <label>Photo decisions <select value={result} onChange={e=>{filter(e.target.value);page(0)}}>
                 <option value="pending">Awaiting staff</option><option value="forbidden">Priority</option>
@@ -140,33 +168,12 @@ export function AdminDatingSafety() {
                 </>
               )}
             </Card>
-            <Card pad className="adm-overview-card adm-accent-teal">
-              <h2>Verification requests</h2>
-              {data.pendingVerifications.length ? (
-                <ul className="adm-photos">
-                  {data.pendingVerifications.map((v) => (
-                    <li key={v.id}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session */}
-                      {v.photo_id && <img src={photo(v.photo_id)} alt={`Verification photo of ${v.name}`} loading="lazy" />}
-                      <strong>{v.name}</strong>
-                      <small className="mdp-muted">{when(v.created_at)}</small>
-                      {canAct && (
-                        <span className="adm-actions">
-                          <Button size="sm" variant="primary" onClick={() => ask({ title: `Verify ${v.name}?`, text: "Their profile gets the verified badge.", path: `${API}verifications/${v.id}`, method: "PATCH", body: { status: "verified" }, label: "Verify" })}>Verify</Button>
-                          <Button size="sm" onClick={() => ask({ title: `Reject ${v.name}’s request?`, text: "They are told and can try again.", path: `${API}verifications/${v.id}`, method: "PATCH", body: { status: "rejected" }, danger: true, label: "Reject" })}>Reject</Button>
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="mdp-muted">No requests are waiting. Members ask for verification on the dating safety page.</p>}
-            </Card>
           </div>
         </>
       )}
       {!error && (
         <>
-          <h2 className="adm-h2">Dating members</h2>
+          <h2 className="adm-h2" id="dating-members">Dating members</h2>
           <Toolbar><Search value={search} onChange={setSearch} label="Search dating members by name" /></Toolbar>
           <Table search={false} caption="Dating members" head={["Member", "Joined dating", "Status", "Actions"]}>
             {loading || !data?.users.length ? (

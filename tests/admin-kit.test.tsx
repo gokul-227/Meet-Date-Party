@@ -1,7 +1,7 @@
 import { reportActions, ReportsEmpty } from "@/components/admin/trust";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { actionWords, Donut, Monogram, shortDay, signupHint, words } from "@/components/admin/kit";
+import { actionWords, Donut, ListBody, Monogram, Pager, shortDay, signupHint, words } from "@/components/admin/kit";
 import { bulkSummary } from "@/components/admin/people";
 
 describe("staff console wording", () => {
@@ -58,4 +58,29 @@ it("offers only explicit suspension for account reports", () => {
   expect(actions[0].consequence).toContain("@demo will be signed out");
   expect(reportActions("EVENT")[0].label).toBe("Cancel and unlist event");
   expect(reportActions("COMMENT")[0].consequence).toContain("permanently");
+});
+
+describe("list empty states", () => {
+  const state = (filtered: boolean) => ({
+    data: { rows: [], total: 0, page: 1, take: 25, pages: 0 }, error: "", loading: false, reload: () => {},
+    params: { page: "1" }, set: () => {}, reset: () => {}, filtered,
+  }) as unknown as Parameters<typeof ListBody>[0]["state"];
+  const render = (filtered: boolean) =>
+    renderToStaticMarkup(<ListBody state={state(filtered)} caption="Creators" cols={["Creator"]} empty="No creators are waiting for approval." row={() => null} />);
+  it("offers Refresh, not a reset, when nothing is filtered", () => {
+    const html = render(false);
+    expect(html).toContain("No creators are waiting for approval.");
+    expect(html).toContain(">Refresh<");
+    expect(html).not.toContain("Reset filters");
+    expect(html).not.toContain("Pagination");
+  });
+  it("offers Reset filters when a search or filter hides rows", () => {
+    const html = render(true);
+    expect(html).toContain("Nothing matches this search or filter");
+    expect(html).toContain(">Reset filters<");
+  });
+  it("shows paging buttons only when there is another page", () => {
+    expect(renderToStaticMarkup(<Pager page={1} pages={1} total={3} onPage={() => {}} />)).not.toContain("Next");
+    expect(renderToStaticMarkup(<Pager page={1} pages={2} total={30} onPage={() => {}} />)).toContain("page 1 of 2");
+  });
 });

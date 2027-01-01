@@ -152,7 +152,7 @@ function moduleMeta(title: string): { Icon: typeof Activity; accent: Accent } {
   return { Icon: Activity, accent: "blue" };
 }
 
-export function Head({ title, children, sub, accent }: { title: string; sub?: string; accent?: Accent; children?: React.ReactNode }) {
+export function Head({ title, children, sub, accent }: { title: string; sub?: React.ReactNode; accent?: Accent; children?: React.ReactNode }) {
   const meta = moduleMeta(title);
   const Icon = meta.Icon;
   const tone = accent ?? meta.accent;
@@ -474,21 +474,27 @@ export function useList<T>(base: string, initial: Record<string, string> = {}) {
   const res = useAdmin<Paged<T> & Record<string, unknown>>(`${base}?${qs}`);
   const set = (k: string, v: string) => setParams((p) => ({ ...p, [k]: v, ...(k === "page" ? {} : { page: "1" }) }));
   const reset = () => setParams({ page: "1", ...initial, q: "" });
-  return { ...res, params, set, reset };
+  /** True when search or a filter differs from how the list opened. */
+  const filtered = Object.entries(params).some(([k, v]) => k !== "page" && v !== (initial[k] ?? ""));
+  return { ...res, params, set, reset, filtered };
 }
 
 export function Pager({ page, pages, total, onPage }: { page: number; pages: number; total: number; onPage: (p: number) => void }) {
   return (
     <nav className="adm-pager" aria-label="Pagination">
       <span className="mdp-muted">
-        {total.toLocaleString("en-GB")} total · page {page} of {pages}
+        {total.toLocaleString("en-GB")} total{pages > 1 && ` · page ${page} of ${pages}`}
       </span>
-      <button className="mdp-btn adm-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-        Previous
-      </button>
-      <button className="mdp-btn adm-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
-        Next
-      </button>
+      {pages > 1 && (
+        <>
+          <button className="mdp-btn adm-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+            Previous
+          </button>
+          <button className="mdp-btn adm-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+            Next
+          </button>
+        </>
+      )}
     </nav>
   );
 }
@@ -943,15 +949,12 @@ export function ListBody<T>({
                 ) : error ? (
                   <Failure error={error} retry={reload} />
                 ) : (
-                  <Empty title={empty}>
-                    <Button
-                      onClick={() => {
-                        state.reset();
-                        reload();
-                      }}
-                    >
-                      Reset filters and refresh
-                    </Button>
+                  <Empty title={state.filtered ? "Nothing matches this search or filter" : empty}>
+                    {state.filtered ? (
+                      <Button onClick={state.reset}>Reset filters</Button>
+                    ) : (
+                      <Button onClick={reload}>Refresh</Button>
+                    )}
                   </Empty>
                 )}
               </td>
@@ -961,7 +964,7 @@ export function ListBody<T>({
           )}
         </Table>
       </div>
-      {data && !error && !loading && (
+      {data && !error && !loading && data.total > 0 && (
         <Pager page={data.page} pages={Math.max(1, data.pages)} total={data.total} onPage={(p) => set("page", String(p))} />
       )}
     </>

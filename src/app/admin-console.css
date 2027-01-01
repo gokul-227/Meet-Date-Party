@@ -1886,6 +1886,8 @@ html[data-scheme="dark"] .adm-login {
 
 /* Reports: what was reported, then the decisions side by side. */
 .adm-report-target { margin-top: 4px; font-weight: 600; overflow-wrap: anywhere; }
+/* Long post text stays readable in the row; Details shows all of it. */
+.adm-table .adm-report-target { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .adm-shell .adm-table td { overflow-wrap: break-word; word-break: normal; }
 @media (min-width: 900px) {
   .adm-shell .adm-table td > .adm-actions { display: flex; flex-wrap: wrap; gap: 6px; min-width: 210px; }
@@ -1948,3 +1950,13 @@ html[data-scheme="dark"] .adm-login {
 .adm-directory a:is(:hover, [aria-current]) { background: var(--brand-soft); }
 .adm-directory [aria-current] { font-weight: 700; text-decoration: underline; }
 .adm-directory :focus-visible { outline: 2px solid var(--focus-ring); }
+
+/* Long moderation pages: in-page links to each part, and full-width stacked cards. */
+.adm-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--space-3); }
+.adm-jump a { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 14px; border-radius: 999px; background: var(--surface-2); color: var(--text-1); font-weight: 600; text-decoration: none; }
+.adm-jump a:hover { background: var(--surface-3); }
+.adm-jump a:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: 2px; }
+@media (max-width: 699px) { .adm-jump a { min-height: 44px; } }
+.adm-stack { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.adm-stack .adm-photos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+[id^="dating-"] { scroll-margin-top: 80px; }
