@@ -72,8 +72,8 @@ async function prepared(c: APIRequestContext, u: any) {
   );
   // New photos wait for a check (staff or the local photo worker); this stands in for its approval.
   await dating.query(
-    "UPDATE profile_photos f SET moderation_status='approved' FROM users u WHERE u.id=f.user_id AND u.email=$1",
-    [u.email],
+    "UPDATE profile_photos SET moderation_status='approved' WHERE user_id IN (SELECT dating_user_id FROM identity_links WHERE fo_user_id=$1)",
+    [u.id],
   );
   await call(
     c,
