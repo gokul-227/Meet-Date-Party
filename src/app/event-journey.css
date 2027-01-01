@@ -111,3 +111,52 @@
 .mng-guests small { font-size: 15px; color: var(--text-2); }
 .evj .ev-stats--dash { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 @media (max-width: 720px) { .evj .ev-stats--dash { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-inline: 12px; } .evj .ev-stats--dash .mdp-card { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 14px 6px; text-align: center; } .evj > .evj-row { margin-inline: 0; } }
+
+/* your events: the next ticket, ready for the door */
+.tkt-next { position: relative; isolation: isolate; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; min-height: 400px; padding: 30px; overflow: hidden; border-radius: 32px; color: #ffe6f0; background: #2a0618; }
+.tkt-next > img { z-index: -2; object-fit: cover; }
+.tkt-next::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(30 2 18 / .15), rgb(30 2 18 / .9) 80%); }
+.tkt-next__text { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+.tkt-next em { margin-bottom: 8px; padding: 7px 15px; border-radius: 99px; font-style: normal; font-weight: 750; color: #8d0035; background: #fff; }
+.tkt-next time { font-size: 17px; font-weight: 700; color: #fff; }
+.tkt-next h2 { margin: 0; font-size: clamp(32px, 4.4vw, 54px); font-weight: 800; line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
+.tkt-next h2 a { color: #fff; text-decoration: none; }
+.tkt-next p { margin: 0; font-size: 17px; }
+.tkt-next .tkt-state { padding: 6px 14px; border-radius: 14px; color: #fff; background: rgb(255 255 255 / .22); }
+.tkt-next .mdp-actions { margin: 16px 0 0; }
+.ev-page .tkt-next .mdp-btn { min-height: 52px; padding-inline: 20px; border-radius: 17px; font-size: 16px; }
+.ev-page .tkt-next .mdp-btn:not(.mdp-primary) { color: #fff; background: rgb(255 255 255 / .2); }
+.tkt-next__code { display: grid; justify-items: center; gap: 6px; flex: none; padding: 18px; border-radius: 26px; color: #2a0618; background: #fff; }
+.tkt-next__code code { font-size: 15px; font-weight: 700; color: #2a0618; background: none; }
+.tkt-next__code a { color: #b0003a; font-weight: 700; }
+.tkt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ev-page .tkt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 0; padding: 12px; border-radius: 26px; }
+.tkt-row__pic { position: relative; flex: none; width: 104px; height: 92px; overflow: hidden; border-radius: 18px; background: #2a0618; }
+.tkt-row__pic img { object-fit: cover; }
+.tkt-row > div { display: grid; gap: 2px; flex: 1 1 140px; min-width: 0; }
+.tkt-row time { font-size: 14px; font-weight: 700; color: var(--event-date); }
+.tkt-row strong { font-size: 19px; line-height: 1.15; letter-spacing: -.03em; color: var(--text-1); }
+.tkt-row small { font-size: 15px; color: var(--text-2); }
+.tkt-row > details { flex: none; }
+.tkt-row > details[open] { flex: 1 1 100%; }
+.tkt-row summary { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 15px; font-weight: 700; color: var(--brand-soft-text); background: var(--brand-soft); cursor: pointer; }
+.cal-month { display: flex; align-items: center; gap: 6px; padding: 5px; border-radius: 99px; background: var(--surface); }
+.cal-month h2 { min-width: 9em; margin: 0; font-size: 18px; text-align: center; letter-spacing: -.02em; }
+.cal-month button { display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; color: var(--text-1); background: var(--surface-2); cursor: pointer; }
+.ev-page .ev-cal-d { border: 0; border-radius: 18px; padding: 10px; }
+.ev-page .ev-cal-empty { background: none; }
+.ev-page .ev-cal-n { font-size: 16px; }
+.ev-page .ev-cal-today { outline: 0; background: var(--brand-soft); }
+.ev-page .ev-cal-e { padding: 5px 9px; border-radius: 9px; font-size: 13px; }
+@media (max-width: 720px) {
+  .tkt-next { flex-direction: column; align-items: stretch; margin-inline: 12px; padding: 22px; border-radius: 28px; }
+  .tkt-next__code { order: -1; justify-self: center; align-self: center; margin-top: 52px; }
+  .tkt-next em { position: absolute; top: 20px; left: 20px; }
+  .tkt-next .mdp-actions > * { flex: 1 1 auto; }
+  .tkt-list, .ev-page > .goj-plans, .ev-page > .evj-row { padding-inline: 12px; margin-inline: 0; }
+  .ev-page > .goj-first { margin-inline: 12px; }
+  .cal-month { width: 100%; justify-content: space-between; }
+  .ev-page .ev-cal { padding-inline: 8px; }
+  .ev-page .ev-cal-d { min-height: 52px; padding: 6px 4px; border-radius: 12px; text-align: center; }
+  .ev-page .ev-cal-e { height: 8px; min-height: 8px; padding: 0; font-size: 0; }
+}
