@@ -5,11 +5,13 @@ import { eventCover } from "@/lib/media/covers";
 import { Check, Star } from "lucide-react";
 import { Button } from "./button";
 import { Card } from "./card";
+import { dayOnlyLabel } from "@/lib/day-only";
 
 export type EventCardData = {
   href: string;
   title: string;
   allDay?: boolean;
+  timeNotGiven?: boolean;
   startsAt: string;
   timezone?: string;
   imageUrl?: string | null;
@@ -39,7 +41,7 @@ export function EventCard({
   const tz = event.timezone;
   const month = d.toLocaleDateString("en-GB", { month: "short", timeZone: tz });
   const day = d.toLocaleDateString("en-GB", { day: "numeric", timeZone: tz });
-  const when = event.allDay ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: tz }) + " · All day" : d.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
+  const when = event.allDay ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: tz }) + " · " + dayOnlyLabel(event) : d.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
   const where = [event.venue, event.city].filter(Boolean).join(" · ");
   const counts = [
     event.interested ? `${event.interested} interested` : "",

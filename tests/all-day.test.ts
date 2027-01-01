@@ -19,3 +19,14 @@ it("ends at six hours or the next local midnight", () => {
   expect(longRunning({ ...e, endsAt: new Date(+e.startsAt + 14 * 86400000) })).toBe(false);
   expect(longRunning({ ...e, endsAt: new Date(+e.startsAt + 14 * 86400000 + 1) })).toBe(true);
 });
+
+import { timeNotGiven } from "@/lib/all-day";
+import { dayOnlyLabel } from "@/lib/day-only";
+it("says All day when the source says so and Time not given when it only gave a date", () => {
+  const midnight = { startsAt: new Date("2026-06-01T22:00Z"), timezone: "Europe/Berlin", endsAt: null };
+  expect(timeNotGiven({ ...midnight, tags: ["all-day"], sourceKey: "ical" })).toBe(false);
+  expect(timeNotGiven({ ...midnight, tags: [], sourceKey: "feed" })).toBe(true);
+  expect(timeNotGiven({ ...midnight, tags: [], sourceKey: null })).toBe(false);
+  expect(dayOnlyLabel({ timeNotGiven: true })).toBe("Time not given");
+  expect(dayOnlyLabel({})).toBe("All day");
+});

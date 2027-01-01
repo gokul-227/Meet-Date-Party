@@ -8,6 +8,9 @@ export function isAllDay(e: Schedule) {
     wallClock(e.startsAt, safeTimezone(e.timezone)).toISOString().slice(11) === "00:00:00.000Z");
 }
 
+/** A date without a time that the source did not call all day (an imported event at local midnight, no end). */
+export const timeNotGiven = (e: Schedule) => isAllDay(e) && !e.tags?.includes("all-day");
+
 // An iCalendar end is exclusive. A feed ending at 23:59 includes that date.
 export function calendarDates(e: Schedule) {
   const zone = safeTimezone(e.timezone);

@@ -1,4 +1,4 @@
-import { isAllDay, longRunning } from "@/lib/all-day";
+import { isAllDay, timeNotGiven, longRunning } from "@/lib/all-day";
 // Shared metadata and view for /things-to-do/<city> and /things-to-do/<city>/<topic>. Everything on the page is
 // derived from the listings (counts, dates, venue names): no generated prose and nothing invented.
 import Link from "./guide-link";
@@ -371,7 +371,7 @@ export async function LandingPage({ params }: { params: LandingParams }) {
                     event={{
                       href: `/events/${e.slug}`,
                       title: e.title,
-                      allDay: isAllDay(e), startsAt: e.startsAt.toISOString(),
+                      allDay: isAllDay(e), timeNotGiven: timeNotGiven(e), startsAt: e.startsAt.toISOString(),
                       timezone: e.timezone || city.timezone,
                       imageUrl: e.imageUrl || null,
                       category: e.category,

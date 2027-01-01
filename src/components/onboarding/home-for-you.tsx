@@ -15,10 +15,10 @@ import { MiniEventTile, type MiniEvent } from "./mini-event";
 import "./onboarding.css";
 
 type Profile = { homeCity: { slug: string; name: string } | null; interests: string[]; intents: string[] };
-type Ev = { allDay?: boolean; slug: string; title: string; startsAt: string; timezone: string; venueName: string; imageUrl: string; category?: string; city: { name: string } | null };
+type Ev = { allDay?: boolean; timeNotGiven?: boolean; slug: string; title: string; startsAt: string; timezone: string; venueName: string; imageUrl: string; category?: string; city: { name: string } | null };
 type Comm = { id: string; slug: string; name: string; category: string; memberCount: number; owner?: { username?: string } };
 
-const toMini = (e: Ev): MiniEvent => ({ allDay: e.allDay, slug: e.slug, title: e.title, startsAt: e.startsAt, timezone: e.timezone, place: e.venueName || e.city?.name || "", imageUrl: e.imageUrl, category: e.category });
+const toMini = (e: Ev): MiniEvent => ({ allDay: e.allDay, timeNotGiven: e.timeNotGiven, slug: e.slug, title: e.title, startsAt: e.startsAt, timezone: e.timezone, place: e.venueName || e.city?.name || "", imageUrl: e.imageUrl, category: e.category });
 
 export function HomeForYou() {
   const local = useCity();
