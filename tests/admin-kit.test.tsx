@@ -1,4 +1,4 @@
-import { ReportsEmpty } from "@/components/admin/trust";
+import { reportActions, ReportsEmpty } from "@/components/admin/trust";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Donut, Monogram, shortDay, signupHint, words } from "@/components/admin/kit";
@@ -42,4 +42,13 @@ it("distinguishes a filtered report list from an empty social queue", () => {
   expect(render(true)).not.toContain("No open social reports");
   expect(render(false)).toContain('href="/admin/queue"');
   expect(render(false)).toContain("Refresh");
+});
+
+it("offers only explicit suspension for account reports", () => {
+  const actions = reportActions("USER", "@demo");
+  expect(actions.map(a => a.label)).toEqual(["Suspend account", "Resolve, no action", "Dismiss"]);
+  expect(actions[0].extra).toEqual({ action: "SUSPEND_USER" });
+  expect(actions[0].consequence).toContain("@demo will be signed out");
+  expect(reportActions("EVENT")[0].label).toBe("Cancel and unlist event");
+  expect(reportActions("COMMENT")[0].consequence).toContain("permanently");
 });

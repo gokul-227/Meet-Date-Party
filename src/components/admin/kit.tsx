@@ -198,7 +198,7 @@ export function Search({ value, onChange, label = "Search" }: { value: string; o
   );
 }
 
-export type Action = { key: string; label: string; tone?: "primary" | "danger"; extra?: Record<string, unknown>; confirm?: boolean };
+export type Action = { consequence?: string; key: string; label: string; tone?: "primary" | "danger"; extra?: Record<string, unknown>; confirm?: boolean };
 
 // Row actions: each opens a confirmation with an audit note, then POSTs to `${base}/${action}`.
 export function RowActions({ base, need, actions, onDone }: { base: string; need: Permission; actions: Action[]; onDone: () => void }) {
@@ -240,6 +240,7 @@ export function RowActions({ base, need, actions, onDone }: { base: string; need
             </>
           }
         >
+          {open.consequence && <p>{open.consequence}</p>}
           <label className="adm-field">
             Reason (may be shared with the member, so do not name who reported them)
             <textarea required value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />

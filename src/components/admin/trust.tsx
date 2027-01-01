@@ -2,7 +2,7 @@
 // Moderation queue, age verification, payments, payouts and subscriptions (creator-admin agent).
 import Link from "next/link";
 import { useState } from "react";
-import { Empty, Failure, Filter, Head, Kpi, Loading, Monogram, RowActions, Status, Table, money, useAdmin, when, who, words, type UserCard } from "./kit";
+import { Empty, Failure, Filter, Head, Kpi, Loading, Monogram, RowActions, Status, Table, money, useAdmin, when, who, words, type Action, type UserCard } from "./kit";
 
 const TYPES = [["", "All"], ["POST", "Posts"], ["EVENT", "Events"], ["VENUE", "Venues"], ["COMMUNITY", "Communities"], ["USER", "Users"], ["OUTING", "Outings"], ["STORY", "Stories"], ["MESSAGE", "Messages"], ["COMMENT", "Comments"]] as const;
 const OUTCOME: Record<string, string> = { REMOVE_CONTENT: "Content removed", SUSPEND_USER: "Owner suspended", NONE: "Resolved, no action", DISMISSED: "Dismissed" };
@@ -32,6 +32,33 @@ export function ReportsEmpty({ filtered, reset, reload }: {
       </div>
     </Empty>
   );
+}
+
+const removalLabels: Record<string, string> = {
+  EVENT: "Cancel and unlist event", VENUE: "Hide venue", OUTING: "Cancel outing",
+  STORY: "Expire story", MESSAGE: "Remove message contents", COMMENT: "Delete comment",
+  POST: "Remove post", COMMUNITY: "Remove community",
+};
+
+export function reportActions(type: string, target?: string): Action[] {
+  const actions: Action[] = [];
+  if (removalLabels[type]) {
+    actions.push({
+      key: "resolve", label: removalLabels[type], tone: "danger", extra: { action: "REMOVE_CONTENT" },
+      consequence: type === "MESSAGE" ? "This replaces the text and detaches any media. You cannot undo this here."
+        : type === "COMMENT" ? "This permanently deletes the comment." : "This closes the report. You cannot undo the decision from this queue.",
+    });
+  }
+  actions.push(
+    {
+      key: "resolve", label: type === "USER" ? "Suspend account" : "Suspend owner", tone: "danger",
+      extra: { action: "SUSPEND_USER" },
+      consequence: `${type === "USER" && target ? target : "The owner"} will be signed out on every device and cannot sign in until reinstated in Members. They can see your reason and appeal.`,
+    },
+    { key: "resolve", label: "Resolve, no action", extra: { action: "NONE" }, consequence: "Close the report without changing the account or content." },
+    { key: "dismiss", label: "Dismiss", consequence: "Close the report and tell the reporter no action was needed." },
+  );
+  return actions;
 }
 
 export function AdminModeration() {
@@ -81,18 +108,13 @@ export function AdminModeration() {
                       need="reports.manage"
                       base={`admin-v2/reports/${r.id}`}
                       onDone={reload}
-                      actions={[
-                        { key: "resolve", label: "Remove content", tone: "danger", extra: { action: "REMOVE_CONTENT" } },
-                        { key: "resolve", label: "Suspend owner", tone: "danger", extra: { action: "SUSPEND_USER" } },
-                        { key: "resolve", label: "Resolve, no action", extra: { action: "NONE" } },
-                        { key: "dismiss", label: "Dismiss" },
-                      ]}
+                      actions={reportActions(r.targetType, r.target?.label)}
                     />
                   ) : (
                     (() => {
                       // "REMOVE_CONTENT: note from staff"
                       const [, action, note] = /^([A-Z_]+)(?:: ([\s\S]*))?$/.exec(r.resolution) ?? [];
-                      return <>{action ? OUTCOME[action] ?? words(action) : r.resolution || words(r.status)}{note && <div className="adm-meta">{note}</div>}</>;
+                      return <>{action === "REMOVE_CONTENT" && r.targetType === "USER" ? "Account suspended" : action ? OUTCOME[action] ?? words(action) : r.resolution || words(r.status)}{note && <div className="adm-meta">{note}</div>}</>;
                     })()
                   )}
                 </td>
