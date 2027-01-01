@@ -61,3 +61,15 @@ it("empty states draw their picture again, and the empty dating deck is tinted",
   expect(renderToStaticMarkup(createElement(EmptyArt, { name: "chat" }))).toMatch(/^<svg class="mdp-art ui-empty__art"/);
   expect(readFileSync("src/app/dating.css", "utf8")).toMatch(/\.dt-deck-empty \{[^}]*var\(--head-tint\)/);
 });
+
+it("legal and help pages open on a tinted head with a drawing", async () => {
+  const src = readFileSync("src/app/(legal)/legal-article.tsx", "utf8");
+  expect(src).toMatch(/child\.type === "h1"[\s\S]*className="legal-head"[\s\S]*<HeadArt name=\{art\}/);
+  expect(readFileSync("src/app/(legal)/safety/page.tsx", "utf8")).toContain('<LegalArticle art="safety">');
+});
+
+it("no browser disclosure triangles: summaries get the product chevron", () => {
+  const css = readFileSync("src/components/ui/ui.css", "utf8");
+  expect(css).toContain(":where(summary)::-webkit-details-marker { display: none; }");
+  expect(css).toMatch(/:where\(summary\):not\(:has\(svg\)\)::after \{[^}]*--icon-chevron/);
+});

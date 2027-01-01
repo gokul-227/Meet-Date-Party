@@ -53,7 +53,7 @@
 .pub-more { display: flex; gap: 16px; }
 .pub-more a, .pub-faq a { color: var(--brand-text); font-weight: 600; }
 .pub-more a, .pub-faq summary { display: flex; align-items: center; min-height: 44px; }
-.pub-faq summary { display: list-item; padding: 12px 0; cursor: pointer; font-weight: 600; }
+.pub-faq summary { display: flex; justify-content: space-between; padding: 12px 0; cursor: pointer; font-weight: 600; }
 .pub-faq details + details { border-top: 1px solid var(--divider); }
 .pub-faq details p { padding-bottom: 12px; }
 .pub-cat-tile { display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--bg-app); border-radius: var(--radius-sm); }

@@ -1298,3 +1298,20 @@ body:has(.set-savebar.is-dirty) .ui-toasts {
   mask: var(--icon-alert) center / contain no-repeat;
 }
 :is(.mdp-error, .acc-error, .dating-error, .dating-app .error, .ui-field__error):empty::before { content: none; }
+
+/* No browser disclosure triangles: every <summary> gets the product chevron (one that brings its own icon keeps it). */
+:where(summary) { list-style: none; cursor: pointer; }
+:where(summary)::-webkit-details-marker { display: none; }
+:where(summary):not(:has(svg))::after {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: 8px;
+  vertical-align: -3px;
+  background: currentColor;
+  -webkit-mask: var(--icon-chevron) center / contain no-repeat;
+  mask: var(--icon-chevron) center / contain no-repeat;
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+:where(details[open]) > :where(summary):not(:has(svg))::after { transform: rotate(180deg); }
