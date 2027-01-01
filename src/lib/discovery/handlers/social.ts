@@ -217,7 +217,10 @@ async function stories(ctx: Ctx) {
     return ok({ items: views.map((v) => ({ user: v.user, at: v.createdAt })) });
   }
   if (ctx.method === "POST" && sub === "view") {
-    if (story.authorId !== user.id) await db.storyView.upsert({ where: { storyId_userId: { storyId: story.id, userId: user.id } }, create: { storyId: story.id, userId: user.id }, update: {} });
+    if (story.authorId !== user.id) await db.storyView.createMany({
+      data: [{ storyId: story.id, userId: user.id }],
+      skipDuplicates: true,
+    });
     return ok({ ok: true });
   }
   if (ctx.method === "POST" && sub === "delete") {
