@@ -11,11 +11,11 @@ export const OPTIMIZED_IMAGE_HOSTS = [
   "upload.wikimedia.org", "seatgeek.com", "seatgeekimages.com", "crests.football-data.org", "cibul.s3.amazonaws.com", "img.openagenda.com",
 ];
 
-/** Neutral rectangle, used as the blur placeholder while any cover loads. */
+/** Soft party gradient shown while any cover loads. A picture file knows no page colours: "currentColor" was black here. */
 export const BRAND_BLUR =
   "data:image/svg+xml;base64," +
   (typeof btoa === "function" ? btoa : (s: string) => Buffer.from(s).toString("base64"))(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 10"><rect width="16" height="10" fill="currentColor"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 10"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#f9b4cd"/><stop offset="1" stop-color="#bda6f0"/></linearGradient></defs><rect width="16" height="10" fill="url(#g)"/></svg>',
   );
 
 function optimizable(src: string) {
