@@ -22,7 +22,7 @@ export function StoriesBar({ me }: { me: UserCard | { id: string; name: string; 
   const groups = data?.items ?? [];
   const mine = groups.find((g) => g.isMe);
   return (
-    <section className="soc-stories" aria-label="Stories">
+    <section className="soc-stories" id="stories" aria-label="Stories">
       <button type="button" className="soc-story-tile soc-story-new" onClick={() => setComposing(true)}>
         <span className="soc-story-plus" aria-hidden="true">
           <Plus size={22} />

@@ -1024,15 +1024,16 @@ body.mdp-noscroll {
     font-size: 12px;
     font-weight: 600;
   }
-  /* Icon tabs: the names are for screen readers (aria-label), as on the computer top bar. */
-  .mdp-bottom-nav a > span:not(.mdp-unread-badge),
+  /* Every tab shows its name under the icon, so a first-time visitor can tell them apart
+     (the link's aria-label still carries the name and the unread count for screen readers). */
+  .mdp-bottom-nav a > span:not(.mdp-unread-badge):not(.mdp-badge-host),
   .mdp-bottom-nav button > span:not(.ui-avatar) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
+    max-width: 100%;
     overflow: hidden;
-    clip-path: inset(50%);
+    text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: 11px;
+    line-height: 14px;
   }
   .mdp-bottom-nav .is-active {
     color: var(--brand-text);
@@ -1873,3 +1874,19 @@ body.mdp-noscroll {
     width: min(608px, calc(100vw - 24px));
   }
 }
+
+/* Menu popover: the way into "Explore everything" (/everything). */
+.mdp-pop__everything {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+  text-decoration: none;
+}
+.mdp-pop__everything:hover { background: color-mix(in srgb, var(--brand-soft) 80%, var(--brand) 8%); }
+.mdp-pop__everything span { display: grid; }
+.mdp-pop__everything small { color: var(--text-2); font-size: var(--fs-meta); }
