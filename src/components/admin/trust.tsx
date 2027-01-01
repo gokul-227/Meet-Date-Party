@@ -1,5 +1,6 @@
 "use client";
 // Moderation queue, age verification, payments, payouts and subscriptions (creator-admin agent).
+import Link from "next/link";
 import { useState } from "react";
 import { Empty, Failure, Filter, Head, Kpi, Loading, Monogram, RowActions, Status, Table, money, useAdmin, when, who, words, type UserCard } from "./kit";
 
@@ -26,7 +27,7 @@ export function ReportsEmpty({ filtered, reset, reload }: {
       <div className="adm-actions">
         {filtered
           ? <button className="ui-btn ui-btn--secondary" onClick={reset}>Show all open reports</button>
-          : <a className="ui-btn ui-btn--secondary" href="/admin/queue">Check the moderation queue</a>}
+          : <Link className="ui-btn ui-btn--secondary" href="/admin/queue">Check the moderation queue</Link>}
         <button className="ui-btn ui-btn--secondary" onClick={reload}>Refresh</button>
       </div>
     </Empty>
