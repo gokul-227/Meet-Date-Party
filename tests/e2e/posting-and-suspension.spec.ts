@@ -16,10 +16,10 @@ test("a member without a creator page posts, and after a suspension cannot be re
   });
   await codeLogin(page.request, email);
   await page.goto("/creator/posts/new");
-  await expect(page.getByLabel("Visibility")).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Subscribers" })).toHaveCount(0);
   await page.getByPlaceholder("What do you want to share?").fill(`Hello from ${tag}`);
-  await page.getByLabel(/I own this content/).check();
-  await page.getByRole("button", { name: "Save post" }).click();
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Your post is live" })).toBeVisible();
   await expect.poll(() => db.post.count({ where: { authorId: user.id, visibility: "PUBLIC", published: true } })).toBe(1);
   await page.goto("/creator/posts");
   await expect(page.getByText(`Hello from ${tag}`)).toBeVisible();

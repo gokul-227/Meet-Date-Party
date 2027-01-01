@@ -201,7 +201,7 @@ const STUDIO_PAGES: Record<string, [title: string, sub: string, icon: ReactNode]
 /** Header of every /creator/* page. Messages has its own title inside the inbox. */
 export function StudioHead({ route, creator = true }: { route: string; creator?: boolean }) {
   const current = route.replace(/^\/creator\/?/, "") || "dashboard";
-  if (current === "messages") return null;
+  if (current === "messages" || current === "posts/new") return null; // These pages carry their own title.
   if (!creator && !current.startsWith("posts"))
     return <PageHead icon={<Sparkles size={24} />} title="Become a creator" sub="Your own public page, with followers and subscribers. You do not need it to post." />;
   const [title, sub, icon] = STUDIO_PAGES[current] ?? STUDIO_PAGES.dashboard;

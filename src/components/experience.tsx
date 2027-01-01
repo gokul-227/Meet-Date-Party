@@ -14,7 +14,7 @@ import { SocialShell } from "./social-shell";
 import { MediaAttachment } from "./media-attachment";
 import { api as request } from "@/lib/client";
 import { oauthErrorMessage } from "@/lib/auth-messages";
-import { Composer } from "./workspace-forms";
+import { PostComposer } from "./posting/post-composer";
 import { useRouter } from "next/navigation";
 import { CreatorsPage } from "./pages/creators-page";
 import { NotificationsPage } from "./pages/notifications-page";
@@ -164,7 +164,8 @@ export default function Experience({
       // CODE-009: only the creator directory pages use the creator list.
       if (["/creators", "/explore"].includes(route)) setCreators(await api<Creator[]>("creators"));
       if (route === "/creator/settings" && u?.role === "SUBSCRIBER") return;
-      if (route.startsWith("/creator/posts"))
+      if (route === "/creator/posts/new") return; // Writing a post needs nothing but the member.
+      if (route === "/creator/posts")
         setData({ feed: await api<Page<Post>>(withAdult("feed?mine=true")) });
       else if (route === "/messages" || route === "/creator/messages")
         setData({ conversations: await api<Conversation[]>("conversations") });
@@ -699,7 +700,7 @@ export default function Experience({
       )}
       {["/home", "/feed", "/creator/posts"].includes(route) && busy && !postsPage && <PostSkeleton count={2} />}
       {["/home", "/feed", "/creator/posts"].includes(route) && !busy && postsPage && postsPage.items.length === 0 && emptyFeed}
-      {route === "/creator/posts/new" && <Composer act={act} creator={isCreator} />}
+      {route === "/creator/posts/new" && me && <PostComposer me={me} creator={isCreator} />}
       {creator ? (
         <ProfilePage creator={creator} me={me} route={route} busy={busy} act={act}>
           {!busy && postsPage?.items.length === 0 && (
@@ -720,9 +721,19 @@ export default function Experience({
       ) : (
         feed
       )}
-      {editing && (
+      {editing && me && (
         <Modal open onClose={() => setEditing(null)} title="Edit post">
-          <Composer key={editing.id} act={act} initial={editing} creator={isCreator} />
+          <PostComposer
+            key={editing.id}
+            me={me}
+            initial={editing}
+            creator={isCreator}
+            onDone={() => {
+              setEditing(null);
+              toast("Your changes are live.", "success");
+              void load();
+            }}
+          />
         </Modal>
       )}
       {route === "/settings" && me && <SettingsPage me={me} act={act} setError={setError} />}
