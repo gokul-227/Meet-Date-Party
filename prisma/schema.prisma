@@ -597,6 +597,9 @@ model City {
 
   @@index([countryCode, population])
   @@index([featured])
+  // Declared here so that a generated migration never drops them again (2026-12-06).
+  @@index([geog], type: Gist, map: "City_geog_gist")
+  @@index([asciiName(ops: raw("gin_trgm_ops"))], type: Gin, map: "City_name_trgm")
 }
 
 model Neighborhood {
@@ -713,6 +716,8 @@ model Venue {
 
   @@index([cityId, category, status])
   @@index([status, ratingAvg])
+  @@index([geog], type: Gist, map: "Venue_geog_gist")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Venue_name_trgm")
 }
 
 model VenueReview {
@@ -843,6 +848,8 @@ model Event {
   @@index([status, visibility, startsAt])
   @@index([venueId, startsAt])
   @@index([organizerId, startsAt])
+  @@index([geog], type: Gist, map: "Event_geog_gist")
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Event_title_trgm")
 }
 
 model EventArtist {
@@ -987,6 +994,7 @@ model Community {
   updatedAt      DateTime          @updatedAt
 
   @@index([category, cityId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Community_name_trgm")
 }
 
 model CommunityMember {

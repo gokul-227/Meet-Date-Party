@@ -6,6 +6,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { resolveCitySlug } from "@/lib/discovery/handlers/geo";
 import { HUB_MIN_ITEMS, INDEX_MIN_ITEMS, MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, topicBySlug, type Topic } from "@/lib/things-to-do";
+import { TtlCache } from "@/lib/ttl-cache";
 
 const DAY = 86_400_000;
 /** City pages cover the next 7 days; topic pages the next 30 (topics are thinner). */
@@ -134,7 +135,15 @@ export type LandingEvent = {
  * Upcoming events for a city page (topic = null), a topic page, "tonight"/"this-weekend", or a topic × timeframe hub
  * (topic = "concerts", when = "this-weekend").
  */
-export const loadLandingEvents = cache(async (citySlug: string, topic: string | null, when: string | null = null): Promise<LandingEvent[]> => {
+export const loadLandingEvents = cache((citySlug: string, topic: string | null, when: string | null = null): Promise<LandingEvent[]> =>
+  // Public and the same for every visitor of a city. Shared for 3 minutes, because ranking hundreds of events on
+  // every view of the home page kept the database busy. Tests and development always read fresh.
+  process.env.NODE_ENV === "production"
+    ? landingEvents.get(JSON.stringify([citySlug, topic, when]), () => queryLandingEvents(citySlug, topic, when))
+    : queryLandingEvents(citySlug, topic, when));
+const landingEvents = new TtlCache<LandingEvent[]>(180_000, 200);
+
+async function queryLandingEvents(citySlug: string, topic: string | null, when: string | null): Promise<LandingEvent[]> {
   const city = await loadLandingCity(citySlug);
   if (!city) return [];
   const w = windows(city.timezone);
@@ -159,7 +168,7 @@ export const loadLandingEvents = cache(async (citySlug: string, topic: string | 
       venue: { select: { name: true } },
     },
   }))).items;
-});
+}
 
 export type CityCounts = {
   slug: string;
