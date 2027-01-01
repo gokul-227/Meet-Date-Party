@@ -1,6 +1,7 @@
 "use client";
 // /dating/settings (and /dating/account, which opens it at "Your dating profile"): who sees you, what we tell you,
 // the other dating pages, and deleting the dating profile. Each switch saves when tapped.
+import { TitleBand } from "@/components/title-band/title-band";
 import { useEffect, useState } from "react";
 import { ChevronRight, ShieldCheck, SlidersHorizontal, Star, Trash2 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
@@ -9,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { Button, Input, Modal, Switch, useToast } from "@/components/ui";
 import { patch, remove } from "./api";
 import { useApp } from "./context";
-import { Card, Note, PageHead } from "./parts";
+import { Card, Note } from "./parts";
 import "@/app/dating-settings.css";
 
 const KINDS = [
@@ -59,7 +60,7 @@ export function DatingSettings({ at }: { at?: string }) {
   );
   return (
     <div className="dst">
-      <PageHead title="Dating settings" sub="Who sees you, what we tell you, and your dating profile." />
+      <TitleBand title="Dating settings" tone="lagoon" art="dating" />
       {error && <Note tone="error">{error}</Note>}
       <Card title="Who sees you">
         <div className="dst-switches">

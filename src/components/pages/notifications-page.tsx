@@ -6,23 +6,20 @@ import { ArrowRight, CheckCheck, Settings } from "lucide-react";
 import type { Act, NotificationDTO } from "@/lib/types";
 import { mergeNotices, noticeLook, type NoticeArea } from "@/lib/notification-look";
 import { NoticeFace } from "../notifications/notice-face";
-import { Button, EmptyState, ListSkeleton, Tabs } from "../ui";
+import { EmptyState, ListSkeleton, Tabs } from "../ui";
+import { TitleBand } from "../title-band/title-band";
 import { timeAgo } from "./time";
 import "./notifications.css";
+import "./notifications-look.css";
 
 export const isDating = (n: NotificationDTO) => n.type.startsWith("dating_");
 /** Dating items arrive as "Dating: …"; the row shows a Dating tag instead of the prefix. */
 export const notificationText = (n: NotificationDTO) => (isDating(n) ? n.text.replace(/^Dating:\s*/, "") : n.text);
 
-const DAY = 86_400_000;
 function bucket(iso: string) {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const t = new Date(iso).getTime();
-  if (t >= today) return "Today";
-  if (t >= today - DAY) return "Yesterday";
-  if (t >= today - 6 * DAY) return "This week";
-  return "Earlier";
+  return new Date(iso).getTime() >= today ? "Today" : "Earlier";
 }
 
 const AREAS: { id: NoticeArea; label: string }[] = [
@@ -38,7 +35,7 @@ const TABS = ["all", "unread", ...AREAS.map((a) => a.id)];
 
 /**
  * /notifications, the one list for everything including dating (/dating/notifications opens it on Dating):
- * a compact head, filters by what it is about, days, one tappable row per item, repeats merged.
+ * a title band with the one action, filters by what it is about, today and earlier, one card per item, repeats merged.
  */
 export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act: Act }) {
   const wanted = useSearchParams().get("filter") ?? "";
@@ -47,37 +44,37 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
   const merged = mergeNotices(rows ?? [], bucket);
   const unread = merged.filter((n) => !n.readAt).length;
   const shown = merged.filter((n) => (tab === "all" ? true : tab === "unread" ? !n.readAt : noticeLook(n.type).area === tab));
-  const groups = ["Today", "Yesterday", "This week", "Earlier"]
+  const groups = ["Today", "Earlier"]
     .map((label) => ({ label, items: shown.filter((n) => bucket(n.createdAt) === label) }))
     .filter((g) => g.items.length);
   return (
-    <section className="ntf" aria-labelledby="ntf-title">
-      <header className="ntf-top">
-        <div>
-          <h1 id="ntf-title">Notifications</h1>
-          <p role="status">{!rows ? "Loading…" : unread ? `${unread} new` : "You’re all caught up"}</p>
-        </div>
-        {unread > 0 && (
-          <Button
-            size="sm"
-            icon={<CheckCheck size={18} />}
-            loading={marking}
-            onClick={async () => {
-              setMarking(true);
-              await act("notifications/read", {});
-              setMarking(false);
-              refreshBell();
-            }}
-          >
-            <span className="ntf-top__long">Mark all as read</span>
-            <span className="ntf-top__short">Mark all read</span>
-          </Button>
-        )}
-        <Link className="ntf-top__settings" href="/settings#notifications" aria-label="Notification settings" title="Notification settings">
-          <Settings size={20} aria-hidden="true" />
-        </Link>
-      </header>
-      {merged.length > 0 && (
+    <section className="ntf" aria-label="Notifications">
+      <TitleBand
+        title="Notifications"
+        tone="sunset"
+        art="party"
+        sub={<span role="status">{!rows ? "Loading…" : unread ? `${unread} new` : "You’re all caught up"}</span>}
+        action={
+          unread > 0 && (
+            <button
+              type="button"
+              disabled={marking}
+              aria-busy={marking || undefined}
+              onClick={async () => {
+                setMarking(true);
+                await act("notifications/read", {});
+                setMarking(false);
+                refreshBell();
+              }}
+            >
+              <CheckCheck size={18} aria-hidden="true" />
+              Mark all read
+            </button>
+          )
+        }
+      />
+      <div className="ntf-bar">
+        {merged.length > 0 && (
         <Tabs
           label="Filter notifications"
           value={tab}
@@ -88,7 +85,11 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
             ...AREAS.filter((a) => merged.some((n) => noticeLook(n.type).area === a.id)),
           ]}
         />
-      )}
+        )}
+        <Link className="ntf-top__settings" href="/settings#notifications" aria-label="Notification settings" title="Notification settings">
+          <Settings size={20} aria-hidden="true" />
+        </Link>
+      </div>
       {!rows ? (
         <ListSkeleton rows={6} />
       ) : shown.length === 0 ? (
@@ -115,7 +116,7 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
                         if (n.ids.length) void act("notifications/read", { ids: n.ids }).then(refreshBell);
                       }}
                     >
-                      <NoticeFace type={n.type} image={n.image} size={44} />
+                      <NoticeFace type={n.type} image={n.image} size={56} />
                       <span className="ntf-row__text">
                         <span>
                           {!n.readAt && <span className="ntf-sr">New: </span>}

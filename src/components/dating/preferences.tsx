@@ -1,12 +1,14 @@
 "use client";
 // Who you want to see: used on the Preferences page and in the Filters dialog on Discover.
+import { TitleBand } from "@/components/title-band/title-band";
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button, FormCheckbox, FormField, Pill } from "@/components/ui";
 import { patch } from "./api";
 import { useApp } from "./context";
 import { GENDER_GROUPS, INTENTION_LABELS } from "./options";
-import { Card, Note, PageHead, SafetyCard } from "./parts";
+import { Card, Note, SafetyCard } from "./parts";
 
 export function AgeRange({
   min,
@@ -151,7 +153,13 @@ export function Preferences() {
   const [saved, setSaved] = useState(false);
   return (
     <>
-      <PageHead title="Preferences" sub="Choose who you see in Discover. They also need to be looking for someone like you." back="/profile" />
+      <TitleBand
+        title="Preferences"
+        tone="night"
+        art="city"
+        sub="Who you see in Discover. They also need to be looking for someone like you."
+        back={<Link to="/profile" aria-label="Back to your dating profile"><ArrowLeft size={22} aria-hidden="true" /></Link>}
+      />
       <div className="dt-cols">
         <div className="dt-stack">
           {saved && <Note tone="success">Preferences saved.</Note>}

@@ -1,0 +1,81 @@
+/* /settings look pass: coloured section tiles, large borderless cards, two columns on wide screens. */
+.set-tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: #fff;
+}
+.set-tile--pink { background: var(--cat-pink-grad); }
+.set-tile--orange { background: var(--cat-orange-grad); }
+.set-tile--violet { background: var(--cat-violet-grad); }
+.set-tile--blue { background: var(--cat-blue-grad); }
+.set-tile--green { background: var(--cat-green-grad); }
+.set-tile--amber { background: var(--cat-amber-grad); }
+
+.set-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 var(--space-4);
+}
+.set-tiles a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  color: var(--text-1);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform .16s ease;
+}
+.set-tiles a:hover { transform: translateY(-2px); }
+.set-tiles a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.set-main > .acc-section, .set-form > .acc-section {
+  padding: 28px;
+  border: 0;
+  border-radius: 28px;
+}
+.set-main .acc-section h2.set-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.set-main .acc-section { font-size: 17px; }
+.set-main .acc-hint, .set-main .ui-check__hint, .set-main .set-row small, .set-main .set-links small, .set-main .set-safety-link { font-size: 15px; }
+.set-main .set-switches { box-shadow: none; background: var(--surface-2); border-radius: 20px; }
+.set-main .ui-switch { font-size: 17px; }
+.set-main .ui-switch__track { width: 56px; height: 32px; }
+.set-main .ui-switch__track::after { top: 4px; left: 4px; width: 24px; height: 24px; }
+.set-main .ui-switch__input:checked + .ui-switch__track::after { transform: translateX(24px); }
+.set-main .set-links { box-shadow: none; background: var(--surface-2); border-radius: 20px; }
+
+@media (min-width: 1100px) {
+  /* Left: the saved-together form (profile, notifications, privacy, save bar). Right: everything else. */
+  .set-main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@media (max-width: 900px) {
+  .set-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  /* One swipeable row on phones, so the first card stays in reach. */
+  .set-tiles { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; margin-inline: -4px; padding: 4px; }
+  .set-tiles a { flex: none; scroll-snap-align: start; }
+  .set-tiles a { min-height: 60px; padding: 10px 12px; gap: 10px; font-size: 15px; border-radius: 18px; }
+  .set-tiles .set-tile { width: 36px; height: 36px; border-radius: 12px; }
+  .set-main > .acc-section, .set-form > .acc-section { padding: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .set-tiles a { transition: none; } }
+.set-side { display: grid; gap: var(--space-4); min-width: 0; }
+.set-side > .acc-section { margin: 0; padding: 28px; border: 0; border-radius: 28px; }
+@media (max-width: 600px) { .set-side > .acc-section { padding: 20px; } }

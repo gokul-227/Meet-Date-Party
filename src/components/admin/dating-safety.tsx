@@ -159,8 +159,8 @@ export function AdminDatingSafety() {
                           </small>
                           {canAct && (
                             <span className="adm-actions">
-                              <Button size="sm" variant="primary" disabled={missing.has(p.id)} onClick={() => ask({ title: `Approve ${p.name}’s photo?`, text: "This clears the photo for display on their dating profile.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "approved" }, label: "Approve" })}>Approve</Button>
-                              <Button size="sm" onClick={() => ask({ title: `Reject ${p.name}’s photo?`, text: "Other members will not see it.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "rejected" }, danger: true, label: "Reject" })}>Reject</Button>
+                              <Button size="sm" variant="primary" aria-label={`Approve ${p.name}’s photo`} disabled={missing.has(p.id)} onClick={() => ask({ title: `Approve ${p.name}’s photo?`, text: "This clears the photo for display on their dating profile.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "approved" }, label: "Approve" })}>Approve</Button>
+                              <Button size="sm" aria-label={`Reject ${p.name}’s photo`} onClick={() => ask({ title: `Reject ${p.name}’s photo?`, text: "Other members will not see it.", path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "rejected" }, danger: true, label: "Reject" })}>Reject</Button>
                             </span>
                           )}
                         </li>

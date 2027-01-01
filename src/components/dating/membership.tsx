@@ -2,24 +2,49 @@
 // /dating/plans (and /dating/checkout): which plan you are on and what that means today, then the plans side by side.
 // Billing is off: nothing here takes a payment. While the server says plan limits are off, every member has what the
 // paid plans include, and the page says so first.
+import { TitleBand } from "@/components/title-band/title-band";
 import HostLink from "next/link";
-import { Check, Mail, Star } from "lucide-react";
+import { Check, Eye, Heart, Mail, RotateCcw, Star, Zap, type LucideIcon } from "lucide-react";
 import { PLANS, PRICING_CONTACT_EMAIL, getPlan, planReference } from "@/lib/plans";
 import { ListSkeleton } from "@/components/ui";
 import { useLoad } from "./context";
-import { Card, LoadError, PageHead } from "./parts";
+import { Card, LoadError } from "./parts";
 import "@/app/dating-membership.css";
 
 type Subs = { plan: string; limitsOn?: boolean; history: { id: string; plan: string; catalogue_version?: number; status: string; created_at: string }[] };
+
+/**
+ * What you can do today, as large tiles. Each one mirrors a rule of the dating service: likes are not capped,
+ * enhanced interest needs a paid plan and seeing who liked you needs Premium (both only while plan limits are on),
+ * and a pass can be undone for 24 hours.
+ */
+export function Allowance({ plan, limitsOn }: { plan: string; limitsOn: boolean }) {
+  const tiles: { label: string; value: string; icon: LucideIcon; tone: string }[] = [
+    { label: "Likes a day", value: "No limit", icon: Heart, tone: "pink" },
+    { label: "Enhanced interest", value: !limitsOn || plan !== "free" ? "Included" : "Paid plans", icon: Zap, tone: "orange" },
+    { label: "See who liked you", value: !limitsOn || plan === "premium" ? "Included" : "Premium", icon: Eye, tone: "violet" },
+    { label: "Undo a pass", value: "24 hours", icon: RotateCcw, tone: "blue" },
+  ];
+  return (
+    <ul className="dmb-tiles">
+      {tiles.map(({ label, value, icon: Icon, tone }) => (
+        <li key={label} className={"dmb-tile dmb-tile--" + tone}>
+          <Icon size={22} aria-hidden="true" />
+          <b>{value}</b>
+          <span>{label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function Membership() {
   const { data, error, reload, loading } = useLoad<Subs>("/subscriptions");
   const current = data ? getPlan(data.plan) : null;
   const open = data && !data.limitsOn;
-  const best = PLANS.find((p) => p.recommended) ?? PLANS[PLANS.length - 1];
   return (
     <div className="dmb">
-      <PageHead title="Membership" sub="Your dating plan and what it includes." />
+      <TitleBand title="Membership" tone="sunset" art="dating" />
       {error && <LoadError error={error} onRetry={reload} />}
       {loading && !data ? (
         <ListSkeleton rows={3} />
@@ -31,26 +56,8 @@ export function Membership() {
               <Star size={18} aria-hidden="true" /> You&apos;re on <b>{current.name}</b>
             </p>
             <h2 id="dmb-now-h">{open ? "Everything is included while we launch" : current.tagline}</h2>
-            {open ? (
-              <>
-                <p>What the paid plans include is open to every member right now, with nothing to pay and nothing to do. We&apos;ll tell you before any charge starts.</p>
-                <ul className="dmb-list">
-                  {best.highlights.map((h) => (
-                    <li key={h}>
-                      <Check size={16} aria-hidden="true" /> {h}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : (
-              <ul className="dmb-list">
-                {current.highlights.map((h) => (
-                  <li key={h}>
-                    <Check size={16} aria-hidden="true" /> {h}
-                  </li>
-                ))}
-              </ul>
-            )}
+            {open && <p>What the paid plans include is open to every member right now, with nothing to pay and nothing to do. We&apos;ll tell you before any charge starts.</p>}
+            <Allowance plan={data.plan} limitsOn={!!data.limitsOn} />
           </section>
         )
       )}

@@ -1,6 +1,7 @@
 "use client";
 // Setting up and editing the dating profile: four named steps (or four sections when editing) beside a live
 // preview of the card other people see. Replaces the earlier 13-screen wizard; every field is still here.
+import { TitleBand } from "@/components/title-band/title-band";
 import { useEffect, useState } from "react";
 import HostLink from "next/link";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -575,19 +576,13 @@ export function ProfileSetup({ onboarding = false }: { onboarding?: boolean }) {
   if (!onboarding)
     return (
       <div className="dps">
-        <div className="dps-head">
-          <Link
-            to="/profile"
-            className="dt-round"
-            aria-label="Back to your dating profile"
-          >
-            <ArrowLeft size={20} />
-          </Link>
-          <div>
-            <h1>Edit dating profile</h1>
-            <p>Changes show up in Discover as soon as you save.</p>
-          </div>
-        </div>
+        <TitleBand
+          title="Edit dating profile"
+          tone="dusk"
+          art="people"
+          sub="Changes show up in Discover as soon as you save."
+          back={<Link to="/profile" aria-label="Back to your dating profile"><ArrowLeft size={22} aria-hidden="true" /></Link>}
+        />
         <div className="dps-grid">
           <div className="dps-form">
             <nav className="dps-jump" aria-label="Sections">

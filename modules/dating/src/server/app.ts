@@ -773,10 +773,13 @@ export async function buildApp(
         )
       ).rowCount;
     if (!allowed) fail(404, "Photo unavailable");
+    // A row whose file is gone (restored database, cleaned disk) is simply unavailable, not a server error.
+    const file = await readFile(".data/media/" + p.storage_key).catch((e) => {
+      if (e?.code === "ENOENT") fail(404, "Photo unavailable");
+      throw e;
+    });
     reply.header("Cache-Control", "private, no-store");
-    return reply
-      .type("image/webp")
-      .send(await readFile(".data/media/" + p.storage_key));
+    return reply.type("image/webp").send(file);
   });
   route("GET", "/discovery", async (r: FastifyRequest, _p: any, u: any) => {
     const [limit, offset] = page(r);

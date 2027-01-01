@@ -1,5 +1,6 @@
 "use client";
 // Settings, subscriptions and creator studio pages. Data and actions come from experience.tsx (`act`).
+import { TitleBand } from "@/components/title-band/title-band";
 import { HeadArt, type HeadArtName } from "@/components/artwork/head-art";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -7,7 +8,6 @@ import {
   BadgeCheck,
   BarChart3,
   Bookmark,
-  CreditCard,
   DollarSign,
   FileText,
   Heart,
@@ -106,12 +106,7 @@ export function AccountSkeleton() {
 export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act: Act }) {
   return (
     <div className="mdp-fill">
-      <PageHead
-        icon={<CreditCard size={24} />}
-        art={null}
-        title="Subscriptions"
-        sub="Creators you support. You can cancel any time."
-      />
+      <TitleBand title="Subscriptions" tone="night" art="plans" sub="Creators you support. You can cancel any time." />
       {!rows ? null : rows.length === 0 ? (
         <Card>
           <EmptyState

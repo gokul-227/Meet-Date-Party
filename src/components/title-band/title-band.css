@@ -1,0 +1,86 @@
+/* TitleBand (components/title-band). Doubled class: wins over the shell's legacy `.mdp-main > header` defaults.
+   Colours are the brand's category colours; white text stays AA on every stop. */
+.tband.tband {
+  --tband-grad: linear-gradient(120deg, #be185d 0%, #e4004f 50%, #c2410c 100%);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 150px;
+  margin: 0 0 var(--space-4, 16px);
+  padding: 24px 32px;
+  overflow: hidden;
+  border-radius: 36px;
+  color: #fff;
+  background: var(--tband-grad);
+}
+.tband.tband--dusk { --tband-grad: linear-gradient(120deg, #6d28d9 0%, #a21caf 50%, #be185d 100%); }
+.tband.tband--night { --tband-grad: linear-gradient(120deg, #1d4ed8 0%, #4338ca 50%, #6d28d9 100%); }
+.tband.tband--lagoon { --tband-grad: linear-gradient(120deg, #0f766e 0%, #0e7490 50%, #1d4ed8 100%); }
+.tband__text { flex: 1; min-width: 0; display: grid; gap: 6px; max-width: 62%; }
+.tband:not(.tband--art) .tband__text { max-width: none; }
+.tband.tband h1 {
+  margin: 0;
+  color: #fff;
+  font-size: 60px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  overflow-wrap: break-word;
+}
+.tband.tband p { margin: 0; color: #fff; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
+.tband__art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 48%;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 55%);
+  opacity: 0.55;
+}
+.tband__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tband__action { flex: none; position: relative; }
+.tband__action :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  color: #9d174d;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+}
+.tband--night .tband__action :is(a, button), .tband--lagoon .tband__action :is(a, button) { color: #1e3a8a; }
+.tband--dusk .tband__action :is(a, button) { color: #5b21b6; }
+.tband__action :is(a, button):focus-visible, .tband__back a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.tband__back { flex: none; position: relative; }
+.tband__back a {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(255 255 255 / 0.2);
+}
+@media (max-width: 640px) {
+  .tband.tband { min-height: 104px; padding: 16px 20px; gap: 12px; flex-wrap: wrap; }
+  .tband__text { flex: 1 1 200px; }
+  .tband.tband h1 { font-size: 34px; }
+  .tband.tband p { font-size: 15px; }
+  .tband__text { max-width: none; }
+  .tband__art { width: 55%; opacity: 0.35; }
+  .tband__action :is(a, button) { min-height: 44px; padding: 0 16px; font-size: 15px; }
+  .tband__back a { width: 44px; height: 44px; }
+}
