@@ -1,4 +1,5 @@
 import { adultOptIn, explicitVisible, isExplicit } from "../adult-content";
+import { recordOnce } from "@/lib/analytics/server";
 import { allowedGroups, unreadByConversation, visiblePeer } from "../chat-access";
 import { assertAllowedText, limitFor } from "../admin-moderation";
 // Social layer: profile/me, stories, reactions, shares, videos, networking directory, blocks, saved items and chats.
@@ -94,6 +95,8 @@ async function profile(ctx: Ctx) {
     void _ignored;
     const data = { ...fields, ...(homeCityId !== undefined ? { homeCityId } : {}) };
     await db.userProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
+    // Onboarding: the first time a member saves their preferences (the welcome step). Nothing they chose is sent.
+    await recordOnce("onboarding_completed", user.id);
   }
   const p = await db.userProfile.findUnique({ where: { userId: user.id }, include: { homeCity: { select: homeCitySelect } } });
   return ok({

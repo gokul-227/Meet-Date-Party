@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { VisitBeacon } from "@/components/analytics/visit-beacon";
 import { siteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 import "./account-v3.css";
@@ -50,6 +51,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <ToastProvider>
           <ConfirmProvider>{children}</ConfirmProvider>
         </ToastProvider>
+        <VisitBeacon />
         {CF_BEACON_TOKEN && (
           <script
             defer

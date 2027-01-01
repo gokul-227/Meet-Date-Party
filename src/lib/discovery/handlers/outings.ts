@@ -1,4 +1,5 @@
 import { can } from "@/lib/admin/permissions";
+import { recordOnce } from "@/lib/analytics/server";
 import { assertAllowedText } from "../admin-moderation";
 // Go Out Together (PART 10): outings, membership state machine, outing chats and "find someone to go with".
 // Consent everywhere: only opted-in people are listed, blocks apply both ways, location is city-level only.
@@ -143,6 +144,7 @@ async function createOuting(user: User, data: z.infer<typeof createSchema>) {
     },
   });
   await resync(o.id);
+  await recordOnce("first_value_reached", user.id, { props: { value: "outing_created" } });
   return o;
 }
 
@@ -183,6 +185,7 @@ async function act(initial: OutingFull, actor: User, subjectId: string, action: 
   if (next === "INVITED") await notifyOnce(subjectId, "outing", `${actor.name} invited you to "${o.title}".`, href, undefined, actor.id);
   if (next === "ACCEPTED" && isHost) await notify(subjectId, "outing", `You're in! ${actor.name} accepted you for "${o.title}".`, href);
   if (next === "ACCEPTED" && !isHost) await notify(o.hostId, "outing", `${actor.name} joined "${o.title}".`, href);
+  if (next === "ACCEPTED") await recordOnce("first_value_reached", subjectId, { props: { value: "outing_joined" } });
   if (next === "DECLINED" && isHost) await notify(subjectId, "outing", `Your request for "${o.title}" was declined.`, "/go-together");
   if (next === "LEFT" && current?.status === "ACCEPTED") await notify(o.hostId, "outing", `${actor.name} left "${o.title}".`, href);
   return next;

@@ -1,6 +1,7 @@
 import { clientLimit } from "@/lib/client-limit";
 // WorkOS AuthKit OAuth callback: exchange the code, link the WorkOS user to MDP's User by verified email,
 // then issue MDP's own session cookie. New accounts finish at /complete-profile (username, 18+, terms).
+import { recordOnce } from "@/lib/analytics/server";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
@@ -34,6 +35,7 @@ export async function GET(req: Request) {
       return fail("suspended");
     }
     await createSession(user.id);
+    if (user.emailVerifiedAt) await recordOnce("email_verified", user.id, { props: { method: "oauth" }, req });
     await audit(user.id, result.created ? "account.workos_register" : "account.workos_login", user.id, "oauth");
     if (!user.ageConfirmedAt)
       return NextResponse.redirect(`${origin}/complete-profile?next=${encodeURIComponent(s.next)}`, 303);

@@ -1,4 +1,5 @@
 // Support inbox: tickets from the public /contact form (POST /api/contact) and staff replies/notes.
+import { recordEvent } from "@/lib/analytics/server";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -35,6 +36,7 @@ export async function createTicket(input: z.infer<typeof contactInput>, userId: 
   const t = await db.supportTicket.create({ data: { name: input.name, email: input.email, subject: input.subject, message: input.message, userId, ip: ip.slice(0, 64) } });
   const kind = input.subject.toLowerCase();
   notifySupportTicket(t.id, kind === "enterprise inquiry" ? "growth.inquiry" : kind === "critical support" ? "support.critical" : "support.ticket");
+  await recordEvent("support_requested", { userId, props: { channel: "contact_form" } });
   return { id: t.id };
 }
 

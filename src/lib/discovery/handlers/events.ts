@@ -1,6 +1,7 @@
 import { isAllDay } from "@/lib/all-day";
 import { rankedEvents } from "@/lib/event-order";
 import { requirePermission } from "@/lib/admin/permissions";
+import { recordOnce } from "@/lib/analytics/server";
 import { visiblePeer } from "../chat-access";
 import { notifyOnce } from "../social-core";
 import { assertAllowedText } from "../admin-moderation";
@@ -617,6 +618,8 @@ async function rsvp(ctx: Ctx, key: string) {
   if (result.row.status === "PENDING_APPROVAL" && result.wasStatus !== "PENDING_APPROVAL")
     for (const owner of new Set(owners)) await notifyOnce(owner, "event.rsvp.request", `${u.name} asked to join ${e.title}.`.slice(0, 300), `/events/${e.slug}/manage`, undefined, u.id);
   const r = result.row;
+  // Activation: a member's first RSVP (going or interested). The event itself is never sent.
+  if (r.status === "GOING" || r.status === "INTERESTED") await recordOnce("first_value_reached", u.id, { props: { value: "rsvp" }, req: ctx.req });
   return ok({ status: r.status, showAttendance: r.showAttendance, lookingForCompany: r.lookingForCompany, ticketCode: r.status === "GOING" ? r.ticketCode : null });
 }
 

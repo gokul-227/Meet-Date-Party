@@ -8,6 +8,8 @@ import { clientIp } from "@/lib/login-code";
 import { GATE_ACTIONS } from "@/lib/auth-gate/intent";
 import { captureConversion, cohorts, countHome } from "../conversion";
 import { requirePermission } from "@/lib/admin/permissions";
+import { recordOnce } from "@/lib/analytics/server";
+import { daysBucket } from "@/lib/analytics/taxonomy";
 import { signedIn, body, ok, qInt, type Handler } from "../http";
 
 const input = z.object({
@@ -74,7 +76,14 @@ export async function gateStats(days: number): Promise<GateStats> {
 export const gateHandler: Handler = async (ctx) => {
   if (ctx.path[0] !== "gate-events") return null;
   if (ctx.method === "POST" && ctx.route === "gate-events/home") {
-    await countHome(signedIn(ctx).id);
+    const member = signedIn(ctx);
+    await countHome(member.id);
+    // Returning sessions are recorded only for members who turned on return counts in Settings.
+    const settings = await db.userSettings.findUnique({ where: { userId: member.id }, select: { measureReturns: true } });
+    if (settings?.measureReturns) {
+      const days = Math.floor((Date.now() - new Date(member.createdAt).getTime()) / 86_400_000);
+      await recordOnce("returning_session", member.id, { props: { days_since_signup: daysBucket(Math.max(days, 1)) }, req: ctx.req });
+    }
     return ok({ ok: true });
   }
   if (ctx.method === "GET" && ctx.path[1] === "stats" && ctx.path.length === 2) {

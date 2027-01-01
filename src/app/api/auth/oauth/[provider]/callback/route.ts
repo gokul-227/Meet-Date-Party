@@ -1,5 +1,6 @@
 import { clientLimit } from "@/lib/client-limit";
 import { NextResponse } from "next/server";
+import { recordOnce } from "@/lib/analytics/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { audit, createSession, HttpError } from "@/lib/security";
@@ -61,6 +62,7 @@ export async function GET(
       return fail("suspended");
     }
     await createSession(user.id);
+    if (user.emailVerifiedAt) await recordOnce("email_verified", user.id, { props: { method: "oauth" }, req });
     await audit(
       user.id,
       result.kind === "created"

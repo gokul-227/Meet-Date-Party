@@ -63,6 +63,7 @@ model CalendarFeed {
 
 model User {
   calendarFeed CalendarFeed?
+  productEvents ProductEvent[]
   id               String                    @id @default(cuid())
   email            String                    @unique
   username         String                    @unique
@@ -1382,4 +1383,18 @@ view EventSchedule {
   event Event @relation(fields: [id], references: [id])
   effectiveEnd DateTime
   longRunning Boolean
+}
+
+// Product analytics (docs/analytics/EVENTS.md): event name, allow-listed token properties, time. No content.
+// userId is cleared when the account is deleted, so the person's events stay only as anonymous counts.
+model ProductEvent {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  props     Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt, name])
+  @@index([userId, name, createdAt])
 }

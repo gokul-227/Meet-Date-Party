@@ -198,7 +198,7 @@ export async function exportUser(userId: string) {
     },
   });
   if (!user) throw new HttpError(404, "Account not found.");
-  const [posts, comments, messages, events, rsvps, invites, outings, outingMemberships, communities, communityMemberships, follows, followers, likes, bookmarks, savedItems, stories, reviews, blocks, reports, subscriptions, audience, payments, payouts, purchases, tipsSent, tipsReceived, tiers, media, notifications, inviteCode, joinedViaInvite, joinedThrough] = await Promise.all([
+  const [posts, comments, messages, events, rsvps, invites, outings, outingMemberships, communities, communityMemberships, follows, followers, likes, bookmarks, savedItems, stories, reviews, blocks, reports, subscriptions, audience, payments, payouts, purchases, tipsSent, tipsReceived, tiers, media, notifications, inviteCode, joinedViaInvite, joinedThrough, productEvents] = await Promise.all([
     db.post.findMany({ where: { authorId: userId }, include: { media: { select: { mediaId: true, position: true } } }, orderBy: { createdAt: "asc" } }),
     db.comment.findMany({ where: { authorId: userId }, orderBy: { createdAt: "asc" } }),
     db.message.findMany({ where: { senderId: userId }, select: { id: true, conversationId: true, body: true, mediaId: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
@@ -231,6 +231,7 @@ export async function exportUser(userId: string) {
     db.inviteCode.findUnique({ where, select: { code: true, createdAt: true } }),
     db.referral.findMany({ where: { referrerId: userId }, select: { referredId: true, createdAt: true } }),
     db.referral.findUnique({ where: { referredId: userId }, select: { referrerId: true, createdAt: true } }),
+    db.productEvent.findMany({ where, select: { name: true, props: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
   ]);
   const base = process.env.APP_URL ?? "";
   return {
@@ -246,6 +247,7 @@ export async function exportUser(userId: string) {
     media: media.map((m) => ({ ...m, url: `${base}/api/media/${m.id}` })),
     notifications,
     inviteLink: { own: inviteCode, joined: joinedViaInvite, invitedBy: joinedThrough },
+    productEvents, // product analytics events (name, allow-listed labels, time); kept only as anonymous counts after deletion
     dating: await exportDating(userId).catch(() => ({ error: "Dating data is temporarily unavailable; try again later." })),
   };
 }

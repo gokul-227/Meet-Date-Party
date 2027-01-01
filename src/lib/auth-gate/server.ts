@@ -12,6 +12,7 @@ export const ANONYMOUS_MUTATIONS = new Set([
   "auth/oauth/complete", // pending (not yet confirmed) accounts; checked with pendingViewer()
   "contact",
   "gate-events",
+  "analytics/visit", // anonymous page-view counts: closed names and values, nothing returned
 ]);
 
 export const anonymousMutationAllowed = (route: string) => ANONYMOUS_MUTATIONS.has(route);

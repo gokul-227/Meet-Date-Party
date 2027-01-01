@@ -6,6 +6,7 @@ import { directAccess, visiblePeer } from "@/lib/discovery/chat-access";
 import { assertAllowedText, limitFor } from "@/lib/discovery/admin-moderation";
 import { assertSelfConfirmAllowed, selfConfirmAllowed } from "@/lib/payments";
 import { recordReferral } from "@/lib/invites-server";
+import { attributionFrom, recordEvent, recordOnce, recordSubscription, withAnalyticsRequest } from "@/lib/analytics/server";
 import { notifyOnce } from "@/lib/discovery/social-core";
 import { legacyActionPermission, requirePermission } from "@/lib/admin/permissions";
 import { launchCatalogue } from "@/lib/plans";
@@ -394,6 +395,7 @@ async function handler(
         await createSession(user.id); // rotates any previous session cookie
         if (created) slack.notifySignup();
         if (user.role === "ADMIN") await slackOps.staffDevice(user, req.headers.get("user-agent") ?? "");
+        if (user.emailVerifiedAt) await recordOnce("email_verified", user.id, { props: { method: "email_code" }, req });
         await audit(user.id, created ? "account.register.code" : "account.login.code", user.id);
         return NextResponse.json({
           ...publicUser(user),
@@ -427,7 +429,7 @@ async function handler(
           .object({ token: z.string().length(64) })
           .parse(await json(req));
         const purpose = "verify";
-        await db.$transaction(async (tx) => {
+        const verifiedUserId = await db.$transaction(async (tx) => {
           const t = await tx.accountToken.findUnique({
             where: { tokenHash: hash(data.token) },
           });
@@ -452,7 +454,9 @@ async function handler(
               targetId: t.userId,
             },
           });
+          return t.userId;
         });
+        await recordOnce("email_verified", verifiedUserId, { req });
         return NextResponse.json({ ok: true });
       }
       if (route === "auth/oauth/complete") {
@@ -501,7 +505,16 @@ async function handler(
         });
         await audit(updated.id, "account.oauth_complete", updated.id);
         // A failed referral must never block a sign-up.
-        if (data.data.ref) await recordReferral(updated, data.data.ref).catch((e) => console.error("referral not recorded", (e as Error).name));
+        const referred = data.data.ref
+          ? await recordReferral(updated, data.data.ref).catch((e) => { console.error("referral not recorded", (e as Error).name); return false; })
+          : false;
+        // Sign-up is complete once 18+ and the terms are confirmed; first-touch campaign labels ride on this request.
+        const viaOAuth = await db.oAuthAccount.count({ where: { userId: updated.id } });
+        await recordEvent("signup_completed", {
+          userId: updated.id, req,
+          props: { method: viaOAuth ? "oauth" : "email_code", referred, ...attributionFrom(req) },
+        });
+        if (referred) await recordEvent("referral_attributed", { userId: updated.id, req });
         let emailDelivery: "sent" | "pending" | "verified" = "verified";
         if (!updated.emailVerifiedAt) {
           try {
@@ -1014,6 +1027,7 @@ async function handler(
           },
           { isolationLevel: "Serializable" },
         );
+        await recordSubscription("subscription_started", user.id, "creator");
         return NextResponse.json({
           transactionId: result.id,
           amountCents: result.amountCents,
@@ -1055,6 +1069,7 @@ async function handler(
           where: { id: s.id },
           data: { renew, status: renew ? "ACTIVE" : "CANCELED" },
         });
+        if (!renew) await recordSubscription("subscription_cancelled", user.id, "creator");
         await notification(
           user.id,
           "subscription",
@@ -1339,7 +1354,7 @@ async function privateHandler(
   req: Request,
   context: { params: Promise<{ path: string[] }> },
 ) {
-  const response = await handler(req, context);
+  const response = await withAnalyticsRequest(req, () => handler(req, context));
   response.headers.set("Vary", "Cookie");
   if (response.headers.has("Cache-Control")) return response;
   // Anonymous reads of public discovery listings (no session cookie) may be cached briefly by the browser and any

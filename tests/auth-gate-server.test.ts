@@ -34,8 +34,9 @@ describe("anonymous mutations", () => {
       expect(res.status).toBe(401);
       expect((await res.json()).error).toMatch(/sign/i);
     });
-  it("allowlist is only sign-in steps, the contact form and gate telemetry", () => {
-    for (const r of ANONYMOUS_MUTATIONS) expect(r.startsWith("auth/") || r === "contact" || r === "gate-events").toBe(true);
+  it("allowlist is only sign-in steps, the contact form, gate telemetry and anonymous visit counts", () => {
+    for (const r of ANONYMOUS_MUTATIONS) expect(r.startsWith("auth/") || r === "contact" || r === "gate-events" || r === "analytics/visit").toBe(true);
+    expect(ANONYMOUS_MUTATIONS.has("analytics/events")).toBe(false);
     expect(ANONYMOUS_MUTATIONS.has("events")).toBe(false);
   });
   it("allowlisted routes are not blocked by the guard", async () => {

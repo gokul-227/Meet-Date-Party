@@ -24,4 +24,6 @@ export const SESSION_STORAGE: StorageRow[] = [
   ["mdp-gate-intent", "The action you started before signing in (for example Going), so it can finish afterwards.", "Until it is used, at most 30 minutes, or the tab closes"],
   ["mdp-gate-toast", "A one-time confirmation message after you sign in.", "Until it is shown or the tab closes"],
   ["mdp-banner", "A copy of the site notice, so it is not fetched again on every page.", "Refreshed after 5 minutes, deleted when you close the tab"],
+  ["mdp.attribution", "Campaign labels (utm_source, utm_medium, utm_campaign, utm_content) of the link you arrived from, sent once when you finish signing up. Not kept with Do Not Track or Global Privacy Control.", "Until sign-up or the tab closes"],
+  ["mdp.tracked.…", "Marks that a visit or a screen was already counted in this tab, so it is counted once.", "Until you close the tab"],
 ];
