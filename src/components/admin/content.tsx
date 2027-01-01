@@ -1,6 +1,7 @@
 "use client";
 // Trust & content: creator approvals, blocks, posts, comments, outings, communities, event delete.
 import { Button } from "@/components/ui";
+import Link from "next/link";
 import { Can, Head, ListBody, Monogram, Search, Select, Status, Toolbar, useConfirm, useList, when, UserIdentity, type UserCard } from "./kit";
 
 type Creator = { id: string; verification: string; verificationNote: string; category: string; bio: string; updatedAt: string; user: { id: string; username: string; name: string; email: string } };
@@ -9,7 +10,7 @@ export function AdminCreators() {
   const { ask, dialog } = useConfirm(list.reload);
   return (
     <section>
-      <Head title="Creator approvals" sub={<>Creators are approved automatically after the 18+ check unless “Require manual creator approval” is on in <a href="/admin/config">Configuration</a>. Rejecting a creator stops them posting.</>} />
+      <Head title="Creator approvals" sub={<>Creators are approved automatically after the 18+ check unless “Require manual creator approval” is on in <Link href="/admin/config">Configuration</Link>. Rejecting a creator stops them posting.</>} />
       <Toolbar>
         <Search label="Search creators" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
         <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["PENDING", "Pending"], ["APPROVED", "Approved"], ["REJECTED", "Rejected"], ["NOT_SUBMITTED", "Not submitted"], ["", "All"]]} />
