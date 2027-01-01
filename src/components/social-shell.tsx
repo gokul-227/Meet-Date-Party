@@ -408,7 +408,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
             return (
               <>
                 <Link href={`/login${safeReturn}`}>Log in</Link>
-                <Link className="ui-btn ui-btn--primary mdp-signin" href={`/register${safeReturn}`}>
+                <Link className="ui-btn ui-btn--primary mdp-signin" rel="nofollow" href={`/register${safeReturn}`}>
                   Join free
                 </Link>
               </>
@@ -425,7 +425,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
               <span className="mdp-shortcut__label">{user.name}</span>
             </Link>
           ) : authPending ? null : (
-            <Link className="mdp-shortcut" href="/register">
+            <Link className="mdp-shortcut" rel="nofollow" href="/register">
               <span className="mdp-ico" aria-hidden="true">
                 <Users size={20} />
               </span>

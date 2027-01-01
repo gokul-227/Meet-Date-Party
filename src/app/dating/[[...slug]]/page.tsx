@@ -59,7 +59,7 @@ function DatingPreview({ next }: { next: string }) {
               separate until you choose to create one.
             </p>
             <div className="pk-actions">
-              <Link className="pk-btn pk-btn--white" href={`/register${q}`}>
+              <Link className="pk-btn pk-btn--white" rel="nofollow" href={`/register${q}`}>
                 Join free
               </Link>
               <Link className="pk-btn pk-btn--ghost" href={`/login${q}`}>

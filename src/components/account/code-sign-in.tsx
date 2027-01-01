@@ -169,14 +169,12 @@ export function CodeSignIn({
             <>
               <div className="acc-oauth">
                 {oauthProviders.map((p) => (
-                  <a
-                    key={p.id}
+                  <form key={p.id} method="post" action={`/api/auth/oauth/${p.id}/start?next=${encodeURIComponent(next)}`}><button type="submit"
                     className="ui-btn ui-btn--secondary ui-btn--lg ui-btn--block acc-oauth__btn"
-                    href={`/api/auth/oauth/${p.id}/start?next=${encodeURIComponent(next)}`}
                   >
                     <ProviderIcon id={p.id} />
                     Continue with {p.label}
-                  </a>
+                  </button></form>
                 ))}
               </div>
               <p className="acc-divider" role="separator">

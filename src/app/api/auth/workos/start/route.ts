@@ -18,7 +18,8 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export async function POST(req: Request) {
+  if (req.headers.get("origin") !== callbackOrigin(req)) return new NextResponse(null, { status: 403 });
   const origin = callbackOrigin(req);
   const params = new URL(req.url).searchParams;
   const provider = params.get("provider") ?? "";

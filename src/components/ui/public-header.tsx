@@ -31,7 +31,7 @@ export function PublicHeader() {
           <Link className="ui-btn ui-btn--secondary ui-pubbar__login" href="/login">
             Log in
           </Link>
-          <Link className="ui-btn ui-btn--primary ui-pubbar__login" href="/register">
+          <Link className="ui-btn ui-btn--primary ui-pubbar__login" rel="nofollow" href="/register">
             Join free
           </Link>
         </nav>
