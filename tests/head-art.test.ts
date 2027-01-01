@@ -40,3 +40,9 @@ it("home hero: gradient banner, one main action, true facts and an example pictu
   const css = readFileSync("src/app/landing.css", "utf8");
   expect(css).toMatch(/\.pub-hero__banner \{[^}]*var\(--hero-gradient\)/);
 });
+
+it("dating for visitors opens on a vivid hero, not a blank white box", () => {
+  const src = readFileSync("src/app/dating/[[...slug]]/page.tsx", "utf8");
+  expect(src).toContain('className="pk-hero pk-hero--vivid"');
+  expect(src).toContain('<HeadArt name="dating"');
+});

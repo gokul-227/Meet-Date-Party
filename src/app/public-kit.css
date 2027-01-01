@@ -61,7 +61,8 @@
 .pk-hero__kicker {
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgb(15 23 42 / 26%);
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
   font-size: 13px;
   font-weight: 700;
 }
@@ -69,6 +70,21 @@
 .pk-hero__lede { max-width: 56ch; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.5; }
 .pk-hero__note { font-size: 14px; }
 .pk-hero__note a { color: var(--brand-text); font-weight: 700; text-decoration: underline; }
+/* Vivid hero (dating): white text on --hero-gradient, every stop 4.5:1 or more. */
+:root:root .pk-hero--vivid:has(> .head-art), .pk-hero--vivid {
+  background: radial-gradient(50% 80% at 88% 18%, rgb(255 255 255 / .16), transparent 70%), var(--hero-gradient);
+  border: 0;
+  color: #fff;
+  box-shadow: 0 14px 34px rgb(228 0 79 / .25);
+}
+.pk-hero--vivid :is(h1, .pk-hero__lede, .pk-hero__note, .pk-hero__note a) { color: #fff; }
+.pk-hero--vivid .pk-hero__kicker { background: rgb(0 0 0 / .2); color: #fff; }
+.pk-hero--vivid .pk-btn--white { background: #fff; color: var(--pink-700); }
+.pk-hero--vivid .pk-btn--white:hover { background: var(--pink-50); }
+.pk-hero--vivid .pk-btn--ghost { background: rgb(255 255 255 / .14); border-color: rgb(255 255 255 / .7); color: #fff; }
+.pk-hero--vivid .pk-btn--ghost:hover { background: rgb(255 255 255 / .24); }
+.pk-hero--vivid :focus-visible { outline-color: #fff; }
+.pk-hero--vivid > .head-art { box-shadow: 0 10px 24px rgb(0 0 0 / .25); }
 .pk-hero__art { width: 100%; max-width: 560px; justify-self: center; }
 
 /* Sections and cards */
