@@ -1052,7 +1052,20 @@ export async function buildApp(
           [id(r), u.id],
         )
       ).rows[0];
-      if (!m) fail(404, "Match unavailable");
+      if (!m) {
+        // A match that ended (unmatch or block, by either person) answers plainly, so an open chat can say so and
+        // stop asking. Who ended it and how is not said here.
+        const ended = (
+          await query(
+            `SELECT c.id conversation_id,m.ended_at,p.name FROM matches m JOIN conversations c ON c.match_id=m.id
+             JOIN profiles p ON p.user_id=CASE WHEN m.user_a=$2 THEN m.user_b ELSE m.user_a END
+             WHERE c.id=$1 AND $2 IN(m.user_a,m.user_b) AND m.status IN('unmatched','blocked')`,
+            [id(r), u.id],
+          )
+        ).rows[0];
+        if (ended) return { ended: true, conversation_id: ended.conversation_id, ended_at: ended.ended_at, name: ended.name };
+        fail(404, "Match unavailable");
+      }
       const profile = (await profiles(query, [m.peer_id], u.id))[0];
       if (!profile) fail(404, "Match unavailable");
       const { a_first: _a, b_first: _b, ...rest } = m;
@@ -1142,6 +1155,15 @@ export async function buildApp(
     "/conversations/:id/messages",
     async (r: FastifyRequest, _p: any, u: any) => {
       const cid = id(r);
+      // A participant of a match that just ended gets an empty, closed answer rather than an error (an open chat
+      // may ask once more in the moment it ends). Nothing from the ended chat is sent.
+      const endedHere = (
+        await query(
+          `SELECT 1 FROM conversations c JOIN matches m ON m.id=c.match_id WHERE c.id=$1 AND $2 IN(m.user_a,m.user_b) AND m.status IN('unmatched','blocked')`,
+          [cid, u.id],
+        )
+      ).rowCount;
+      if (endedHere) return { items: [], ended: true };
       await member(query, cid, u.id);
       const [limit, offset] = page(r);
       const rows = (

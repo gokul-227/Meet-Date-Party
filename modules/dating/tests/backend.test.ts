@@ -502,17 +502,11 @@ try {
       (await req("POST", "/users/" + b.id + "/block", {}, a.cookie)).statusCode,
       200,
     );
-    assert.equal(
-      (
-        await req(
-          "GET",
-          "/conversations/" + conversationId + "/messages",
-          undefined,
-          b.cookie,
-        )
-      ).statusCode,
-      404,
-    );
+    {
+      // The ended chat reads as closed and empty: nothing from it is returned.
+      const closed = await req("GET", "/conversations/" + conversationId + "/messages", undefined, b.cookie);
+      assert.deepEqual([closed.statusCode, closed.json().items, closed.json().ended], [200, [], true]);
+    }
     assert.equal(
       (
         await req(
@@ -760,17 +754,11 @@ try {
         .statusCode,
       200,
     );
-    assert.equal(
-      (
-        await req(
-          "GET",
-          "/conversations/" + match.conversationId + "/messages",
-          undefined,
-          peer.cookie,
-        )
-      ).statusCode,
-      404,
-    );
+    {
+      // The ended chat reads as closed and empty: nothing from it is returned.
+      const closed = await req("GET", "/conversations/" + match.conversationId + "/messages", undefined, peer.cookie);
+      assert.deepEqual([closed.statusCode, closed.json().items, closed.json().ended], [200, [], true]);
+    }
     assert.equal(
       (await query("SELECT status FROM matches WHERE id=$1", [match.matchId]))
         .rows[0].status,
@@ -1020,6 +1008,28 @@ try {
       if (secret === undefined) delete process.env.STRIPE_WEBHOOK_SECRET;
       else process.env.STRIPE_WEBHOOK_SECRET = secret;
     }
+  });
+  await test("an open chat learns that its match ended, without who or how; strangers still get nothing", async () => {
+    const x = await create("ends-x"), y = await create("ends-y"), z = await create("ends-z");
+    await complete(x, "Ends X");
+    await complete(y, "Ends Y");
+    await req("POST", "/discovery/" + y.id + "/like", {}, x.cookie);
+    const m = (await req("POST", "/discovery/" + x.id + "/like", {}, y.cookie)).json();
+    assert.ok(m.matched);
+    const live = (await req("GET", "/conversations/" + m.conversationId + "/match", undefined, y.cookie)).json();
+    assert.equal(live.ended, undefined);
+    const mid = live.id;
+    assert.equal((await req("DELETE", "/matches/" + mid, {}, x.cookie)).statusCode, 200);
+    for (const c of [x, y]) {
+      const r = await req("GET", "/conversations/" + m.conversationId + "/match", undefined, c.cookie);
+      assert.equal(r.statusCode, 200, r.body);
+      assert.equal(r.json().ended, true);
+      assert.equal(r.json().status, undefined, "how it ended is not said");
+      const msgs = await req("GET", "/conversations/" + m.conversationId + "/messages", undefined, c.cookie);
+      assert.deepEqual([msgs.statusCode, msgs.json().items, msgs.json().ended], [200, [], true]);
+    }
+    assert.equal((await req("GET", "/conversations/" + m.conversationId + "/messages", undefined, z.cookie)).statusCode, 404);
+    assert.equal((await req("GET", "/conversations/" + m.conversationId + "/match", undefined, z.cookie)).statusCode, 404);
   });
   await test("publishing while the photo waits for review goes live when staff approve the photo", async () => {
     const w = await create("waits-for-photo");

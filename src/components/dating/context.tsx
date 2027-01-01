@@ -42,8 +42,10 @@ export function retainOnLoadError(status: number) {
   return ![400, 401, 403, 404, 410].includes(status);
 }
 
-export function useLoad<T = any>(url: string | null): Loaded<T> {
-  const { revision } = useApp();
+/** `live` false: do not reload on every realtime event (the caller decides when, e.g. after checking the match). */
+export function useLoad<T = any>(url: string | null, live = true): Loaded<T> {
+  const { revision: rev } = useApp();
+  const revision = live ? rev : 0;
   const [state, setState] = useState<{ url: string | null; data: T | null; error: string; status: number }>({
     url: null,
     data: null,
