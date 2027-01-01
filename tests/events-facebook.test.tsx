@@ -51,3 +51,16 @@ it("links adding many events from the Events section and its Create button", () 
   expect(mods).toContain('label: "Create new event"');
   expect(readFileSync("src/components/discovery/ev-discover.tsx", "utf8")).toContain('href="/events/import"');
 });
+
+it("carries the new event into 'Plan an outing around it' (B6)", () => {
+  const src = readFileSync("src/components/discovery/ev-form.tsx", "utf8");
+  expect(src).toContain("href={`/go-together/new?event=${encodeURIComponent(done.id)}`}");
+  expect(src).not.toContain('<Link href="/go-together/new">Plan an outing around it</Link>');
+});
+
+it("opens create pages full width: form panel on the left, live preview on the right", () => {
+  const shell = readFileSync("src/components/social-shell.tsx", "utf8");
+  expect(shell).toMatch(/CREATE_ROUTES = \["\/events\/new", "\/go-together\/new", "\/outings\/new", "\/communities\/new", "\/venues\/new"\]/);
+  const css = readFileSync("src/app/discovery-social.css", "utf8");
+  expect(css).toMatch(/\.mdp-layout--full \.mk-page \{ grid-template-columns: 360px minmax\(0, 1fr\)/);
+});

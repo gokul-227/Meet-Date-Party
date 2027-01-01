@@ -101,6 +101,8 @@ export type SocialUser = {
  */
 export type ShellLayout = "feed" | "rail" | "module" | "wide" | "full";
 /** Personal lists that are often short: the right rail keeps real suggestions next to them. */
+/** Create pages open full width (form panel on the left, live preview on the right), like creating an event. */
+const CREATE_ROUTES = ["/events/new", "/go-together/new", "/outings/new", "/communities/new", "/venues/new"];
 const RAIL_ROUTES = ["/notifications", "/bookmarks", "/saved", "/subscriptions", "/chats", "/videos", "/explore", "/creators", "/creator/settings"];
 export type SocialShellProps = {
   user: SocialUser | null;
@@ -190,7 +192,8 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
     href === "/messages" ? unread.messages : href === "/notifications" ? unread.notifications : 0;
   const isCreator = user?.role === "CREATOR" || user?.role === "ADMIN";
   const section = moduleFor(route, isCreator);
-  const mode: ShellLayout = layout ?? (route === "/home" || route === "/feed" ? "feed" : section ? "module" : RAIL_ROUTES.includes(route) ? "rail" : "wide");
+  const mode: ShellLayout =
+    layout ?? (route === "/home" || route === "/feed" ? "feed" : CREATE_ROUTES.includes(route) ? "full" : section ? "module" : RAIL_ROUTES.includes(route) ? "rail" : "wide");
   const menu = mode === "module" ? section : null;
   // Only a creator profile has a public page; staff without one would land on a 404.
   const hasCreatorPage = user?.creator !== undefined ? !!user.creator : user?.role === "CREATOR";

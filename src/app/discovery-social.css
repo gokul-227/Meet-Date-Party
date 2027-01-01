@@ -328,6 +328,27 @@
   .mk-cols { grid-template-columns: minmax(0, 1fr); }
   .mk-side { position: static; }
 }
+/* Computers: the create page is a 360 px white form panel on the left and the live preview on the grey page,
+   as when creating an event. The sections of the form are plain blocks in the panel, not cards inside it. */
+@media (min-width: 1100px) {
+  .mdp-layout--full .mk-page { grid-template-columns: 360px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; max-width: none; min-height: calc(100vh - var(--topbar-h)); margin: 0; }
+  .mdp-layout--full .mk-head { grid-column: 1; grid-row: 1; padding: 16px 16px 8px; border-radius: 0; background: var(--surface); box-shadow: 1px 0 0 var(--divider); }
+  .mdp-layout--full .mk-head h1 { font-size: var(--fs-h1); line-height: 28px; }
+  .mdp-layout--full .mk-head .mdp-art { display: none; }
+  .mdp-layout--full .mk-cols { display: contents; }
+  .mdp-layout--full .mk-form { grid-column: 1; grid-row: 2; align-content: start; gap: 0; padding: 0 0 24px; background: var(--surface); box-shadow: 1px 0 0 var(--divider); }
+  .mdp-layout--full .mk-form > :is(.ui-card, .mdp-card) { margin: 0; padding: 12px 16px; border-radius: 0; box-shadow: none; border-top: 1px solid var(--divider); }
+  .mdp-layout--full .mk-form .ui-card, .mdp-layout--full .mk-form .mdp-card { box-shadow: none; }
+  .mdp-layout--full .mk-form :is(.ev-form, .mdp-form) fieldset { padding: 12px 16px; border-radius: 0; box-shadow: none; border-top: 1px solid var(--divider); }
+  .mdp-layout--full .mk-form .ev-form { gap: 0; }
+  .mdp-layout--full .mk-form .ev-form > .mdp-btn.mdp-primary { justify-self: stretch; margin: 12px 16px 0; }
+  .mdp-layout--full .mk-side { grid-column: 2; grid-row: 1 / span 2; align-content: start; justify-items: center; gap: 16px; position: sticky; top: var(--topbar-h); padding: 32px; }
+  .mdp-layout--full .mk-side > * { width: min(100%, 760px); }
+  .mdp-layout--full .mk-preview__card img { aspect-ratio: 1.91 / 1; }
+  .mdp-layout--full .mk-preview__card strong { font-size: var(--fs-h1); line-height: 28px; }
+  .mdp-layout--full .mk-preview__kicker { color: var(--event-date); font-size: var(--fs-h3); text-transform: uppercase; }
+  .mdp-layout--full .mk-preview__line { font-size: var(--fs-body); }
+}
 @media (max-width: 600px) {
   .mk-head { padding: 14px 16px; }
   .mk-head .mdp-art { width: 88px; }

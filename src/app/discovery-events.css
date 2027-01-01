@@ -88,11 +88,11 @@
 
 /* Form fields: one consistent look that sits on top of the global input base (no width/padding fights). */
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form, .fs-panel) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
-  width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--divider); border-radius: var(--radius-sm);
-  background: var(--surface-2); color: var(--text-1); font: inherit; font-size: var(--fs-body);
+  width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--divider); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-body);
 }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form, .fs-panel) textarea { min-height: 120px; resize: vertical; }
-:is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form, .fs-panel) :is(input, select, textarea):focus { border-color: var(--brand); background: var(--surface); outline: none; box-shadow: 0 0 0 3px var(--brand-soft); }
+:is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form, .fs-panel) :is(input, select, textarea):focus { border-color: var(--brand); background: var(--surface); outline: none; box-shadow: 0 0 0 1px var(--brand); }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form, .fs-panel) input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
 :is(.ev-page, .vn-page, .ev-detail, .vn-detail, .nl-wrap, .ev-form, .fs-panel) .mdp-form label { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-meta); color: var(--text-1); }
 
@@ -568,6 +568,7 @@
 .ev-feeds > li > div:first-child { display: grid; gap: 2px; min-width: 0; }
 .ev-feeds small { color: var(--text-2); }
 .ev-import-hint { display: flex; gap: 10px; align-items: center; margin: 0 0 var(--space-3); padding: 12px 16px; }
+.ev-import-hint a { color: var(--brand-text); font-weight: 600; }
 
 /* Event card (ev-common.tsx EventCard): cover 1.91:1, accent date, title 17/2 lines, place, people, grey button row. */
 .ev-card { display: flex; flex-direction: column; min-width: 0; background: var(--surface); color: var(--text-1); border-radius: var(--radius-card); box-shadow: var(--shadow-card); overflow: hidden; }
