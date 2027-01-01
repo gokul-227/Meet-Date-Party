@@ -248,9 +248,10 @@ function Screen({ mod }: { mod: string }) {
   }
   return (
     <Card pad>
-      <Empty title="Unknown admin screen">
+      <Empty title="This screen does not exist">
+        <p>The address may be mistyped or out of date. Choose Explore everything to find a screen by name.</p>
         <Button variant="primary" href="/admin">
-          Back to dashboard
+          Back to overview
         </Button>
       </Empty>
     </Card>
