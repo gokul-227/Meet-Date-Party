@@ -331,7 +331,7 @@ export function MessagesPage({
             </header>
             <div className="msg-thread__body" role="log" aria-live="polite" aria-relevant="additions" aria-label="Messages">
               {threadState === "loading" ? (
-                <div className="msg-thread__loading" aria-busy="true" aria-label="Loading messages">
+                <div role="status" className="msg-thread__loading" aria-busy="true" aria-label="Loading messages">
                   <Skeleton width="45%" height={36} />
                   <Skeleton width="60%" height={36} style={{ alignSelf: "flex-end" }} />
                   <Skeleton width="35%" height={36} />

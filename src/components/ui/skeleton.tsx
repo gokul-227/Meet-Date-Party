@@ -19,7 +19,7 @@ export function Skeleton({
 /** Placeholder shaped like a FeedPost; `count` repeats it. */
 export function PostSkeleton({ count = 1 }: { count?: number }) {
   return (
-    <div aria-busy="true" aria-label="Loading posts">
+    <div role="status" aria-busy="true" aria-label="Loading posts">
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="ui-card ui-skel-post">
           <div className="ui-skel-row">

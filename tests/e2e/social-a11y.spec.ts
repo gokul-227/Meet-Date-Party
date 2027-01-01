@@ -34,7 +34,8 @@ test("shared social layout is accessible and responsive across creator and datin
       expect(r?.status(), route).toBe(200);
       await expect(page.locator(".mdp-topbar")).toBeVisible();
       await expect(page.locator(".mdp-main h1").first()).toBeAttached();
-      await expect(page.locator(".skeleton,.dating-loading")).toHaveCount(0);
+      // The heading is in the server HTML already, so wait for the content itself before checking it.
+      await expect(page.locator(".skeleton,.dating-loading,.mdp-main [aria-busy='true']")).toHaveCount(0, { timeout: 15000 });
       const result = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
         .analyze();

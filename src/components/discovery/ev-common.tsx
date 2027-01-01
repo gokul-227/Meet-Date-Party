@@ -274,7 +274,7 @@ export function OpenBadge({ open }: { open: boolean | null }) {
 
 export function Loading({ label = "Loading" }: { label?: string }) {
   return (
-    <div aria-busy="true" aria-label={label} className="ev-loading">
+    <div role="status" aria-busy="true" aria-label={label} className="ev-loading">
       {[0, 1, 2].map((i) => (
         <div key={i} className="ev-loading-card">
           <Skeleton height={140} style={{ borderRadius: 0 }} />

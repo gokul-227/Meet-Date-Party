@@ -207,7 +207,7 @@ function BlockedPeople() {
           {error}
         </ErrorState>
       ) : !rows ? (
-        <div className="set-blocked__list" aria-busy="true" aria-label="Loading blocked people">
+        <div role="status" className="set-blocked__list" aria-busy="true" aria-label="Loading blocked people">
           <Skeleton height={44} />
           <Skeleton height={44} />
         </div>

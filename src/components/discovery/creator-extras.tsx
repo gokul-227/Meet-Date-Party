@@ -55,7 +55,7 @@ export function CreatorExtras({ username }: { username: string }) {
     api<{ id: string } | null>("me").then(setMe).catch(() => setMe(null));
   }, []);
   if (tiers.error) return <div className="mdp-card mdp-error" role="alert">{tiers.error}</div>;
-  if (!tiers.data || me === undefined) return <div className="mdp-skeleton" aria-busy="true" aria-label="Loading creator options" />;
+  if (!tiers.data || me === undefined) return <div role="status" className="mdp-skeleton" aria-busy="true" aria-label="Loading creator options" />;
   return (
     <div className="cx">
       {tiers.data.isOwner ? <OwnerPanel /> : <VisitorPanel t={tiers.data} signedIn={!!me} reload={tiers.reload} />}
