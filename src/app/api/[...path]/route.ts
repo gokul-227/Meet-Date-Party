@@ -1360,6 +1360,7 @@ async function privateHandler(
   return response;
 }
 const PUBLIC_CACHEABLE = new Set(["geo", "cities", "events", "organizers", "artists", "venues", "communities", "discover"]);
-const PRIVATE_SEGMENTS = new Set(["me", "mine", "manage", "attendees", "rsvps", "invites", "check-in", "dashboard", "calendar", "ics", "export", "saved"]);
+// "suggest" (cities/suggest) answers from the visitor's location headers, so no shared cache may keep it.
+const PRIVATE_SEGMENTS = new Set(["me", "mine", "manage", "attendees", "rsvps", "invites", "check-in", "dashboard", "calendar", "ics", "export", "saved", "suggest"]);
 export const GET = privateHandler;
 export const POST = privateHandler;

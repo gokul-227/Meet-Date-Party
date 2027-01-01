@@ -63,6 +63,11 @@ const config: NextConfig = {
         ],
       },
       {
+        // F064: the app icons in public/ (Next serves public files with max-age=0). Cloudflare caches them by extension.
+        source: "/:icon(icon-192\\.png|icon-512\\.png|icon-maskable-512\\.png|apple-touch-icon\\.png|icon\\.svg)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" }],
+      },
+      {
         // The public status page (Uptime Kuma, proxied by src/proxy.ts on the admin host only) needs 'unsafe-eval'.
         // Later rules override earlier ones for the same header, so only that one document gets this policy.
         source: "/status/mdp",

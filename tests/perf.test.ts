@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { edgeCacheControl, isPublicCacheablePath, PUBLIC_HTML_CACHE } from "@/lib/edge-cache";
+import { edgeCacheControl, isEdgeCacheablePath, isPublicCacheablePath, PRIVATE_NO_STORE, PUBLIC_HTML_CACHE } from "@/lib/edge-cache";
 import { TtlCache } from "@/lib/ttl-cache";
 import { runtimeDatabaseUrl } from "@/lib/db";
 import { readCapped } from "@/lib/aggregation/http";
@@ -8,16 +8,32 @@ const anon = { method: "GET", hasSessionCookie: false, isRouterRequest: false, i
 
 describe("edge cache policy", () => {
   it("caches anonymous public pages", () => {
-    for (const p of ["/", "/events", "/events/knock2-mhv81g", "/cities/berlin-de", "/things-to-do/berlin-de/comedy", "/venues/x", "/privacy", "/ideas", "/ideas/berlin-de"])
+    for (const p of ["/events", "/events/knock2-mhv81g", "/cities/berlin-de", "/things-to-do/berlin-de/comedy", "/venues/x", "/privacy", "/terms", "/safety", "/ideas", "/ideas/berlin-de"])
       expect(edgeCacheControl({ ...anon, pathname: p }), p).toBe(PUBLIC_HTML_CACHE);
   });
-  it("never caches signed-in, router, admin, non-GET or private pages", () => {
-    expect(edgeCacheControl({ ...anon, pathname: "/events", hasSessionCookie: true })).toBeNull();
-    expect(edgeCacheControl({ ...anon, pathname: "/events", isRouterRequest: true })).toBeNull();
-    expect(edgeCacheControl({ ...anon, pathname: "/events", isAdminHost: true })).toBeNull();
+  it("keeps pages that pick a city from the visitor's location out of the shared cache (still indexable)", () => {
+    for (const p of ["/", "/cities", "/communities"]) {
+      expect(edgeCacheControl({ ...anon, pathname: p }), p).toBe(PRIVATE_NO_STORE);
+      expect(isEdgeCacheablePath(p), p).toBe(false);
+      expect(isPublicCacheablePath(p), p).toBe(true);
+    }
+  });
+  it("never lets signed-in, staff, router or private pages be public", () => {
+    const pages = ["/", "/events", "/events/knock2-mhv81g", "/cities/berlin-de", "/privacy", "/ideas", "/home", "/login", "/dating/discover", "/admin", "/settings"];
+    for (const p of pages) {
+      expect(edgeCacheControl({ ...anon, pathname: p, hasSessionCookie: true }), p).toBe(PRIVATE_NO_STORE);
+      expect(edgeCacheControl({ ...anon, pathname: p, isAdminHost: true }), p).toBe(PRIVATE_NO_STORE);
+      expect(edgeCacheControl({ ...anon, pathname: p, isRouterRequest: true }), p).toBe(PRIVATE_NO_STORE);
+    }
     expect(edgeCacheControl({ ...anon, pathname: "/events", method: "POST" })).toBeNull();
-    for (const p of ["/home", "/login", "/events/new", "/events/x/manage", "/events/tickets", "/organizers/x/dashboard", "/admin", "/saved", "/dating/discover", "/api/events"])
-      expect(isPublicCacheablePath(p), p).toBe(false);
+    for (const p of ["/home", "/login", "/register", "/welcome", "/events/new", "/events/x/manage", "/events/tickets", "/organizers/x/dashboard", "/admin", "/saved", "/dating", "/dating/discover", "/go-together", "/pricing"]) {
+      expect(isEdgeCacheablePath(p), p).toBe(false);
+      expect(edgeCacheControl({ ...anon, pathname: p }), p).toBe(PRIVATE_NO_STORE);
+    }
+  });
+  it("leaves API answers, images and files to their own Cache-Control", () => {
+    for (const p of ["/api/events", "/api/me", "/covers/city/1.webp", "/og/brand", "/icon-192.png", "/robots.txt", "/sitemaps/sitemap/1.xml"])
+      expect(edgeCacheControl({ ...anon, pathname: p, hasSessionCookie: true }), p).toBeNull();
   });
 });
 

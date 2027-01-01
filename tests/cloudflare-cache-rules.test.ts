@@ -24,6 +24,8 @@ describe("Cloudflare cache rules", () => {
     expect(bypass.action_parameters.cache).toBe(false);
     expect(bypass.expression).toContain('starts_with(http.request.uri.path, "/api/")');
     expect(bypass.expression).toContain('http.host eq "admin.meet-date-party.com"');
+    // The image optimizer answers AVIF or WebP by the Accept header, which Cloudflare's cache key ignores.
+    expect(bypass.expression).toContain('starts_with(http.request.uri.path, "/_next/image")');
     for (const cookie of SESSION_COOKIES) expect(bypass.expression).toContain(`http.cookie contains "${cookie}`);
   });
 });

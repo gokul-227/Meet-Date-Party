@@ -17,6 +17,32 @@ it("distinguishes anonymous discovery from member responses", () => {
   expect(check("/forgot-password").status).toBe(301);
 });
 
+// F064: the proxy is the origin's half of the edge cache contract (lib/edge-cache.ts, ops/cloudflare/cache-rules.json).
+it.each(["/events", "/events/example", "/cities/berlin-de", "/things-to-do/berlin-de", "/venues/example", "/ideas", "/privacy"])(
+  "lets Cloudflare share anonymous %s briefly, without a cookie",
+  (path) => {
+    const res = check(path);
+    expect(res.headers.get("cache-control")).toBe("public, s-maxage=60, stale-while-revalidate=600");
+    expect(res.headers.get("set-cookie")).toBeNull();
+  },
+);
+it.each(["fo_session=example", "sid=example", "mdp_city=berlin-de", "theme=dark; fo_session=example"])(
+  "never makes signed-in HTML public (cookie %s)",
+  (cookie) => {
+    for (const path of ["/", "/events", "/events/example", "/cities/berlin-de", "/things-to-do/berlin-de", "/ideas", "/privacy", "/home", "/dating/discover"]) {
+      const cc = check(path, undefined, cookie).headers.get("cache-control") ?? "";
+      expect(cc, path).toContain("no-store");
+      expect(cc, path).not.toContain("public");
+    }
+  },
+);
+it.each(["/", "/cities", "/communities", "/login", "/dating/discover", "/home", "/pricing"])("keeps anonymous %s out of the shared cache", (path) => {
+  expect(check(path).headers.get("cache-control")).toContain("no-store");
+});
+it.each(["/", "/events", "/admin"])("keeps every admin host page private (%s)", (path) => {
+  expect(check(path, "admin.meet-date-party.com").headers.get("cache-control")).toContain("no-store");
+});
+
 it("uses the built brand image in place of listing photos", async () => {
   const { pageMeta } = await import("@/lib/seo");
   const meta = pageMeta("Events", "Upcoming events", "/events", "/photo.jpg", "website", "/og/event/example");

@@ -52,17 +52,7 @@ function route(request: NextRequest) {
   if (decision.kind === "next") {
     if (request.nextUrl.pathname === "/robots.txt" && hostOnly(host) === hostOnly(adminHost))
       return new NextResponse("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
-    const res = NextResponse.next();
-    // Anonymous public HTML: let Cloudflare cache it (see lib/edge-cache.ts). Signed-in responses keep no-store.
-    const cc = edgeCacheControl({
-      method: request.method,
-      pathname: request.nextUrl.pathname,
-      hasSessionCookie: SESSION_COOKIES.some((c) => request.cookies.has(c)),
-      isRouterRequest: request.headers.has("rsc") || request.headers.has("next-router-prefetch") || request.nextUrl.searchParams.has("_rsc"),
-      isAdminHost: hostOnly(host) === hostOnly(adminHost),
-    });
-    if (cc) res.headers.set("cache-control", cc);
-    return res;
+    return withCacheControl(request, NextResponse.next(), hostOnly(host) === hostOnly(adminHost));
   }
   if (decision.kind === "hidden") {
     // Public host: the admin console does not exist here. Render the normal 404 page (unmatched route).
@@ -81,6 +71,19 @@ function route(request: NextRequest) {
   url.pathname = decision.pathname;
   const res = NextResponse.rewrite(url);
   res.headers.set("x-robots-tag", "noindex, nofollow");
+  return withCacheControl(request, res, true);
+}
+
+/** Anonymous public HTML may be cached by Cloudflare; signed-in and staff pages are private, no-store (lib/edge-cache.ts). */
+function withCacheControl(request: NextRequest, res: NextResponse, isAdminHost: boolean) {
+  const cc = edgeCacheControl({
+    method: request.method,
+    pathname: request.nextUrl.pathname,
+    hasSessionCookie: SESSION_COOKIES.some((c) => request.cookies.has(c)),
+    isRouterRequest: request.headers.has("rsc") || request.headers.has("next-router-prefetch") || request.nextUrl.searchParams.has("_rsc"),
+    isAdminHost,
+  });
+  if (cc) res.headers.set("cache-control", cc);
   return res;
 }
 
