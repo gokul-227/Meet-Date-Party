@@ -5,11 +5,10 @@
 // GET  /api/analytics/growth: founder Growth figures, staff with platform.read.
 // A request with DNT: 1 or Sec-GPC: 1, or one sent from the staff console host, is answered 202 and nothing is stored.
 import { z } from "zod";
-import { HttpError, hash, rateLimit } from "@/lib/security";
-import { clientIp } from "@/lib/login-code";
+import { HttpError } from "@/lib/security";
 import { requirePermission } from "@/lib/admin/permissions";
 import { ANONYMOUS_EVENTS, CLIENT_EVENTS, type ClientEvent } from "@/lib/analytics/taxonomy";
-import { optedOut, recordEvent } from "@/lib/analytics/server";
+import { optedOut, recordEvent, visitorQuota } from "@/lib/analytics/server";
 import { growth } from "@/lib/analytics/growth";
 import { DEFAULT_ADMIN_HOST, hostOnly } from "../admin-host";
 import { body, ok, signedIn, type Handler } from "../http";
@@ -31,14 +30,7 @@ export const analyticsHandler: Handler = async (ctx) => {
   if (hostOnly(host) === hostOnly(process.env.ADMIN_HOST || DEFAULT_ADMIN_HOST)) return ok({ ok: true }, 202);
   const anonymous = ctx.route === "analytics/visit";
   const user = anonymous ? null : signedIn(ctx);
-  if (anonymous) {
-    try {
-      await rateLimit(`analytics-visit:${hash(clientIp(ctx.req)).slice(0, 24)}`, 120, 600);
-    } catch (e) {
-      if (e instanceof HttpError && e.status === 429) return ok({ ok: true }, 202);
-      throw e;
-    }
-  }
+  if (anonymous && !(await visitorQuota(ctx.req, "visit"))) return ok({ ok: true }, 202);
   const v = await body(ctx.req, input);
   const allowed: readonly string[] = anonymous ? ANONYMOUS_EVENTS : CLIENT_EVENTS;
   if (!allowed.includes(v.name)) throw new HttpError(422, "This event is not accepted from a browser.");

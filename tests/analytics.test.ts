@@ -248,6 +248,20 @@ describe.runIf(process.env.DATABASE_URL)("database", async () => {
     expect(rows[0]).toMatchObject({ userId: null, props: { page: "events" } });
   });
 
+  it("caps signed-out events per visitor without failing the request", async () => {
+    const { visitorQuota } = await import("@/lib/analytics/server");
+    const ip = `198.51.100.${Math.floor(Math.random() * 250) + 1}`;
+    const req = new Request("http://x/api/search", { headers: { "cf-connecting-ip": ip } });
+    const bucket = `test${Date.now()}`;
+    expect(await visitorQuota(req, bucket, 2, 60)).toBe(true);
+    expect(await visitorQuota(req, bucket, 2, 60)).toBe(true);
+    expect(await visitorQuota(req, bucket, 2, 60)).toBe(false);
+    const rows = await db.rateLimit.findMany({ where: { key: { startsWith: `analytics-${bucket}:` } } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].key).not.toContain(ip);
+    await db.rateLimit.deleteMany({ where: { key: { startsWith: `analytics-${bucket}:` } } });
+  });
+
   it("records once-only events once, returning sessions once a day and never on the sign-up day", async () => {
     const fresh = await member("fresh");
     expect(await recordOnce("returning_session", fresh.id)).toBe(false);

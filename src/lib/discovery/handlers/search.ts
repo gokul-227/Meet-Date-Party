@@ -5,7 +5,7 @@
 // Privacy (ADR-005): only PUBLIC + PUBLISHED events, ACTIVE venues and PUBLIC communities are searchable; people
 // appear only when they opted in (Go Together, networking) or run a public creator profile; blocks are enforced in
 // both directions; 18+ events/venues need ?adult=1 AND a signed-in viewer; no coordinates of users are returned.
-import { recordEvent } from "@/lib/analytics/server";
+import { recordEvent, visitorQuota } from "@/lib/analytics/server";
 import { Prisma, type User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError, peopleReadAllowed } from "@/lib/security";
@@ -205,7 +205,8 @@ async function searchAll(ctx: Ctx) {
   const total = Object.values(results).reduce((n, r) => n + r.length, 0);
   // Counts and the kind of search only: never the words, the city or the results.
   const area = types.length === 1 && ["events", "venues", "communities", "people"].includes(types[0]) ? types[0] : "all";
-  await recordEvent("search_performed", { userId: ctx.user?.id ?? null, props: { area, results: total, filters: city ? 1 : 0 }, req: ctx.req });
+  if (ctx.user || (await visitorQuota(ctx.req, "search")))
+    await recordEvent("search_performed", { userId: ctx.user?.id ?? null, props: { area, results: total, filters: city ? 1 : 0 }, req: ctx.req });
   return ok({ q: query, results, total, peopleRequiresSignIn: !ctx.user && types.includes("people") });
 }
 

@@ -11,6 +11,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHmac, randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { hash, rateLimit } from "@/lib/security";
+import { clientIp } from "@/lib/login-code";
 import { paymentMode } from "../../../modules/dating/src/server/launch";
 import {
   ATTRIBUTION_HEADER,
@@ -44,6 +46,19 @@ export function opaqueId(userId: string | null | undefined): string | null {
   const salt = process.env.ANALYTICS_ID_SALT?.trim();
   if (!userId || !salt) return null;
   return createHmac("sha256", salt).update(`user:${userId}`).digest("hex").slice(0, 32);
+}
+
+/**
+ * Signed-out events are capped per visitor (a hash of the address, never the address): past the budget the
+ * request still succeeds and simply is not counted. Never throws.
+ */
+export async function visitorQuota(req: Request, bucket: string, max = 120, windowSeconds = 600): Promise<boolean> {
+  try {
+    await rateLimit(`analytics-${bucket}:${hash(clientIp(req)).slice(0, 24)}`, max, windowSeconds);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const pending = new Set<Promise<unknown>>();
