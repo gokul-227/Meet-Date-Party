@@ -211,8 +211,8 @@ export function AdminCategories() {
   }
   return (
     <section>
-      <Head title="Categories" sub="Enable, disable and relabel taxonomy entries. Defaults come from the built-in taxonomy.">
-        <Can p="platform.manage"><button className="mdp-btn mdp-primary" disabled={busy} onClick={() => act("admin-v2/categories/seed", {}, "Defaults seeded (existing entries kept).")}>Seed defaults</button></Can>
+      <Head title="Categories" sub="Staff list of categories, with names, order and on/off. Members still see the built-in categories; changes here do not yet reach member screens.">
+        <Can p="platform.manage"><button className="mdp-btn mdp-primary" disabled={busy} onClick={() => act("admin-v2/categories/seed", {}, "Built-in categories added. Existing entries were kept.")}>Add built-in categories</button></Can>
       </Head>
       <Filter label="Kind" value={kind} options={[["EVENT", "Events"], ["VENUE", "Venues"], ["COMMUNITY", "Communities"], ["GENRE", "Music genres"]] as const} onChange={setKind} />
       {msg && <p role="status" className="adm-note">{msg}</p>}
@@ -223,14 +223,14 @@ export function AdminCategories() {
           act("admin-v2/categories", { kind, slug: form.slug, label: form.label, position: data?.rows.length ?? 0 }, "Category added.").then(saved => saved && setForm({ slug: "", label: "" }));
         }}
       >
-        <label>Slug<input required pattern="[A-Za-z0-9_-]+" maxLength={40} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} /></label>
-        <label>Label<input required maxLength={80} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
+        <label>Short code (letters, digits, - or _)<input required pattern="[A-Za-z0-9_-]+" maxLength={40} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} /></label>
+        <label>Name<input required maxLength={80} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
         <button className="mdp-btn mdp-primary" disabled={busy}>Add {kind.toLowerCase()} category</button>
       </form>}
-      <Table caption="Categories" filterBy="Enabled" head={["Slug", "Label", "Order", "Enabled"]}>
+      <Table caption="Categories" filterBy="Enabled" head={["Short code", "Name", "Order", "Enabled"]}>
         {loading || error || !data?.rows.length ? <tr><td colSpan={4}>
           {loading ? <Loading/> : error ? <Failure error={error} retry={reload}/> :
-            <Empty>No {kind.toLowerCase()} categories yet.{edit && " Add one above or choose Seed defaults."}</Empty>}
+            <Empty title={`No ${kind === "GENRE" ? "music genre" : kind.toLowerCase()} categories yet`}>{edit && "Add one above, or choose Add built-in categories to start from the standard list."}</Empty>}
         </td></tr> : data.rows.map(c=>(
             <tr key={c.id}>
               <td><code>{c.slug}</code></td>

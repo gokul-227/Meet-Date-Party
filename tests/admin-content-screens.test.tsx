@@ -32,3 +32,13 @@ describe("content screens", () => {
     expect(html).not.toContain('td class="adm-clip"');
   });
 });
+
+describe("event decisions", () => {
+  it("offers only publish or reject for a submission, and hide or feature once live", async () => {
+    const { eventActions } = await import("@/components/admin/listings");
+    const keys = (status: string, visibility = "PUBLIC", tags: string[] = []) => eventActions({ status, visibility, tags } as never).map((a) => a.key);
+    expect(keys("PENDING_REVIEW")).toEqual(["publish", "reject"]);
+    expect(keys("PUBLISHED")).toEqual(["cancel", "hide", "feature"]);
+    expect(keys("PENDING_REVIEW", "UNLISTED", ["featured"])).toEqual(["publish", "reject", "unhide", "unfeature"]);
+  });
+});
