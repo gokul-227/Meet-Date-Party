@@ -1,0 +1,47 @@
+[
+  {
+    "name": "Developer Week",
+    "url": "https://www.developerweek.com",
+    "city": "Santa Clara, CA",
+    "country": "U.S.A.",
+    "startDate": "2027-02-09",
+    "endDate": "2027-02-11",
+    "online": false
+  },
+  {
+    "name": "Webdevcon",
+    "url": "https://webdevcon.nl",
+    "city": "Amsterdam",
+    "country": "Netherlands",
+    "startDate": "2027-03-16",
+    "endDate": "2027-03-19",
+    "online": false
+  },
+  {
+    "name": "GENAIX: Global Generative & Agentic AI Summit",
+    "url": "https://genaixworld.com",
+    "city": "Singapore",
+    "country": "Singapore",
+    "startDate": "2027-04-15",
+    "endDate": "2027-04-16",
+    "online": false
+  },
+  {
+    "name": "Devworld Conference",
+    "url": "https://www.devworldconference.com",
+    "city": "Amsterdam",
+    "country": "Netherlands",
+    "startDate": "2027-06-03",
+    "endDate": "2027-06-04",
+    "online": true
+  },
+  {
+    "name": "International Conference on Robotics, Artificial Intelligence and Autonomous Systems",
+    "url": "https://icraias2027.com",
+    "city": "Singapore",
+    "country": "Singapore",
+    "startDate": "2027-06-09",
+    "endDate": "2027-06-11",
+    "online": false
+  }
+]
