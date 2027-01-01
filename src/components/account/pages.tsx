@@ -185,7 +185,7 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
 const STUDIO_PAGES: Record<string, [title: string, sub: string, icon: ReactNode]> = {
   dashboard: ["Dashboard", "Your posts, subscribers and earnings at a glance.", <LayoutDashboard key="i" size={24} />],
   posts: ["Your posts", "Everything you have published, newest first.", <FileText key="i" size={24} />],
-  "posts/new": ["New post", "Share something with your followers and subscribers.", <PenSquare key="i" size={24} />],
+  "posts/new": ["New post", "Share something with everyone here.", <PenSquare key="i" size={24} />],
   subscribers: ["Subscribers", "People who support you every month.", <Users key="i" size={24} />],
   earnings: ["Earnings", "Payments from your subscribers.", <DollarSign key="i" size={24} />],
   analytics: ["Analytics", "How people respond to your posts.", <BarChart3 key="i" size={24} />],
@@ -196,8 +196,8 @@ const STUDIO_PAGES: Record<string, [title: string, sub: string, icon: ReactNode]
 export function StudioHead({ route, creator = true }: { route: string; creator?: boolean }) {
   const current = route.replace(/^\/creator\/?/, "") || "dashboard";
   if (current === "messages") return null;
-  if (!creator)
-    return <PageHead icon={<Sparkles size={24} />} title="Become a creator" sub="Set up your page. You can start posting as soon as it is saved." />;
+  if (!creator && !current.startsWith("posts"))
+    return <PageHead icon={<Sparkles size={24} />} title="Become a creator" sub="Your own public page, with followers and subscribers. You do not need it to post." />;
   const [title, sub, icon] = STUDIO_PAGES[current] ?? STUDIO_PAGES.dashboard;
   return (
     <PageHead

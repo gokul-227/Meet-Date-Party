@@ -151,7 +151,7 @@ const MENU_GROUPS: { title: string; rows: Row[] }[] = [
 ];
 
 /** The Create list: the same choices as the phone's "+" button, plus importing many events. */
-export function createChoices(isCreator: boolean): Row[] {
+export function createChoices(): Row[] {
   return [
     { label: "Event", href: "/events/new", icon: CalendarPlus, hint: "One event, free to list" },
     { label: "Many events", href: "/events/import", icon: FileUp, hint: "Connect a calendar, upload a file or paste a table" },
@@ -160,7 +160,7 @@ export function createChoices(isCreator: boolean): Row[] {
     { label: "Place", href: "/venues/new", icon: MapPinPlus, hint: "Add or claim a venue" },
     { label: "Organiser page", href: "/organizers", icon: Store },
     { label: "Story", href: "/home#stories", icon: Clock3 },
-    { label: "Post", href: isCreator ? "/creator/posts/new" : "/creator/settings", icon: PenSquare, hint: isCreator ? undefined : "Turn on your creator page first" },
+    { label: "Post", href: "/creator/posts/new", icon: PenSquare, hint: "Text, photos or a video" },
   ];
 }
 
@@ -201,7 +201,7 @@ export function MenuPopover({ isCreator }: { isCreator: boolean }) {
             </div>
             <section className="mdp-pop__card mdp-pop__create" aria-label="Create">
               <h3>Create</h3>
-              {createChoices(isCreator).map((r) => (
+              {createChoices().map((r) => (
                 <RowLink key={r.href} r={r} />
               ))}
             </section>

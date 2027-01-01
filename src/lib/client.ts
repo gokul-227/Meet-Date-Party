@@ -56,7 +56,7 @@ export async function api<T = unknown>(
       v && typeof v === "object" && "error" in v && typeof (v as { error?: unknown }).error === "string"
         ? (v as { error: string }).error
         : "";
-    throw Object.assign(Error(serverError || fallbackMessage(r.status)), { status: r.status });
+    throw Object.assign(Error(serverError || fallbackMessage(r.status)), { status: r.status, data: v });
   }
   // A JSON `null` is an answer ("me" for signed-out visitors); only an empty or broken body is an error.
   if (!parsed) {

@@ -4,7 +4,7 @@ import { assertAllowedText } from "@/lib/discovery/admin-moderation";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import {
+import { rateLimit,
   assert,
   HttpError,
   requireUser,
@@ -177,7 +177,8 @@ export async function accountRoutes({ req, route }: ApiCall, user: Awaited<Retur
     const file = form.get("file");
     assert(file instanceof File, 400, "Choose a file.");
     const purpose = String(form.get("purpose") ?? "post");
-    if (purpose === "post" || purpose === "cover") await requireCreator();
+    if (purpose === "cover") await requireCreator();
+    await rateLimit("upload:" + user.id, 100, 3600, "You have uploaded a lot of files. Try again in an hour.");
     const media = await storeMedia(user, file, purpose);
     return NextResponse.json(
       { id: media.id, mime: media.mime },

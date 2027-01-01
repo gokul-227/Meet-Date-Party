@@ -10,6 +10,7 @@ import { stripeTestKey } from "../../modules/dating/src/server/launch";
 // missing there.
 import type { Prisma, Role, User } from "@prisma/client";
 import { db } from "@/lib/db";
+import { liftSuspensions, recordSuspension } from "@/lib/suspensions";
 import { audit } from "@/lib/security";
 import { notifySecurity } from "@/lib/slack";
 import { collectDigest, formatDigest } from "@/lib/slack-digest";
@@ -190,7 +191,11 @@ command("users suspend", "<id|email> [reason]", "Suspend and sign out", async (c
   const u = await findUser(a[0]!);
   notSelf(c, u);
   if (u.role === "ADMIN") throw new UsageError("Demote an admin before suspending it.");
-  await db.$transaction([db.user.update({ where: { id: u.id }, data: { suspended: true } }), db.session.deleteMany({ where: { userId: u.id } })]);
+  await db.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: u.id }, data: { suspended: true } });
+    await tx.session.deleteMany({ where: { userId: u.id } });
+    await recordSuspension(tx, u.id, a.slice(1).join(" "), c.user.id);
+  });
   await audit(c.user.id, "admin.user.suspend", u.id, via(reasonOf(a, 1)));
   notifySecurity("Account suspended (sessions revoked)", { user: u.id, by: `@${c.user.username}`, via: "slack" });
   return `:no_entry: @${u.username} suspended and signed out.`;
@@ -198,7 +203,10 @@ command("users suspend", "<id|email> [reason]", "Suspend and sign out", async (c
 
 command("users unsuspend", "<id|email> [reason]", "Reactivate an account", async (c, a) => {
   const u = await findUser(a[0]!);
-  await db.user.update({ where: { id: u.id }, data: { suspended: false } });
+  await db.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: u.id }, data: { suspended: false } });
+    await liftSuspensions(tx, u.id);
+  });
   await audit(c.user.id, "admin.user.unsuspend", u.id, via(reasonOf(a, 1)));
   return `:white_check_mark: @${u.username} reactivated.`;
 }, { minArgs: 1 });
@@ -268,7 +276,7 @@ command("reports resolve", "<id> <NONE|REMOVE_CONTENT|SUSPEND_USER> [note]", "Re
       if (!owner) throw new UsageError("No owner to suspend for this target.");
       const ou = await db.user.findUnique({ where: { id: owner }, select: { role: true } });
       if (ou?.role === "ADMIN") throw new UsageError("Administrators cannot be suspended here.");
-      await removeTarget("USER", owner);
+      await removeTarget("USER", owner, { reason: a.slice(2).join(" "), actorId: c.user.id });
       await audit(c.user.id, "admin.user.suspend", owner, via(`report ${r.id}`));
     }
   }

@@ -38,6 +38,7 @@ import {
   WorkOSError,
 } from "@/lib/workos";
 import { linkWorkOSUser } from "@/lib/workos-link";
+import { appealSuspension, suspendedError } from "@/lib/suspensions";
 import { json, username, type ApiCall } from "./shared";
 
 export async function signInRoutes({ req, route }: ApiCall): Promise<Response | undefined> {
@@ -114,6 +115,15 @@ export async function signInRoutes({ req, route }: ApiCall): Promise<Response | 
       expiresIn: CODE_TTL_MINUTES * 60,
     });
   }
+  if (route === "auth/suspension/appeal") {
+    // The token comes from a just-verified email code, so a suspended member can appeal without a session.
+    await rateLimit("suspension-appeal:" + clientIp(req), 20, 3600);
+    const { token, message } = z
+      .object({ token: z.string().max(300), message: z.string().trim().min(10, "Tell us in a few words why you disagree.").max(2000) })
+      .parse(await json(req));
+    await appealSuspension(token, message);
+    return NextResponse.json({ ok: true });
+  }
   if (route === "auth/code/verify") {
     const data = z
       .object({
@@ -151,7 +161,7 @@ export async function signInRoutes({ req, route }: ApiCall): Promise<Response | 
       assert(existing || !isAdminHostRequest(req), 403, "There is no staff account for this email.");
       // Magic Auth proves the address: link by verified email (roles such as ADMIN are kept).
       ({ user, created } = await linkWorkOSUser(db, { ...wu, emailVerified: true }));
-      assert(!user.suspended, 403, "This account is suspended.");
+      if (user.suspended) throw await suspendedError(user.id);
       if (!user.emailVerifiedAt)
         user = await db.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
     } else {

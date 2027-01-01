@@ -25,17 +25,14 @@ it("opens menu, messages and notifications as popovers with a See all link", () 
 });
 
 it("links importing many events from the Create list", () => {
-  const choices = createChoices(false).map((c) => c.href);
+  const choices = createChoices().map((c) => c.href);
   expect(choices).toContain("/events/import");
   expect(choices).toContain("/events/new");
   expect(choices[1]).toBe("/events/import");
 });
 
-it("sends non-creators who pick Post to the creator page, named as such", () => {
-  const post = createChoices(false).find((c) => c.label === "Post")!;
-  expect(post.href).toBe("/creator/settings");
-  expect(post.hint).toMatch(/creator page/);
-  expect(createChoices(true).find((c) => c.label === "Post")!.href).toBe("/creator/posts/new");
+it("opens the post form for every member, without a creator page", () => {
+  expect(createChoices().find((c) => c.label === "Post")!.href).toBe("/creator/posts/new");
 });
 
 it("keeps the city picker reachable without the old top-bar chip", () => {

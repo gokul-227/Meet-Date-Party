@@ -39,12 +39,6 @@ function visibleAuthorWhere(user: User | null): Prisma.UserWhereInput {
           ...(user ? [{ id: user.id }, entitlement] : []),
         ],
       },
-      {
-        OR: [
-          { role: { in: ["CREATOR", "ADMIN"] } },
-          ...(user ? [{ id: user.id }, entitlement] : []),
-        ],
-      },
     ],
   };
 }
@@ -59,6 +53,8 @@ export async function creatorCards(
     where: {
       user: {
         ...visibleAuthorWhere(user),
+        // Any member can post; only creators have a page.
+        role: { in: ["CREATOR", "ADMIN"] },
         ...(exactUsername
           ? { username: exactUsername }
           : {
@@ -160,7 +156,7 @@ export async function feed(
   const posts = await db.post.findMany({
     where,
     include: {
-      author: { select: { ...authorSelect, audience: {
+      author: { select: { ...authorSelect, role: true, audience: {
         where: { subscriberId: user?.id ?? "" }, select: { status: true, currentPeriodEnd: true, priceCents: true },
       } } },
       purchases: { where: { userId: user?.id ?? "" }, select: { status: true } },
@@ -184,7 +180,8 @@ export async function feed(
   const more = posts.length > 10;
   const shown = posts.slice(0, 10);
   const items = shown.map((p) => {
-      const { audience, ...author } = p.author;
+      const { audience, role, ...rest } = p.author;
+      const author = { ...rest, hasPage: !!rest.creator && role !== "SUBSCRIBER" };
       const canAccess = listedPostAccess(p, user, audience[0] ?? null, p.purchases[0]?.status ?? null);
       const explicit = isExplicit(p);
       const ageGated = explicit && !explicitVisible(p, user, !!options.adult);

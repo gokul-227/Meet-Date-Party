@@ -4,6 +4,8 @@ export interface Identity {
   name: string;
   username: string;
   avatarId: string | null;
+  /** Has a public creator page to link to. */
+  hasPage?: boolean;
 }
 export interface Creator extends Identity {
   sandboxCheckout?: boolean;

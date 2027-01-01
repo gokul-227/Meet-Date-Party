@@ -133,6 +133,7 @@ model User {
   suspendedBeforeDeletion Boolean @default(false)
   // Purge done but the dating side could not be marked yet; retried by purgeDueAccounts.
   datingPurgePending      Boolean @default(false)
+  suspensions Suspension[]
 
   @@index([deletionScheduledFor])
 }
@@ -477,6 +478,26 @@ model Notification {
 
   @@index([userId, readAt, createdAt])
   @@index([createdAt])
+}
+
+/// One suspension of a member: the reason they are shown, and their one appeal against it.
+model Suspension {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reason       String    @default("")
+  actorId      String?
+  createdAt    DateTime  @default(now())
+  liftedAt     DateTime?
+  appeal       String?
+  appealedAt   DateTime?
+  reviewerId   String?
+  decision     String?
+  decisionNote String    @default("")
+  decidedAt    DateTime?
+
+  @@index([userId, createdAt])
+  @@index([decision, appealedAt])
 }
 
 model ReportAppeal {

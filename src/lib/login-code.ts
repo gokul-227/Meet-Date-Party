@@ -3,6 +3,7 @@ import { randomInt, timingSafeEqual } from "node:crypto";
 import { db } from "./db";
 import { assert, hash, HttpError } from "./security";
 import { uniqueUsername } from "./oauth";
+import { suspendedError } from "./suspensions";
 
 export const CODE_TTL_MINUTES = 10;
 export const CODE_MAX_ATTEMPTS = 5;
@@ -138,7 +139,7 @@ export async function userForVerifiedEmail(email: string) {
       403,
       "This account is scheduled for deletion. To cancel, restore it at /account/restore.",
     );
-    assert(!existing.suspended, 403, "This account is suspended.");
+    if (existing.suspended) throw await suspendedError(existing.id);
     const user = existing.emailVerifiedAt
       ? existing
       : await db.user.update({ where: { id: existing.id }, data: { emailVerifiedAt: new Date() } });

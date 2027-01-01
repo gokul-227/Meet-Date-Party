@@ -81,7 +81,8 @@ export default function CommunityGuidelinesPage() {
         Content that is illegal or puts someone at risk is removed, and where the law requires it we report it to the
         authorities. Where reasonable we tell you why and give you the chance to respond.
       </p>
-      <p>If you think we got it wrong, email {mail} and explain why. You can contest any moderation decision this way.</p>
+      <p>If your account is suspended, sign in with an email code to see the reason and send an appeal. A person reads every appeal.</p>
+      <p>If you think we got something else wrong, email {mail} and explain why. You can contest any moderation decision this way.</p>
     </LegalArticle>
   );
 }

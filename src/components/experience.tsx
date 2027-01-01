@@ -133,6 +133,7 @@ export default function Experience({
     }
   }, [route, me?.id, me?.settings?.measureReturns]);
   const auth = AUTH_ROUTES.includes(route);
+  const isCreator = me?.role === "CREATOR" || me?.role === "ADMIN";
   // Account pages render their own header card and loading state (components/account).
   const accountPage =
     auth ||
@@ -400,7 +401,7 @@ export default function Experience({
           <FeedPost
             key={p.id}
             author={p.author}
-            authorHref={"/" + p.author.username}
+            authorHref={p.author.hasPage ? "/" + p.author.username : undefined}
             meta={
               <>
                 <time suppressHydrationWarning dateTime={String(p.createdAt)} title={new Date(p.createdAt).toLocaleString("en-GB", { timeZone: "UTC" })}>
@@ -454,10 +455,11 @@ export default function Experience({
             liked={p.liked}
             onLike={() => (me ? toggleLike(p) : router.push("/login"))}
             onComment={loadComments}
-            onShare={async () => {
+            // Only creators have a public page to link to.
+            onShare={p.author.hasPage ? async () => {
               const r = await shareLink("/" + p.author.username + "/posts", p.author.name);
               if (r === "copied") toast("Link copied to clipboard.", "success");
-            }}
+            } : undefined}
             menu={me ? menu : undefined}
           >
             {comments[p.id] && (
@@ -468,7 +470,7 @@ export default function Experience({
                     <UIAvatar user={c.author} size={32} />
                     <div>
                       <div className="post-comment__bubble">
-                        <Link href={"/" + c.author.username}>{c.author.name}</Link>
+                        {c.author.hasPage ? <Link href={"/" + c.author.username}>{c.author.name}</Link> : <b>{c.author.name}</b>}
                         {c.body}
                       </div>
                       <time className="post-comment__time" dateTime={String(c.createdAt)}>
@@ -643,7 +645,7 @@ export default function Experience({
           {!me && <Link href="/login"> Sign in</Link>}
         </div>
       )}
-      {(route === "/creator" || route.startsWith("/creator/")) && <StudioHead route={route} creator={me?.role === "CREATOR" || me?.role === "ADMIN"} />}
+      {(route === "/creator" || route.startsWith("/creator/")) && <StudioHead route={route} creator={isCreator} />}
       {(route === "/explore" || route === "/creators") && (!error || creators.length > 0) && (
         <CreatorsPage creators={creators} loading={busy} explore={route === "/explore"} />
       )}
@@ -666,17 +668,15 @@ export default function Experience({
             id="composer"
             user={me}
             prompt={
-              me.role === "CREATOR" || me.role === "ADMIN"
-                ? `What's on your mind, ${me.name.split(" ")[0]}?`
-                : `Share posts and photos, ${me.name.split(" ")[0]}? Turn on your creator page`
+              `What's on your mind, ${me.name.split(" ")[0]}?`
             }
-            href={me.role === "CREATOR" || me.role === "ADMIN" ? "/creator/posts/new" : "/creator/settings"}
+            href="/creator/posts/new"
             actions={[
               {
                 label: "Photo/video",
                 icon: <ImageIcon size={24} />,
                 color: "var(--success)",
-                href: me.role === "CREATOR" || me.role === "ADMIN" ? "/creator/posts/new" : "/creator/settings",
+                href: "/creator/posts/new",
               },
               { label: "Event", icon: <CalendarDays size={24} />, color: "var(--warning)", href: "/events/new" },
               { label: "Go together", icon: <Handshake size={24} />, color: "var(--brand-text)", href: "/go-together/new" },
@@ -693,7 +693,7 @@ export default function Experience({
       )}
       {["/home", "/feed", "/creator/posts"].includes(route) && busy && !postsPage && <PostSkeleton count={2} />}
       {["/home", "/feed", "/creator/posts"].includes(route) && !busy && postsPage && postsPage.items.length === 0 && emptyFeed}
-      {route === "/creator/posts/new" && <Composer act={act} />}
+      {route === "/creator/posts/new" && <Composer act={act} creator={isCreator} />}
       {creator ? (
         <ProfilePage creator={creator} me={me} route={route} busy={busy} act={act}>
           {!busy && postsPage?.items.length === 0 && (
@@ -716,7 +716,7 @@ export default function Experience({
       )}
       {editing && (
         <Modal open onClose={() => setEditing(null)} title="Edit post">
-          <Composer key={editing.id} act={act} initial={editing} />
+          <Composer key={editing.id} act={act} initial={editing} creator={isCreator} />
         </Modal>
       )}
       {route === "/settings" && me && <SettingsPage me={me} act={act} setError={setError} />}

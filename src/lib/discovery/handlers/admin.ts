@@ -16,7 +16,10 @@ import { limitFor, screen } from "../admin-moderation";
 import { priorityTargets, reportTargets } from "@/lib/admin/report-targets";
 import { cityMinEvents } from "@/lib/seo";
 import { adminV2Permission, requirePermission } from "@/lib/admin/permissions";
+import { recordSuspension } from "@/lib/suspensions";
 
+/** Shown to the member when staff closed a report with a suspension and wrote no reason. */
+const REPORT_SUSPENSION = "We reviewed a report about your account or something you posted and decided it breaks our community guidelines.";
 export const REPORT_TARGETS = ["POST", "EVENT", "VENUE", "COMMUNITY", "USER", "OUTING", "STORY", "MESSAGE", "COMMENT"] as const;
 export type Target = (typeof REPORT_TARGETS)[number];
 const DAY = 86400000;
@@ -199,7 +202,7 @@ export async function targetOwner(type: Target, id: string): Promise<string | nu
   }
 }
 
-export async function removeTarget(type: Target, id: string) {
+export async function removeTarget(type: Target, id: string, suspension: { reason?: string; actorId?: string } = {}) {
   switch (type) {
     case "POST": await db.post.update({ where: { id }, data: { removed: true } }); break;
     case "EVENT": await db.event.update({ where: { id }, data: { status: "CANCELED", visibility: "UNLISTED" } }); break;
@@ -210,6 +213,7 @@ export async function removeTarget(type: Target, id: string) {
         const updated = await tx.user.updateMany({ where: { id, role: { not: "ADMIN" }, deletionRequestedAt: null }, data: { suspended: true } });
         assert(updated.count, 403, "This account cannot be suspended here.");
         await tx.session.deleteMany({ where: { userId: id } });
+        await recordSuspension(tx, id, suspension.reason || REPORT_SUSPENSION, suspension.actorId ?? null);
       });
       break;
     case "OUTING": await db.outing.update({ where: { id }, data: { status: "CANCELED" } }); break;
@@ -251,7 +255,7 @@ async function reports(ctx: Ctx, me: User, id?: string, action?: string) {
       assert(owner, 404, "No owner to suspend for this target.");
       const ownerUser = await db.user.findUnique({ where: { id: owner }, select: { role: true } });
       assert(ownerUser?.role !== "ADMIN", 403, "Administrators cannot be suspended here.");
-      await removeTarget("USER", owner);
+      await removeTarget("USER", owner, { reason: data.note, actorId: me.id });
       await audit(me.id, "admin.user.suspend", owner, `report ${r.id}`);
       notifySecurity("Account suspended (sessions revoked)", { user: owner, by: `@${me.username}`, via: `report ${r.id}` });
     }

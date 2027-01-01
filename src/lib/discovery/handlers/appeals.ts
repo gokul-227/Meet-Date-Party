@@ -1,17 +1,23 @@
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { assert } from "@/lib/security";
 import { requirePermission } from "@/lib/admin/permissions";
+import { decidesAlone, liftSuspensions, waitedLongEnough } from "@/lib/suspensions";
 import { body, ok, signedIn, type Handler } from "../http";
 
 const submission = z.object({
   reportId: z.string().min(1).max(100),
   reason: z.enum(["Missed context", "Incorrect outcome", "Safety concern"]),
 }).strict();
-const review = z.object({
-  reportId: z.string().min(1).max(100),
-  decision: z.enum(["UPHELD", "REOPENED"]),
-}).strict();
+const review = z.union([
+  z.object({ reportId: z.string().min(1).max(100), decision: z.enum(["UPHELD", "REOPENED"]) }).strict(),
+  z.object({
+    suspensionId: z.string().min(1).max(100),
+    decision: z.enum(["UPHELD", "LIFTED"]),
+    note: z.string().trim().max(500).default(""),
+  }).strict(),
+]);
 
 export const appealsHandler: Handler = async (ctx) => {
   const me = signedIn(ctx);
@@ -42,19 +48,59 @@ export const appealsHandler: Handler = async (ctx) => {
   }
   if (ctx.route !== "appeals/review") return null;
   requirePermission(me, "reports.manage");
-  const eligible = {
-    originalReviewerId: { not: me.id }, decision: null,
-    report: { reporterId: { not: me.id }, NOT: { reviewerId: me.id } },
+  // One staff member decides appeals alone. Once there is a second, they get first go at each one.
+  const alone = await decidesAlone(me);
+  const late = { lt: waitedLongEnough() };
+  const eligible: Prisma.ReportAppealWhereInput = {
+    decision: null, report: { reporterId: { not: me.id } },
+    ...(alone ? {} : { OR: [{ createdAt: late }, { originalReviewerId: { not: me.id }, report: { NOT: { reviewerId: me.id } } }] }),
+  };
+  const open: Prisma.SuspensionWhereInput = {
+    decision: null, liftedAt: null, userId: { not: me.id }, user: { suspended: true, deletedAt: null },
+    ...(alone ? {} : { OR: [{ appealedAt: late }, { actorId: null }, { actorId: { not: me.id } }] }),
   };
   if (ctx.method === "GET") {
-    return ok(await db.reportAppeal.findMany({
-      where: eligible, take: 50, orderBy: { createdAt: "asc" },
-      select: { reportId: true, reason: true, report: { select: {
-        reason: true, resolution: true, targetType: true, status: true,
-      } } },
-    }));
+    const [reports, suspensions] = await Promise.all([
+      db.reportAppeal.findMany({
+        where: eligible, take: 50, orderBy: { createdAt: "asc" },
+        select: { reportId: true, reason: true, originalReviewerId: true, report: { select: {
+          reason: true, resolution: true, targetType: true, status: true,
+        } } },
+      }),
+      db.suspension.findMany({
+        where: { ...open, appealedAt: { not: null } }, take: 50, orderBy: { appealedAt: "asc" },
+        select: { id: true, reason: true, appeal: true, appealedAt: true, createdAt: true, actorId: true, user: { select: { username: true } } },
+      }),
+    ]);
+    return ok({
+      reports: reports.map(({ originalReviewerId, ...r }) => ({ ...r, mine: originalReviewerId === me.id })),
+      suspensions: suspensions.map(({ actorId, ...r }) => ({ ...r, mine: actorId === me.id })),
+    });
   }
-  const { reportId, decision } = await body(ctx.req, review);
+  const input = await body(ctx.req, review);
+  if ("suspensionId" in input) {
+    requirePermission(me, "users.suspend");
+    const { suspensionId, decision, note } = input;
+    await db.$transaction(async tx => {
+      const claimed = await tx.suspension.updateMany({
+        where: { ...open, id: suspensionId, appealedAt: { not: null } },
+        data: { reviewerId: me.id, decision, decisionNote: note, decidedAt: new Date(), ...(decision === "LIFTED" ? { liftedAt: new Date() } : {}) },
+      });
+      assert(claimed.count, 403, "This appeal is unavailable for review.");
+      const { userId } = await tx.suspension.findUniqueOrThrow({ where: { id: suspensionId }, select: { userId: true } });
+      if (decision === "LIFTED") {
+        // While a deletion the member asked for is pending the account stays hidden; only the staff decision goes.
+        const u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { role: true, deletionRequestedAt: true } });
+        assert(u.role !== "ADMIN" || me.staffRole === "OWNER", 403, "Only an owner can change a staff suspension.");
+        await tx.user.update({ where: { id: userId, deletedAt: null }, data: u.deletionRequestedAt ? { suspendedBeforeDeletion: false } : { suspended: false } });
+        await liftSuspensions(tx, userId);
+        await tx.auditLog.create({ data: { actorId: me.id, action: "admin.user.unsuspend", targetId: userId, detail: "appeal accepted" } });
+      }
+      await tx.auditLog.create({ data: { actorId: me.id, action: "suspension.appeal." + decision, targetId: userId } });
+    });
+    return ok({ ok: true });
+  }
+  const { reportId, decision } = input;
   await db.$transaction(async tx => {
     // Claim and decide in one conditional write, even if two reviewers opened the queue.
     const claimed = await tx.reportAppeal.updateMany({

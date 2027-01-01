@@ -4,7 +4,7 @@ const EMAIL_CODE_TIP = "Please try again or sign in with an email code instead."
 export const OAUTH_ERRORS: Record<string, string> = {
   oauth_cancelled: `Sign-in was cancelled. You can try again or use an email code instead.`,
   oauth_suspended:
-    "This account is suspended or scheduled for deletion. If you asked to delete it, you can still restore it at /account/restore.",
+    "This account is suspended or scheduled for deletion. Sign in with an email code to see why and what you can do.",
   oauth_email_unverified:
     "An account with this email already exists. Sign in with an email code first; the provider did not verify this email.",
   oauth_email_missing: `Your provider did not share an email address. ${EMAIL_CODE_TIP}`,

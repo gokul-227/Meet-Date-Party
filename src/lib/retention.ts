@@ -24,7 +24,7 @@ export const SECURITY_AUDIT_PREFIXES = ["account.login.", "account.register.", "
 
 const anyPrefix = (prefixes: string[]): Prisma.AuditLogWhereInput => ({ OR: prefixes.map((p) => ({ action: { startsWith: p } })) });
 
-export type RetentionResult = { reports: number; staffAudit: number; securityLog: number; loginCodes: number; notifications: number; supportTickets: number };
+export type RetentionResult = { reports: number; suspensions: number; staffAudit: number; securityLog: number; loginCodes: number; notifications: number; supportTickets: number };
 
 type Rule = { key: keyof RetentionResult; ids: (before: Date, take: number) => Promise<string[]>; remove: (ids: string[]) => Promise<{ count: number }>; days: number };
 
@@ -35,6 +35,12 @@ const rules: Rule[] = [
     ids: async (before, take) =>
       (await db.report.findMany({ where: { status: { not: "OPEN" }, NOT: { appeal: { is: { decision: null } } }, updatedAt: { lt: before } }, select: { id: true }, take })).map((r) => r.id),
     remove: (ids) => db.report.deleteMany({ where: { id: { in: ids }, status: { not: "OPEN" }, NOT: { appeal: { is: { decision: null } } } } }),
+  },
+  {
+    key: "suspensions",
+    days: RETENTION_DAYS.reports,
+    ids: async (before, take) => (await db.suspension.findMany({ where: { liftedAt: { lt: before } }, select: { id: true }, take })).map((r) => r.id),
+    remove: (ids) => db.suspension.deleteMany({ where: { id: { in: ids } } }),
   },
   {
     key: "staffAudit",
@@ -76,7 +82,7 @@ export async function applyRetention(opts: { now?: Date; batch?: number; maxBatc
   const now = (opts.now ?? new Date()).getTime();
   const batch = opts.batch ?? 500;
   const maxBatches = opts.maxBatches ?? 200;
-  const out: RetentionResult = { reports: 0, staffAudit: 0, securityLog: 0, loginCodes: 0, notifications: 0, supportTickets: 0 };
+  const out: RetentionResult = { reports: 0, suspensions: 0, staffAudit: 0, securityLog: 0, loginCodes: 0, notifications: 0, supportTickets: 0 };
   for (const rule of rules) {
     const before = new Date(now - rule.days * DAY);
     for (let i = 0; i < maxBatches; i++) {

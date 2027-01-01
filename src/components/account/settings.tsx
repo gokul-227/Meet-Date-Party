@@ -260,7 +260,7 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
     <>
       <PageHead icon={<Settings size={24} />} title="Settings" sub={"Signed in as " + me.email} />
       <div className="set-main">
-        <Section id="appeals" title="Report decisions" hint="Your 50 most recent report decisions. A different moderator reviews each appeal.">
+        <Section id="appeals" title="Report decisions" hint="Your 50 most recent report decisions. A person looks at every appeal, and a second moderator where there is one.">
           <Appeals key={me.id} />
         </Section>
         <PreferencesForm key={JSON.stringify(prefsOf(me))} me={me} act={act} blocked={<BlockedPeople />} />

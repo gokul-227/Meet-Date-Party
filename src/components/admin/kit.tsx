@@ -241,7 +241,7 @@ export function RowActions({ base, need, actions, onDone }: { base: string; need
           }
         >
           <label className="adm-field">
-            Reason (may be shared with the member)
+            Reason (may be shared with the member, so do not name who reported them)
             <textarea required value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
           </label>
           {err && (

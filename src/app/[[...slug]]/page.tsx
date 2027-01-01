@@ -356,7 +356,8 @@ export default async function Page({
     if (!user) redirect(loginRedirect(route));
     if (
       creatorRoutes.has(route) &&
-      route !== "/creator/settings" &&
+      // Posting is for every member; the rest of the studio is for people with a creator page.
+      !["/creator/settings", "/creator/posts", "/creator/posts/new"].includes(route) &&
       user.role !== "CREATOR" &&
       user.role !== "ADMIN"
     )

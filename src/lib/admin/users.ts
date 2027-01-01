@@ -8,6 +8,7 @@ import { purgeUser } from "@/lib/account/deletion";
 import { datingAgeLock, liftDatingAgeLock } from "@/lib/account/dating";
 import { type Actor, audited, ci, notSelf, paged, paging, writeAudit } from "./core";
 import type { StaffRole } from "./permissions";
+import { liftSuspensions, recordSuspension } from "@/lib/suspensions";
 
 export const userFilter = z.object({
   q: z.string().max(100).optional(),
@@ -129,7 +130,10 @@ export async function setSuspended(actor: Actor, id: string, suspended: boolean,
       where: { id, role: u.role, deletedAt: null, deletionRequestedAt: u.deletionRequestedAt },
       data: u.deletionRequestedAt && !u.deletedAt ? { suspended: true, suspendedBeforeDeletion: suspended } : { suspended },
     });
-    if (suspended) await tx.session.deleteMany({ where: { userId: id } });
+    if (suspended) {
+      await tx.session.deleteMany({ where: { userId: id } });
+      if (!u.suspended || u.deletionRequestedAt) await recordSuspension(tx, id, reason.replace(/^\[bulk\] /, ""), actor.id);
+    } else await liftSuspensions(tx, id);
   }, `@${u.username} ${reason}`.trim());
   if (suspended) notifySecurity("Account suspended (sessions revoked)", { user: u.id, by: `@${actor.username}`, via });
   return { ok: true };

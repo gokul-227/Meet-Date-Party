@@ -9,6 +9,7 @@ export const ANONYMOUS_MUTATIONS = new Set([
   "auth/reset",
   "auth/logout",
   "auth/verify",
+  "auth/suspension/appeal", // needs the short-lived token a verified email code returns
   "auth/oauth/complete", // pending (not yet confirmed) accounts; checked with pendingViewer()
   "contact",
   "gate-events",

@@ -135,8 +135,7 @@ export async function getRoutes({ path, route, url }: ApiCall): Promise<Response
       403,
       "Sign in and confirm you are 18+ to view this post.",
     );
-    return NextResponse.json(
-      await db.comment.findMany({
+    const rows = await db.comment.findMany({
         where: { postId: p.id, author: visiblePeer(user?.id) },
         include: {
           author: {
@@ -145,12 +144,19 @@ export async function getRoutes({ path, route, url }: ApiCall): Promise<Response
               name: true,
               username: true,
               avatarId: true,
+              role: true,
+              creator: { select: { id: true } },
             },
           },
         },
         take: 100,
         orderBy: { createdAt: "asc" },
-      }),
+      });
+    return NextResponse.json(
+      rows.map(({ author: { role, creator, ...author }, ...c }) => ({
+        ...c,
+        author: { ...author, hasPage: !!creator && role !== "SUBSCRIBER" },
+      })),
     );
   }
 }

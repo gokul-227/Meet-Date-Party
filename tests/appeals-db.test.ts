@@ -17,7 +17,7 @@ it.runIf(process.env.DATABASE_URL)("deduplicates appeals, separates reviewers an
     const username = prefix + suffix;
     return db.user.create({ data: {
       username, name: username, email: username + "@example.invalid",
-      role: suffix === "member" ? "SUBSCRIBER" : "ADMIN",
+      emailVerifiedAt: new Date(), role: suffix === "member" ? "SUBSCRIBER" : "ADMIN",
     } });
   };
   const [member, first, second] = await Promise.all(["member", "first", "second"].map(create));
@@ -34,16 +34,19 @@ it.runIf(process.env.DATABASE_URL)("deduplicates appeals, separates reviewers an
     const decision = { reportId, decision: "REOPENED" };
     await expect(call(member, route)).rejects.toMatchObject({ status: 403 });
     await expect(call({ ...second, staffRole: "SUPPORT" }, route)).rejects.toMatchObject({ status: 403 });
-    expect(await call(first, route)).not.toContainEqual(expect.objectContaining({ reportId }));
+    expect((await call(first, route)).reports).not.toContainEqual(expect.objectContaining({ reportId }));
     await expect(call(first, route, decision)).rejects.toMatchObject({ status: 403 });
-    expect(await call(second, route)).toContainEqual(expect.objectContaining({ reportId }));
+    expect((await call(second, route)).reports).toContainEqual(expect.objectContaining({ reportId }));
     await call(second, route, decision);
     await expect(call(second, route, decision)).rejects.toMatchObject({ status: 403 });
     expect(await db.report.findUnique({ where: { id: reportId }, include: { appeal: true } })).toMatchObject({
       status: "OPEN", appeal: { reviewerId: second.id, decision: "REOPENED" },
     });
+    // Nobody else picked it up in time: the person who decided may review it.
+    await db.reportAppeal.update({ where: { reportId }, data: { decision: null, reviewerId: null, decidedAt: null, createdAt: new Date(Date.now() - 8 * 86_400_000) } });
+    await call(first, route, { reportId, decision: "UPHELD" });
     const logs = await db.auditLog.findMany({ where: { targetId: reportId } });
-    expect(logs).toHaveLength(2);
+    expect(logs).toHaveLength(3);
     expect(logs.every(log => !log.detail)).toBe(true);
   } finally {
     await db.auditLog.deleteMany({ where: { targetId: reportId } });

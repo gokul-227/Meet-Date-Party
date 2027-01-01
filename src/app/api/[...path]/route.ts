@@ -78,7 +78,7 @@ async function handler(
       slack.notifyVerifyFailed(error.message);
     if (error instanceof HttpError)
       return NextResponse.json(
-        { error: error.message },
+        { ...error.details, error: error.message },
         { status: error.status },
       );
     if (error instanceof z.ZodError) {

@@ -12,6 +12,8 @@ export class HttpError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** Extra fields for the JSON answer, next to `error`. */
+    public details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -201,28 +203,6 @@ export async function canRead(
     if (!(await canReadPpvOrTier(postId, user))) return false;
   }
   if (!(await canViewProfile(authorId, user))) return false;
-  if (user?.id !== authorId && user?.role !== "ADMIN") {
-    const author = await db.user.findUnique({
-      where: { id: authorId },
-      select: { role: true },
-    });
-    if (!author) return false;
-    if (
-      !["CREATOR", "ADMIN"].includes(author.role) &&
-      (!user ||
-        !activeSubscription(
-          await db.subscription.findUnique({
-            where: {
-              subscriberId_creatorId: {
-                subscriberId: user.id,
-                creatorId: authorId,
-              },
-            },
-          }),
-        ))
-    )
-      return false;
-  }
   if (
     user?.id === authorId ||
     user?.role === "ADMIN" ||
@@ -255,6 +235,14 @@ export function creatorApproved(
   if (!creator || !user || user.suspended || !user.ageConfirmedAt) return false;
   if (creator.verification === "APPROVED") return true;
   return !manual && creator.verification !== "REJECTED";
+}
+/** 18+ posts stay closed in production until the safety work behind them is signed off. */
+export function requireAdultContentOpen() {
+  assert(
+    process.env.NODE_ENV !== "production" || process.env.PRODUCTION_SAFETY_APPROVED === "true",
+    503,
+    "18+ posts are not available yet. Publish it without the 18+ mark.",
+  );
 }
 /**
  * Production gate for creator publishing and monetization (owner decisions 2026-12-04 and 2026-12-05):

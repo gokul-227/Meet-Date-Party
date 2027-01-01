@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   LogOut,
   PanelTop,
+  PenSquare,
   Sparkles,
   CalendarDays,
   Music2,
@@ -234,6 +235,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
   };
   const shortcuts: Dest[] = [
     { label: "Invite friends", href: "/invite", icon: UserPlus },
+    ...(isCreator ? [] : [{ label: "Your posts", href: "/creator/posts", icon: PenSquare }]),
     { label: isCreator ? "Creator studio" : "Become a creator", href: isCreator ? "/creator/dashboard" : "/creator/settings", icon: PanelTop },
     { label: "Dating membership", href: "/dating/plans", icon: Sparkles },
     { label: "Safety center", href: "/dating/safety", icon: ShieldCheck },
@@ -298,7 +300,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
         <div className="mdp-topbar__right">
           {(user || !authPending) && (
             <span className="mdp-phone-only">
-              <CreateMenu isCreator={isCreator} signedIn={!!user} />
+              <CreateMenu signedIn={!!user} />
             </span>
           )}
           {/* Computers: the menu grid opens everything plus a Create list; signed-out visitors get it too. */}

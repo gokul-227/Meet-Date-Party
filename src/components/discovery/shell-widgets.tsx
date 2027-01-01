@@ -152,7 +152,7 @@ export function CitySelector() {
   );
 }
 
-export function CreateMenu({ isCreator, signedIn }: { isCreator: boolean; signedIn: boolean }) {
+export function CreateMenu({ signedIn }: { signedIn: boolean }) {
   if (!signedIn)
     return (
       <GateButton action="create" title="Sign up to create events, outings and posts" className="mdp-round mdp-compose-shortcut">
@@ -161,7 +161,7 @@ export function CreateMenu({ isCreator, signedIn }: { isCreator: boolean; signed
       </GateButton>
     );
   const items: [string, string, typeof Plus][] = [
-    ["Post", isCreator ? "/creator/posts/new" : "/creator/settings", PenSquare],
+    ["Post", "/creator/posts/new", PenSquare],
     ["Story", "/home#stories", Clock3],
     ["Event", "/events/new", CalendarPlus],
     ["Outing (go together)", "/go-together/new", Handshake],

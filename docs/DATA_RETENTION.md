@@ -7,6 +7,7 @@ section 5). Change the code, this page and the policy together.
 | --- | --- | --- |
 | Deleted accounts | 30-day grace period, then purged | `src/lib/account/deletion.ts` (`purgeDueAccounts`), dating `modules/dating/src/server/purge.ts` |
 | Safety reports (`Report`, dating `reports`) | 2 years after the report is handled; open reports are kept until handled | `src/lib/retention.ts`, `modules/dating/src/server/retention.ts` |
+| Suspensions: the reason shown to the member and their appeal (`Suspension`) | 2 years after the suspension is lifted; kept while it lasts, deleted with the account | `src/lib/retention.ts`, `src/lib/account/deletion.ts` |
 | Moderation records (dating `moderation_actions`) | 2 years | `modules/dating/src/server/retention.ts` |
 | Staff audit log (`AuditLog` actions `admin.*` and `slack.*`; dating `audit_events` staff decisions: `moderation.*`, `photo.*`, `report.*`, `verification.*` except `verification.request`) | 3 years | both retention modules |
 | Security and sign-in log (`AuditLog` actions `account.login.*`, `account.register.*`, `account.oauth_*`, `account.workos_*`, `auth.*`) and one-time sign-in codes (`LoginCode`) | 1 year | `src/lib/retention.ts` |

@@ -9,6 +9,7 @@ import { ArrowLeft, Mail } from "lucide-react";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/client";
 import { captureRef, carryRef } from "@/lib/invites";
+import { SuspendedNotice, type SuspensionNotice } from "./suspended-notice";
 import "./account.css";
 
 export function ProviderIcon({ id }: { id: string }) {
@@ -72,6 +73,7 @@ export function CodeSignIn({
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [suspension, setSuspension] = useState<SuspensionNotice | null>(null);
   const [statusMsg, setStatusMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [resendAt, setResendAt] = useState(0);
@@ -141,12 +143,15 @@ export function CodeSignIn({
       router.push(target);
       router.refresh();
     } catch (e) {
+      const notice = (e as { data?: { suspension?: SuspensionNotice } }).data?.suspension;
+      if (notice) return setSuspension(notice);
       setError((e as Error).message || "That code didn't work. Please check it or request a new one.");
       setCode("");
       setBusy(false);
     }
   }
 
+  if (suspension) return <SuspendedNotice notice={suspension} />;
   return (
     <div className="acc-code">
       {shownError && (

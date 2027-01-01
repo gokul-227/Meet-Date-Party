@@ -87,7 +87,7 @@ describe("private creator access", () => {
     });
     expect(await canRead("creator", "SUBSCRIBERS", actor)).toBe(true);
   });
-  it("does not publish posts from suspended or demoted creators", async () => {
+  it("hides posts of suspended members, and lets any active member post publicly", async () => {
     mocks.user.findUnique.mockResolvedValue({
       role: "CREATOR",
       suspended: true,
@@ -99,7 +99,8 @@ describe("private creator access", () => {
       suspended: false,
       settings: { privateProfile: false },
     });
-    expect(await canRead("creator", "PUBLIC", actor)).toBe(false);
+    expect(await canRead("creator", "PUBLIC", actor)).toBe(true);
+    expect(await canRead("creator", "SUBSCRIBERS", actor)).toBe(false);
   });
 });
 describe("sandbox payment state transitions", () => {

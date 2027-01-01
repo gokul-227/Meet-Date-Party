@@ -9,20 +9,31 @@ type MemberRow = {
   eligible: boolean; appeal: { decision: string | null } | null;
 };
 type ReviewRow = {
-  reportId: string; reason: string;
+  reportId: string; reason: string; mine: boolean;
   report: { targetType: string; reason: string; resolution: string; status: string };
 };
 
+type SuspensionRow = { id: string; reason: string; appeal: string; appealedAt: string; createdAt: string; mine: boolean; user: { username: string } };
+type Row = MemberRow | ReviewRow;
+type Review = { reports: ReviewRow[]; suspensions: SuspensionRow[] };
+const day = (v: string) => new Date(v).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
 export function Appeals({ review = false }: { review?: boolean }) {
   const path = review ? "appeals/review" : "appeals";
-  const [rows, setRows] = useState<(MemberRow | ReviewRow)[]>();
+  const [rows, setRows] = useState<Row[]>();
+  const [suspensions, setSuspensions] = useState<SuspensionRow[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [tick, reload] = useState(0);
   useEffect(() => {
     let live = true;
-    api<(MemberRow | ReviewRow)[]>(path)
-      .then(data => { if (live) { setRows(data); setError(""); } })
+    api<MemberRow[] | Review>(path)
+      .then(data => {
+        if (!live) return;
+        setRows(Array.isArray(data) ? data : data.reports);
+        setSuspensions(Array.isArray(data) ? [] : data.suspensions);
+        setError("");
+      })
       .catch(e => { if (live) setError(e.message); });
     return () => { live = false; };
   }, [path, tick]);
@@ -40,16 +51,33 @@ export function Appeals({ review = false }: { review?: boolean }) {
     }
   }
 
-  return <details>
-    <summary>{review ? "Appeals for independent review" : "Appeal a report decision"}</summary>
+  const total = (rows?.length ?? 0) + suspensions.length;
+  return <details open={review && total > 0 ? true : undefined}>
+    <summary>{review ? `Appeals to decide${total ? ` (${total})` : ""}` : "Appeal a report decision"}</summary>
+    {review && !error && suspensions.map(s => (
+      <article key={s.id}>
+        <h3>Suspended account · @{s.user.username}</h3>
+        <p>Suspended on {day(s.createdAt)}{s.mine ? " by you" : ""}. Reason: {s.reason || "none recorded"}</p>
+        <p>Their appeal, {day(s.appealedAt)}: {s.appeal}</p>
+        <form onSubmit={event => {
+          event.preventDefault();
+          const lift = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "LIFTED";
+          void submit({ suspensionId: s.id, decision: lift ? "LIFTED" : "UPHELD", note: String(new FormData(event.currentTarget).get("note")) });
+        }}>
+          <label>Answer to the member, shown when they next sign in <textarea name="note" maxLength={500} /></label>
+          <Button type="submit" value="LIFTED" disabled={busy}>Lift the suspension</Button>
+          <Button type="submit" value="UPHELD" disabled={busy}>Keep the suspension</Button>
+        </form>
+      </article>
+    ))}
     {error ? <p role="alert">{error} <button type="button" onClick={() => reload(n => n + 1)}>Refresh</button></p>
       : !rows ? <p>Loading…</p>
-      : !rows.length ? <p>{review ? "No appeals assigned for independent review." : "No closed reports yet."}</p>
+      : !rows.length ? (total ? null : <p>{review ? "No appeals waiting." : "No closed reports yet."}</p>)
       : rows.map(row => "reportId" in row ? (
         <article key={row.reportId}>
           <h3>{row.report.targetType} · {row.report.status}</h3>
           <p>Report — {row.report.reason}</p>
-          <p>Original decision — {row.report.resolution}</p>
+          <p>Original decision{row.mine ? " (yours)" : ""} — {row.report.resolution}</p>
           <p>Appeal — {row.reason}</p>
           <Button disabled={busy} onClick={() => submit({ reportId: row.reportId, decision: "UPHELD" })}>Uphold decision</Button>
           <Button disabled={busy} onClick={() => submit({ reportId: row.reportId, decision: "REOPENED" })}>Reopen report</Button>
@@ -57,7 +85,7 @@ export function Appeals({ review = false }: { review?: boolean }) {
       ) : (
         <article key={row.id}>
           <h3>{row.targetType} · {new Date(row.createdAt).toLocaleString("en-GB")} · {row.status}</h3>
-          {row.appeal ? <p>Appeal — {row.appeal.decision ?? "Awaiting independent review"}</p>
+          {row.appeal ? <p>Appeal — {row.appeal.decision ?? "Waiting for review"}</p>
             : !row.eligible ? <Link href="/support">Contact support to appeal this decision</Link>
             : <form onSubmit={event => {
               event.preventDefault();

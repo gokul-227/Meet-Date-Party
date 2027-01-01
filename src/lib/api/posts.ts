@@ -4,7 +4,7 @@ import { notifyOnce } from "@/lib/discovery/social-core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import {
+import { rateLimit,
   assert,
   requireUser,
   requireCreator,
@@ -12,6 +12,7 @@ import {
   audit,
   canRead,
   canViewProfile,
+  requireAdultContentOpen,
   requireProductionCreatorApproval,
 } from "@/lib/security";
 import {
@@ -25,13 +26,7 @@ import { json, notification, id, type ApiCall } from "./shared";
 
 export async function postRoutes({ req, path, route, url }: ApiCall, user: Awaited<ReturnType<typeof requireUser>>): Promise<Response | undefined> {
   if (route === "posts") {
-    await requireCreator();
     await verifiedUser();
-    assert(
-      await db.creatorProfile.findUnique({ where: { userId: user.id } }),
-      400,
-      "Create your creator profile before publishing.",
-    );
     const data = z
       .object({
         id: id.optional(),
@@ -47,7 +42,21 @@ export async function postRoutes({ req, path, route, url }: ApiCall, user: Await
         tierId: id.nullable().optional(),
       })
       .parse(await json(req));
-    await requireProductionCreatorApproval(user.id, { adult: data.explicit });
+    if (data.explicit) requireAdultContentOpen();
+    // Any member can post publicly. Posts for subscribers need a creator page (and its approval).
+    if (data.visibility === "SUBSCRIBERS") {
+      assert(
+        user.role !== "SUBSCRIBER" && (await db.creatorProfile.findUnique({ where: { userId: user.id } })),
+        403,
+        "Set up your creator page to post for subscribers only.",
+      );
+      await requireProductionCreatorApproval(user.id, { adult: data.explicit });
+    }
+    if (!data.id) {
+      const tooMany = "You have posted a lot. Take a break and try again later.";
+      await rateLimit("post:hour:" + user.id, 20, 3600, tooMany);
+      await rateLimit("post:day:" + user.id, 60, 86400, tooMany);
+    }
     await assertAllowedText(data.body, data.preview);
     const existingPost = data.id
       ? await db.post.findFirst({

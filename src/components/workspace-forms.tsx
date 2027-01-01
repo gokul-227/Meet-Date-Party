@@ -11,7 +11,8 @@ import type {
   Act,
 } from "@/lib/types";
 import "./account/account.css";
-export function Composer({ act, initial }: { act: Act; initial?: Post }) {
+/** Creators also choose who can read a post and its public preview; for everyone else a post is simply public. */
+export function Composer({ act, initial, creator = true }: { act: Act; initial?: Post; creator?: boolean }) {
   const [media, setMedia] = useState<string[]>(
       initial?.media?.map((m: Attachment) => m.id) ?? [],
     ),
@@ -19,7 +20,7 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
   return (
     <section className="ui-card acc-section" aria-labelledby="acc-composer">
       <h2 id="acc-composer">{initial ? "Edit post" : "Create post"}</h2>
-      <p className="acc-hint">Share something special with your followers and subscribers.</p>
+      <p className="acc-hint">{creator ? "Share something special with your followers and subscribers." : "Everyone on Meet-Date-Party can see your post."}</p>
       <form
         className="acc-form"
         onSubmit={async (e) => {
@@ -28,8 +29,8 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
           await act("posts", {
             id: initial?.id,
             body: f.get("body"),
-            preview: f.get("preview"),
-            visibility: f.get("visibility"),
+            preview: creator ? f.get("preview") : String(f.get("body")).trim().slice(0, 280),
+            visibility: creator ? f.get("visibility") : "PUBLIC",
             published: f.get("published") === "on",
             mediaIds: media,
             consent: f.get("consent") === "on",
@@ -47,7 +48,7 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
             defaultValue={initial?.body ?? ""}
           />
         </label>
-        <div className="acc-grid-2">
+        {creator && <div className="acc-grid-2">
           <label className="acc-field">
             <span>
               Public preview <small>Shown to everyone, up to 280 characters.</small>
@@ -71,7 +72,7 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
               <option value="SUBSCRIBERS">Subscribers only</option>
             </select>
           </label>
-        </div>
+        </div>}
         <label className="acc-field acc-dropzone">
           <span>
             Photos and videos <small>JPEG, PNG, WebP, MP4 or WebM.</small>
@@ -126,7 +127,7 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
               Publish immediately <small>Uncheck to save a draft.</small>
             </span>
           </label>
-          <label className="acc-check">
+          {creator && <label className="acc-check">
             <input
               type="checkbox"
               name="explicit"
@@ -139,7 +140,7 @@ export function Composer({ act, initial }: { act: Act; initial?: Post }) {
                 viewers must sign in and confirm they are 18+.
               </small>
             </span>
-          </label>
+          </label>}
           <label className="acc-check">
             <input type="checkbox" name="consent" required />
             <span>I own this content and have consent from everyone depicted.</span>

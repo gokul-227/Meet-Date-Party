@@ -116,7 +116,7 @@ export default function PrivacyPage() {
         <li>Server request logs: up to 30 days, longer only to investigate a specific incident.</li>
         <li>Sign-in and security records (sign-in events and expired sign-in codes): 1 year.</li>
         <li>Notifications in the app: 6 months.</li>
-        <li>Safety reports and moderation records: 2 years after the report is handled (open reports are kept until a moderator handles them).</li>
+        <li>Safety reports and moderation records: 2 years after the report is handled (open reports are kept until a moderator handles them). The reason for a suspension and your appeal: 2 years after the suspension ends.</li>
         <li>Staff audit log (actions taken by our team in the admin console): 3 years.</li>
         <li>Payment and invoice records (payments, payouts, tips, purchases, subscriptions): as required by tax and commercial law (up to 10 years), linked only to the anonymous placeholder after your account is deleted.</li>
       </ul>
