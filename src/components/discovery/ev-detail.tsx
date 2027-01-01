@@ -662,6 +662,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
             <button
               type="button"
               className="mdp-btn mdp-primary"
+              aria-pressed={my?.status === "GOING"}
               disabled={busy || my?.status === "GOING" || my?.status === "PENDING_APPROVAL" || my?.status === "WAITLIST"}
               onClick={() => rsvp("GOING")}
             >
