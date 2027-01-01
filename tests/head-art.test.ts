@@ -97,3 +97,12 @@ it("organiser and artist pages get a gradient cover band; account heads and Add 
   expect(readFileSync("src/components/account/pages.tsx", "utf8")).toMatch(/<header className="acc-head">[\s\S]*<HeadArt name=\{art\}/);
   expect(readFileSync("src/components/discovery/venues.tsx", "utf8").match(/<HeadArt name="places"/g)?.length).toBe(3);
 });
+
+it("people without a photo get coloured initials, stable per name", async () => {
+  const { avatarTone } = await import("@/components/ui/avatar");
+  expect(avatarTone("Alex Tester")).toBe(avatarTone("Alex Tester"));
+  const tones = new Set(["Alex", "Maya Chen", "Sam", "Jo", "Robin", "Kai", "Lee", "Noor"].map(avatarTone));
+  expect(tones.size).toBeGreaterThan(2);
+  const css = readFileSync("src/components/ui/ui.css", "utf8");
+  expect(css).toContain('.ui-avatar[data-tone="violet"] { background: linear-gradient(var(--cat-violet-soft), var(--cat-violet-soft)), var(--surface); color: var(--cat-violet-fg); }');
+});

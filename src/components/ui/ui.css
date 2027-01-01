@@ -276,6 +276,13 @@ a.ui-card-header__name:hover {
   overflow: visible;
   user-select: none;
 }
+/* Initials without a photo: one of the six category colours, picked from the name (text AA on its tint). */
+.ui-avatar[data-tone="pink"] { background: linear-gradient(var(--cat-pink-soft), var(--cat-pink-soft)), var(--surface); color: var(--cat-pink-fg); }
+.ui-avatar[data-tone="violet"] { background: linear-gradient(var(--cat-violet-soft), var(--cat-violet-soft)), var(--surface); color: var(--cat-violet-fg); }
+.ui-avatar[data-tone="orange"] { background: linear-gradient(var(--cat-orange-soft), var(--cat-orange-soft)), var(--surface); color: var(--cat-orange-fg); }
+.ui-avatar[data-tone="blue"] { background: linear-gradient(var(--cat-blue-soft), var(--cat-blue-soft)), var(--surface); color: var(--cat-blue-fg); }
+.ui-avatar[data-tone="green"] { background: linear-gradient(var(--cat-green-soft), var(--cat-green-soft)), var(--surface); color: var(--cat-green-fg); }
+.ui-avatar[data-tone="amber"] { background: linear-gradient(var(--cat-amber-soft), var(--cat-amber-soft)), var(--surface); color: var(--cat-amber-fg); }
 .ui-avatar img {
   width: 100%;
   height: 100%;
