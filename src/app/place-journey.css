@@ -99,3 +99,22 @@
   .dsc.plc > :is(.evj-search, .dsc-adult-toggle, .dsc-adult-note, .hm-ask, .goj-first), .dsc-hero > .evj-search, .nl-names, .hub-page > .evj-search, .hub-page > .goj-plans, .hub-page > .ev-count { margin-inline: 12px; }
   .hub-page.plc .evj-head, .dsc.plc .evj-head { padding-inline: 12px; }
 }
+
+/* organisers and artists */
+.evj-lead.pro-head { min-height: clamp(320px, 34vw, 400px); }
+.mdp-main .evj-lead.pro-head h1 { font-size: clamp(40px, 6.4vw, 76px); max-width: 12em; text-wrap: balance; }
+.pro-head em { display: inline-flex; align-items: center; gap: 6px; }
+.evj-lead.pro-head p { max-width: 42em; }
+.ev-page .pro-mine { display: grid; gap: 14px; padding: 24px; border-radius: 28px; }
+.pro-mine h2 { margin: 0; font-size: 23px; letter-spacing: -.03em; }
+.pro-mine .evj-row > a { background: var(--surface-2); }
+.pro-names { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.pro-names a { min-height: 96px; }
+.pro-letter { display: grid; place-items: center; grid-row: span 2; width: 62px; height: 62px; border-radius: 20px; font-size: 27px; font-weight: 800; color: #fff; background: var(--cat-violet-grad); }
+.pro-names li:nth-child(4n + 2) .pro-letter { background: var(--cat-pink-grad); }
+.pro-names li:nth-child(4n + 3) .pro-letter { background: var(--cat-blue-grad); }
+.pro-names li:nth-child(4n) .pro-letter { background: var(--cat-orange-grad); }
+.pro-names strong svg { display: inline; vertical-align: -3px; color: var(--brand-text); }
+.pro-names .pro-letter svg { color: #fff; }
+@media (max-width: 720px) { .ev-page .pro-mine, .ev-page.plc > :is(.evj-search, .mdp-attribution) { margin-inline: 12px; } .ev-page.plc .goj-plans { padding-inline: 12px; } }
+@media (max-width: 720px) { .evr > .evj-row { margin-inline: 0; } .ev-page.plc > .hm-row > .goj-plans { margin-inline: 0; } .ev-page .pro-mine.pro-mine { border-radius: 26px; } }

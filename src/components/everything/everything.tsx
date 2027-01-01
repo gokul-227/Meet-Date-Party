@@ -1,15 +1,17 @@
 "use client";
 // "Explore everything": every feature on one page, grouped by the job it does (data: src/lib/feature-map.ts).
-import { HeadArt, type HeadArtName } from "@/components/artwork/head-art";
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   Bell, Bookmark, BriefcaseBusiness, CalendarDays, CalendarPlus, CalendarRange, Clapperboard, Clock3, Compass, FileUp,
-  Flag, Globe2, Handshake, Heart, HelpCircle, Home, LayoutGrid, LifeBuoy, Lightbulb, LockKeyhole, Map, MapPin, MapPinPlus,
+  Flag, Globe2, Handshake, Heart, HelpCircle, Home, LifeBuoy, Lightbulb, LockKeyhole, Map, MapPin, MapPinPlus,
   Martini, MessageCircle, MessagesSquare, Music2, PenSquare, Search, Settings, ShieldCheck, Sparkles, Star, Store, Ticket,
   UserPlus, Users, UsersRound, type LucideIcon,
 } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import "@/app/event-journey.css";
+import "@/app/go-journey.css";
+import "@/app/place-journey.css";
 import { FEATURE_GROUPS } from "@/lib/feature-map";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -24,8 +26,8 @@ const ICONS: Record<string, LucideIcon> = {
 /** Each group keeps one category colour on every visit (tokens --cat-*). */
 const TONES: Record<string, string> = { find: "pink", people: "violet", plans: "orange", talk: "blue", create: "amber", account: "green" };
 
-/** The photo on top of each group. */
-const PHOTOS: Record<string, HeadArtName> = { find: "events", people: "people", plans: "plans", talk: "party", create: "night", account: "city" };
+/** The photo behind the first feature of each group. */
+const PHOTOS: Record<string, string> = { find: "head-events", people: "head-people", plans: "head-plans", talk: "head-party", create: "head-night", account: "head-city" };
 
 export function EverythingPage({ signedIn }: { signedIn: boolean }) {
   const [q, setQ] = useState("");
@@ -41,66 +43,56 @@ export function EverythingPage({ signedIn }: { signedIn: boolean }) {
   const count = groups.reduce((n, g) => n + g.items.length, 0);
   return (
     <div className="mdp-fill evr">
-      <Card pad className="pg-head">
-        <div className="pg-head__row">
-          <span className="pg-head__icon" aria-hidden="true">
-            <LayoutGrid size={22} />
-          </span>
-          <div>
-            <h1>Explore everything</h1>
-            <p>Every part of Meet-Date-Party in one place. Pick what you want to do.</p>
-          </div>
-        </div>
-        {!signedIn && (
-          <p className="evr-note">
-            You can browse events, places and communities without an account. Items marked <em>Free account</em> need you
-            to <Link href="/join?next=/everything">join free</Link> or <Link href="/login?next=/everything">log in</Link> first.
-          </p>
-        )}
-        <label className="pg-search">
-          <Search size={18} aria-hidden="true" />
-          <span className="pg-sr">Find a feature</span>
-          <input type="search" placeholder="Find a feature, e.g. tickets or chat" value={q} onChange={(e) => setQ(e.target.value)} />
-        </label>
-        <nav className="evr-jump" aria-label="Sections on this page">
-          {FEATURE_GROUPS.map((g) => (
-            <a key={g.id} href={`#${g.id}`}>
-              {g.title}
-            </a>
-          ))}
-        </nav>
-        <HeadArt name="party" priority />
-      </Card>
+      <header className="evj-head">
+        <h1>What do you want to do?</h1>
+      </header>
+      <div className="evj-search" role="search">
+        <Search size={22} aria-hidden="true" />
+        <input type="search" aria-label="Find a feature" placeholder="Tickets, chat, map" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      <nav className="evj-row evj-types" aria-label="Sections on this page">
+        {FEATURE_GROUPS.map((g, i) => (
+          <a key={g.id} href={`#${g.id}`} data-hue={i % 6}>
+            {g.title}
+          </a>
+        ))}
+      </nav>
+      {!signedIn && (
+        <p className="evr-note">
+          Look around freely. Items marked <em>Free account</em> need you to <Link href="/join?next=/everything">join free</Link> or <Link href="/login?next=/everything">log in</Link>.
+        </p>
+      )}
       <p className="evr-count" role="status">
         {needle ? (count ? `${count} ${count === 1 ? "feature matches" : "features match"} “${q.trim()}”` : "") : ""}
       </p>
       {groups.length === 0 && (
-        <Card pad className="evr-empty">
-          <h2>No feature matches “{q.trim()}”</h2>
-          <p>
-            Try a shorter word, or <Link href={`/discover/search?q=${encodeURIComponent(q.trim())}`}>search events, places and people</Link> instead.
-          </p>
-          <button type="button" className="ui-btn" onClick={() => setQ("")}>
-            Show all features
-          </button>
-        </Card>
+        <section className="goj-first">
+          <h2>Nothing called “{q.trim()}”</h2>
+          <p>Try a shorter word, or look through events, places and people.</p>
+          <div className="mdp-actions">
+            <Link className="mdp-btn mdp-primary" href={`/discover/search?q=${encodeURIComponent(q.trim())}`}>
+              Search everywhere
+            </Link>
+            <button type="button" className="mdp-btn mdp-primary" onClick={() => setQ("")}>
+              Show all features
+            </button>
+          </div>
+        </section>
       )}
       {groups.map((g) => (
-        <Card key={g.id} pad className="evr-group" data-tone={TONES[g.id] ?? "pink"} aria-labelledby={`evr-${g.id}`}>
-          <header className="evr-group__head">
-            <h2 id={`evr-${g.id}`}>
-              <span id={g.id} className="evr-anchor" />
-              {g.title}
-            </h2>
-            <p className="evr-intro">{g.intro}</p>
-            <HeadArt name={PHOTOS[g.id] ?? "party"} />
-          </header>
+        <section key={g.id} className="evr-group" data-tone={TONES[g.id] ?? "pink"} aria-labelledby={`evr-${g.id}`}>
+          <h2 id={`evr-${g.id}`}>
+            <span id={g.id} className="evr-anchor" />
+            {g.title}
+          </h2>
           <ul className="evr-grid">
-            {g.items.map((f) => {
+            {g.items.map((f, i) => {
+              const lead = i === 0 && !needle;
               const Icon = ICONS[f.icon] ?? Compass;
               return (
-                <li key={f.href}>
-                  <Link className="evr-item" href={f.href}>
+                <li key={f.href} className={lead ? "evr-lead" : undefined}>
+                  <Link className={`evr-item${lead ? " evr-item--lead" : ""}`} href={f.href}>
+                    {lead && <Image src={`/photos/${PHOTOS[g.id] ?? "head-party"}-640.avif`} alt="" fill sizes="(max-width: 720px) 100vw, 480px" unoptimized />}
                     <span className="evr-item__ico" aria-hidden="true">
                       <Icon size={24} />
                     </span>
@@ -114,7 +106,7 @@ export function EverythingPage({ signedIn }: { signedIn: boolean }) {
               );
             })}
           </ul>
-        </Card>
+        </section>
       ))}
     </div>
   );

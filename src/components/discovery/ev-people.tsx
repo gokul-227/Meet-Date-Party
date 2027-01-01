@@ -1,14 +1,18 @@
 "use client";
 // /organizers, /organizers/:slug, /artists, /artists/:slug.
-import { HeadArt } from "@/components/artwork/head-art";
+import "@/app/event-journey.css";
+import "@/app/go-journey.css";
+import "@/app/place-journey.css";
+import { RemoteImg } from "@/components/remote-img";
+import { eventCover, wideCover } from "@/lib/media/covers";
 import { useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, CalendarDays, Clock3, ExternalLink, Music2, Users } from "lucide-react";
+import { BadgeCheck, ExternalLink, Music2, Search } from "lucide-react";
 import { api } from "@/lib/client";
 import type { ModuleProps } from "./router";
 import { useCity } from "./shell-widgets";
 import { JoinCard } from "@/components/auth-gate";
-import { Empty, ErrorBox, EventCard, Loading, Status, fmtDate, genreLabel, useApi, type EventCardT } from "./ev-common";
+import { ErrorBox, Loading, Status, genreLabel, useApi, whenText, type EventCardT } from "./ev-common";
 
 type OrgPage = {
   organizer: { slug: string; name: string; bio: string; website: string; verified: boolean; city: { slug: string; name: string } | null; source: string };
@@ -18,45 +22,71 @@ type OrgPage = {
   pastCount: number;
 };
 
-function ProfileHead({ name, kicker, children }: { name: string; kicker: string; children?: React.ReactNode }) {
+/** Big name on the picture of their next event (or a night out when nothing is planned). */
+function ProfileHead({ name, kicker, next, verified, children }: { name: string; kicker: string; next?: EventCardT; verified?: boolean; children?: React.ReactNode }) {
   return (
-    <header className="ev-profile">
-      <span className="ev-profile-av" aria-hidden>
-        {name.slice(0, 1)}
-      </span>
-      <div>
-        <p className="mdp-kicker">{kicker}</p>
-        <h1>{name}</h1>
-        {children}
-      </div>
+    <header className="evj-lead dsc-city pro-head">
+      <RemoteImg src={next ? wideCover(eventCover(next).src) : "/photos/stage-purple-960.avif"} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+      <em>
+        {kicker}
+        {verified && (
+          <>
+            {" "}
+            <BadgeCheck size={18} aria-label="Verified" />
+          </>
+        )}
+      </em>
+      <h1>{name}</h1>
+      {children}
     </header>
+  );
+}
+
+function EventPicture({ e }: { e: EventCardT }) {
+  return (
+    <Link className="goj-plan" href={`/events/${e.slug}`}>
+      <RemoteImg src={eventCover(e).src} fill sizes="(max-width: 600px) 100vw, 400px" />
+      {e.status === "CANCELED" && <em>Canceled</em>}
+      <time dateTime={e.startsAt} suppressHydrationWarning>
+        {whenText(e.startsAt, e.timezone)}
+      </time>
+      <strong>{e.title}</strong>
+      <span>{[e.venueName, e.city?.name].filter(Boolean).join(", ")}</span>
+    </Link>
   );
 }
 
 function EventSections({ upcoming, past, pastCount }: { upcoming: EventCardT[]; past: EventCardT[]; pastCount?: number }) {
   return (
     <>
-      <section className="ev-overview" aria-label="Event partner activity"><div><span className="ev-overview-icon ev-overview-blue" aria-hidden="true"><CalendarDays size={20} /></span><span><b>{upcoming.length}</b><small>Upcoming events</small></span></div><div><span className="ev-overview-icon ev-overview-green" aria-hidden="true"><Users size={20} /></span><span><b>{pastCount ?? past.length}</b><small>Past events</small></span></div>{upcoming[0] && <div><span className="ev-overview-icon ev-overview-purple" aria-hidden="true"><Clock3 size={20} /></span><span><b>{fmtDate(upcoming[0].startsAt, upcoming[0].timezone)}</b><small>Next event</small></span></div>}</section>
-      <section aria-labelledby="up-h">
-        <h2 id="up-h">Upcoming</h2>
+      <section className="hm-row" aria-labelledby="up-h">
+        <div className="hm-row__head">
+          <h2 id="up-h">Coming up</h2>
+        </div>
         {upcoming.length ? (
-          <div className="mdp-grid">
+          <div className="goj-plans">
             {upcoming.map((e) => (
-              <EventCard key={e.id} e={e} />
+              <EventPicture key={e.id} e={e} />
             ))}
           </div>
         ) : (
-          <Empty art="calendar" title="No upcoming events"><p>New dates appear here as soon as they are published.</p></Empty>
+          <p className="pro-none">
+            Nothing announced yet. <Link href="/events">See other events</Link>
+          </p>
         )}
       </section>
       {past.length > 0 && (
-        <section aria-labelledby="past-h">
-          <h2 id="past-h">Past events{pastCount ? ` (${pastCount})` : ""}</h2>
-          <div className="mdp-grid">
-            {past.map((e) => (
-              <EventCard key={e.id} e={e} />
-            ))}
+        <section className="hm-row" aria-labelledby="past-h">
+          <div className="hm-row__head">
+            <h2 id="past-h">Past nights{pastCount ? ` (${pastCount})` : ""}</h2>
           </div>
+          <ul className="hm-rail">
+            {past.map((e) => (
+              <li key={e.id}>
+                <EventPicture e={e} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </>
@@ -69,29 +99,27 @@ export function OrganizerPage({ slug, me }: ModuleProps & { slug: string }) {
   if (error || !data) return <ErrorBox error={error || "Organizer not found."} retry={reload} />;
   const o = data.organizer;
   return (
-    <div className="ev-page">
-      <ProfileHead name={o.name} kicker="Organizer">
-        <p className="ev-badges">
-          {o.verified && <span className="mdp-badge">Verified</span>}
-          {o.city && <span className="mdp-badge">{o.city.name}</span>}
-          <span className="mdp-badge">{o.source}</span>
-        </p>
-        {o.bio && <p>{o.bio}</p>}
-        <p className="ev-actions">
-          {o.website && (
-            <a className="mdp-btn" href={o.website} target="_blank" rel="noopener noreferrer nofollow">
-              Website <ExternalLink size={14} aria-hidden />
-            </a>
-          )}
-          {data.canManage && (
-            <Link className="mdp-btn mdp-primary" href={`/organizers/${o.slug}/dashboard`}>
-              Dashboard
-            </Link>
-          )}
-        </p>
+    <div className="ev-page plc">
+      <ProfileHead name={o.name} kicker="Organizer" next={data.upcoming[0]} verified={o.verified}>
+        <p>{o.bio || (o.city ? `Events in ${o.city.name}` : "")}</p>
+        {(o.website || data.canManage) && (
+          <div className="mdp-actions">
+            {data.canManage && (
+              <Link className="mdp-btn mdp-primary" href={`/organizers/${o.slug}/dashboard`}>
+                Manage
+              </Link>
+            )}
+            {o.website && (
+              <a className="mdp-btn" href={o.website} target="_blank" rel="noopener noreferrer nofollow">
+                Website <ExternalLink size={18} aria-hidden />
+              </a>
+            )}
+          </div>
+        )}
       </ProfileHead>
       {!me && <JoinCard signedIn={false} />}
       <EventSections upcoming={data.upcoming} past={data.past} pastCount={data.pastCount} />
+      <p className="mdp-attribution">{o.source}</p>
     </div>
   );
 }
@@ -102,19 +130,21 @@ export function ArtistPage({ slug }: ModuleProps & { slug: string }) {
   if (error || !data) return <ErrorBox error={error || "Artist not found."} retry={reload} />;
   const a = data.artist;
   return (
-    <div className="ev-page">
-      <ProfileHead name={a.name} kicker="Artist">
-        <p className="mdp-chips">
-          {a.genres.map((g) => (
-            <Link key={g} className="mdp-chip" href={`/nightlife?genre=${g}`}>
-              {genreLabel(g)}
-            </Link>
-          ))}
-        </p>
+    <div className="ev-page plc">
+      <ProfileHead name={a.name} kicker="Artist" next={data.upcoming[0]}>
         {a.bio && <p>{a.bio}</p>}
-        <p className="mdp-attribution">{a.source}</p>
+        {a.genres.length > 0 && (
+          <div className="mdp-actions">
+            {a.genres.map((g) => (
+              <Link key={g} className="mdp-btn" href={`/nightlife?genre=${g}`}>
+                More {genreLabel(g)}
+              </Link>
+            ))}
+          </div>
+        )}
       </ProfileHead>
       <EventSections upcoming={data.upcoming} past={data.past} />
+      <p className="mdp-attribution">{a.source}</p>
     </div>
   );
 }
@@ -126,24 +156,21 @@ export function OrganizersList({ me }: ModuleProps) {
   const [name, setName] = useState(""),
     [msg, setMsg] = useState<{ ok?: string; err?: string }>({});
   return (
-    <div className="ev-page">
-      <header className="mdp-page-head">
-        <div className="ev-directory-title"><span className="ev-directory-icon ev-directory-blue" aria-hidden="true"><CalendarDays size={21} /></span><div><span className="mdp-kicker">Event partners</span><h1>Organizers{city ? ` in ${city.name}` : ""}</h1><p className="mdp-muted">Find the teams behind local events and follow their upcoming plans.</p></div></div>
-        <HeadArt name="events" priority />
+    <div className="ev-page plc">
+      <header className="evj-head">
+        <h1>Who puts it on{city ? ` in ${city.name}` : ""}</h1>
       </header>
       {me && (
-        <section className="mdp-card">
-          <h2>Your organizer profiles</h2>
-          {mine.data?.length ? (
-            <ul className="ev-people">
+        <section className="mdp-card pro-mine">
+          <h2>{mine.data?.length ? "Your organizer pages" : "Put on events yourself?"}</h2>
+          {!!mine.data?.length && (
+            <div className="evj-row">
               {mine.data.map((o) => (
-                <li key={o.id}>
-                  <Link href={`/organizers/${o.slug}/dashboard`}>{o.name}</Link>
-                </li>
+                <Link key={o.id} href={`/organizers/${o.slug}/dashboard`}>
+                  {o.name}
+                </Link>
               ))}
-            </ul>
-          ) : (
-            <p className="mdp-muted">You have no organizer profiles yet.</p>
+            </div>
           )}
           <form
             className="ev-search"
@@ -160,8 +187,8 @@ export function OrganizersList({ me }: ModuleProps) {
               }
             }}
           >
-            <input aria-label="New organizer name" placeholder="New organizer name" required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
-            <button className="mdp-btn mdp-primary">Create</button>
+            <input aria-label="New organizer name" placeholder="Name of your club, series or team" required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+            <button className="mdp-btn mdp-primary">Create page</button>
           </form>
           <Status msg={msg} />
         </section>
@@ -170,22 +197,26 @@ export function OrganizersList({ me }: ModuleProps) {
       {loading ? (
         <Loading />
       ) : !data?.length ? (
-        <Empty art="people" title="No organizers yet">
-          <p>Organizer profiles are created by people who publish events, or imported with attributed event data.</p>
-        </Empty>
+        <section className="goj-first">
+          <h2>Nobody here yet</h2>
+          <p>Create an event and your organizer page starts with it.</p>
+          <Link className="mdp-btn mdp-primary" href="/events/new">
+            Create an event
+          </Link>
+        </section>
       ) : (
-        <ul className="ev-dirlist ev-directory-grid">
+        <ul className="nl-names pro-names">
           {data.map((o) => (
-            <li key={o.slug} className="mdp-card">
-              <Link className="ev-dirlist__who" href={`/organizers/${o.slug}`}>
-                <span className="ev-dirlist__av" aria-hidden="true">{o.name.slice(0, 1).toUpperCase()}</span>
-                <span>
-                  <strong>{o.name}</strong>
-                  <small>{o.upcomingEvents === 1 ? "1 upcoming event" : `${o.upcomingEvents} upcoming events`}</small>
+            <li key={o.slug}>
+              <Link href={`/organizers/${o.slug}`}>
+                <span className="pro-letter" aria-hidden="true">
+                  {o.name.slice(0, 1).toUpperCase()}
                 </span>
-                {o.verified && <BadgeCheck size={20} className="ev-dirlist__ok" aria-label="Verified" />}
+                <strong>
+                  {o.name} {o.verified && <BadgeCheck size={18} aria-label="Verified" />}
+                </strong>
+                <small>{o.upcomingEvents === 1 ? "1 event coming up" : o.upcomingEvents ? `${o.upcomingEvents} events coming up` : "Nothing planned right now"}</small>
               </Link>
-              {o.bio && <p className="mdp-muted">{o.bio.slice(0, 140)}</p>}
             </li>
           ))}
         </ul>
@@ -199,29 +230,35 @@ export function ArtistsList(_: ModuleProps) {
   const [q, setQ] = useState("");
   const { data, error, loading, reload } = useApi<{ slug: string; name: string; genres: string[]; events: number }[]>(`artists?limit=80${q ? `&q=${encodeURIComponent(q)}` : city ? `&city=${city.slug}` : ""}`);
   return (
-    <div className="ev-page">
-      <header className="mdp-page-head">
-        <div className="ev-directory-title"><span className="ev-directory-icon ev-directory-pink" aria-hidden="true"><Music2 size={21} /></span><div><span className="mdp-kicker">Discover music</span><h1>Artists{city && !q ? ` playing in ${city.name}` : ""}</h1><p className="mdp-muted">Explore artists from event line-ups and find their upcoming shows.</p></div></div>
-        <input className="ev-inline-search" aria-label="Search artists" placeholder="Search all artists" value={q} onChange={(e) => setQ(e.target.value)} />
-        <HeadArt name="night" priority />
+    <div className="ev-page plc">
+      <header className="evj-head">
+        <h1>Who’s playing{city && !q ? ` in ${city.name}` : ""}</h1>
       </header>
+      <div className="evj-search" role="search">
+        <Search size={22} aria-hidden />
+        <input type="search" aria-label="Search artists" placeholder="Any artist or DJ" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
       {error && <ErrorBox error={error} retry={reload} />}
       {loading ? (
         <Loading />
       ) : !data?.length ? (
-        <Empty art="night" title="No artists found">
-          <p>Artists are added from event line-ups submitted by organizers or imported from attributed sources.</p>
-        </Empty>
+        <section className="goj-first">
+          <h2>{q ? "No artist by that name" : "No line-ups yet"}</h2>
+          <p>Artists appear as soon as an event names them.</p>
+          <Link className="mdp-btn mdp-primary" href="/nightlife">
+            See the nightlife guide
+          </Link>
+        </section>
       ) : (
-        <ul className="ev-dirlist ev-directory-grid">
+        <ul className="nl-names pro-names">
           {data.map((a) => (
-            <li key={a.slug} className="mdp-card">
-              <Link className="ev-dirlist__who" href={`/artists/${a.slug}`}>
-                <span className="ev-dirlist__av" aria-hidden="true"><Music2 size={22} /></span>
-                <span>
-                  <strong>{a.name}</strong>
-                  <small>{[a.genres.slice(0, 3).map(genreLabel).join(", "), a.events === 1 ? "1 event" : `${a.events} events`].filter(Boolean).join(" · ")}</small>
+            <li key={a.slug}>
+              <Link href={`/artists/${a.slug}`}>
+                <span className="pro-letter" aria-hidden="true">
+                  <Music2 size={28} />
                 </span>
+                <strong>{a.name}</strong>
+                <small>{[a.genres.slice(0, 2).map(genreLabel).join(", "), a.events === 1 ? "1 event" : `${a.events} events`].filter(Boolean).join(", ")}</small>
               </Link>
             </li>
           ))}

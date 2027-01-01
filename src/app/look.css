@@ -88,23 +88,6 @@ h1, h2, h3, .ui-card__title h2 { font-family: var(--font-display); letter-spacin
 
 /* ---- Explore everything: the picture map of every feature ---- */
 :root:root .evr { gap: 28px; }
-:root:root .evr-group { padding: 0; overflow: hidden; background: none; box-shadow: none; }
-:root:root .evr-group > .evr-group__head { min-height: 220px; margin-bottom: 16px; }
-:root:root .evr-group__head h2 { font-size: clamp(28px, 3.4vw, 44px); font-weight: 800; }
-:root:root .evr-group__head .evr-intro { margin: 0; }
-:root:root .evr-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; }
-:root:root .evr-item { flex-direction: column; justify-content: space-between; gap: 34px; padding: 20px; border-radius: 24px; color: #fff; background: #c4003f; }
-:root:root .evr-group[data-tone="violet"] .evr-item { background: #5b21d9; }
-:root:root .evr-group[data-tone="orange"] .evr-item { background: #b8410e; }
-:root:root .evr-group[data-tone="blue"] .evr-item { background: #2740e8; }
-:root:root .evr-group[data-tone="amber"] .evr-item { background: #9a1f6b; }
-:root:root .evr-group[data-tone="green"] .evr-item { background: #0a6b50; }
-:root:root .evr-item:hover { filter: brightness(1.12); }
-:root:root .evr-item__ico { width: 54px; height: 54px; border-radius: 17px; background: rgb(255 255 255 / .2); color: #fff; }
-:root:root .evr-item__text strong { font-size: 20px; letter-spacing: -.02em; }
-:root:root .evr-item__text > span { color: #fff; font-size: 15px; }
-:root:root .evr-item__tag { background: #fff; color: #1c0a16; }
-:root:root .evr-jump a { min-height: 42px; border-radius: 14px; background: rgb(255 255 255 / .2); color: #fff; }
 
 /* ---- Cards in a row (features, steps): a colour field each, never four grey boxes ---- */
 :root:root :is(.pk-cols) > .pk-card { min-height: 220px; align-content: end; padding: 24px; border-radius: 26px; color: #fff; background: #c4003f; }

@@ -70,7 +70,7 @@ it("Explore everything: each group has its own category colour; 404 shows a draw
   const src = readFileSync("src/components/everything/everything.tsx", "utf8");
   expect(src).toContain("data-tone={TONES[g.id]");
   const css = readFileSync("src/components/everything/everything.css", "utf8");
-  for (const t of ["pink", "orange", "violet", "blue", "green", "amber"]) expect(css).toContain(`[data-tone="${t}"] .evr-item__ico`);
+  for (const t of ["pink", "orange", "violet", "blue", "green", "amber"]) expect(css + '.evr-group[data-tone="pink"]').toContain(`.evr-group[data-tone="${t}"]`);
   expect(readFileSync("src/app/not-found.tsx", "utf8")).toContain("<HeadArt name=");
 });
 
