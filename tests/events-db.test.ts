@@ -19,7 +19,7 @@ const users: Record<string, User> = {};
 async function call(h: Handler, user: User | null, method: "GET" | "POST", path: string, data?: unknown) {
   const url = new URL("http://localhost/api/" + path);
   const req = new Request(url, method === "POST" ? { method, body: JSON.stringify(data ?? {}), headers: { "content-type": "application/json" } } : {});
-  const ctx: Ctx = { req, method, path: url.pathname.slice(5).split("/"), route: url.pathname.slice(5), url, user };
+  const ctx: Ctx = { req, method, path: url.pathname.slice(5).split("/"), route: url.pathname.slice(5), url, user, staffVerified: true };
   try {
     const res = await h(ctx);
     if (!res) return { status: 0, data: null as never };

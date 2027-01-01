@@ -46,7 +46,7 @@ const H = "admin.meet-date-party.com";
 const staff = (staffRole: User["staffRole"], extra: Partial<User> = {}) => ({ id: "me", username: "me", email: "me@x.test", role: "ADMIN", staffRole, suspended: false, ...extra }) as User;
 function ctx(path: string[], method: "GET" | "POST", u: User | null, body = "{}"): Ctx {
   const url = new URL("http://localhost/api/" + path.join("/"));
-  return { req: new Request(url, { method, body: method === "POST" ? body : undefined }), method, path, route: path.join("/"), url, user: u };
+  return { req: new Request(url, { method, body: method === "POST" ? body : undefined }), method, path, route: path.join("/"), url, user: u, staffVerified: true };
 }
 async function statusOf(p: Promise<unknown>) {
   try {

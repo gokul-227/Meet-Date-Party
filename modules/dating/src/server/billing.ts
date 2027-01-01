@@ -1,4 +1,4 @@
-import { stripeTestKey } from "./launch";
+import { paymentMode, stripeTestKey } from "./launch";
 import Stripe from "stripe";
 export type PaidPlan = "plus" | "premium";
 export type BillingMode = "live" | "sandbox";
@@ -40,9 +40,12 @@ export class BillingUnavailableError extends Error {
     super("Billing is not configured");
   }
 }
-/** Legacy mode parser. The adapter rejects live mode. */
+/**
+ * Which Stripe mode events and keys must match. The adapter rejects live mode, and with PAYMENT_MODE unset
+ * (paymentMode() "disabled") there is no test key either, so no provider can be built.
+ */
 export function billingMode(env: Record<string, string | undefined> = process.env): BillingMode {
-  return env.PAYMENT_MODE === "live" ? "live" : "sandbox";
+  return paymentMode(env) === "live" ? "live" : "sandbox";
 }
 /** The key must match the mode, so a test key can never run live or vice versa. */
 export function keyMatchesMode(key: string, mode: BillingMode) {

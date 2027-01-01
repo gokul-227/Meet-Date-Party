@@ -137,6 +137,9 @@ services:
       PGHOST: db
       PGUSER: postgres
       PGPASSWORD: ${MDP_DB_SUPER_PASSWORD}
+    volumes:
+      - media:/media/local:ro
+      - dating-media:/media/dating:ro
     cpus: 0.5
     cpu_shares: 128
     mem_limit: 256m

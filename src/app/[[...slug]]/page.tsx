@@ -1,6 +1,7 @@
 import { RelatedGuides } from "@/components/related-guides";
 import { landingFaqJsonLd } from "@/lib/landing-faq";
-import { AdminConsole, AuthScreen, DiscoveryExperience, Experience, Landing, StaffLogin, Welcome } from "@/components/lazy-entries";
+import { AdminConsole, AuthScreen, DiscoveryExperience, Experience, Landing, StaffLogin, StaffVerify, Welcome } from "@/components/lazy-entries";
+import { STAFF_SESSION_HOURS, staffSessionFresh } from "@/lib/admin/staff-session";
 import { loginRedirect, safeNextPath, welcomeDestination } from "@/lib/login-redirect";
 import { oauthErrorMessage } from "@/lib/auth-messages";
 import { CONSOLE_SCREENS } from "@/lib/admin/routes";
@@ -235,6 +236,8 @@ export default async function Page({
     // Signed in but not staff: a real 404 status (CODE-021), not a 200 "Staff only" page; it also does not
     // confirm that the console exists.
     if (user.role !== "ADMIN" || user.suspended) notFound();
+    // F054: a fresh emailed code is needed on top of the sign-in, at most every 12 hours.
+    if (!(await staffSessionFresh())) return <StaffVerify hours={STAFF_SESSION_HOURS} />;
     return <AdminConsole route={route} staff={{ id: user.id, name: user.name, avatarId: user.avatarId, tier: staffTier(user), permissions: permissionsOf(user) }} />;
   }
   if (discoveryPublic.has(segments[0] ?? "") || discoveryPrivate.has(segments[0] ?? "")) {

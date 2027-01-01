@@ -42,6 +42,7 @@ import {
 import { query, transaction } from "./db.ts";
 import { captureRequestError } from "./sentry.ts";
 import { notifyDatingReport } from "./ops-slack.ts";
+import { FIRST_MESSAGE_HELD, FIRST_MESSAGE_WARNING, firstMessageHits } from "./first-message.ts";
 import {
   hash,
   token,
@@ -152,6 +153,8 @@ async function plan(user: string) {
 async function canInterest(user: string) {
   return !sandboxAllowed() || process.env.PLAN_LIMITS_ENFORCED !== "true" || (await plan(user)) !== "free";
 }
+/** How long after an unmatch or block a member can still find and report the person from Matches. */
+export const REPORT_AFTER_END_DAYS = 30;
 export async function profiles(
   q: typeof query,
   ids: string[],
@@ -984,6 +987,22 @@ export async function buildApp(
     };
   }
   route("GET", "/matches", (r: FastifyRequest, _p: unknown, u: { id: string }) => listMatches(r, u));
+  // Matches that ended by unmatch or block in the last REPORT_AFTER_END_DAYS days, so a member can still report the
+  // person. Only the name is shown: photos and the chat stay closed.
+  route("GET", "/matches/ended", async (_r: FastifyRequest, _p: unknown, u: { id: string }) => ({
+    report_days: REPORT_AFTER_END_DAYS,
+    items: (
+      await query(
+        `SELECT m.id,m.status AS ended,m.ended_at,x.peer_id,p.name,m.ended_at + make_interval(days => $2) AS report_until,
+          EXISTS(SELECT 1 FROM reports r WHERE r.reporter_id=$1 AND r.target_id=x.peer_id AND r.created_at>=m.created_at) AS reported
+        FROM matches m CROSS JOIN LATERAL (SELECT CASE WHEN m.user_a=$1 THEN m.user_b ELSE m.user_a END AS peer_id) x
+        JOIN profiles p ON p.user_id=x.peer_id
+        WHERE $1 IN(m.user_a,m.user_b) AND m.status IN('unmatched','blocked') AND m.ended_at > now() - make_interval(days => $2)
+        ORDER BY m.ended_at DESC LIMIT 50`,
+        [u.id, REPORT_AFTER_END_DAYS],
+      )
+    ).rows,
+  }));
   route("GET", "/matches/:id", async (r: FastifyRequest, _p: any, u: any) => {
     const m = (
       await query(
@@ -1120,9 +1139,9 @@ export async function buildApp(
     async (r: FastifyRequest, reply: any, u: any) => {
       const cid = id(r);
       const d = z
-        .object({ body: z.string().trim().min(1).max(2000), clientId: uuid })
+        .object({ body: z.string().trim().min(1).max(2000), clientId: uuid, sendForReview: z.boolean().optional() })
         .parse(body(r));
-      const result = await transaction(async (q) => {
+      const result = await transaction(async (q): Promise<{ msg: any; peer: string } | { held: true }> => {
         const first = await member(q, cid, u.id);
         await pairlock(q, first.user_a, first.user_b);
         const m = await member(q, cid, u.id);
@@ -1140,6 +1159,22 @@ export async function buildApp(
             403,
             "You both chose \"I message first\": the person who liked first sends the opening message",
           );
+        }
+        // Word filter for the sender's first message here: warn first, hold for staff if sent anyway.
+        if (
+          !replay &&
+          !(await q("SELECT 1 FROM messages WHERE conversation_id=$1 AND sender_id=$2 LIMIT 1", [cid, u.id])).rowCount
+        ) {
+          const hits = await firstMessageHits(d.body);
+          if (hits.length) {
+            if (!d.sendForReview) fail(422, FIRST_MESSAGE_WARNING);
+            await q(
+              "INSERT INTO held_messages(conversation_id,sender_id,body,client_id,terms) VALUES($1,$2,$3,$4,$5) ON CONFLICT(sender_id,client_id) DO NOTHING",
+              [cid, u.id, d.body, d.clientId, hits],
+            );
+            await audit(q, u.id, "message.held", cid);
+            return { held: true };
+          }
         }
         const msg = (
           await q(
@@ -1161,6 +1196,10 @@ export async function buildApp(
         await notify(q, peer, "message", "You have a new message", { peer: u.id, conversationId: cid });
         return { msg, peer };
       });
+      if ("held" in result) {
+        reply.code(202);
+        return { held: true, message: FIRST_MESSAGE_HELD };
+      }
       emit(result.peer, { type: "message", conversationId: cid });
       emit(u.id, { type: "message", conversationId: cid });
       reply.code(201);
@@ -1532,6 +1571,11 @@ export async function buildApp(
             "SELECT v.id,v.user_id,v.photo_id,v.created_at,p.name FROM verification_records v JOIN profiles p ON p.user_id=v.user_id WHERE v.kind='photo' AND v.status='pending' ORDER BY v.created_at LIMIT 50",
           )
         ).rows,
+        heldMessages: (
+          await query(
+            "SELECT h.id,h.sender_id,h.body,h.terms,h.created_at,p.name AS sender_name FROM held_messages h LEFT JOIN profiles p ON p.user_id=h.sender_id ORDER BY h.created_at LIMIT 50",
+          )
+        ).rows,
         audit: (
           await query("SELECT * FROM audit_events ORDER BY id DESC LIMIT 50")
         ).rows,
@@ -1618,6 +1662,42 @@ export async function buildApp(
       });
       await staffLog(u, "photo." + d.status, id(r), d.reason);
       return { ok: true };
+    },
+  );
+  // A held first message: "released" delivers it as if just sent (only while the match is still open), "discarded"
+  // drops it. The held copy is deleted either way; the decision is kept in the audit log.
+  route(
+    "PATCH",
+    "/admin/held-messages/:id",
+    async (r: FastifyRequest, _p: any, u: any) => {
+      if (u.role !== "admin") fail(403, "Administrator access required");
+      const d = z.object({ status: z.enum(["released", "discarded"]) }).parse(body(r));
+      const out = await transaction(async (q) => {
+        const h = (await q("DELETE FROM held_messages WHERE id=$1 RETURNING *", [id(r)])).rows[0];
+        if (!h) fail(404, "This message was already handled");
+        const m = (
+          await q(
+            "SELECT m.user_a,m.user_b FROM conversations c JOIN matches m ON m.id=c.match_id WHERE c.id=$1 AND m.status='active'",
+            [h.conversation_id],
+          )
+        ).rows[0];
+        const deliver = d.status === "released" && !!m;
+        if (deliver) {
+          await q(
+            "INSERT INTO messages(conversation_id,sender_id,body,client_id) VALUES($1,$2,$3,$4) ON CONFLICT(sender_id,client_id) DO NOTHING",
+            [h.conversation_id, h.sender_id, h.body, h.client_id],
+          );
+          await notify(q, m.user_a === h.sender_id ? m.user_b : m.user_a, "message", "You have a new message", {
+            peer: h.sender_id,
+            conversationId: h.conversation_id,
+          });
+        }
+        await audit(q, u.id, "moderation.held_message." + (deliver ? "released" : "discarded"), h.sender_id);
+        return { delivered: deliver, conversation: h.conversation_id, users: m ? [m.user_a, m.user_b] : [] };
+      });
+      for (const who of out.users) emit(who, { type: "message", conversationId: out.conversation });
+      await staffLog(u, "held_message." + (out.delivered ? "released" : "discarded"), id(r));
+      return { ok: true, delivered: out.delivered };
     },
   );
   route(

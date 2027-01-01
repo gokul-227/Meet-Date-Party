@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { testPng } from "./test-image";
-import { codeLogin, requestCodeInUi, seedCode, signUpWithCode } from "./code-login";
+import { codeLogin, requestCodeInUi, seedCode, signUpWithCode, staffLogin } from "./code-login";
 const origin = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3100";
 const credentials = { email: "alex@followersonly.test" };
 test("subscriber signs in through UI, reads feed and updates profile", async ({
@@ -136,10 +136,11 @@ test("all specified routes load without runtime or API error states for their au
       ],
     ],
   ] as const) {
-    await codeLogin(page.request, email);
     // The staff console answers only on the admin host (the edge proxy sets this header in production).
-    if (email.startsWith("admin@"))
+    if (email.startsWith("admin@")) {
       await page.setExtraHTTPHeaders({ "x-forwarded-host": process.env.ADMIN_HOST || "admin.meet-date-party.com" });
+      await staffLogin(page.request, email);
+    } else await codeLogin(page.request, email);
     for (const route of routes) await assertReady(route);
   }
   expect(failures).toEqual([]);

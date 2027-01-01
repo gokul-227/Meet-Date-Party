@@ -10,4 +10,5 @@ export const Landing = dynamic(() => import("./landing"));
 export const AdminConsole = dynamic(() => import("./admin/console"));
 export const DiscoveryExperience = dynamic(() => import("./discovery/router"));
 export const StaffLogin = dynamic(() => import("./admin/staff-login").then((m) => m.StaffLogin));
+export const StaffVerify = dynamic(() => import("./admin/staff-verify").then((m) => m.StaffVerify));
 export const Welcome = dynamic(() => import("./onboarding/welcome").then((m) => m.Welcome));

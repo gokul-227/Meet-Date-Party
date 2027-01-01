@@ -25,7 +25,7 @@ const social = new pg.Pool({
   connectionString: process.env.UNIFIED_DATABASE_URL,
 });
 await social.query(
-  `CREATE TABLE "User"(id text PRIMARY KEY,email text NOT NULL,name text NOT NULL,role text DEFAULT 'SUBSCRIBER',"emailVerifiedAt" timestamptz,"ageConfirmedAt" timestamptz DEFAULT now(),suspended boolean NOT NULL DEFAULT false);CREATE TABLE "Session"(id text PRIMARY KEY,"userId" text REFERENCES "User", "tokenHash" text UNIQUE,"expiresAt" timestamptz);CREATE TABLE "UserBlock"(id text PRIMARY KEY,"blockerId" text NOT NULL REFERENCES "User" ON DELETE CASCADE,"blockedId" text NOT NULL REFERENCES "User" ON DELETE CASCADE,"createdAt" timestamptz NOT NULL DEFAULT now(),"updatedAt" timestamptz NOT NULL,UNIQUE("blockerId","blockedId"));CREATE TABLE "Notification"(id text PRIMARY KEY,"userId" text NOT NULL REFERENCES "User" ON DELETE CASCADE,type text NOT NULL,text text NOT NULL,href text NOT NULL,"readAt" timestamptz,"createdAt" timestamptz NOT NULL DEFAULT now(),"updatedAt" timestamptz NOT NULL)`,
+  `CREATE TABLE "User"(id text PRIMARY KEY,email text NOT NULL,name text NOT NULL,role text DEFAULT 'SUBSCRIBER',"emailVerifiedAt" timestamptz,"ageConfirmedAt" timestamptz DEFAULT now(),suspended boolean NOT NULL DEFAULT false);CREATE TABLE "Session"(id text PRIMARY KEY,"userId" text REFERENCES "User", "tokenHash" text UNIQUE,"expiresAt" timestamptz,"staffVerifiedAt" timestamp(3));CREATE TABLE "UserBlock"(id text PRIMARY KEY,"blockerId" text NOT NULL REFERENCES "User" ON DELETE CASCADE,"blockedId" text NOT NULL REFERENCES "User" ON DELETE CASCADE,"createdAt" timestamptz NOT NULL DEFAULT now(),"updatedAt" timestamptz NOT NULL,UNIQUE("blockerId","blockedId"));CREATE TABLE "Notification"(id text PRIMARY KEY,"userId" text NOT NULL REFERENCES "User" ON DELETE CASCADE,type text NOT NULL,text text NOT NULL,href text NOT NULL,"readAt" timestamptz,"createdAt" timestamptz NOT NULL DEFAULT now(),"updatedAt" timestamptz NOT NULL)`,
 );
 const { query, pool } = await import("../src/server/db.ts");
 const { hash, passwordHash } = await import("../src/server/security.ts");
@@ -46,6 +46,7 @@ await query(await readFile("migrations/004_account_deletion.sql", "utf8"));
 await query(await readFile("migrations/005_shared_blocks.sql", "utf8"));
 await query(await readFile("migrations/006_age_gate_locks.sql", "utf8"));
 await query(await readFile("migrations/008_plan_catalogue.sql", "utf8"));
+await query(await readFile("migrations/009_held_first_messages.sql", "utf8"));
 const password = "ControlledIdentity!2026";
 async function person(
   email = "social-" + randomUUID() + "@example.test",
@@ -192,7 +193,16 @@ test("shared email verification and admin role stay authoritative without granti
   );
   u = await unifiedUser(p.req);
   assert.equal(u.email_verified, true);
+  // F054: admin rights also need a staff confirmation code from the last 12 hours on this session.
+  assert.equal(u.role, "user");
+  const confirmed = (age: string) =>
+    social.query(`UPDATE "Session" SET "staffVerifiedAt"=(now() AT TIME ZONE 'UTC') - $2::interval WHERE "userId"=$1`, [p.id, age]);
+  await confirmed("11 hours");
+  u = await unifiedUser(p.req);
   assert.equal(u.role, "admin");
+  await confirmed("13 hours");
+  assert.equal((await unifiedUser(p.req)).role, "user");
+  await confirmed("0 seconds");
   await social.query(
     `UPDATE "User" SET "emailVerifiedAt"=NULL,role='SUBSCRIBER' WHERE id=$1`,
     [p.id],
@@ -477,6 +487,9 @@ test("staff moderate dating from the console host without a dating profile, with
   const call = (who: { sid: string }, method: "GET" | "PATCH" | "POST", url: string, payload?: object, origin = consoleOrigin) =>
     app.inject({ method, url: "/api/v1" + url, headers: { origin, cookie: "fo_session=" + who.sid }, payload });
   try {
+    // F054: staff without a fresh confirmation code on their session are refused.
+    assert.equal((await call(support, "GET", "/admin/overview")).statusCode, 403);
+    await social.query(`UPDATE "Session" SET "staffVerifiedAt"=now() AT TIME ZONE 'UTC' WHERE "userId" = ANY($1)`, [[support.id, moderator.id]]);
     const seen = await call(support, "GET", "/admin/overview");
     assert.equal(seen.statusCode, 200, seen.body);
     assert.equal(seen.json().reports.find((r: any) => r.id === report).target_name, "Social person");

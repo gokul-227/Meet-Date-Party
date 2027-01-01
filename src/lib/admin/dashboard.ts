@@ -1,15 +1,18 @@
 // Dashboard KPIs, charts and system health (admin console › Dashboard; Slack /mdp kpis, status).
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { DEPLOY_KEY, gitSha, usage } from "@/lib/slack-ops";
 
 const DAY = 86400_000;
 
-async function series(table: "User" | "Post" | "Event", days = 30) {
+// Fixed table names only: identifiers cannot be bound as parameters, so they come from this map, never from input.
+const SERIES_TABLES = { User: Prisma.raw('"User"'), Post: Prisma.raw('"Post"'), Event: Prisma.raw('"Event"') } as const;
+
+async function series(table: keyof typeof SERIES_TABLES, days = 30) {
   const since = new Date(Date.now() - days * DAY);
-  const rows = await db.$queryRawUnsafe<{ d: Date; n: bigint }[]>(
-    `SELECT date_trunc('day', "createdAt") AS d, count(*)::bigint AS n FROM "${table}" WHERE "createdAt" >= $1 GROUP BY 1 ORDER BY 1`,
-    since,
-  );
+  const rows = await db.$queryRaw<{ d: Date; n: bigint }[]>`
+    SELECT date_trunc('day', "createdAt") AS d, count(*)::bigint AS n FROM ${SERIES_TABLES[table]}
+    WHERE "createdAt" >= ${since} GROUP BY 1 ORDER BY 1`;
   const map = new Map(rows.map((r) => [new Date(r.d).toISOString().slice(0, 10), Number(r.n)]));
   return Array.from({ length: days }, (_, i) => {
     const day = new Date(since.getTime() + (i + 1) * DAY).toISOString().slice(0, 10);

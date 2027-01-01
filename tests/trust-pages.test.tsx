@@ -122,3 +122,13 @@ describe("security.txt", () => {
     expect(expires - Date.parse("2026-12-24")).toBeLessThanOrEqual(366 * 86400000);
   });
 });
+
+describe("terms of service account section", () => {
+  it("gives advice about sign-in codes, not passwords (accounts have no password)", async () => {
+    const { html } = await render("terms");
+    const section = html.split(/<h2[^>]*>2. Your account<\/h2>/)[1].split("<h2")[0];
+    expect(section).not.toMatch(/password secret/i);
+    expect(section).toMatch(/sign-in code/i);
+    expect(section).toMatch(/never share a sign-in code/i);
+  });
+});

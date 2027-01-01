@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { User } from "@prisma/client";
 import { HttpError } from "@/lib/security";
 import { readBoundedBody } from "@/lib/request";
+import { STAFF_VERIFY_MESSAGE, staffStepUpRequired } from "@/lib/admin/staff-session";
 
 export type Ctx = {
   req: Request;
@@ -13,6 +14,7 @@ export type Ctx = {
   route: string; // path joined with "/"
   url: URL;
   user: User | null; // resolved once per request
+  staffVerified?: boolean; // staff only: the session confirmed a step-up code within 12 h (src/lib/admin/staff-session.ts)
 };
 export type Handler = (ctx: Ctx) => Promise<Response | null>;
 
@@ -36,7 +38,13 @@ export function signedIn(ctx: Ctx): User {
 export function admin(ctx: Ctx): User {
   const u = signedIn(ctx);
   if (u.role !== "ADMIN") throw new HttpError(403, "Administrator access required.");
+  requireStaffVerified(ctx);
   return u;
+}
+
+/** Staff console APIs need a session that confirmed a fresh step-up code (F054). */
+export function requireStaffVerified(ctx: Pick<Ctx, "staffVerified">) {
+  if (staffStepUpRequired() && !ctx.staffVerified) throw new HttpError(403, STAFF_VERIFY_MESSAGE);
 }
 
 export const q = (ctx: Ctx, key: string, max = 100) => ctx.url.searchParams.get(key)?.slice(0, max) ?? undefined;

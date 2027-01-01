@@ -5,7 +5,7 @@ import { NavLink, useNavigate, useParams, Link } from "react-router-dom";
 import { ArrowLeft, Clock, Flag, Send, ShieldCheck, UserRound, UserX } from "lucide-react";
 import { Button, Dropdown, ListSkeleton, useConfirm, useToast } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
-import { api, post, remove } from "./api";
+import { api, DatingApiError, post, remove } from "./api";
 import { useApp, useLoad, useMatches, type Match } from "./context";
 import { matchLine, remaining, useMatchPage } from "./matches";
 import { Empty, Face, LinkButton, LoadError, NameLine, Note } from "./parts";
@@ -158,7 +158,28 @@ function Conversation({ id }: { id: string }) {
       await reload();
       await reloadMatch();
     } catch (e: any) {
-      setErr(e.message);
+      // First-message word filter: warn, and let the member edit or send it for a safety check.
+      if (e instanceof DatingApiError && e.status === 422) {
+        setErr(e.message);
+        if (
+          await ask({
+            title: "Check your first message",
+            message: e.message,
+            confirmLabel: "Send for a safety check",
+            cancelLabel: "Edit message",
+          })
+        ) {
+          try {
+            const r = await post(`/conversations/${id}/messages`, { body, clientId: draft.current.id, sendForReview: true });
+            draft.current = { text: "", id: "" };
+            setText("");
+            setErr("");
+            toast(r?.message || "Sent for a safety check.", "success");
+          } catch (e2: any) {
+            setErr(e2.message);
+          }
+        }
+      } else setErr(e.message);
     } finally {
       setBusy("");
     }

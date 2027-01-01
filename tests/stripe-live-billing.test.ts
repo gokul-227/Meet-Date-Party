@@ -11,6 +11,8 @@ import {
   isAppEvent,
   keyMatchesMode,
 } from "../modules/dating/src/server/billing";
+import { paymentMode, sandboxAllowed, stripeTestKey } from "../modules/dating/src/server/launch";
+import { paymentProvider } from "@/lib/payments";
 import { assertNotMonetizable, markPreview, isExplicit } from "@/lib/discovery/adult-content";
 
 const secret = "whsec_unit_test";
@@ -58,6 +60,37 @@ describe("PAYMENT_MODE live vs sandbox", () => {
     expect(billingMode({ PAYMENT_MODE: "live" })).toBe("live");
     expect(billingMode({ PAYMENT_MODE: "sandbox" })).toBe("sandbox");
     expect(billingMode({})).toBe("sandbox");
+  });
+  it("F057: PAYMENT_MODE defaults to disabled and only exact values are recognised", () => {
+    expect(paymentMode({})).toBe("disabled");
+    expect(paymentMode({ PAYMENT_MODE: "" })).toBe("disabled");
+    expect(paymentMode({ PAYMENT_MODE: "Sandbox" })).toBe("disabled");
+    expect(paymentMode({ PAYMENT_MODE: " sandbox" })).toBe("disabled");
+    expect(paymentMode({ PAYMENT_MODE: "test" })).toBe("disabled");
+    expect(paymentMode({ PAYMENT_MODE: "sandbox" })).toBe("sandbox");
+    expect(paymentMode({ PAYMENT_MODE: "live" })).toBe("live");
+  });
+  it("F057: payments stay off when PAYMENT_MODE is unset, and sandbox stays off in production", () => {
+    const env = process.env as Record<string, string | undefined>;
+    const saved = { mode: env.PAYMENT_MODE, node: env.NODE_ENV, key: env.STRIPE_SECRET_KEY };
+    try {
+      env.STRIPE_SECRET_KEY = "sk_test_x";
+      delete env.PAYMENT_MODE;
+      env.NODE_ENV = "test";
+      expect(sandboxAllowed()).toBe(false);
+      expect(stripeTestKey()).toBeUndefined();
+      expect(() => paymentProvider()).toThrow(/not enabled/);
+      env.PAYMENT_MODE = "sandbox";
+      expect(sandboxAllowed()).toBe(true);
+      env.NODE_ENV = "production";
+      expect(sandboxAllowed()).toBe(false);
+      expect(stripeTestKey()).toBeUndefined();
+    } finally {
+      for (const [k, v] of [["PAYMENT_MODE", saved.mode], ["NODE_ENV", saved.node], ["STRIPE_SECRET_KEY", saved.key]] as const) {
+        if (v === undefined) delete env[k];
+        else env[k] = v;
+      }
+    }
   });
   it("refuses a key that does not match the mode", () => {
     expect(keyMatchesMode("sk_live_a", "live")).toBe(true);

@@ -1,6 +1,7 @@
 // Discovery-platform API dispatcher (ADR-003). Called first by src/app/api/[...path]/route.ts inside its
 // error handling, so HttpError/ZodError/Prisma errors map to the same JSON responses as the legacy API.
 import { viewer } from "@/lib/security";
+import { staffSessionFresh } from "@/lib/admin/staff-session";
 import type { Ctx, Handler } from "./http";
 import { geoHandler } from "./handlers/geo";
 import { eventsHandler } from "./handlers/events";
@@ -61,13 +62,15 @@ export async function discoveryDispatch(req: Request, path: string[]): Promise<R
   if (!Object.hasOwn(owners, path[0])) return null;
   const handler = owners[path[0] ?? ""];
   if (!handler) return null;
+  const user = await viewer();
   const ctx: Ctx = {
     req,
     method: req.method === "GET" ? "GET" : "POST",
     path,
     route: path.join("/"),
     url: new URL(req.url),
-    user: await viewer(),
+    user,
+    staffVerified: user?.role === "ADMIN" && !user.suspended ? await staffSessionFresh() : false,
   };
   return handler(ctx);
 }

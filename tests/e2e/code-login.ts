@@ -33,6 +33,17 @@ export async function codeLogin(ctx: APIRequestContext, email: string) {
   return r.json();
 }
 
+/** Staff sign-in: the code sign-in, then the staff console confirmation code (F054, key "stepup:<email>"). */
+export async function staffLogin(ctx: APIRequestContext, email: string) {
+  const me = await codeLogin(ctx, email);
+  const code = await seedCode(`stepup:${email}`, "135790");
+  // Staff APIs answer only on the admin host.
+  const host = process.env.ADMIN_HOST || "admin.meet-date-party.com";
+  const r = await ctx.post("/api/console/session/verify", { data: { code }, headers: { origin, "x-forwarded-host": host } });
+  expect(r.status(), await r.text()).toBe(200);
+  return me;
+}
+
 /** Reads the newest sign-in code mailed to `email` by the dev mailbox (.local/mail). */
 export async function mailedCode(email: string, since: number) {
   const dir = path.join(process.cwd(), ".local", "mail");
