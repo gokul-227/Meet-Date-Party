@@ -44,6 +44,14 @@ async function syncChat(c: { id: string; name: string; conversationId: string | 
   await syncConversation({ id: c.conversationId, kind: "COMMUNITY", contextId: c.id, title: c.name, userIds: ids, exact: true });
 }
 
+/** Creates the community chat if it does not exist yet, then syncs it. A new member finds it under Group chats at once. */
+async function ensureChat(c: { id: string; name: string; conversationId: string | null }) {
+  const ids = (await db.communityMember.findMany({ where: { communityId: c.id, status: "ACTIVE" }, select: { userId: true } })).map((x) => x.userId);
+  const conversationId = await syncConversation({ id: c.conversationId, kind: "COMMUNITY", contextId: c.id, title: c.name, userIds: ids, exact: true });
+  if (conversationId !== c.conversationId) await db.community.update({ where: { id: c.id }, data: { conversationId } });
+  return conversationId;
+}
+
 async function load(slug: string, user: User | null) {
   const c = await db.community.findUnique({ where: { slug }, include: cardInclude });
   if (!c || (c.removed && user?.role !== "ADMIN")) throw new HttpError(404, "Community not found.");
@@ -175,7 +183,8 @@ export const communitiesHandler: Handler = async (ctx) => {
     });
     assert(joined.count, 409, "Your membership changed. Refresh and try again.");
     await recount(c.id);
-    await syncChat(c);
+    if (status === "ACTIVE") await ensureChat(c);
+    else await syncChat(c);
     if (status === "PENDING") {
       const admins = await db.communityMember.findMany({ where: { communityId: c.id, status: "ACTIVE", role: { in: ["OWNER", "ADMIN"] } }, select: { userId: true } });
       for (const a of admins) await notifyOnce(a.userId, "community", `${user.name} asked to join ${c.name}.`, `/communities/${c.slug}?tab=members`, undefined, user.id);
@@ -214,7 +223,8 @@ export const communitiesHandler: Handler = async (ctx) => {
     else await db.communityMember.update({ where, data: { role: "MEMBER" } });
     await audit(user.id, `community.member.${d.action}`, c.id, `user=${d.userId}`);
     await recount(c.id);
-    await syncChat(c);
+    if (d.action === "approve") await ensureChat(c);
+    else await syncChat(c);
     return ok({ ok: true });
   }
   if (sub === "posts") {
@@ -249,10 +259,7 @@ export const communitiesHandler: Handler = async (ctx) => {
   }
   if (sub === "chat") {
     assert(m?.status === "ACTIVE", 403, "Only active members can join the community chat.");
-    const ids = (await db.communityMember.findMany({ where: { communityId: c.id, status: "ACTIVE" }, select: { userId: true } })).map((x) => x.userId);
-    const conversationId = await syncConversation({ id: c.conversationId, kind: "COMMUNITY", contextId: c.id, title: c.name, userIds: ids, exact: true });
-    if (conversationId !== c.conversationId) await db.community.update({ where: { id: c.id }, data: { conversationId } });
-    return ok({ conversationId });
+    return ok({ conversationId: await ensureChat(c) });
   }
   if (sub === "update") {
     assert(amAdmin, 403, "Only community admins can edit.");
