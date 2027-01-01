@@ -14,7 +14,7 @@ import { POST } from "@/app/api/[...path]/route";
 import { invitesHandler } from "@/lib/discovery/handlers/invites";
 import { inviteCodeFor, inviterByCode, recordReferral } from "@/lib/invites-server";
 import { exportUser, purgeUser } from "@/lib/account/deletion";
-import { loadOutingPreview } from "@/lib/outing-preview";
+import { loadOutingPreview, openPublicOutings } from "@/lib/outing-preview";
 
 const TAG = "invtest" + Math.random().toString(36).slice(2, 8);
 const ids: string[] = [];
@@ -126,7 +126,7 @@ describe("recording a referral", () => {
 });
 
 describe("shared outing, signed out", () => {
-  it("shows open public outings without any person, and nothing else", async () => {
+  it("shows open public outings with only the host's first name, and nothing else", async () => {
     await db.country.upsert({ where: { code: "XV" }, create: { code: "XV", name: TAG }, update: {} });
     const city = await db.city.create({ data: { slug: `${TAG}-city`, name: "Test", asciiName: "Test", countryCode: "XV", lat: 0, lng: 0, timezone: "UTC" } });
     const soon = new Date(Date.now() + 86_400_000);
@@ -136,6 +136,7 @@ describe("shared outing, signed out", () => {
     await db.outingMember.create({ data: { outingId: open.id, userId: B.id, status: "ACCEPTED" } });
     const seen = await loadOutingPreview(open.id);
     expect(seen).toMatchObject({ title: "Drinks", places: 2 });
+    expect(seen?.hostFirstName).toMatch(/^Anna/);
     const text = JSON.stringify(seen);
     for (const secret of ["Secretname", A.id, B.id, A.username]) expect(text).not.toContain(secret);
     for (const hidden of [
@@ -147,5 +148,9 @@ describe("shared outing, signed out", () => {
     ])
       expect(await loadOutingPreview(hidden.id)).toBeNull();
     expect(await loadOutingPreview("../x")).toBeNull();
+    // The /go-together list: the same rule, facts only (not even the first name).
+    const listed = (await openPublicOutings()).filter((o) => o.city.slug === city.slug);
+    expect(listed.map((o) => o.id)).toEqual([open.id]);
+    expect(JSON.stringify(listed)).not.toContain("Anna");
   });
 });

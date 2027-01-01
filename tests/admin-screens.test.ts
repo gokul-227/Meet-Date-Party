@@ -18,7 +18,7 @@ const slugs = (tier: StaffRole) => sectionsFor(rights(tier)).flatMap((s) => s.it
 // The API each screen reads, where its name differs from the screen.
 const CONSOLE_API: Record<string, string> = {
   "": "dashboard", queue: "queue", users: "users", staff: "staff", blocks: "blocks", creators: "creators", posts: "posts", comments: "comments",
-  communities: "communities", outings: "outings", jobs: "jobs", support: "support", flags: "flags", announcements: "announcements",
+  communities: "communities", outings: "outings", web: "web-posts", jobs: "jobs", support: "support", flags: "flags", announcements: "announcements",
   incidents: "incidents", integrations: "integrations", usage: "usage", seo: "seo", audit: "audit", security: "security",
   plans: "billing", subscriptions: "billing", purchases: "billing", refunds: "billing", revenue: "billing",
 };

@@ -168,6 +168,9 @@ export function confirmCopyFor(
   if (p.kind === "api" && /^communities\/[^/]+\/join$/.test(cleanPath)) {
     return { prompt: `You're signed in! Confirm: ${label}?`, confirmLabel: "Join" };
   }
+  if (p.kind === "api" && /^outings\/[^/]+\/request$/.test(cleanPath)) {
+    return { prompt: "You're signed in! Send your request to join this outing?", confirmLabel: "Send request" };
+  }
   return { prompt: `You're signed in! Confirm: ${label}?`, confirmLabel: "Confirm" };
 }
 
@@ -189,6 +192,7 @@ export function toastForReplay(intent: Pick<Intent, "action" | "title" | "payloa
     const saved = (result as { saved?: unknown } | null)?.saved;
     return saved === false ? "Removed from saved" : "Saved";
   }
+  if (p.kind === "api" && /^outings\/[^/]+\/request$/.test(cleanPath)) return "Request sent. The host will answer soon.";
   const done = intent.title.replace(/^Sign up to /, "");
   return `Welcome! Done: ${done}.`;
 }
@@ -308,6 +312,9 @@ const REPLAYABLE: RegExp[] = [
   /^venues\/[^/]+\/(favorite|follow|save)$/,
   /^(organizers|artists|venues)\/[^/]+\/follow$/,
   /^communities\/[^/]+\/join$/,
+  // A guest's answer to a shared outing link (components/outing-preview/ask-to-join.tsx). Sent only after the explicit
+  // confirm tap; asking twice is refused by the membership rules, so it cannot create two requests.
+  /^outings\/[^/]+\/request$/,
   /^saved\/toggle$/,
   /^social\/react$/,
   /^follow$/,

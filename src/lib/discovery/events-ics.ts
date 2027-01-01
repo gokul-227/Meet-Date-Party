@@ -70,16 +70,24 @@ function entry(e: IcsEvent) {
   return lines;
 }
 
-export function buildCalendar(events: IcsEvent[]) {
+/** Subscribed calendars: a name for the calendar app and how often it should fetch the feed again. */
+export type CalendarMeta = { name?: string; description?: string; refreshHours?: number };
+
+export function buildCalendar(events: IcsEvent[], meta: CalendarMeta = {}) {
+  const refresh = meta.refreshHours ? `PT${Math.max(1, Math.round(meta.refreshHours))}H` : "";
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Meet-Date-Party//Events//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
+    meta.name ? `X-WR-CALNAME:${icsEscape(meta.name)}` : "",
+    meta.description ? `X-WR-CALDESC:${icsEscape(meta.description)}` : "",
+    refresh ? `REFRESH-INTERVAL;VALUE=DURATION:${refresh}` : "",
+    refresh ? `X-PUBLISHED-TTL:${refresh}` : "",
     ...events.flatMap(entry),
     "END:VCALENDAR",
-  ];
+  ].filter(Boolean);
   return lines.map(foldLine).join("\r\n") + "\r\n";
 }
 

@@ -129,6 +129,7 @@ const MENU_GROUPS: { title: string; rows: Row[] }[] = [
     rows: [
       { label: "All events", href: "/events", icon: CalendarDays, hint: "Concerts, parties, workshops and more" },
       { label: "What's on", href: "/discover", icon: Compass, hint: "Events, places and nightlife near you" },
+      { label: "From around the web", href: "/discover/web", icon: Globe2, hint: "What other sites say about going out" },
       { label: "Your events", href: "/events/tickets", icon: Ticket },
       { label: "Calendar", href: "/events/calendar", icon: CalendarRange },
       { label: "Saved", href: "/saved", icon: Bookmark },

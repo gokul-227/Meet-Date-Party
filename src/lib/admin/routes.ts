@@ -2,7 +2,7 @@
 // so the server page can import it (a "use client" module would export a client reference, not the Set).
 export const CONSOLE_SCREENS = new Set([
   "users", "staff", "queue", "moderation", "blocks", "creators", "age", "dating", "events", "venues", "organizers", "nightlife",
-  "categories", "communities", "posts", "comments", "outings", "sources", "imports", "duplicates", "geo", "jobs", "plans",
+  "categories", "communities", "posts", "comments", "outings", "sources", "imports", "duplicates", "geo", "web", "jobs", "plans",
   "subscriptions", "purchases", "refunds", "revenue", "payouts", "support", "flags", "announcements", "integrations",
   "config", "incidents", "usage", "seo", "analytics", "audit", "security",
   // legacy paths, aliased in the console

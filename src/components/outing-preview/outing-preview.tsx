@@ -1,8 +1,10 @@
-// Signed-out view of a shared outing link. Facts only, no people (src/lib/outing-preview.ts).
+// Signed-out view of a shared outing link: the facts and the host's first name, no other people
+// (src/lib/outing-preview.ts). Sign-up is asked for only when the guest answers (ask-to-join.tsx).
 import Link from "next/link";
-import { CalendarDays, MapPin, Ticket, UsersRound } from "lucide-react";
+import { CalendarDays, MapPin, Ticket, UserRound, UsersRound } from "lucide-react";
 
-import { AuthGateProvider, GateButton, GatePrompts } from "@/components/auth-gate";
+import { AuthGateProvider } from "@/components/auth-gate";
+import { AskToJoin } from "./ask-to-join";
 import { PublicBar } from "@/components/public-bar";
 import { PublicFooter } from "@/components/public/kit";
 import { ShareButton } from "@/components/share/share-button";
@@ -20,10 +22,9 @@ export function OutingPreviewPage({ outing: o }: { outing: OutingPreview }) {
       <div className="pk">
         <PublicBar active="events" signedIn={false} returnTo={path} />
         <main className="pk-main" id="main-content">
-          <GatePrompts />
           <section className="pk-hero join-hero" aria-labelledby="outing-h">
             <div className="pk-hero__copy">
-              <p className="pk-hero__kicker">You are invited to an outing</p>
+              <p className="pk-hero__kicker">{o.hostFirstName ? `${o.hostFirstName} invites you to an outing` : "You are invited to an outing"}</p>
               <h1 id="outing-h">{o.title}</h1>
               <ul className="join-facts">
                 <li>
@@ -47,17 +48,30 @@ export function OutingPreviewPage({ outing: o }: { outing: OutingPreview }) {
                     </span>
                   </li>
                 )}
+                {o.hostFirstName && (
+                  <li>
+                    <UserRound size={20} aria-hidden="true" /> Hosted by {o.hostFirstName}
+                  </li>
+                )}
                 <li>
                   <UsersRound size={20} aria-hidden="true" /> {full ? "Full right now" : `${o.places} of ${o.maxSize} places free`}
                 </li>
               </ul>
+              {full ? null : <AskToJoin id={o.id} title={o.title} host={o.hostFirstName} />}
               <div className="pk-actions">
-                <GateButton action="go-together" title={`Sign up to join ${o.title}`} className="pk-btn pk-btn--white">
-                  {full ? "Join free to see it" : "Ask to join"}
-                </GateButton>
+                {full && (
+                  <Link className="pk-btn pk-btn--white" href="/go-together">
+                    Find another outing
+                  </Link>
+                )}
                 <ShareButton className="pk-btn pk-btn--ghost" path={path} title={o.title} text={`Want to come along? ${o.title}, ${outingWhen(o)} in ${o.city.name}`} />
               </div>
-              <p className="pk-hero__note">Free account. The host approves each request. Members and the group chat are visible after you sign in.</p>
+              <p className="pk-hero__note">
+                {full
+                  ? "This outing is full right now."
+                  : `You sign up (free, with an email code) only when you send your answer. ${o.hostFirstName ?? "The host"} approves each request.`}{" "}
+                For adults 18 and over. The other people and the group chat are visible once you are in.
+              </p>
             </div>
           </section>
           {o.description && (

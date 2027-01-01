@@ -14,7 +14,7 @@ export const ARCHIVE_PAGE_SIZE = 100;
 export const archiveHref = (citySlug: string, topic?: string | null, page = 1) =>
   `/things-to-do/${citySlug}${topic ? `/${topic}` : ""}/all${page > 1 ? `/${page}` : ""}`;
 
-const topicWhere = (t: Topic): Prisma.EventWhereInput => ({
+export const topicWhere = (t: Topic): Prisma.EventWhereInput => ({
   ...(t.free ? { isFree: true } : {}),
   ...(t.categories ? { category: { in: t.categories } } : {}),
   ...(t.titleWords ? { AND: [{ OR: t.titleWords.map((w) => ({ title: { contains: w, mode: "insensitive" as const } })) }] } : {}),

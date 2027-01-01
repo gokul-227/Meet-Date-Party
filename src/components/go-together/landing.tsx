@@ -1,11 +1,14 @@
-// /go-together for visitors: what an outing is, and real events this week to go to. Outings themselves show only to
-// members (they involve people), so nothing here names a person or counts members.
+// /go-together for visitors, written for "going to a concert or event alone, find people to go with": how going
+// together works, real open outings when there are any (facts only: title, time, city, free places; no names),
+// the safety rules, and a first step that needs no account (browse events, open an outing). Signing up comes only
+// when the visitor acts.
 import { HeadArt } from "@/components/artwork/head-art";
 import Link from "next/link";
-import { ChevronDown, Handshake, ShieldCheck, UsersRound } from "lucide-react";
+import { CalendarDays, ChevronDown, Handshake, MapPin, ShieldCheck, UsersRound } from "lucide-react";
 import { PublicBar } from "@/components/public-bar";
 import { JoinBand, PublicFooter, nextQuery } from "@/components/public/kit";
 import { ThisWeek, load } from "@/components/onboarding/landing-live";
+import { openPublicOutings, outingWhen, type OpenOuting } from "@/lib/outing-preview";
 import { breadcrumbJsonLd, jsonLd } from "@/lib/seo";
 
 const NEXT = "/go-together";
@@ -23,16 +26,61 @@ const STEPS = [
   ["pk-ico--orange", "Go together", "Meet in a public place and enjoy the event."],
 ] as const;
 
+const SAFETY = [
+  "Meet for the first time at the event or in another busy public place, never at someone's home.",
+  "Tell a friend where you are going, with whom, and when you expect to be back.",
+  "Keep the chat on Meet-Date-Party until you feel at ease. Do not share your address or money details.",
+  "Plan your own way there and back, and keep your ticket on your own phone.",
+  "You can leave an outing, block or report anyone at any time. Our team reads every report.",
+  "Outings are for adults 18 and over. Nobody is ever obliged to drink, stay or go on somewhere else.",
+] as const;
+
 const FAQ = [
+  ["Can I go to a concert alone and still meet people?", "Yes. Open an outing for the concert, or ask to join one. You meet the group at the venue, so you never travel with strangers."],
   ["Is it free?", "Yes. Joining and starting outings is free. Event tickets, if there are any, are bought from the organizer."],
   ["Is this dating?", "No. Outings are for going out with company. Dating is a separate, optional part of Meet-Date-Party."],
   ["Who sees my outing?", "You choose who can see it when you create it. Visitors without an account never see the names of the people in it."],
   ["What if someone behaves badly?", "You can block and report anyone, and our team reviews every report. Meet in public places and tell a friend where you are going."],
 ] as const;
 
+function OpenOutings({ outings }: { outings: OpenOuting[] }) {
+  return (
+    <section className="pk-section" aria-labelledby="gt-open">
+      <div className="pk-section__head">
+        <h2 id="gt-open">Open outings you can join</h2>
+      </div>
+      {outings.length ? (
+        <ul className="pk-cols pk-cols--3">
+          {outings.map((o) => (
+            <li key={o.id} className="pk-card">
+              <h3 className="pk-card__title">
+                <Link href={`/outings/${o.id}`}>{o.title}</Link>
+              </h3>
+              <p>
+                <CalendarDays size={16} aria-hidden="true" /> {outingWhen(o)}
+              </p>
+              <p>
+                <MapPin size={16} aria-hidden="true" /> {o.venue ? `${o.venue.name}, ${o.city.name}` : o.city.name}
+              </p>
+              <p>
+                <UsersRound size={16} aria-hidden="true" /> {o.places} {o.places === 1 ? "place" : "places"} free
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>
+          No open outings are listed right now. Pick an <Link href="/events">event</Link> and start the first one: others
+          going alone can ask to join.
+        </p>
+      )}
+    </section>
+  );
+}
+
 export async function GoTogetherLanding() {
   const q = nextQuery(NEXT);
-  const week = await load().catch(() => null);
+  const [week, outings] = await Promise.all([load().catch(() => null), openPublicOutings().catch(() => [])]);
   return (
     <div className="pk">
       <PublicBar signedIn={false} returnTo={NEXT} />
@@ -41,22 +89,23 @@ export async function GoTogetherLanding() {
         <section className="pk-hero pk-hero--go">
           <div className="pk-hero__copy">
             <span className="pk-hero__kicker">Go together · Free</span>
-            <h1>Find someone to go with</h1>
+            <h1>Going to a concert or event alone? Find people to go with</h1>
             <p className="pk-hero__lede">
               Want to see the concert but nobody is free? Pick an event, start an outing or ask to join one, and go
-              with company.
+              with company. You meet at the event, in public.
             </p>
             <div className="pk-actions">
-              <Link className="pk-btn pk-btn--white" rel="nofollow" href={`/register${q}`}>
-                Join free
+              <Link className="pk-btn pk-btn--white" href="/events">
+                Find an event first
               </Link>
-              <Link className="pk-btn pk-btn--ghost" href={`/login${q}`}>
-                Log in
+              <Link className="pk-btn pk-btn--ghost" rel="nofollow" href={`/register${q}`}>
+                Join free
               </Link>
             </div>
             <p className="pk-hero__note">
-              For adults 18 and over. Look around first: browse <Link href="/events">events</Link> or{" "}
-              <Link href="/ideas">outing ideas</Link> without an account.
+              No account needed to look around: browse <Link href="/events">events</Link>,{" "}
+              <Link href="/cities">cities</Link> and open outings below. You sign up only when you start or join one.
+              For adults 18 and over. Already a member? <Link href={`/login${q}`}>Log in</Link>.
             </p>
           </div>
           <HeadArt name="plans" priority />
@@ -73,6 +122,8 @@ export async function GoTogetherLanding() {
             </li>
           ))}
         </ul>
+
+        <OpenOutings outings={outings} />
 
         {week && week.picks.length > 0 && <ThisWeek {...week} />}
 
@@ -93,14 +144,19 @@ export async function GoTogetherLanding() {
           </ol>
         </section>
 
-        <section className="pk-card pk-safety" aria-labelledby="gt-safe">
-          <div>
-            <h2 id="gt-safe">Meet new people safely</h2>
-            <p>You decide who joins your outing, and you can leave, block or report at any time.</p>
-            <Link className="pk-link" href="/safety">
-              Read the safety guide
-            </Link>
-          </div>
+        <section className="pk-card" aria-labelledby="gt-safe">
+          <h2 id="gt-safe">Safety rules for meeting people at an event</h2>
+          <p>You decide who joins your outing. These rules apply to every outing:</p>
+          <ul className="gt-rules">
+            {SAFETY.map((rule) => (
+              <li key={rule}>
+                <ShieldCheck size={18} aria-hidden="true" /> {rule}
+              </li>
+            ))}
+          </ul>
+          <Link className="pk-link" href="/safety">
+            Read the full safety guide
+          </Link>
         </section>
 
         <section className="pk-section" aria-labelledby="gt-faq">
