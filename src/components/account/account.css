@@ -851,29 +851,6 @@
 .acc-auth__card .acc-error {
   margin-bottom: var(--space-3);
 }
-/* 56 px fields with the label inside. */
-.acc-auth__card .acc-field:has(> input[type="email"]) {
-  position: relative;
-  display: block;
-}
-.acc-auth__card .acc-field:has(> input[type="email"]) > span {
-  position: absolute;
-  top: 8px;
-  left: 16px;
-  color: var(--text-2);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 400;
-  pointer-events: none;
-}
-.acc-auth__card .acc-form .acc-field > input[type="email"] {
-  min-height: 56px;
-  padding: 24px 16px 8px;
-  border: 1px solid var(--divider);
-  border-radius: 6px;
-  background: var(--surface);
-  font-size: 17px;
-}
 .acc-auth__card .acc-oauth__btn,
 .acc-auth__card .acc-form .ui-btn--primary {
   min-height: 48px;

@@ -64,3 +64,11 @@ it("opens create pages full width: form panel on the left, live preview on the r
   const css = readFileSync("src/app/discovery-social.css", "utf8");
   expect(css).toMatch(/\.mdp-layout--full \.mk-page \{ grid-template-columns: 360px minmax\(0, 1fr\)/);
 });
+
+it("one-line form fields are 56 px boxes with the small label inside, with a blue border on focus", () => {
+  const css = readFileSync("src/app/discovery-events.css", "utf8");
+  expect(css).toMatch(/:is\(\.mdp-form, \.ev-form, \.acc-form\) label:not\(\.soc-check\):has\(> :is\(input[^{]*select\)\) \{[^}]*min-height: 56px;[^}]*font-size: 12px;/);
+  expect(css).toMatch(/label:not\(\.soc-check\):has\(> :is\(input, select\):focus-visible\) \{\s*border-color: var\(--brand\);/);
+  // Sign-in uses the same rule, not a copy of its own.
+  expect(readFileSync("src/components/account/account.css", "utf8")).not.toContain("56 px fields with the label inside");
+});
