@@ -13,7 +13,7 @@ export const GRACE_DAYS = 30;
 export const RESTORE_EMAIL_KEY = "mdp_restore_email";
 const longDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-export function AccountSection({ email }: { email?: string }) {
+export function AccountSection({ email, icon }: { email?: string; /** Drawn before the heading (the settings card tile). */ icon?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,7 +35,7 @@ export function AccountSection({ email }: { email?: string }) {
 
   return (
     <>
-      <h2 id="acc-account">Account</h2>
+      <h2 id="acc-account" className={icon ? "set-title" : undefined}>{icon}Your data and account</h2>
       <p className="acc-hint">
         Download a copy of your data as a JSON file: profile, posts, comments, messages you sent, events, RSVPs,
         subscriptions and payment records, your dating profile and links to your uploaded media.
