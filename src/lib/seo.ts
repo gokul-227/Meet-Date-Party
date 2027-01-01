@@ -588,7 +588,7 @@ export function eventMetaDescription(
 // Returned when a detail URL names an entity that does not exist (e.g. a past event the cleanup job deleted).
 export const MISSING = Symbol("missing");
 // Second segments that are app pages, not entity slugs (/events/tickets, /venues/favorites ...).
-const NON_ENTITY = new Set(["new", "tickets", "calendar", "favorites"]);
+const NON_ENTITY = new Set(["new", "import", "tickets", "calendar", "favorites"]);
 
 /** /<username>: a creator's own title and description, limited to what the public creator directory shows. */
 export const loadCreatorCard = cache(async (username: string) => (await creatorCards(null, "", "", false, username))[0] ?? null);
