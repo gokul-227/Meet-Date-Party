@@ -15,7 +15,7 @@ export default function TermsPage() {
   return (
     <LegalArticle crumb={["Terms of Service", "/terms"]}>
       <h1>Terms of Service</h1>
-      <p className="updated">Last updated: 6 December 2026</p>
+      <p className="updated">Last updated: 1 January 2027</p>
       <p>
         These terms apply to your use of Meet-Date-Party (meet-date-party.com). By creating an account you accept them.
         Questions: {mail}.
@@ -29,7 +29,11 @@ export default function TermsPage() {
       </p>
 
       <h2>2. Your account</h2>
-      <p>Keep your password secret and tell us at {mail} if you think your account was misused. You are responsible for activity on your account.</p>
+      <p>
+        We never ask for a password: you sign in with a one-time code sent to your email, or with Google or Microsoft.
+        Never share a sign-in code with anyone, including people who say they work for us, and keep your email account
+        secure. Tell us at {mail} if you think your account was misused. You are responsible for activity on your account.
+      </p>
 
       <h2>3. Community rules</h2>
       <p>You must not:</p>
