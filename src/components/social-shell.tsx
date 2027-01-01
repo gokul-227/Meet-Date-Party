@@ -18,7 +18,6 @@ import {
   Heart,
   Search,
   Menu,
-  X,
   ChevronDown,
   ShieldCheck,
   LogOut,
@@ -34,6 +33,8 @@ import {
   ArrowLeft,
   Moon,
   Tag,
+  Inbox,
+  CircleHelp,
   type LucideIcon,
   UserPlus,
 } from "lucide-react";
@@ -44,6 +45,7 @@ import { Avatar } from "./ui/avatar";
 import { ThemeToggle } from "./ui/theme";
 import { AuthGateProvider, GatePrompts } from "./auth-gate";
 import { ModuleBar, ModuleNav, moduleFor } from "./shell-modules";
+import { MenuPopover, MessagesPopover, NotificationsPopover } from "./shell-popovers";
 import dynamic from "next/dynamic";
 import { BrandLogo } from "@/components/ui/brand-logo";
 // Right rail (desktop only, client-fetched suggestions) loads after hydration, off the critical path.
@@ -112,22 +114,23 @@ export type SocialShellProps = {
 };
 
 type Dest = { label: string; href: string; icon: LucideIcon; match?: string };
-/** Centre tabs in the top bar. The first three match the phone
- *  bottom bar (Home, Events, Dating); Messages and Notifications sit in the header on every width. */
+/** Centre tabs in the top bar (flows.md section 4): Home is "what's on" (places, nightlife and cities live under it),
+ *  Events holds plans and going together, Inbox holds messages, group chats and notifications. */
 const TABS: Dest[] = [
-  { label: "Home", href: "/home", icon: Home },
-  { label: "Events", href: "/events", icon: CalendarDays },
+  { label: "Home", href: "/home", icon: Home, match: "/home|/feed|/discover|/venues|/nightlife|/cities" },
+  { label: "Events", href: "/events", icon: CalendarDays, match: "/events|/organizers|/artists|/go-together|/outings|/saved|/bookmarks" },
   { label: "Dating", href: "/dating/discover", icon: Heart, match: "/dating" },
-  { label: "Discover places", href: "/discover", icon: Compass, match: "/discover|/venues|/nightlife|/cities" },
-  { label: "Go Together", href: "/go-together", icon: Handshake, match: "/go-together|/outings" },
   { label: "Communities", href: "/communities", icon: UsersRound, match: "/communities|/groups|/networking" },
+  { label: "Inbox", href: "/messages", icon: Inbox, match: "/messages|/chats|/notifications|/creator/messages" },
 ];
 const MORE: Dest[] = [
+  { label: "What's on", href: "/discover", icon: Compass },
+  { label: "Go together", href: "/go-together", icon: Handshake },
   { label: "Nightlife", href: "/nightlife", icon: Music2 },
   { label: "Venues", href: "/venues", icon: MapPin },
+  { label: "Saved", href: "/saved", icon: Bookmark },
   { label: "Groups", href: "/groups", icon: Users },
   { label: "Messages", href: "/messages", icon: MessageCircle },
-  { label: "Saved", href: "/saved", icon: Bookmark },
   { label: "Videos", href: "/videos", icon: Clapperboard },
   { label: "Creators", href: "/explore", icon: Star },
   { label: "Notifications", href: "/notifications", icon: Bell },
@@ -277,38 +280,42 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                 className={"mdp-tab" + (on ? " is-active" : "")}
                 href={d.href}
                 {...intent(d.href)}
-                aria-label={d.label}
+                aria-label={withCount(d.label, countFor(d.href))}
                 title={d.label}
                 aria-current={on ? "page" : undefined}
               >
-                <Icon size={24} strokeWidth={on ? 2.4 : 2} fill={on && d.href === "/home" ? "currentColor" : "none"} fillOpacity={0.12} />
+                <span className="mdp-badge-host">
+                  <Icon size={24} strokeWidth={on ? 2.4 : 2} fill={on ? "currentColor" : "none"} fillOpacity={on ? 0.16 : 0} />
+                  <Badge n={countFor(d.href)} />
+                </span>
               </Link>
             );
           })}
         </nav>
         <div className="mdp-topbar__right">
-          <div className="mdp-topbar__city">
-            <CitySelector />
-          </div>
-          <button
-            className="mdp-round mdp-menu-button"
-            aria-label={drawer ? "Close menu" : "Menu"}
-            aria-expanded={drawer}
-            onClick={() => setDrawer(!drawer)}
-          >
-            {drawer ? <X size={20} /> : <Menu size={20} />}
-          </button>
-          {(user || !authPending) && <CreateMenu isCreator={isCreator} signedIn={!!user} />}
+          {(user || !authPending) && (
+            <span className="mdp-phone-only">
+              <CreateMenu isCreator={isCreator} signedIn={!!user} />
+            </span>
+          )}
+          {/* Computers: the menu grid opens everything plus a Create list; signed-out visitors get it too. */}
+          {(user || !authPending) && (
+            <span className="mdp-desk-only">
+              <MenuPopover isCreator={isCreator} />
+            </span>
+          )}
           {/* Inbox and alerts only mean something once signed in; guests get Join free / Log in instead. */}
           {user && (
             <>
-              <Link className="mdp-round mdp-badge-host mdp-hide-phone" href="/messages" aria-label={withCount("Messages", unread.messages)} title="Messages">
+              <span className="mdp-desk-only">
+                <MessagesPopover label={withCount("Messages", unread.messages)} badge={<Badge n={unread.messages} />} />
+              </span>
+              <span className="mdp-desk-only">
+                <NotificationsPopover label={withCount("Notifications", unread.notifications)} badge={<Badge n={unread.notifications} />} />
+              </span>
+              <Link className="mdp-round mdp-badge-host mdp-phone-only" href="/messages" aria-label={withCount("Messages", unread.messages)} title="Messages">
                 <MessageCircle size={20} />
                 <Badge n={unread.messages} />
-              </Link>
-              <Link className="mdp-round mdp-badge-host mdp-bell" href="/notifications" aria-label={withCount("Notifications", unread.notifications)} title="Notifications">
-                <Bell size={20} />
-                <Badge n={unread.notifications} />
               </Link>
             </>
           )}
@@ -341,6 +348,12 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                       <Settings size={20} />
                     </span>
                     Settings &amp; privacy
+                  </Link>
+                  <Link className="ui-menu__item" role="menuitem" href="/help">
+                    <span className="ui-menu__icon">
+                      <CircleHelp size={20} />
+                    </span>
+                    Help and support
                   </Link>
                   <Link className="ui-menu__item" role="menuitem" href="/invite">
                     <span className="ui-menu__icon">
@@ -431,6 +444,11 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
               <span className="mdp-shortcut__label">Create your account</span>
             </Link>
           )}
+          {/* The city sits in the left column on every width (it used to be a top-bar chip); any city worldwide. */}
+          <div className="mdp-drawer-city">
+            <h2>Your city</h2>
+            <CitySelector />
+          </div>
           {menu && (
             <>
               <ModuleNav m={menu} route={route} signedIn={!!user} />
@@ -466,10 +484,6 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
               <ShortcutLink key={d.href} d={d} route={route} />
             ))}
           </div>
-          </div>
-          <div className="mdp-drawer-city">
-            <h2>Your city</h2>
-            <CitySelector />
           </div>
           <div className="mdp-drawer-theme">
             <h2>Display</h2>
@@ -513,8 +527,9 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           TABS[0],
           TABS[1],
           TABS[2],
+          TABS[3],
           user || authPending
-            ? { label: "Messages", href: "/messages", icon: MessageCircle, match: "/messages|/creator/messages|/chats" }
+            ? { label: "Notifications", href: "/notifications", icon: Bell }
             : { label: "Discover", href: "/discover", icon: Compass, match: "/discover|/venues|/nightlife|/cities" },
         ].map((d) => {
           const on = isActive(route, d);
@@ -535,8 +550,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
             </Link>
           );
         })}
-        {/* Named by its visible word; the avatar beside it is decorative. */}
-        <button type="button" aria-expanded={drawer} className={drawer ? "is-active" : ""} onClick={() => setDrawer(!drawer)}>
+        <button type="button" aria-label="Menu" aria-expanded={drawer} className={drawer ? "is-active" : ""} onClick={() => setDrawer(!drawer)}>
           {user ? <Avatar user={user} size={26} /> : <Menu size={24} aria-hidden="true" />}
           <span>Menu</span>
         </button>

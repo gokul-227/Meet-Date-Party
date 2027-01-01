@@ -99,9 +99,6 @@ body.mdp-noscroll {
 .mdp-search-toggle {
   display: none !important;
 }
-.mdp-topbar__city {
-  min-width: 0;
-}
 .mdp-city-trigger {
   height: 40px;
   background: var(--surface-2) !important;
@@ -252,7 +249,7 @@ body.mdp-noscroll {
   box-shadow: 0 0 0 2px var(--surface);
 }
 .mdp-account__menu {
-  width: 340px;
+  width: 360px;
   max-height: calc(100vh - 72px);
   overflow: auto;
   top: calc(100% + 8px);
@@ -553,11 +550,14 @@ body.mdp-noscroll {
   font-weight: 600;
 }
 .mdp-drawer-city {
-  display: none;
-  margin: var(--space-3) 8px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-1) 8px var(--space-2);
 }
 .mdp-drawer-city h2 {
-  margin: 0 0 6px;
+  margin: 0;
   color: var(--text-2);
   font-size: var(--fs-h3);
   font-weight: 600;
@@ -831,38 +831,22 @@ body.mdp-noscroll {
   color: var(--text-2);
 }
 /* ---- Responsive ---------------------------------------------------------- */
-@media (max-width: 1440px) {
-  :root {
-    --rail-w: 280px;
-  }
-  .mdp-tab {
-    width: 88px;
-  }
-}
 @media (max-width: 1300px) {
   :root {
-    --sidebar-w: 260px;
-    --module-w: 280px;
-    --rail-w: 260px;
+    --sidebar-w: 300px;
+    --module-w: 320px;
+    --rail-w: 300px;
   }
   .mdp-tab {
-    width: 80px;
+    width: 96px;
   }
 }
 @media (max-width: 1500px) {
   .mdp-search input {
     width: 130px;
   }
-  .mdp-topbar .mdp-city-trigger span {
-    max-width: 90px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
 }
 @media (max-width: 1260px) {
-  .mdp-topbar .mdp-city-trigger span {
-    display: none;
-  }
   .mdp-search {
     display: none;
   }
@@ -1040,11 +1024,14 @@ body.mdp-noscroll {
     font-size: 11px;
     font-weight: 600;
   }
+  /* Icon tabs: the names are for screen readers (aria-label), as on the computer top bar. */
   .mdp-bottom-nav a > span:not(.mdp-unread-badge),
   .mdp-bottom-nav button > span:not(.ui-avatar) {
-    max-width: 100%;
+    position: absolute;
+    width: 1px;
+    height: 1px;
     overflow: hidden;
-    text-overflow: ellipsis;
+    clip-path: inset(50%);
     white-space: nowrap;
   }
   .mdp-bottom-nav .is-active {
@@ -1053,11 +1040,11 @@ body.mdp-noscroll {
   .mdp-bottom-nav .is-active::before {
     content: "";
     position: absolute;
-    top: 0;
-    left: 20%;
-    right: 20%;
+    bottom: env(safe-area-inset-bottom);
+    left: 8%;
+    right: 8%;
     height: 3px;
-    border-radius: 0 0 3px 3px;
+    border-radius: 3px 3px 0 0;
     background: var(--brand);
   }
   .mdp-bottom-nav a:focus-visible,
@@ -1128,12 +1115,6 @@ body.mdp-noscroll {
   }
 }
 @media (max-width: 600px) {
-  .mdp-topbar__city {
-    display: none;
-  }
-  .mdp-drawer-city {
-    display: block;
-  }
   .mdp-topbar__right {
     gap: 6px;
   }
@@ -1671,5 +1652,217 @@ body.mdp-noscroll {
   .mdp-app:has(.mdp-modulebar__create) .mdp-topbar .mdp-compose-shortcut,
   .mdp-app:has(.mdp-modulebar__create) .hub-create {
     display: none;
+  }
+}
+
+/* Which top-bar controls show where: computers get the popovers, phones the create, search and messages buttons. */
+.mdp-phone-only {
+  display: none !important;
+}
+@media (max-width: 900px) {
+  .mdp-desk-only {
+    display: none !important;
+  }
+  .mdp-phone-only {
+    display: inline-flex !important;
+  }
+}
+
+/* ---- Top-bar popovers (shell-popovers.tsx) ------------------------------ */
+.mdp-pop {
+  position: relative;
+  display: inline-flex;
+}
+.mdp-round.is-open {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+.mdp-pop__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: var(--z-dropdown);
+  width: 360px;
+  max-height: calc(100vh - 72px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text-1);
+  box-shadow: var(--shadow-pop);
+}
+.mdp-pop__panel--wide {
+  width: 608px;
+  background: var(--canvas);
+}
+.mdp-pop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 8px;
+}
+.mdp-pop__title {
+  margin: 0;
+  font-size: var(--fs-h1);
+  line-height: 28px;
+  font-weight: 700;
+}
+.mdp-pop__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 16px;
+  align-items: start;
+}
+.mdp-pop__card {
+  padding: 8px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.mdp-pop__card section + section {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--divider);
+}
+.mdp-pop__card h3 {
+  margin: 4px 8px;
+  font-size: var(--fs-h3);
+  line-height: 20px;
+  font-weight: 600;
+}
+.mdp-pop__create {
+  position: sticky;
+  top: 0;
+}
+.mdp-pop__row,
+.mdp-pop__person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px;
+  border-radius: var(--radius-card);
+  color: var(--text-1);
+}
+.mdp-pop__row:hover,
+.mdp-pop__person:hover {
+  background: var(--surface-hover);
+}
+.mdp-pop__ico {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+.mdp-pop__create .mdp-pop__ico {
+  background: var(--surface-3);
+}
+.mdp-pop__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  font-size: var(--fs-body);
+  line-height: 20px;
+  font-weight: 500;
+}
+.mdp-pop__text small {
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: 16px;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mdp-pop__person.is-unread .mdp-pop__text > span {
+  font-weight: 700;
+}
+.mdp-pop__person.is-unread .mdp-pop__time {
+  color: var(--brand-text);
+  font-weight: 600;
+}
+.mdp-pop__type {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+.mdp-pop__dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.mdp-pop__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mdp-pop__pills {
+  display: flex;
+  gap: 8px;
+  padding: 0 8px 8px;
+}
+.mdp-pop__pill {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-1);
+  font-weight: 600;
+}
+.mdp-pop__pill:hover {
+  background: var(--surface-hover);
+}
+.mdp-pop__pill.is-on {
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+}
+.mdp-pop__all {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 36px;
+  margin-top: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  color: var(--text-1);
+  font-weight: 600;
+}
+.mdp-pop__all:hover {
+  background: var(--surface-3-hover);
+}
+.mdp-pop__empty {
+  margin: 0;
+  padding: 16px 8px;
+  color: var(--text-2);
+}
+.mdp-pop__empty a {
+  color: var(--brand-text);
+  font-weight: 600;
+}
+.mdp-pop__skeleton {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+}
+.mdp-pop__skeleton span {
+  height: 56px;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+@media (max-width: 1100px) {
+  .mdp-pop__panel--wide {
+    width: min(608px, calc(100vw - 24px));
   }
 }
