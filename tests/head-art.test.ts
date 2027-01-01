@@ -53,3 +53,11 @@ it("community cards without a cover show the category drawing on its colour", ()
   const css = readFileSync("src/components/hubs/hubs.css", "utf8");
   expect(css).toMatch(/\.hub-comm-banner__cover \{[^}]*background: var\(--cat-grad/);
 });
+
+it("empty states draw their picture again, and the empty dating deck is tinted", async () => {
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { createElement } = await import("react");
+  const { EmptyArt } = await import("@/components/artwork/empty-art");
+  expect(renderToStaticMarkup(createElement(EmptyArt, { name: "chat" }))).toMatch(/^<svg class="mdp-art ui-empty__art"/);
+  expect(readFileSync("src/app/dating.css", "utf8")).toMatch(/\.dt-deck-empty \{[^}]*var\(--head-tint\)/);
+});
