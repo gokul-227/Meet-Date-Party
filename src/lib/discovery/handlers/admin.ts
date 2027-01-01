@@ -7,6 +7,7 @@ import { notifyReport } from "@/lib/slack";
 import { z } from "zod";
 import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
+import { paymentMode } from "../../../../modules/dating/src/server/launch";
 import { assert, audit } from "@/lib/security";
 import { type Ctx, type Handler, ok, body, admin, signedIn, idSchema, q, qInt } from "../http";
 import { EVENT_CATEGORIES, VENUE_CATEGORIES, COMMUNITY_CATEGORIES, MUSIC_GENRES, NIGHTLIFE_VENUE_CATEGORIES, NIGHTLIFE_CATEGORIES } from "../taxonomy";
@@ -294,7 +295,7 @@ async function payments(ctx: Ctx) {
     ...ppv.map((t) => ({ id: t.id, kind: "PPV", amountCents: t.amountCents, currency: t.currency, status: t.status, provider: t.provider, payer: t.user, payee: t.post.author, createdAt: t.createdAt })),
     ...tips.map((t) => ({ id: t.id, kind: "TIP", amountCents: t.amountCents, currency: t.currency, status: t.status, provider: t.provider, payer: t.sender, payee: t.recipient, createdAt: t.createdAt })),
   ].sort((a, b) => +b.createdAt - +a.createdAt);
-  return ok({ rows: rows.slice(0, n), mode: process.env.PAYMENT_MODE === "sandbox" ? "sandbox" : "disabled" });
+  return ok({ rows: rows.slice(0, n), mode: paymentMode() === "sandbox" ? "sandbox" : "disabled" });
 }
 
 async function payouts(ctx: Ctx, me: User, id?: string, action?: string) {

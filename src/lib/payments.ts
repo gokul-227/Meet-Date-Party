@@ -1,4 +1,4 @@
-import { sandboxAllowed } from "../../modules/dating/src/server/launch";
+import { paymentMode, sandboxAllowed } from "../../modules/dating/src/server/launch";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "./db";
@@ -42,7 +42,7 @@ export const sandboxProvider: PaymentProvider = {
 };
 export function paymentProvider() {
   assert(
-    process.env.PAYMENT_MODE === "sandbox",
+    paymentMode() === "sandbox",
     503,
     "Production billing is not enabled.",
   );
@@ -197,7 +197,7 @@ export async function processPaymentEvent(
 }
 /**
  * CODE-001/SEC-005: a signed-in user may only self-confirm or self-refund a payment in the local/dev sandbox.
- * Defence in depth: production billing is disabled, but even a misconfigured PAYMENT_MODE=sandbox in production
+ * Defence in depth: production billing is disabled, but even PAYMENT_MODE=sandbox set by mistake in production
  * must never let a client mark its own payment as paid or refunded.
  */
 export function selfConfirmAllowed() {
@@ -208,7 +208,7 @@ export function assertSelfConfirmAllowed() {
 }
 /** A free subscription has nothing to pay, so it needs no payment provider and works in production too. */
 export function freeSubscriptionAllowed(amountCents: number, currentPriceCents: number) {
-  return amountCents === 0 && currentPriceCents === 0 && process.env.PAYMENT_MODE === "sandbox" && !!process.env.PAYMENT_WEBHOOK_SECRET;
+  return amountCents === 0 && currentPriceCents === 0 && paymentMode() === "sandbox" && !!process.env.PAYMENT_WEBHOOK_SECRET;
 }
 /**
  * Refuses a paid creator checkout before any record is written when nobody could confirm the payment afterwards.
