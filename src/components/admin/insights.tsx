@@ -263,10 +263,35 @@ export function AdminConfig() {
     <section>
       <Head title="Platform configuration" sub="Rules that apply to the whole site. Each change is checked, saved at once and recorded in the audit log." />
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
-        <div className="adm-settings">{!data?.keys.length && <Empty>No settings available. <button className="adm-link" onClick={reload}>Refresh</button></Empty>}{data?.keys.map((s) => <SettingEditor key={s.key} s={s} onSaved={reload} />)}</div>
+        !data?.keys.length ? <Empty>No settings available. <button className="adm-link" onClick={reload}>Refresh</button></Empty> : (
+          <>
+            <nav className="adm-jump" aria-label="Setting groups">
+              {settingGroups(data.keys).map(([g]) => <a key={g.id} href={`#cfg-group-${g.id}`}>{g.title}</a>)}
+            </nav>
+            {settingGroups(data.keys).map(([g, keys]) => (
+              <section key={g.id} aria-labelledby={`cfg-group-${g.id}`}>
+                <h2 className="adm-h2" id={`cfg-group-${g.id}`}>{g.title}</h2>
+                <div className="adm-settings">{keys.map((s) => <SettingEditor key={s.key} s={s} onSaved={reload} />)}</div>
+              </section>
+            ))}
+          </>
+        )
       )}
     </section>
   );
+}
+const GROUPS = [
+  { id: "creators", title: "Creators and money", match: /^creator\./ },
+  { id: "moderation", title: "Moderation and dating photos", match: /^(moderation|photos)\./ },
+  { id: "listings", title: "Listings and search", match: /^(events|venues|seo)\./ },
+  { id: "site", title: "Site banner", match: /^site\./ },
+  { id: "alerts", title: "Staff alerts", match: /^slack\./ },
+] as const;
+/** Settings grouped by the job they belong to, in a fixed order; anything new lands in Other. */
+export function settingGroups<T extends { key: string }>(keys: T[]): [{ id: string; title: string }, T[]][] {
+  const out: [{ id: string; title: string }, T[]][] = GROUPS.map((g) => [g, keys.filter((k) => g.match.test(k.key))]);
+  out.push([{ id: "other", title: "Other" }, keys.filter((k) => !GROUPS.some((g) => g.match.test(k.key)))]);
+  return out.filter(([, list]) => list.length > 0);
 }
 type Field = { label: string; input: "switch" | "number" | "euros" | "lines" | "text"; unit?: string; fallback: string };
 /** How each setting is named and entered. Its type and limits are enforced by src/lib/discovery/admin-config.ts. */
@@ -281,7 +306,7 @@ const FIELDS: Record<string, Field> = {
   "photos.priority": { label: "Priority review threshold", input: "number", unit: "%", fallback: "98" },
   "events.requireReview": { label: "Review new events first", input: "switch", fallback: "" },
   "venues.requireReview": { label: "Review new venues first", input: "switch", fallback: "on" },
-  "seo.indexMinEvents": { label: "Events a city page needs for Google", input: "number", unit: "events", fallback: "" },
+  "seo.indexMinEvents": { label: "Events a city page needs for search engines", input: "number", unit: "events", fallback: "" },
   "site.maintenanceBanner": { label: "Site banner", input: "text", fallback: "" },
   "slack.eventsOff": { label: "Slack alerts switched off", input: "lines", fallback: "" },
   "slack.authFailureBurst": { label: "Slack: failed sign-ins before an alert", input: "number", unit: "in 10 min", fallback: "20" },
@@ -290,7 +315,7 @@ const FIELDS: Record<string, Field> = {
   "slack.errorBurst": { label: "Slack: server errors before paging", input: "number", unit: "in 10 min", fallback: "25" },
   "slack.aiFailureBurst": { label: "Slack: failed AI covers before an alert", input: "number", unit: "per fill", fallback: "5" },
   "slack.queueBacklog": { label: "Slack: waiting jobs before an alert", input: "number", unit: "jobs", fallback: "5" },
-  "slack.costWarnPercent": { label: "Slack: free-tier warning level", input: "number", unit: "%", fallback: "70" },
+  "slack.costWarnPercent": { label: "Slack: usage warning level", input: "number", unit: "%", fallback: "70" },
   "slack.reportBacklog": { label: "Slack: open reports before an alert", input: "number", unit: "reports", fallback: "25" },
 };
 function SettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
@@ -321,11 +346,14 @@ function SettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
     if (f.input === "text") return void save(text.trim());
     void save(f.input === "euros" ? Math.round(Number(text) * 100) : Number(text));
   }
+  const [short, list] = (s.help ?? "").split(/\s*Events:\s*/);
+  const help = { short: list ? short.trim() : s.help, list: list ? list.replace(/\.$/, "") : "" };
   const status = msg && <span role="status" className={msg.ok ? "adm-saved" : "mdp-error"}>{msg.text}</span>;
   const about = (
-    <p className="mdp-muted adm-sub" id={id + "-help"}>
-      {s.help} {s.updatedAt ? `Last changed ${when(s.updatedAt)}.` : "Not changed yet, so the default applies."}
-    </p>
+    <div className="mdp-muted adm-sub" id={id + "-help"}>
+      {help.short} {s.updatedAt ? `Last changed ${when(s.updatedAt)}.` : "Not changed yet, so the default applies."}
+      {help.list && <details className="adm-more"><summary>Show the event names</summary>{help.list}</details>}
+    </div>
   );
   if (f.input === "switch")
     return (

@@ -41,3 +41,20 @@ describe("operations screens", () => {
     expect(html).not.toContain("SerpApi");
   });
 });
+
+describe("configuration", () => {
+  it("groups settings by job and folds the long list of alert events away", async () => {
+    const { AdminConfig, settingGroups } = await import("@/components/admin/insights");
+    const keys = [{ key: "slack.eventsOff" }, { key: "creator.platformFeePercent" }, { key: "photos.safe" }, { key: "new.thing" }];
+    expect(settingGroups(keys).map(([g, k]) => [g.title, k.map((x) => x.key)])).toEqual([
+      ["Creators and money", ["creator.platformFeePercent"]],
+      ["Moderation and dating photos", ["photos.safe"]],
+      ["Staff alerts", ["slack.eventsOff"]],
+      ["Other", ["new.thing"]],
+    ]);
+    state.admin = { keys: [{ key: "slack.eventsOff", value: [], help: "Alerts that are switched off. Events: incident.opened, errors.server.", updatedAt: null }] };
+    const html = renderToStaticMarkup(element(AdminConfig));
+    expect(html).toContain('href="#cfg-group-alerts"');
+    expect(html).toContain("<summary>Show the event names</summary>incident.opened, errors.server</details>");
+  });
+});

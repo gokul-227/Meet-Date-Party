@@ -321,10 +321,10 @@ export function AdminFlags() {
   const [desc, setDesc] = useState("");
   return (
     <section>
-      <Head title="Feature flags" sub="Turn features on or off for the site." />
+      <Head title="Feature flags" sub="Turn features on or off for the whole site. New flags start switched off; changes apply on the next page load." />
       <Card pad>
         <form className="adm-row-form" onSubmit={(e) => { e.preventDefault(); if (key.trim()) ask({ title: `Create flag ${key.trim()} (off)?`, path: "console/flags/set", body: { key: key.trim(), enabled: false, description: desc }, reason: "none", label: "Create" }); }}>
-          <label>Key <input value={key} placeholder="e.g. dating.video-calls" onChange={(e) => setKey(e.target.value.toLowerCase())} /></label>
+          <label>Key <input required pattern="[a-z0-9._-]+" title="Lower-case letters, digits, dots, dashes or underscores" value={key} placeholder="e.g. dating.video-calls" onChange={(e) => setKey(e.target.value.toLowerCase())} /></label>
           <label>Description <input value={desc} onChange={(e) => setDesc(e.target.value)} /></label>
           <button className="mdp-btn mdp-primary">Add flag</button>
         </form>
@@ -335,7 +335,7 @@ export function AdminFlags() {
             <tr key={f.key}><td><code>{f.key}</code></td><td>{f.description || "—"}</td><td><Status value={f.enabled ? "ON" : "OFF"} /></td><td data-sort={f.updatedAt ?? ""}>{when(f.updatedAt)}</td>
               <td className="adm-actions">
                 <Button size="sm" variant={f.enabled ? "secondary" : "primary"} onClick={() => ask({ title: `Turn ${f.key} ${f.enabled ? "off" : "on"}?`, text: "Takes effect on the next request.", path: "console/flags/set", body: { key: f.key, enabled: !f.enabled }, reason: "none", danger: f.enabled, label: f.enabled ? "Turn off" : "Turn on" })}>{f.enabled ? "Turn off" : "Turn on"}</Button>
-                <Button size="sm" onClick={() => ask({ title: `Delete flag ${f.key}?`, text: "Code reading it falls back to its default.", path: `console/flags/${f.key}/delete`, danger: true, reason: "none", label: "Delete" })}>Delete</Button>
+                <Button size="sm" className="ui-btn--danger" onClick={() => ask({ title: `Delete flag ${f.key}?`, text: "Code reading it falls back to its default.", path: `console/flags/${f.key}/delete`, danger: true, reason: "none", label: "Delete" })}>Delete</Button>
               </td></tr>
           )) : <tr><td colSpan={5} className="adm-empty-cell"><Empty title="No feature flags yet">Add one above. A new flag starts switched off.</Empty></td></tr>}
         </Table>
@@ -372,7 +372,8 @@ export function AdminAnnouncements() {
         ) : <CompactEmpty>No announcement is live right now.</CompactEmpty>}
       </Card>
       <Card pad>
-        <label className="adm-field">New announcement (replaces the live one, 300 characters)<textarea rows={2} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} /></label>
+        <label className="adm-field">New announcement (replaces the live one)<textarea rows={2} maxLength={300} value={text} aria-describedby="ann-count" onChange={(e) => setText(e.target.value)} /></label>
+        <small id="ann-count" className="mdp-muted adm-block">{300 - text.length} of 300 characters left</small>
         <Button variant="primary" size="sm" disabled={text.trim().length < 3} onClick={() => ask({ title: "Publish this banner site-wide?", text: text, path: "console/announcements/create", body: { text }, reason: "none", label: "Publish" })}>Publish</Button>
       </Card>
       <h2 className="adm-h2">History</h2>

@@ -1975,3 +1975,5 @@ html[data-scheme="dark"] .adm-login {
 /* Report cards with several parts: give each sub-heading room from the block above. */
 .adm-report h3 { margin: var(--space-5) 0 var(--space-2); }
 .adm-report .adm-two { margin-top: var(--space-2); }
+.adm-more summary { cursor: pointer; color: var(--text-1); font-weight: 600; min-height: 24px; }
+.adm-more[open] summary { margin-bottom: 4px; }
