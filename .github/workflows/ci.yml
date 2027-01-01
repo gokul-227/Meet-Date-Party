@@ -26,6 +26,7 @@ env:
   DATA_SOURCE_SECRET: ci-data-source-secret-not-for-production-000
   MAIL_MODE: local
   MEDIA_DRIVER: local
+  TEST_REDIS_URL: redis://127.0.0.1:6379
 
 jobs:
   verify:
@@ -43,6 +44,11 @@ jobs:
         env: {POSTGRES_USER: dating, POSTGRES_PASSWORD: dating_test, POSTGRES_DB: dating}
         ports: ['5433:5432']
         options: --health-cmd "pg_isready -U dating -d dating" --health-interval 3s --health-timeout 5s --health-retries 20
+      redis:
+        # Live dating events across app processes (modules/dating/tests/realtime.test.ts); production runs 7.4.
+        image: redis:7.4-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 3s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with: {persist-credentials: false}
