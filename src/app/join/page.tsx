@@ -1,5 +1,6 @@
 // /join?ref=CODE[&next=/path]: landing page of a personal invite link. Public but never indexed; names nobody except
 // the first name of the member whose link it is, and only while that link is active.
+import { HeadArt } from "@/components/artwork/head-art";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, Heart, UsersRound } from "lucide-react";
@@ -44,11 +45,12 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
         <PublicBar signedIn={!!me} returnTo={inviter && ref ? withRef(target, ref) : target} />
         <main className="pk-main" id="main-content">
           <div className="join-grid">
-            <section className="pk-hero join-hero join-hero--stack" aria-labelledby="join-h">
+            <section className="pk-hero pk-hero--vivid join-hero join-hero--stack" aria-labelledby="join-h">
               <div className="pk-hero__copy">
                 <h1 id="join-h">{inviter && !own ? `${inviter.name} invited you to go out` : "Find things to do, together"}</h1>
                 <p className="pk-hero__lede">Meet-Date-Party shows what is on in your city and helps you make plans with friends or new people.</p>
               </div>
+              <HeadArt name="plans" priority />
             </section>
             <section className="pk-card join-panel" aria-labelledby="join-panel-h">
               {me ? (
