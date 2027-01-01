@@ -1,0 +1,56 @@
+/* First steps of a new member: one question per screen beside a large picture. */
+.wel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); min-height: 100dvh; background: var(--canvas); color: var(--text-1); }
+.wel-pic { position: sticky; top: 0; isolation: isolate; display: flex; align-items: flex-end; height: 100dvh; overflow: hidden; background: #2a0618; }
+.wel-pic img { z-index: -2; object-fit: cover; opacity: 0; transform: scale(1.08); transition: opacity .7s, transform 1.6s cubic-bezier(.2, .7, .2, 1); }
+.wel-pic img.is-on { opacity: 1; transform: none; }
+.wel-pic::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(200deg, rgb(176 0 74 / .35), rgb(30 2 18 / .88) 85%); }
+.wel .wel-pic p { max-width: 9em; margin: 0; padding: 48px; font-size: clamp(40px, 5.4vw, 84px); font-weight: 800; line-height: .98; letter-spacing: -.055em; color: #fff; text-wrap: balance; }
+.wel-main { display: flex; flex-direction: column; gap: 26px; width: 100%; max-width: 760px; min-height: 100dvh; margin-inline: auto; padding: 28px 40px 0; }
+.wel-top { display: flex; align-items: center; gap: 18px; }
+.wel-bar { display: flex; flex: 1; gap: 8px; }
+.wel-bar span { flex: 1; height: 8px; border-radius: 99px; background: var(--surface-3); transition: background-color .3s; }
+.wel-bar span.is-on { background: var(--brand); }
+.wel-step { display: grid; align-content: start; gap: 18px; flex: 1; animation: wel-in .45s cubic-bezier(.2, .7, .2, 1); }
+@keyframes wel-in { from { opacity: 0; transform: translateX(26px); } }
+.wel h1 { margin: 0; font-size: clamp(34px, 4.2vw, 54px); font-weight: 800; line-height: 1.02; letter-spacing: -.05em; outline: none; text-wrap: balance; }
+.wel p { font-size: 17px; }
+.wel-note { margin: 0; color: var(--text-2); }
+.wel-cities { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+.wel-cities button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 12px; min-height: 76px; padding: 12px 18px; border: 0; border-radius: 22px; font: inherit; text-align: left; color: var(--text-1); background: var(--surface); cursor: pointer; transition: transform .2s; }
+.wel-cities button:hover { transform: translateY(-2px); }
+.wel-cities svg { grid-row: span 2; color: var(--brand-text); }
+.wel-cities strong { font-size: 18px; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; }
+.wel-cities small { font-size: 14px; color: var(--text-2); }
+.wel-cities button[aria-pressed="true"] { color: var(--on-brand); background: var(--brand); }
+.wel-cities button[aria-pressed="true"] :is(svg, small) { color: inherit; }
+.wel-topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 190px), 1fr)); gap: 12px; }
+.wel-topics button { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: 112px; padding: 14px 16px; border: 0; border-radius: 24px; overflow: hidden; font: inherit; text-align: left; color: #fff; background: #5b0a33; cursor: pointer; transition: transform .2s; }
+.wel-topics button:hover { transform: translateY(-3px); }
+.wel-topics button > svg:first-child { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
+.wel-topics button::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgb(20 2 12 / .72), rgb(20 2 12 / .05) 80%); }
+.wel-topics strong { font-size: 17px; line-height: 1.15; letter-spacing: -.02em; }
+.wel-topics .wel-tick { position: absolute; top: 10px; left: 10px; width: 32px; height: 32px; padding: 6px; border-radius: 50%; color: #fff; background: #0a6b3f; }
+.wel-topics button[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--canvas), 0 0 0 8px var(--brand); }
+.wel-topics button[aria-pressed="true"] { animation: wel-pop .3s; }
+@keyframes wel-pop { 50% { transform: scale(.95); } }
+.wel-opt { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 18px; padding: 26px; border-radius: 28px; color: #fff; cursor: pointer; }
+.wel-opt--go { background: linear-gradient(120deg, #4c1d95, #6d28d9); }
+.wel-opt--date { background: linear-gradient(120deg, #9d0036, #d4004b); }
+.wel-opt svg { grid-row: span 2; }
+.wel-opt strong { font-size: 23px; letter-spacing: -.03em; }
+.wel-opt span { grid-column: 2; font-size: 16px; }
+.wel .wel-opt input { grid-column: 3; grid-row: 1 / 3; width: 36px; height: 36px; border-radius: 12px; background-color: rgb(255 255 255 / .2); border: 2px solid #fff; }
+.wel .wel-opt input:checked { background-color: #0a6b3f; }
+.wel-go { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 0 24px; background: linear-gradient(0deg, var(--canvas) 78%, transparent); }
+.wel-go .ui-btn--primary { min-width: 220px; min-height: 60px; border-radius: 20px; font-size: 18px; }
+@media (max-width: 900px) {
+  .wel { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .wel-pic { position: relative; height: 176px; border-radius: 0 0 30px 30px; }
+  .wel .wel-pic p { padding: 18px 20px; font-size: 32px; }
+  .wel-main { min-height: calc(100dvh - 176px); padding: 18px 16px 0; gap: 18px; }
+  .wel-go .ui-btn--primary { flex: 1; min-width: 0; }
+  .wel-cities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wel-cities button { padding: 10px 12px; }
+  .wel-opt { padding: 20px; gap: 2px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .wel-step, .wel-topics button, .wel-pic img { animation: none !important; transition: none; } }

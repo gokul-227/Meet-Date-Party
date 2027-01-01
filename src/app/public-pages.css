@@ -1532,3 +1532,6 @@ body .gate-bar.gate-bar--invite {
 
 /* 404: a map drawing says "this way is lost" before the words do. */
 .recovery-art { display: block; width: min(100%, 280px); height: auto; margin: 0 0 14px; border-radius: var(--radius-lg); box-shadow: 0 10px 24px rgb(228 0 79 / 0.16); transform: rotate(-1.5deg); }
+
+/* On the picture the second button is glass, so its white label always reads. */
+:root:root .recovery-panel .recovery-actions a:last-child { color: #fff; background: rgb(255 255 255 / .2); }
