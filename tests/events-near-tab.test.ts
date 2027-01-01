@@ -3,9 +3,10 @@ import { expect, it } from "vitest";
 
 it("never leaves Near centre as a dead, disabled tab: without a city it opens the city picker", () => {
   const src = readFileSync("src/components/discovery/ev-discover.tsx", "utf8");
-  const tab = src.slice(src.indexOf('role="tab"'), src.indexOf("</button>", src.indexOf('role="tab"')));
-  expect(tab).not.toContain("disabled=");
-  expect(tab).toContain("chooseCityFirst()");
+  const end = src.indexOf("Near centre\n");
+  const chip = src.slice(src.lastIndexOf("<button", end), end);
+  expect(chip).not.toContain("disabled=");
+  expect(chip).toContain("chooseCityFirst()");
   expect(src).toContain('className="ev-citypick"');
 });
 

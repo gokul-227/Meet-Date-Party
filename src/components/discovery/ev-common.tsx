@@ -223,9 +223,11 @@ export function EventCard({ e, adult, signedIn }: { e: EventCardT; adult?: boole
           {e.status === "PENDING_REVIEW" && <span className="mdp-badge">In review</span>}
           {e.visibility !== "PUBLIC" && <span className="mdp-badge">{e.visibility === "PRIVATE" ? "Private" : "Unlisted"}</span>}
           {e.myRsvp && ["WAITLIST", "PENDING_APPROVAL"].includes(e.myRsvp) && <span className="mdp-badge ev-mine">{rsvpLabel(e.myRsvp)}</span>}
-          <span className="mdp-badge" title={e.source.label}>
-            {e.source.kind === "user" ? "User-submitted" : "Imported"}
-          </span>
+          {e.source.kind !== "user" && (
+            <span className="mdp-badge" title={e.source.label}>
+              Imported
+            </span>
+          )}
         </span>
       </div>
       <div className="ev-card__actions">

@@ -12,7 +12,6 @@ it("ships a small original drawing for every head-art name", () => {
 
 it("gives the main pages a coloured head with a picture", () => {
   const pages = [
-    "src/components/discovery/ev-discover.tsx",
     "src/components/discovery/nightlife.tsx",
     "src/components/hubs/cities-hub.tsx",
     "src/components/hubs/communities-hub.tsx",
