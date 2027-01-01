@@ -271,7 +271,7 @@ export function AdminSupport() {
   }
   return (
     <section>
-      <Head title="Ticket queue" sub="Reply by email and add an internal note here." accent="amber" />
+      <Head title="Support tickets" sub="Messages sent through Help and contact. Reply by e-mail, add a note for other staff, then close the ticket." accent="amber" />
       <div className="adm-kpi-grid">
         <Kpi accent="orange" label="Open tickets" value={counts.OPEN ?? 0} tone={counts.OPEN ? "warn" : "ok"} />
         <Kpi accent="blue" label="Pending tickets" value={counts.PENDING ?? 0} />
@@ -288,13 +288,14 @@ export function AdminSupport() {
             <td><span className="adm-identity"><Monogram label={t.name || t.email || "Anonymous"} /><span><strong>{t.name || "—"}</strong><br /><Masked value={t.email} label="email" /></span></span></td>
             <td>{t.subject}</td>
             <td><Status value={t.status} /></td>
-            <td><Button size="sm" onClick={() => { setNote(""); setOpen(t); }}>Open</Button></td>
+            <td><Button size="sm" onClick={() => { setNote(""); setOpen(t); }} aria-label={`View ticket: ${t.subject}`}>View</Button></td>
           </tr>
         )} />
       {open && (
         <Drawer title={open.subject} onClose={() => setOpen(null)}>
           <p><strong>{open.name || "Anonymous"}</strong> · {when(open.createdAt)}</p>
           <TicketContact id={open.id} email={open.email} ip={open.ip} subject={open.subject} />
+          <p className="mdp-muted">To reply, show the contact details and choose the address: your e-mail app opens with the subject filled in.</p>
           <pre className="adm-pre">{open.message}</pre>
           <h3>Notes</h3>
           <ul className="adm-timeline">{open.notes.length ? open.notes.map((n, i) => <li key={i}><time>{when(n.at)}</time> @{n.by}: {n.text}</li>) : <li className="mdp-muted">No notes yet.</li>}</ul>
@@ -381,6 +382,7 @@ export function AdminAnnouncements() {
   );
 }
 
+const SEVERITY: Record<string, string> = { SEV1: "Critical (SEV1)", SEV2: "Major (SEV2)", SEV3: "Minor (SEV3)" };
 type Incident = { id: string; title: string; severity: string; status: string; summary: string; updates: { at: string; by: string; status: string; text: string }[]; createdAt: string; resolvedAt: string | null };
 export function AdminIncidents() {
   const list = useList<Incident>("console/incidents", { status: "open" });
@@ -390,20 +392,23 @@ export function AdminIncidents() {
   const [upd, setUpd] = useState({ status: "IDENTIFIED", text: "" });
   return (
     <section>
-      <Head title="Incidents" sub="Open, update and resolve incidents. Opening one alerts #security." />
+      <Head title="Incidents" sub="Record an outage or problem, post updates while it is fixed, and resolve it. Opening one alerts the security channel." />
       <Card pad>
-        <form className="adm-row-form" onSubmit={(e) => { e.preventDefault(); ask({ title: `Open ${form.severity} incident?`, text: form.title, path: "console/incidents/open", body: form, reason: "none", danger: form.severity === "SEV1", label: "Open incident" }); }}>
+        <form className="adm-row-form" onSubmit={(e) => { e.preventDefault(); ask({ title: `Open a ${SEVERITY[form.severity] ?? form.severity} incident?`, text: form.title, path: "console/incidents/open", body: form, reason: "none", danger: form.severity === "SEV1", label: "Open incident" }); }}>
           <label>Title <input value={form.title} required minLength={3} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
-          <Select label="Severity" value={form.severity} onChange={(v) => setForm({ ...form, severity: v })} options={[["SEV1", "SEV1 critical"], ["SEV2", "SEV2 major"], ["SEV3", "SEV3 minor"]]} />
+          <Select label="Severity" value={form.severity} onChange={(v) => setForm({ ...form, severity: v })} options={[["SEV1", SEVERITY.SEV1], ["SEV2", SEVERITY.SEV2], ["SEV3", SEVERITY.SEV3]]} />
           <label>Summary <input value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></label>
           <button className="mdp-btn mdp-primary">Open incident</button>
         </form>
       </Card>
       <Toolbar><Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["open", "Open"], ["RESOLVED", "Resolved"], ["", "All"]]} /></Toolbar>
       <ListBody details={false} search state={list} caption="Incidents" cols={["Opened", "Severity", "Title", "Status", "Resolved", "Actions"]} empty="No incidents match these filters."
-        row={(i) => <tr key={i.id}><td data-sort={i.createdAt ?? ""}>{when(i.createdAt)}</td><td><Status value={i.severity} /></td><td>{i.title}</td><td><Status value={i.status} /></td><td data-sort={i.resolvedAt ?? ""}>{when(i.resolvedAt)}</td><td><Button size="sm" onClick={() => setOpen(i)}>Open</Button></td></tr>} />
+        row={(i) => <tr key={i.id}><td data-sort={i.createdAt ?? ""}>{when(i.createdAt)}</td><td><span className={`mdp-badge adm-st adm-st-${i.severity.toLowerCase()}`}>{SEVERITY[i.severity] ?? i.severity}</span></td><td>{i.title}</td><td><Status value={i.status} /></td><td data-sort={i.resolvedAt ?? ""}>{when(i.resolvedAt)}</td><td><Button size="sm" onClick={() => setOpen(i)} aria-label={`View incident: ${i.title}`}>View</Button></td></tr>} />
       {open && (
         <Drawer title={`${open.severity}: ${open.title}`} onClose={() => setOpen(null)}>
+          <p><Status value={open.status} /> Opened {when(open.createdAt)}{open.resolvedAt && ` · resolved ${when(open.resolvedAt)}`}</p>
+          {open.summary && <p>{open.summary}</p>}
+          <h3>Updates</h3>
           <ul className="adm-timeline">{!open.updates.length && <li>No updates yet.</li>}{open.updates.map((u, n) => <li key={n}><time>{when(u.at)}</time> <Status value={u.status} /> @{u.by}: {u.text}</li>)}</ul>
           {open.status !== "RESOLVED" && (
             <>
@@ -461,7 +466,7 @@ export function AdminSeoV3() {
   const { data, error, reload } = useAdmin<{ report: Record<string, string | number>; gsc: string }>("console/seo");
   return (
     <section>
-      <Head title="Google search" sub="Sitemaps, IndexNow and Search Console.">
+      <Head title="Search visibility" sub="How search engines find public pages: the sitemap, instant page updates (IndexNow) and the search engine's own console.">
         {data && <a className="mdp-btn adm-sm" href={data.gsc} target="_blank" rel="noreferrer">Open Search Console</a>}
       </Head>
       {error ? <Failure error={error} retry={reload} /> : !data ? <Loading /> : (
@@ -477,6 +482,9 @@ export function AdminSeoV3() {
                 </div>
               ))}
             </div>
+          )}
+          {/missing/i.test(String(data.report["IndexNow key"] ?? "")) && (
+            <p className="adm-note">Instant page updates are off until an IndexNow key is set on the server. Until then, search engines find new pages through the sitemap only.</p>
           )}
           {data.report.sections && (
             <>
