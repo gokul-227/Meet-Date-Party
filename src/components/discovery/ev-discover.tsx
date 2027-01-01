@@ -19,10 +19,10 @@ import { usePrefetched, usePrefetchSearch } from "./prefetch";
 import { buildEventsQuery, parseEventFilters, type EventFilters } from "@/lib/discovery/events-query";
 
 export const PRESETS: [string, string][] = [
-  ["upcoming", "Any date"],
-  ["today", "Today"],
   ["tonight", "Tonight"],
   ["weekend", "This weekend"],
+  ["upcoming", "Any date"],
+  ["today", "Today"],
   ["this-week", "Next 7 days"],
   ["custom", "Pick dates"],
 ];

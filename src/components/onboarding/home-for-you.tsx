@@ -36,7 +36,7 @@ export function HomeForYou() {
   useEffect(() => {
     if (!city || profile === undefined) return;
     let live = true;
-    const base = `events?city=${encodeURIComponent(city.slug)}&preset=this-week&sort=popularity&limit=6`;
+    const base = `events?city=${encodeURIComponent(city.slug)}&preset=this-week&limit=6`;
     (async () => {
       let r = cats ? await api<{ items: Ev[] }>(`${base}&category=${encodeURIComponent(cats)}`).catch(() => ({ items: [] as Ev[] })) : { items: [] as Ev[] };
       if (r.items.length < 3) r = await api<{ items: Ev[] }>(base).catch(() => ({ items: [] as Ev[] }));

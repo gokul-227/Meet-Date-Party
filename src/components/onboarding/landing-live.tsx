@@ -49,21 +49,8 @@ export async function load() {
     loadLandingEvents(city.slug, null),
     liveCities(),
   ]);
-  // Prefer events with a photo, keep date order, avoid repeats of the same title.
   const seen = new Set<string>();
-  const now = Date.now();
-  // Upcoming starts first (long-running markets that began weeks ago read as stale), then ongoing ones.
-  const ordered = [
-    ...all.filter((e) => +e.startsAt >= now),
-    ...all.filter((e) => +e.startsAt < now),
-  ];
-  const unique = ordered.filter((e) => !seen.has(e.title) && seen.add(e.title));
-  const picks = [
-    ...unique.filter((e) => e.imageUrl),
-    ...unique.filter((e) => !e.imageUrl),
-  ]
-    .slice(0, 8)
-    .sort((a, b) => +a.startsAt - +b.startsAt);
+  const picks = all.filter(e => !seen.has(e.title) && seen.add(e.title)).slice(0, 8);
   return { city, all, cities, picks };
 }
 

@@ -1,3 +1,4 @@
+import { rankedEvents } from "@/lib/event-order";
 import { requirePermission } from "@/lib/admin/permissions";
 import { visiblePeer } from "../chat-access";
 import { notifyOnce } from "../social-core";
@@ -29,7 +30,7 @@ import { HttpError, assert, audit, hash, rateLimit, token } from "@/lib/security
 import { body, httpUrl, idSchema, ok, q, qFloat, qInt, signedIn, admin, slugify, type Ctx, type Handler } from "../http";
 import { idsNear, validNear } from "../geo";
 import { EVENT_CATEGORY_SLUGS, MUSIC_GENRES, NIGHTLIFE_CATEGORIES, NIGHTLIFE_VENUE_CATEGORIES, qualifiesForNightlife } from "../taxonomy";
-import { asPreset, decodeDateCursor, decodeOffset, encodeDateCursor, encodeOffset, monthRange, presetRange, safeTimezone } from "../events-dates";
+import { asPreset, decodeOffset, encodeOffset, monthRange, presetRange, safeTimezone } from "../events-dates";
 import { setting } from "@/lib/platform-settings";
 import { ACTIVE_STATUSES, approvalStatus, canManage, canRsvp, canViewEvent, decideRsvp, describeRrule, normalizeTicketCode, pickPromotions, editNeedsReview, submissionStatus, ticketCode, validRrule, type AccessFacts } from "../events-rules";
 import { buildIcs } from "../events-ics";
@@ -194,14 +195,8 @@ async function listEvents(ctx: Ctx, facets = false) {
   let items: Awaited<ReturnType<typeof db.event.findMany<{ include: typeof eventCardInclude }>>>;
   let nextCursor: string | null = null;
   if (sort === "date") {
-    const c = decodeDateCursor(q(ctx, "cursor", 200));
-    if (c) and.push({ OR: [{ startsAt: { gt: c.startsAt } }, { startsAt: c.startsAt, id: { gt: c.id } }] });
-    items = await db.event.findMany({ where: { AND: and }, include: eventCardInclude, orderBy: [{ startsAt: "asc" }, { id: "asc" }], take: limit + 1 });
-    if (items.length > limit) {
-      items = items.slice(0, limit);
-      const last = items[items.length - 1];
-      nextCursor = encodeDateCursor(last.startsAt, last.id);
-    }
+    ({ items, nextCursor } = await rankedEvents(limit, q(ctx, "cursor", 200), (filter, take) =>
+      db.event.findMany({ where: { AND: [...and, filter] }, include: eventCardInclude, orderBy: [{ startsAt: "asc" }, { id: "asc" }], take })));
   } else if (sort === "popularity") {
     const offset = decodeOffset(q(ctx, "cursor", 20));
     items = await db.event.findMany({ where: { AND: and }, include: eventCardInclude, orderBy: [{ rsvps: { _count: "desc" } }, { startsAt: "asc" }, { id: "asc" }], skip: offset, take: limit + 1 });

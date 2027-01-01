@@ -1,3 +1,4 @@
+import { rankedEvents } from "@/lib/event-order";
 // Server data for the "things to do" landing pages (src/app/things-to-do). Only public listing fields of public,
 // published, non-adult upcoming events are read: never people. Topics and limits: src/lib/things-to-do.ts.
 import { cache } from "react";
@@ -140,12 +141,12 @@ export const loadLandingEvents = cache(async (citySlug: string, topic: string | 
   const span = when ?? (isPseudoTopic(topic) ? topic : null);
   const end = span === TONIGHT ? w.todayEnd : span === WEEKEND ? w.weekendEnd : t ? w.monthEnd : w.weekEnd;
   const start = span === TONIGHT ? { gte: w.todayStart } : span === WEEKEND ? { gte: w.weekendStart } : {};
-  return db.event.findMany({
-    where: { AND: [baseWhere(w.now), { cityId: city.id, startsAt: { lt: end, ...start } }, t ? topicWhere(t) : {}] },
+  return (await rankedEvents(400, undefined, (filter, take) => db.event.findMany({
+    where: { AND: [filter, baseWhere(w.now), { cityId: city.id, startsAt: { lt: end, ...start } }, t ? topicWhere(t) : {}] },
     orderBy: [{ startsAt: "asc" }, { id: "asc" }],
-    take: 400,
+    take,
     select: {
-      slug: true,
+      id: true, slug: true,
       title: true,
       category: true,
       startsAt: true,
@@ -156,7 +157,7 @@ export const loadLandingEvents = cache(async (citySlug: string, topic: string | 
       isFree: true,
       venue: { select: { name: true } },
     },
-  });
+  }))).items;
 });
 
 export type CityCounts = {
