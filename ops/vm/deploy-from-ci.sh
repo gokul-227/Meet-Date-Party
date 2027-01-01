@@ -12,7 +12,12 @@ exec 9>/opt/mdp/.deploy.lock; flock -w 600 9 || { echo "another deploy is runnin
 CFG="$(mktemp -d)"; trap 'rm -rf "$CFG"' EXIT
 head -c 4096 | DOCKER_CONFIG="$CFG" docker login ghcr.io -u x-access-token --password-stdin >/dev/null
 # Background I/O priority for the pull, like deploy.sh's throttled ship (protects RAP's latency).
-DOCKER_CONFIG="$CFG" nice -n 19 ionice -c3 docker pull -q "$IMG"
+# Retried: a pull can fail while another product's images are being loaded or pruned on the same host.
+for try in 1 2 3; do
+  DOCKER_CONFIG="$CFG" nice -n 19 ionice -c3 docker pull -q "$IMG" && break
+  [ "$try" = 3 ] && { echo "could not pull $TAG" >&2; exit 6; }
+  sleep 20
+done
 docker tag "$IMG" "meet-date-party:$TAG"
 cd /opt/mdp
 echo "MDP_TAG=$TAG" > tag.env
