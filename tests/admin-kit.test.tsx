@@ -1,7 +1,7 @@
 import { reportActions, ReportsEmpty } from "@/components/admin/trust";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Donut, Monogram, shortDay, signupHint, words } from "@/components/admin/kit";
+import { actionWords, Donut, Monogram, shortDay, signupHint, words } from "@/components/admin/kit";
 import { bulkSummary } from "@/components/admin/people";
 
 describe("staff console wording", () => {
@@ -16,6 +16,13 @@ describe("staff console wording", () => {
     expect(words("fake_profile")).toBe("Fake profile");
     expect(shortDay("2026-12-20")).toBe("20 Dec");
     expect(shortDay(undefined)).toBe("");
+  });
+  it("describes staff actions as finished events", () => {
+    expect(actionWords("admin.report.resolve")).toBe("Report resolved");
+    expect(actionWords("admin.user.signout")).toBe("Member signed out everywhere");
+    expect(actionWords("admin.pii.reveal")).toBe("Private details revealed");
+    expect(actionWords("admin.billing.refund.request")).toBe("Billing refund requested");
+    expect(actionWords("admin.dating.photo.rejected")).toBe("Dating photo rejected");
   });
   it("uses a letter as the monogram, not the @ of a username", () => {
     expect(renderToStaticMarkup(<Monogram label="@elif" />)).toContain(">E<");

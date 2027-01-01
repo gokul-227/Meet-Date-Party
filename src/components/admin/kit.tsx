@@ -78,6 +78,27 @@ export const words = (key: string) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
+const ACTION_NOUN: Record<string, string> = {
+  user: "Member", pii: "Private details", config: "Setting", flag: "Feature flag", ticket: "Support ticket",
+  source: "Data source", job: "Refresh job", entitlement: "Access", billing: "Billing", block: "Block",
+};
+const ACTION_VERB: Record<string, string> = {
+  create: "created", end: "ended", refund: "refunded", request: "requested", remove: "removed", seed: "added defaults",
+  update: "updated", delete: "deleted", feature: "featured", unfeature: "unfeatured", official: "marked official",
+  restore: "restored", set: "changed", approve: "approved", reject: "rejected", revoke: "revoked", open: "opened",
+  resolve: "resolved", run: "started", cancel: "cancelled", reveal: "revealed", dismiss: "dismissed", export: "exported",
+  role: "role changed", signout: "signed out everywhere", suspend: "suspended", unsuspend: "unsuspended",
+};
+/** "admin.report.resolve" -> "Report resolved"; unknown codes fall back to words(). */
+export function actionWords(code: string) {
+  const parts = code.replace(/^admin\./, "").split(".");
+  const verb = ACTION_VERB[parts[parts.length - 1]];
+  if (!verb || parts.length < 2) return words(code);
+  const noun = parts.slice(0, -1).map((p) => ACTION_NOUN[p] ?? p).join(" ");
+  const text = `${noun} ${verb}`.toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** How today's sign-ups compare with the daily average of the past week. Says nothing about an average of zero. */
 export function signupHint(today: number, lastWeek: number) {
   const avg = lastWeek / 7;
