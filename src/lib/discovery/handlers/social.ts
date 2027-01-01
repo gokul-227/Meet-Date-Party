@@ -175,7 +175,7 @@ async function stories(ctx: Ctx) {
       ctx.req,
       z.object({
         text: z.string().trim().max(500).default(""),
-        background: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#1877f2"),
+        background: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#e4004f"),
         mediaId: idSchema.optional().nullable(),
       }),
     );

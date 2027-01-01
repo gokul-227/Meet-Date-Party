@@ -22,12 +22,14 @@ Do not hard-code hex values in component CSS.
 | `--text-inverse` | #ffffff | #080809 | text on `--text-1` (toasts) |
 | `--divider` / `--divider-soft` | #ced0d4 / #e4e6eb | #3e4042 / #3a3b3c | lines (decorative) |
 | `--border-strong` | #828589 | #7c7f84 | form control outlines (3:1) |
-| `--brand` | #0866ff | #0866ff | filled brand buttons, marks |
-| `--brand-hover` / `--brand-pressed` | #0756d6 / #0646aa | same | states |
-| `--brand-text` | #0756d6 | #82baff | brand-coloured text, links, icons |
-| `--brand-soft` / `--brand-soft-text` | #ebf5ff / #0756d6 | blue 20% / #a3ccff | selected tint |
+| `--brand` | #e4004f | #e4004f | filled brand buttons, marks (party pink-red) |
+| `--brand-gradient` | pink → red → orange | same | hero and cover areas only, never behind small text |
+| `--brand-gradient-strong` | #d1006b → #e4004f → #c93a0a | same | the create button (white text 4.8:1+ at every stop) |
+| `--brand-hover` / `--brand-pressed` | #c4003f / #a80036 | #d6004a | states |
+| `--brand-text` | #c0003f | #ff6b98 | brand-coloured text, links, icons, event dates |
+| `--brand-soft` / `--brand-soft-text` | #fff0f4 / #b8003c | pink 24% / #ff8fb1 | selected tint |
 | `--on-brand` | #ffffff | #ffffff | text on `--brand` |
-| `--focus-ring` | #0756d6 | #82baff | focus outlines |
+| `--focus-ring` | #c0003f | #ff6b98 | focus outlines |
 | `--success`, `--warning`, `--danger`, `--info` | #14773a, #a14a06, #c81e1e, #1d4ed8 | #4ade80, #fbbf24, #f87171, #93c5fd | status text and icons |
 | `--*-soft` | tints | 18-20% tints | status backgrounds |
 | `--success-solid` / `--on-success` | #15803d / #fff | same | filled success buttons |
@@ -42,17 +44,21 @@ Normal text needs 4.5:1; UI component outlines need 3:1.
 | `--text-1` | 20.02 / 17.85 | 12.02 / 13.64 |
 | `--text-2` | 5.60 / 4.99 | 7.14 / 8.10 |
 | `--text-3` | 5.60 / 4.99 | 6.14 / 6.97 |
-| `--brand-text` | 6.34 / 5.65 | 7.44 / 8.45 |
+| `--brand-text` | 6.34 / 5.65 | 5.58 / 6.33 |
 | `--success` | 5.63 / 5.02 | 8.61 / 9.77 |
 | `--warning` | 6.00 / 5.35 | 8.99 / 10.20 |
 | `--danger` | 5.74 / 5.12 | 5.42 / 6.16 |
 | `--info` | 6.70 / 5.98 | 8.32 / 9.44 |
 | `--border-strong` | 3.71 / 3.31 | 3.73 / 4.24 |
-| `--brand-soft-text` on `--brand-soft` | 5.75 | 7.58 |
-| `--on-brand` on `--brand` | 4.82 | 4.82 |
+| `--brand-soft-text` on `--brand-soft` | 6.13 | 6.14 |
+| `--on-brand` on `--brand` | 4.76 | 4.76 |
 | `--on-success` on `--success-solid` | 5.02 | 5.02 |
 
-Use primary text on grey buttons. The dark blue tint ratios assume a card background.
+Use primary text on grey buttons.
+
+**Accent and danger are both reds.** Destructive buttons, error messages and failed states must carry an icon (e.g. trash, alert) and plain words ("Delete", "Couldn't save"), never colour alone. `--danger` stays a true red (#c81e1e) and the accent a pink-red.
+
+Places CSS cannot reach (e-mails, share images, the manifest and theme colour) read `src/lib/brand-colors.ts`; `tests/brand-colors.test.ts` keeps it in step with this file. The dark blue tint ratios assume a card background.
 
 ## Typography
 
