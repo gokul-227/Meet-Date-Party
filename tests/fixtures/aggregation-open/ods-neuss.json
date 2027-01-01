@@ -1,0 +1,27 @@
+{
+ "total_count": 1939,
+ "results": [
+  {
+   "id": 7165,
+   "datetimestart": "2027-01-02T06:00:00+00:00",
+   "datetimeend": "2027-01-02T13:00:00+00:00",
+   "name": "Neusser Wochenmarkt auf dem Freithof",
+   "info": "mit regionalen Produkten der Saison",
+   "kategorie": "Märkte, Börsen",
+   "ort": "Freithof",
+   "placeurl": "https://www.google.com/maps/place/Freithof,+41460+Neuss/@51.1987943,6.6924977,18z/data=!4m5!3m4!1s0x47b8b5aa92a3931d:0xc1f97de6bd47fc8b!8m2!3d51.1987943!4d6.693592",
+   "url": "https://www.neuss-marketing.de/maerkte-in-neuss/wochenmaerkte/"
+  },
+  {
+   "id": 5989,
+   "datetimestart": "2027-01-02T09:00:00+00:00",
+   "datetimeend": "2027-01-02T17:00:00+00:00",
+   "name": "Frauen - 10 Jahre Skulpturenhalle",
+   "info": "Parallel zur Ausstellung von Thomas Schütte im K21 in Düsseldorf, zeigt die Skulpturenhalle die Gruppe von 18 Frauenfiguren, die Schütte in den Jahren 1998 bis 2006 geschaffen hat.",
+   "kategorie": "Ausstellungen",
+   "ort": "Skulpturenhalle der Thomas-Schütte-Stiftung, Lindenweg / Ecke Berger Weg",
+   "placeurl": "https://www.google.com/maps/place/Die+Skulpturenhalle+in+Neuss/@51.1509284,6.6446552,17z/data=!3m1!4b1!4m6!3m5!1s0x47bf4b4931dc92a3:0xc55ea03b8405c1e!8m2!3d51.1509284!4d6.6472301!16s%2Fg%2F11c1w0sfnb?entry=ttu&g_ep=EgoyMDI2MDkxNi4wIKXMDSoASAFQAw%3D%3D",
+   "url": "https://thomas-schuette-stiftung.de/"
+  }
+ ]
+}

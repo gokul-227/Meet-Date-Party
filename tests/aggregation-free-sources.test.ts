@@ -55,6 +55,9 @@ describe("classifyEvent", () => {
     expect(c("Sussex jazz sextet").isAdult).toBe(false);
     expect(c("Essex county fair").isAdult).toBe(false);
     expect(c("Concert: Opus Kink").isAdult).toBe(false);
+    expect(c("Fondazione Istituto Liszt - XXX Stagione 2026/2027", ["musica"]).isAdult).toBe(false);
+    expect(c("XXX Edición Feria del Libro").isAdult).toBe(false);
+    expect(c("XXX night").isAdult).toBe(true);
     const gig = c("Club gig (18+)");
     expect(gig.isAdult).toBe(false);
     expect(gig.tags).toContain("age:18+");
@@ -121,7 +124,7 @@ describe("Opendatasoft generic", () => {
     for (const key of Object.keys(ODS_PRESETS)) {
       const seed = SEED_SOURCES.find((s) => s.key === key)!;
       expect(seed.enabled).toBe(false);
-      expect(seed.licence?.license).toMatch(/Licence Ouverte|CC BY 4\.0/);
+      expect(seed.licence?.license).toMatch(/Licence Ouverte|CC BY 4\.0|Modellicentie Gratis Hergebruik/);
       expect(CONNECTORS[seed.connector]!.configSchema.safeParse(seed.config).success).toBe(true);
     }
   });
