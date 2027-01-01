@@ -146,20 +146,20 @@ export function AdminDashboard() {
             accent="teal"
             title="Live content & listings mix"
             items={[
-              { label: "Posts", value: d.posts, color: "#0866ff" },
-              { label: "Events", value: d.eventsLive, color: "#00a3a3" },
-              { label: "Venues", value: d.venues, color: "#ff7a00" },
-              { label: "Communities", value: d.communities, color: "#8b5cf6" },
+              { label: "Posts", value: d.posts, color: "var(--brand)" },
+              { label: "Events", value: d.eventsLive, color: "var(--text-2)" },
+              { label: "Venues", value: d.venues, color: "var(--warning)" },
+              { label: "Communities", value: d.communities, color: "var(--info)" },
             ]}
           />
           <Donut
             accent="orange"
             title="Open work by queue"
             items={[
-              { label: "Open reports", value: d.queues.openReports, color: "#f02849" },
-              { label: "Creator approvals", value: d.queues.pendingCreators, color: "#8b5cf6" },
-              { label: "Support tickets", value: d.queues.openTickets, color: "#ff7a00" },
-              { label: "Incidents", value: d.queues.openIncidents, color: "#e4405f" },
+              { label: "Open reports", value: d.queues.openReports, color: "var(--danger)" },
+              { label: "Creator approvals", value: d.queues.pendingCreators, color: "var(--info)" },
+              { label: "Support tickets", value: d.queues.openTickets, color: "var(--warning)" },
+              { label: "Incidents", value: d.queues.openIncidents, color: "var(--text-1)" },
             ]}
           />
         </div>

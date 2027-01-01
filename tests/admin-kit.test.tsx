@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Monogram, shortDay, signupHint, words } from "@/components/admin/kit";
+import { Donut, Monogram, shortDay, signupHint, words } from "@/components/admin/kit";
 import { bulkSummary } from "@/components/admin/people";
 
 describe("staff console wording", () => {
@@ -25,4 +25,10 @@ describe("staff console wording", () => {
     expect(signupHint(0, 14)).toContain("below the 7-day average of 2 a day");
     expect(signupHint(3, 14)).toContain("above");
   });
+});
+
+it("uses the current theme for staff chart segments", () => {
+  const html = renderToStaticMarkup(<Donut title="Activity" items={[{ label: "Posts", value: 3 }, { label: "Events", value: 1 }]} />);
+  expect(html).toContain('stroke="var(--brand)"');
+  expect(html).toContain('stroke="var(--success)"');
 });

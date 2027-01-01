@@ -780,7 +780,7 @@ export function Columns({ title, data, accent }: { title: string; data: { day: s
   );
 }
 
-const DONUT_COLORS = ["#0866ff", "#31a24c", "#8b5cf6", "#ff7a00", "#00a3a3", "#e4405f"];
+const DONUT_COLORS = ["var(--brand)", "var(--success)", "var(--info)", "var(--warning)", "var(--text-2)", "var(--text-1)"];
 
 /** Ring / donut chart built from real data slices. */
 export function Donut({ title, items, unit = "", accent }: { title: string; items: { label: string; value: number; color?: string }[]; unit?: string; accent?: Accent }) {

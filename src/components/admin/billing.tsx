@@ -186,9 +186,9 @@ export function AdminRevenue() {
           title="Revenue mix (6 months)"
           unit={data.currency}
           items={[
-            { label: "Subscriptions", value: Number((subTotal / 100).toFixed(2)), color: "#0866ff" },
-            { label: "Pay-per-view", value: Number((ppvTotal / 100).toFixed(2)), color: "#8b5cf6" },
-            { label: "Tips", value: Number((tipTotal / 100).toFixed(2)), color: "#31a24c" },
+            { label: "Subscriptions", value: Number((subTotal / 100).toFixed(2)), color: "var(--brand)" },
+            { label: "Pay-per-view", value: Number((ppvTotal / 100).toFixed(2)), color: "var(--info)" },
+            { label: "Tips", value: Number((tipTotal / 100).toFixed(2)), color: "var(--success)" },
           ]}
         />
       </div>
