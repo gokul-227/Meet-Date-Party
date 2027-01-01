@@ -47,7 +47,9 @@ beforeAll(async () => {
   me = await mk("me");
   others = await Promise.all(["a", "b", "c"].map(mk));
   await db.session.create({ data: { tokenHash: hash(TOKEN), userId: me.id, expiresAt: new Date(Date.now() + 3600_000) } });
-  const city = (await db.city.findFirst({ select: { id: true } })) ?? (await db.city.create({ data: { slug: `${TAG}-city`, name: "T", asciiName: "T", countryCode: (await db.country.upsert({ where: { code: "XT" }, create: { code: "XT", name: "Test" }, update: {} })).code, lat: 0, lng: 0, timezone: "UTC" } }));
+  // Its own city and country: one borrowed from another test file can disappear while this file runs.
+  const country = await db.country.upsert({ where: { code: "XB" }, create: { code: "XB", name: "Test" }, update: {} });
+  const city = await db.city.create({ data: { slug: `${TAG}-city`, name: "T", asciiName: "T", countryCode: country.code, lat: 0, lng: 0, timezone: "UTC" } });
   cityId = city.id;
   const ev = await db.event.create({ data: { slug: `${TAG}-ev`, title: `${TAG} party`, category: "techno", startsAt: new Date(Date.now() + 86400_000), timezone: "UTC", cityId, createdById: me.id } });
   eventId = ev.id;
@@ -63,6 +65,7 @@ afterAll(async () => {
   await db.event.deleteMany({ where: { id: { in: [eventId, approvalEventId] } } });
   await db.community.deleteMany({ where: { id: communityId } });
   await db.user.deleteMany({ where: { id: { in: ids } } });
+  await db.city.deleteMany({ where: { slug: `${TAG}-city` } });
   for (const id of ids) await db.rateLimit.deleteMany({ where: { key: { contains: id } } });
   await db.rateLimit.deleteMany({ where: { key: { startsWith: TAG } } });
   await db.$disconnect();
