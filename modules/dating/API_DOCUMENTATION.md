@@ -42,7 +42,7 @@ Connect to `ws://127.0.0.1:5179/api/v1/ws` locally via the Vite proxy; use `wss`
 
 Server event types: `connected`, `refresh`, `message` with conversation ID, `receipt` with conversation ID, `typing` with conversation ID, or `error`. Message bodies travel through persisted REST APIs rather than trusting socket events. Clients reconnect and reload state. Current fan-out is in process; multiple API replicas require shared pub/sub infrastructure.
 
-Photo moderation: uploaded images are sent to the configured adapter. The default policy approves development uploads and leaves production uploads pending. Administrator overview includes pending photos; `PATCH /admin/photos/{id}` accepts status approved/rejected and a moderation reason, recording an audit action. External moderation delivery remains unverified.
+Uploads return pending. Administrator overview accepts result (pending, safe, doubtful or forbidden) and offset. Staff can overturn a decision with an approved or rejected status and a reason via `PATCH /admin/photos/{id}`. Each decision is audited.
 
 Signed-in users may request a fresh verification email with `POST /auth/resend-verification`. Existing valid links remain subject to expiry/single-use behavior; the UI exposes resend when verification is outstanding.
 

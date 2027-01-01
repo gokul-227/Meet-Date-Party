@@ -4,4 +4,4 @@ React/TypeScript/Vite client; Fastify TypeScript REST and WebSocket server; Post
 
 Replica's minimal React/Vite workflow is adapted for independent production services; its Vite configuration is retained with MIT attribution in vendor/. Copilot canvas/Hub are optional and are not configured by this Codex session.
 
-Photo moderation has a typed HTTP adapter (HTTPS required in production) and audited manual admin review. Without provider configuration, production photos remain pending; development photos are explicitly approved. Local file storage remains the implemented media backend; S3 is an extension, not a verified implementation.
+Photo uploads stay in local storage and start pending. The optional local worker and audited manual review are described in [Photo checks](../../docs/ops/PHOTO_CHECKS.md).

@@ -7,7 +7,7 @@ import { Empty, Failure, Head, Kpi, Loading, Monogram, Search, Status, Table, To
 
 type Member = { id: string; email: string; status: string; role: string; created_at: string; name: string };
 type Report = { id: string; target_id: string | null; target_name: string | null; target_status: string | null; reporter_name: string | null; reason: string; category: string | null; status: string; created_at: string };
-type Photo = { id: string; user_id: string; name: string };
+type Photo = { result?: string; model?: string; scores?: number[]; moderation_status: string; id: string; user_id: string; name: string };
 type Verification = { id: string; photo_id: string | null; name: string; created_at: string };
 type Held = { id: string; sender_id: string; sender_name: string | null; body: string; terms: string[]; created_at: string };
 type Overview = {
@@ -21,7 +21,9 @@ const realEmail = (email: string) => (email.endsWith("@identity.meet-date-party.
 
 export function AdminDatingSafety() {
   const [search, setSearch] = useState("");
-  const { data, error, loading, reload } = useAdmin<Overview>(`${API}overview?search=${encodeURIComponent(search)}`);
+  const [result, filter] = useState("pending");
+  const [offset, page] = useState(0);
+  const { data, error, loading, reload } = useAdmin<Overview>(`${API}overview?result=${result}&offset=${offset}&search=${encodeURIComponent(search)}`);
   const { ask, dialog } = useConfirm(reload);
   const perms = usePerms();
   const canAct = perms.can("reports.manage");
@@ -99,6 +101,12 @@ export function AdminDatingSafety() {
           <div className="adm-two">
             <Card pad className="adm-overview-card adm-accent-orange">
               <h2>Photos to review</h2>
+              <label>Photo decisions <select value={result} onChange={e=>{filter(e.target.value);page(0)}}>
+                <option value="pending">Awaiting staff</option><option value="forbidden">Priority</option>
+                <option value="doubtful">Doubtful</option><option value="safe">Safe</option>
+              </select></label>
+              {offset>0 && <Button onClick={()=>page(offset-50)}>Previous</Button>}
+              {data.pendingPhotos.length===50 && <Button onClick={()=>page(offset+50)}>Next</Button>}
               {data.pendingPhotos.length ? (
                 <ul className="adm-photos">
                   {data.pendingPhotos.map((p) => (
@@ -106,6 +114,9 @@ export function AdminDatingSafety() {
                       {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session */}
                       <img src={photo(p.id)} alt={`Photo added by ${p.name}`} loading="lazy" />
                       <strong>{p.name}</strong>
+                      <small>{p.moderation_status} · {p.result ?? "Unchecked"} {p.model}
+                        {p.scores && <> · Neutral {Math.round(p.scores[2]*100)}% · Explicit {Math.round(Math.max(p.scores[1],p.scores[3])*100)}%</>}
+                      </small>
                       {canAct && (
                         <span className="adm-actions">
                           <Button size="sm" variant="primary" onClick={() => ask({ title: `Approve ${p.name}’s photo?`, path: `${API}photos/${p.id}`, method: "PATCH", body: { status: "approved" }, label: "Approve" })}>Approve</Button>

@@ -25,8 +25,6 @@ Run commands from the `match-making/` directory. `npm ci` installs the exact loc
 | `STRIPE_WEBHOOK_SECRET` | Signature verification secret for sandbox events |
 | `STRIPE_PLUS_PRICE` | Sandbox recurring price ID for Plus |
 | `STRIPE_PREMIUM_PRICE` | Sandbox recurring price ID for Premium |
-| `PHOTO_MODERATION_URL` | Optional service accepting POST image/webp, returning JSON status approved/pending/rejected; HTTPS required in production |
-| `PHOTO_MODERATION_TOKEN` | Optional Bearer token for the moderation service |
 | `PAIRLY_TEST_RATE_LIMIT_MAX` | Nonproduction test-only global IP request budget override; production ignores it and retains200/min. Auth remains20/min |
 
 The optional local `.env` file is loaded before service modules; exported environment values take precedence. Copy `.env.example` to `.env` for local changes, and use a secret manager/process environment in deployment. Never commit `.env`, outbox files, media or provider credentials.
