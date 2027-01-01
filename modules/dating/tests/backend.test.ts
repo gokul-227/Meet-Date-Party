@@ -6,7 +6,7 @@ import pg from "pg";
 import sharp from "sharp";
 import WebSocket from "ws";
 import Stripe from "stripe";
-import { createServer } from "node:http";
+
 import { PhotoModerationProvider } from "../src/server/moderation.ts";
 import {
   intentRank,
@@ -46,6 +46,7 @@ await query(await readFile("migrations/005_shared_blocks.sql", "utf8"));
 await query(await readFile("migrations/006_age_gate_locks.sql", "utf8"));
 await query(await readFile("migrations/008_plan_catalogue.sql", "utf8"));
 await query(await readFile("migrations/009_held_first_messages.sql", "utf8"));
+await query(await readFile("migrations/010_photo_checks.sql", "utf8"));
 const app = await buildApp();
 const sockets: WebSocket[] = [];
 const origin = "http://127.0.0.1:5179";
@@ -89,7 +90,7 @@ async function create(name: string) {
   clients.push(client);
   return client;
 }
-async function photo(c: Client) {
+async function photo(c: Client, approveFixture = true) {
   const image = await sharp({
     create: { width: 64, height: 64, channels: 3, background: "#c76a86" },
   })
@@ -108,6 +109,9 @@ async function photo(c: Client) {
   });
   assert.equal(r.statusCode, 201, r.body);
   c.photo = r.json().id;
+  assert.equal(r.json().moderation_status, "pending");
+  if (approveFixture)
+    await query("UPDATE profile_photos SET moderation_status='approved' WHERE id=$1", [c.photo]);
 }
 async function complete(c: Client, name: string) {
   await photo(c);
@@ -1026,86 +1030,72 @@ try {
     );
     if (mode === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = mode;
-    let decision = "pending";
-    const server = createServer((_r, res) => {
-      res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify({ status: decision }));
-    });
-    await new Promise<void>((resolve) =>
-      server.listen(0, "127.0.0.1", resolve),
+    await photo(c, false);
+    const mine = (
+      await req("GET", "/profile/me", undefined, c.cookie)
+    ).json();
+    assert.ok(
+      mine.photos.some(
+        (p: any) => p.id === c.photo && p.moderation_status === "pending",
+      ),
     );
-    const old = process.env.PHOTO_MODERATION_URL;
-    process.env.PHOTO_MODERATION_URL =
-      "http://127.0.0.1:" + (server.address() as any).port;
-    try {
-      await photo(c);
-      const mine = (
-        await req("GET", "/profile/me", undefined, c.cookie)
-      ).json();
-      assert.ok(
-        mine.photos.some(
-          (p: any) => p.id === c.photo && p.moderation_status === "pending",
-        ),
-      );
-      assert.equal(
-        (await req("GET", "/media/" + c.photo, undefined, c.cookie)).statusCode,
-        200,
-      );
-      assert.equal(
-        (
-          await req(
-            "PATCH",
-            "/admin/photos/" + c.photo,
-            { status: "approved", reason: "Controlled photo review" },
-            c.cookie,
-          )
-        ).statusCode,
-        403,
-      );
-      const overview = (
-        await req("GET", "/admin/overview", undefined, d.cookie)
-      ).json();
-      assert.ok(overview.pendingPhotos.some((p: any) => p.id === c.photo));
-      assert.equal(
-        (
-          await req(
-            "PATCH",
-            "/admin/photos/" + c.photo,
-            { status: "approved", reason: "Controlled photo review" },
-            d.cookie,
-          )
-        ).statusCode,
-        200,
-      );
-      assert.equal(
-        (
-          await query(
-            "SELECT moderation_status FROM profile_photos WHERE id=$1",
-            [c.photo],
-          )
-        ).rows[0].moderation_status,
-        "approved",
-      );
-      assert.ok(
-        (
-          await query(
-            "SELECT 1 FROM audit_events WHERE action='photo.approved' AND target_id=$1",
-            [c.photo],
-          )
-        ).rowCount,
-      );
-      decision = "rejected";
-      assert.equal(
-        await new PhotoModerationProvider().review(Buffer.from("synthetic")),
-        "rejected",
-      );
-    } finally {
-      if (old === undefined) delete process.env.PHOTO_MODERATION_URL;
-      else process.env.PHOTO_MODERATION_URL = old;
-      await new Promise<void>((resolve, reject) =>
-        server.close((e) => (e ? reject(e) : resolve())),
-      );
-    }
+    assert.equal(
+      (await req("GET", "/media/" + c.photo, undefined, c.cookie)).statusCode,
+      200,
+    );
+    assert.equal(
+      (
+        await req(
+          "PATCH",
+          "/admin/photos/" + c.photo,
+          { status: "approved", reason: "Controlled photo review" },
+          c.cookie,
+        )
+      ).statusCode,
+      403,
+    );
+    await query(
+      "INSERT INTO photo_checks(photo_id,result,scores,model) VALUES($1,'forbidden','[0,0,0,1,0]','fixture')",
+      [c.photo],
+    );
+    const overview = (
+      await req("GET", "/admin/overview", undefined, d.cookie)
+    ).json();
+    assert.ok(overview.pendingPhotos.some((p: any) => p.id === c.photo));
+    assert.equal(
+      (
+        await req(
+          "PATCH",
+          "/admin/photos/" + c.photo,
+          { status: "approved", reason: "Controlled photo review" },
+          d.cookie,
+        )
+      ).statusCode,
+      200,
+    );
+    assert.equal(
+      (
+        await query(
+          "SELECT moderation_status FROM profile_photos WHERE id=$1",
+          [c.photo],
+        )
+      ).rows[0].moderation_status,
+      "approved",
+    );
+    assert.ok(
+      (
+        await query(
+          "SELECT 1 FROM audit_events WHERE action='photo.approved' AND target_id=$1",
+          [c.photo],
+        )
+      ).rowCount,
+    );
+    const filtered = (
+      await req("GET", "/admin/overview?result=forbidden", undefined, d.cookie)
+    ).json();
+    assert.ok(filtered.pendingPhotos.some(
+      (p: any) => p.id === c.photo && p.moderation_status === "approved" && p.model === "fixture",
+    ));
   });
   await test("provider-verified subscription lifecycle grants and revokes entitlements idempotently", async () => {
     const price = process.env.STRIPE_PREMIUM_PRICE;

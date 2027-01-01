@@ -2,6 +2,7 @@
 // the web container only serves requests. executeRun covers cleanup, imports, IndexNow and the scheduled digests.
 // It also ticks maybeSendDigest hourly, fills the AI cover library once a day (AI_COVERS_DAILY_BUDGET, default 80,
 // inside the Workers AI free allowance) and backfills Commons images for venues/cities in small throttled batches. SIGTERM stops after the current run. JSON logs.
+import { checkPhotos } from "./photo/worker";
 import { db } from "@/lib/db";
 import { executeRun } from "@/lib/jobs/refresh";
 import { popRefresh } from "@/lib/jobs/queue";
@@ -32,6 +33,7 @@ async function main() {
   let lastPurge = 0;
   while (!stopping) {
     try {
+      await checkPhotos().catch(() => jsonLog("error", "Photo checks paused", {}));
       const runId = await popRefresh(20);
       if (runId) {
         const run = await db.jobRun.findUnique({ where: { id: runId }, select: { status: true } });

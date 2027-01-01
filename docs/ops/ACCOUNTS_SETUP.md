@@ -121,7 +121,6 @@ Runtime settings from the example environment and runbook follow.
 | `STRIPE_SECRET_KEY` | Stripe **test** secret key (restricted key preferred) |
 | `STRIPE_WEBHOOK_SECRET` | from the MDP webhook endpoint |
 | `STRIPE_PLUS_PRICE`, `STRIPE_PREMIUM_PRICE` | MDP price IDs |
-| `PHOTO_MODERATION_URL`, `PHOTO_MODERATION_TOKEN` | leave empty until a moderation provider is chosen |
 | `PRODUCTION_SAFETY_APPROVED` | `false` until the safety sign-off |
 | `SOCIAL_DB_IMAGE` | arm64 PostGIS image tag per RUNBOOK |
 | `CLOUDFLARE_TUNNEL_TOKEN` | only if using a Tunnel |

@@ -826,7 +826,7 @@ function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
                 <div key={photo.id}>
                   <img src={photo.url} alt={"Your photo " + (i + 1)} />
                   {photo.moderation_status === "pending" && (
-                    <small>Awaiting review</small>
+                    <small>Staff need to check this photo before others can see it.</small>
                   )}
                   {photo.moderation_status === "rejected" && (
                     <small>Not approved. Please replace this photo.</small>

@@ -1555,7 +1555,13 @@ export async function buildApp(
         ).rows,
         pendingPhotos: (
           await query(
-            "SELECT f.id,f.user_id,f.moderation_status,p.name FROM profile_photos f JOIN profiles p ON p.user_id=f.user_id WHERE f.moderation_status='pending' ORDER BY f.created_at LIMIT 50",
+            `SELECT f.id,f.user_id,f.moderation_status,p.name,c.result,c.scores,c.model
+             FROM profile_photos f JOIN profiles p ON p.user_id=f.user_id
+             LEFT JOIN photo_checks c ON c.photo_id=f.id
+             WHERE ($1='pending' AND f.moderation_status='pending') OR c.result=$1
+             ORDER BY (c.result='forbidden') DESC NULLS LAST, f.created_at LIMIT 50 OFFSET $2`,
+            [z.enum(["pending","safe","doubtful","forbidden"]).parse((r.query as any).result ?? "pending"),
+             z.coerce.number().int().nonnegative().parse((r.query as any).offset ?? 0)],
           )
         ).rows,
         reports: (

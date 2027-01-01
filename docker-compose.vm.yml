@@ -65,6 +65,8 @@ services:
       DATING_DATABASE_URL: postgres://mdp:${MDP_DB_PASSWORD}@db:5432/dating
       REDIS_URL: redis://redis:6379
       JOBS_MODE: queue
+    volumes:
+      - dating-media:/app/modules/dating/.data/media:ro
     cpus: 0.5
     cpu_shares: 128
     mem_limit: 512m
