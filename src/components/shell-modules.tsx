@@ -16,6 +16,8 @@ import {
   Database,
   DollarSign,
   FileText,
+  FileUp,
+  Handshake,
   Globe2,
   KeyRound,
   LayoutDashboard,
@@ -48,6 +50,8 @@ export type ShellModule = {
   title: string;
   items: Item[];
   create?: { href: string; label: string };
+  /** A second way to create, shown as a row under the Create button (e.g. adding many events at once). */
+  createMore?: { href: string; label: string; hint: string };
   search?: { action: string; placeholder: string; hidden?: Record<string, string> };
   categories?: { title: string; items: { href: string; label: string; category: string }[] };
 };
@@ -60,11 +64,14 @@ const EVENTS: ShellModule = {
   id: "events",
   title: "Events",
   items: [
-    { href: "/events", label: "Discover events", icon: CalendarDays },
-    { href: "/events/tickets", label: "Your tickets", icon: Ticket },
-    { href: "/events/calendar", label: "Your calendar", icon: CalendarRange },
+    { href: "/events", label: "Home", icon: CalendarDays },
+    { href: "/events/tickets", label: "Your events", icon: Ticket },
+    { href: "/events/calendar", label: "Calendar", icon: CalendarRange },
+    { href: "/go-together", label: "Go together", icon: Handshake },
+    { href: "/saved", label: "Saved", icon: Bookmark },
   ],
-  create: { href: "/events/new", label: "Create event" },
+  create: { href: "/events/new", label: "Create new event" },
+  createMore: { href: "/events/import", label: "Add many events", hint: "Connect a calendar, upload a file or paste a table" },
   search: { action: "/events", placeholder: "Search events" },
   categories: {
     title: "Event types",
@@ -148,7 +155,7 @@ const SETTINGS: ShellModule = {
 /** The section menu for a route, or null when the page keeps the general shortcuts. */
 export function moduleFor(route: string, isCreator: boolean): ShellModule | null {
   const [head] = route.split("/").filter(Boolean);
-  if (head === "events" || head === "organizers" || head === "artists") return EVENTS;
+  if (head === "events" || head === "organizers" || head === "artists" || head === "saved" || head === "bookmarks") return EVENTS;
   if (head === "discover" || head === "venues" || head === "nightlife" || head === "cities") return PLACES;
   if (head === "communities" || head === "groups" || head === "networking") return COMMUNITIES;
   if (head === "go-together" || head === "outings") return TOGETHER;
@@ -232,6 +239,17 @@ export function ModuleNav({ m, route, signedIn }: { m: ShellModule; route: strin
         ))}
       </nav>
       {m.create && <CreateLink create={m.create} signedIn={signedIn} className="ui-btn ui-btn--soft mdp-module__create" />}
+      {m.createMore && (
+        <Link className="mdp-shortcut mdp-module__more" href={m.createMore.href}>
+          <span className="mdp-ico" aria-hidden="true">
+            <FileUp size={20} />
+          </span>
+          <span className="mdp-shortcut__label">
+            {m.createMore.label}
+            <small>{m.createMore.hint}</small>
+          </span>
+        </Link>
+      )}
       {m.categories && (
         <nav aria-label={m.categories.title} className="mdp-module__cats">
           <h3>{m.categories.title}</h3>

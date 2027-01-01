@@ -208,8 +208,8 @@ body.mdp-noscroll {
   height: 19px;
   padding: 0 5px;
   border-radius: 10px;
-  background: var(--danger-solid);
-  color: var(--on-brand);
+  background: var(--badge);
+  color: #fff;
   font-size: 12px;
   font-weight: 700;
   line-height: 19px;
@@ -1529,24 +1529,20 @@ body.mdp-noscroll {
   text-decoration: underline;
 }
 
-/* Product wide colour and density pass for the shared signed-in shell. */
-.mdp-topbar { border-bottom: 1px solid var(--divider-soft); }
-.mdp-tab { transition: color .16s ease, background .16s ease; }
-.mdp-tabs .mdp-tab:hover { background: var(--bg-hover); color: var(--brand-soft-text); }
-.mdp-tabs .mdp-tab.is-active { color: var(--brand-soft-text); }
-.mdp-shortcuts .mdp-shortcut { min-height: 46px; border-radius: 10px; transition: background .16s ease, transform .16s ease; }
+/* Left column rows: 52 px high, 36 px round icons, radius 8. Home shortcuts keep coloured icons; section menus
+   use grey circles with the current row's circle in blue (set in .mdp-module .is-active above). */
+.mdp-shortcuts .mdp-shortcut { min-height: 52px; border-radius: var(--radius-card); }
 .mdp-shortcuts .mdp-shortcut:hover { background: var(--surface-hover); }
 .mdp-shortcut .mdp-ico { width: 36px; height: 36px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-soft-text); }
-.mdp-module__cats a { min-height: 44px; border-radius: 10px; transition: background .16s ease, transform .16s ease; }
+.mdp-module .mdp-shortcut:not(.is-active) .mdp-ico { background: var(--surface-3); color: var(--text-1); }
+.mdp-module .mdp-shortcut.is-active { background: var(--surface-hover); }
+.mdp-module__cats a { min-height: 44px; border-radius: var(--radius-card); }
 .mdp-module__cats a:hover { background: var(--surface-hover); }
-/* v4: category glyphs are neutral; the brand accent is kept for the active item only. */
-.mdp-category-glyph { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-right: 10px; border-radius: 9px; background: var(--surface-3); color: var(--text-1); }
-.mdp-module__create { border-radius: 10px; font-weight: 700; min-height: 42px; }
-/* Dark mode readability for coloured nav & rail glyphs */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .mdp-shortcut .mdp-ico { color: var(--brand-soft-text); }
-}
-:root[data-theme="dark"] .mdp-shortcut .mdp-ico { color: var(--brand-soft-text); }
+.mdp-module__more .mdp-shortcut__label { display: flex; flex-direction: column; }
+.mdp-module__more .mdp-shortcut__label { white-space: normal; }
+.mdp-module__more small { color: var(--text-2); font-size: var(--fs-small); line-height: 16px; font-weight: 400; }
+/* Category glyphs are neutral; the accent is kept for the current item only. */
+.mdp-category-glyph { display: grid; place-items: center; flex: none; width: 36px; height: 36px; margin-right: 10px; border-radius: 50%; background: var(--surface-3); color: var(--text-1); }
 
 /* Right rail promo card & richer section headers */
 .mdp-rail-section {
@@ -1557,19 +1553,17 @@ body.mdp-noscroll {
   margin-bottom: 14px;
 }
 .mdp-rail-divider { display: none; }
-.mdp-rail-section__head h2 { font-size: 16px; font-weight: 700; }
+.mdp-rail-section__head h2 { font-size: var(--fs-h3); font-weight: 600; }
 .mdp-rail-section__head a { color: var(--brand-text); font-weight: 600; font-size: 13px; }
 .mdp-rail-event, .mdp-rail-row {
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   padding: 6px;
-  transition: background .16s ease, transform .16s ease;
 }
 .mdp-rail-event:hover, .mdp-rail-row:hover {
   background: var(--surface-hover);
-  transform: translateX(2px);
 }
-.mdp-rail-event__img { border-radius: 10px; overflow: hidden; }
-.mdp-rail-comm { border-radius: 10px; overflow: hidden; }
+.mdp-rail-event__img { border-radius: var(--radius-card); overflow: hidden; }
+.mdp-rail-comm { border-radius: var(--radius-card); overflow: hidden; }
 .mdp-rail-promo {
   display: grid;
   gap: 10px;
@@ -1587,14 +1581,13 @@ body.mdp-noscroll {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
   background: var(--surface-3);
   color: var(--text-1);
-  font-weight: 700;
-  font-size: 14px;
-  transition: background-color .15s ease-out, box-shadow .15s ease-out;
+  font-weight: 600;
+  font-size: var(--fs-body);
 }
 
 .mdp-main .ui-card, .mdp-main .mdp-card { border-radius: var(--radius-card); }

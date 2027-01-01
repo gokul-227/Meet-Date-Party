@@ -60,7 +60,8 @@
   --brand-soft-text: #0064d1;
   --on-brand: #ffffff;
   --focus-ring: #0064d1;
-  --badge: #e41e3f; /* red count badges */
+  --badge: #e41e3f; /* red count badges (white 12 px bold text: 4.6:1) */
+  --event-date: #d31130; /* event dates in red: 5.4:1 on white, 4.8:1 on the grey page */
   --green-cta: #42b72a;
   --green-cta-solid: #2b7a1b; /* "Create new account": white text passes 4.5:1 */
 
@@ -229,6 +230,7 @@
     --brand-soft: rgba(45, 136, 255, 0.2);
     --brand-soft-text: #5aa7ff;
     --focus-ring: #5aa7ff;
+    --event-date: #ff6b81;
     --success: #4ade80;
     --success-soft: rgba(34, 197, 94, 0.18);
     --warning: #fbbf24;
@@ -266,6 +268,7 @@
   --brand-soft: rgba(45, 136, 255, 0.2);
   --brand-soft-text: #5aa7ff;
   --focus-ring: #5aa7ff;
+  --event-date: #ff6b81;
   --success: #4ade80;
   --success-soft: rgba(34, 197, 94, 0.18);
   --warning: #fbbf24;

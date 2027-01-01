@@ -22,14 +22,16 @@ export type ShareButtonProps = {
   heading?: string;
   /** Extra information above the link, e.g. who can open it. */
   note?: string;
+  /** Round icon button: the label becomes the accessible name and tooltip. */
+  iconOnly?: boolean;
 };
 
-export function ShareButton({ path, title, text, label = "Share", className = "ui-btn ui-btn--secondary", heading, note }: ShareButtonProps) {
+export function ShareButton({ path, title, text, label = "Share", className = "ui-btn ui-btn--secondary", heading, note, iconOnly }: ShareButtonProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={className} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <Share2 size={18} aria-hidden="true" /> {label}
+      <button type="button" className={className} aria-haspopup="dialog" onClick={() => setOpen(true)} aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}>
+        <Share2 size={18} aria-hidden="true" /> {iconOnly ? null : label}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={heading ?? label}>
         {open && <ShareBody path={path} title={title} text={text} note={note} />}

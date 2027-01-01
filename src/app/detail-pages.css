@@ -90,8 +90,8 @@
   background: transparent;
   border: 0;
   border-bottom: 3px solid transparent;
-  padding: 8px 14px;
-  min-height: 48px;
+  padding: 8px 16px;
+  min-height: 60px;
   color: var(--text-2);
   font-size: var(--fs-body);
   font-weight: 600;
@@ -274,12 +274,42 @@
     scroll-margin-bottom: calc(96px + var(--mdp-bottom-bar-h));
   }
 }
-.mdp-detail { border-radius: var(--radius-card); }
-.mdp-detail .mdp-cover { border-radius: var(--radius-card) 14px 0 0; overflow: hidden; }
-.mdp-detail .mdp-summary, .mdp-detail .mdp-event-body { border-radius: 0 0 14px 14px; }
-.mdp-detail .mdp-event-date { border-radius: var(--radius-card); background: var(--brand-soft); color: var(--brand-soft-text); box-shadow: var(--shadow-card); }
 .mdp-detail :is(.ev-badges .mdp-badge, .mdp-summary .mdp-badge) { border-radius: 999px; }
-.mdp-detail .mdp-actions .mdp-primary { background: var(--brand); }
-.mdp-detail .mdp-actions .mdp-btn { min-height: 42px; }
+.mdp-detail .mdp-actions .mdp-btn { min-height: 36px; }
 .mdp-detail address { font-style: normal; color: var(--text-2); }
 .mdp-detail address + .mdp-actions { margin-top: 12px; }
+
+/* Event page (ev-detail.tsx): cover, red date line, title, place, then the button bar under a divider. */
+.ev-head .mdp-cover { height: clamp(160px, 37cqi, 436px); }
+.ev-head .mdp-event-body { padding: 16px 16px 12px; }
+.ev-head__when { margin: 0; color: var(--event-date); font-size: var(--fs-h3); line-height: 20px; font-weight: 600; text-transform: uppercase; }
+.ev-head__when .ev-when-rel { text-transform: none; }
+.ev-head__when .ev-when-time { font: inherit; }
+.ev-head__tz { color: var(--text-2); font-weight: 400; text-transform: none; font-size: var(--fs-small); }
+.mdp-detail .ev-head.mdp-head h1 { margin: 6px 0 4px; font-size: 32px; line-height: 38px; font-weight: 700; }
+.mdp-detail .ev-head .ev-head__place { margin: 0; color: var(--text-2); font-size: var(--fs-h3); line-height: 22px; }
+.ev-head__place a { color: inherit; }
+.ev-head__place a:hover { text-decoration: underline; }
+.ev-head__title { margin: 8px 0 0; }
+.ev-head__bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--divider); }
+.ev-head__bar > .mdp-actions { margin: 0; }
+.mdp-detail .ev-head .mdp-btn svg { flex: none; }
+.mdp-detail .ev-gowith { background: var(--brand-soft); color: var(--brand-soft-text); }
+.mdp-detail .ev-gowith:hover { background: var(--brand-soft); filter: brightness(0.96); }
+.mdp-detail .mdp-btn[aria-pressed="true"]:not(.mdp-primary) { background: var(--brand-soft); color: var(--brand-soft-text); }
+.ev-gt h2, .ev-about h2 { display: flex; align-items: center; gap: 8px; font-size: var(--fs-h2); line-height: 24px; }
+.ev-facts { display: grid; gap: 12px; margin: 0 0 12px; padding: 0; list-style: none; }
+.ev-facts li { display: flex; align-items: flex-start; gap: 12px; font-size: var(--fs-body); line-height: 20px; }
+.ev-facts svg { flex: none; color: var(--text-2); }
+.ev-facts a { font-weight: 600; color: var(--text-1); }
+.ev-facts a:hover { text-decoration: underline; }
+.ev-guests { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 12px; text-align: center; }
+.ev-guests span { display: grid; gap: 2px; }
+.ev-guests b { font-size: var(--fs-h2); line-height: 24px; }
+.ev-guests small { color: var(--text-2); font-size: var(--fs-small); }
+.ev-map { height: 200px; margin: 0 0 12px; border-radius: var(--radius-card); overflow: hidden; background: var(--surface-2); }
+.ev-map > * { height: 100%; }
+@container detail (max-width: 600px) {
+  .mdp-detail .ev-head.mdp-head h1 { font-size: 24px; line-height: 28px; }
+  .ev-head__bar > .mdp-actions > * { flex: 1 1 auto; }
+}
