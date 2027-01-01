@@ -1,0 +1,24 @@
+.video-heading, .video-thread {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.video-heading h1 { font-size: 28px; margin: 0; }
+.video-heading a, .video-thread button { margin-left: auto; }
+.video-heading a { font-weight: 700; font-size: 14px; }
+.video-stream.soc-videos {
+  height: calc(100dvh - var(--topbar-h) - 168px);
+  min-height: 340px;
+  background: #12060f;
+}
+.video-stream .soc-video { height: 100%; grid-template-rows: minmax(0, 1fr); }
+.video-stream .soc-video-info { bottom: 76px; max-height: 30%; overflow: auto; }
+.video-stream .soc-video-actions { bottom: 76px; gap: 8px; }
+.video-stream .soc-video-actions button { background: #12060fd9; }
+.video-stream .soc-video-actions button[aria-pressed=true] { background: #bc0043; }
+.video-stream .soc-video-end a { color: white; text-decoration: underline; }
+.video-thread { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+header.video-heading { justify-content: flex-start; max-width: 480px; width: 100%; margin: 0 auto; padding: 8px 16px; box-sizing: border-box; }
+header.video-heading h1 { font-size: 24px; }
+.video-empty { max-width: 480px; margin: 4px auto 12px; padding: 0 16px; box-sizing: border-box; width: 100%; }

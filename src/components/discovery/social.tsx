@@ -1,6 +1,7 @@
 "use client";
 // Videos (vertical snap feed), saved items, and group chats.
 import { HeadArt } from "@/components/artwork/head-art";
+import "./videos.css";
 import { useSearchParams } from "next/navigation";
 import { SavedHeader, collections } from "../pages/bookmarks-page";
 import Link from "next/link";
@@ -66,6 +67,7 @@ function Videos() {
     [error, setError] = useState(""),
     [done, setDone] = useState(false);
   async function load(c: string | null) {
+    setError("");
     setLoading(true);
     try {
       const r = await api<{ items: FeedItem[]; nextCursor: string | null }>(`social/videos${c ? `?cursor=${c}` : ""}`);
@@ -94,18 +96,11 @@ function Videos() {
     };
   }, []);
   const head = (
-    <Card pad className="pg-head">
-      <div className="pg-head__row">
-        <span className="pg-head__icon" aria-hidden="true">
-          <Clapperboard size={22} />
-        </span>
-        <div>
-          <h1>Videos</h1>
-          <p>Short videos from creators you follow or subscribe to.</p>
-        </div>
-      </div>
-      <HeadArt name="party" priority />
-    </Card>
+    <header className="video-heading">
+      <Clapperboard aria-hidden />
+      <h1>Videos</h1>
+      <Link href="/explore">Discover creators</Link>
+    </header>
   );
   if (!items.length)
     return (
@@ -117,17 +112,17 @@ function Videos() {
           </Card>
         ) : error ? (
           <Card className="mdp-grow">
-            <ErrorState title="We couldn't load videos" onRetry={() => { setError(""); void load(null); }}>
+            <ErrorState title="We couldn't load videos" onRetry={() => { setError(""); void load(cursor); }}>
               {error}
             </ErrorState>
           </Card>
         ) : (
           <>
-            <Card>
-              <EmptyState art="video" title="No videos yet" action={{ label: "Find creators", href: "/explore" }}>
-                Videos show up here when creators you follow or subscribe to post one.
-              </EmptyState>
-            </Card>
+            {cursor ? (
+              <Button onClick={() => load(cursor)}>Check older posts for videos</Button>
+            ) : (
+              <p className="video-empty">Follow creators to see their videos here.</p>
+            )}
             <SuggestedCreators />
           </>
         )}
@@ -135,17 +130,17 @@ function Videos() {
     );
   return (
     <>
-    <h1 className="sr-only">Videos</h1>
-    <div className="soc-videos" aria-label="Videos">
+    {head}
+    <div className="soc-videos video-stream" aria-label="Videos">
       {items.map((it) => (
         <VideoCard key={it.id} item={it} />
       ))}
       <div className="soc-video-end">
         {done ? (
-          <p className="mdp-muted">You’re all caught up.</p>
+          <Link href="/explore">All caught up · Discover creators</Link>
         ) : (
           <button className="mdp-btn" disabled={loading} onClick={() => load(cursor)}>
-            {loading ? "Loading…" : "Load more videos"}
+            {loading ? "Loading…" : error ? "Try loading more videos again" : "Load more videos"}
           </button>
         )}
       </div>
@@ -156,6 +151,8 @@ function Videos() {
 
 function VideoCard({ item }: { item: FeedItem }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const [draft, setDraft] = useState("");
+  const toggle = useRef<HTMLButtonElement>(null);
   const [liked, setLiked] = useState(item.liked),
     [likes, setLikes] = useState(item.likeCount),
     [showComments, setShowComments] = useState(false),
@@ -188,7 +185,7 @@ function VideoCard({ item }: { item: FeedItem }) {
   }
   return (
     <article className="soc-video" aria-label={`Video by ${item.author.name}`}>
-      <video ref={ref} src={`/api/media/${video.id}`} muted={muted} loop playsInline preload="metadata" onClick={(e) => (e.currentTarget.paused ? e.currentTarget.play() : e.currentTarget.pause())} />
+      <video ref={ref} src={`/api/media/${video.id}`} muted={muted} loop controls onVolumeChange={e => setMuted(e.currentTarget.muted)} playsInline preload="metadata" />
       <div className="soc-video-info">
         <div className="soc-row">
           <Avatar user={item.author} />
@@ -206,7 +203,7 @@ function VideoCard({ item }: { item: FeedItem }) {
           <Heart size={22} fill={liked ? "currentColor" : "none"} aria-hidden />
           <small>{likes}</small>
         </button>
-        <button type="button" onClick={() => setShowComments((s) => !s)} aria-expanded={showComments} aria-label={`Comments, ${item.commentCount}`}>
+        <button type="button" ref={toggle} onClick={() => { ref.current?.pause(); setShowComments(s => !s); }} aria-expanded={showComments} aria-label={`Comments, ${item.commentCount}`}>
           <MessageCircle size={22} aria-hidden />
           <small>{item.commentCount}</small>
         </button>
@@ -216,17 +213,20 @@ function VideoCard({ item }: { item: FeedItem }) {
         </button>
       </div>
       {act.error && <div className="mdp-error soc-video-err">{act.error}</div>}
-      {showComments && <Comments postId={item.id} />}
+      {showComments && <Comments postId={item.id} text={draft} setText={setDraft} close={() => {
+        setShowComments(false);
+        toggle.current?.focus();
+      }} />}
     </article>
   );
 }
 
-function Comments({ postId }: { postId: string }) {
+function Comments({ postId, text, setText, close }: { postId: string; text: string; setText: (value: string) => void; close: () => void }) {
   const { data, error, loading, reload } = useApi<{ id: string; body: string; author: UserCard; createdAt: string }[]>(`comments/${postId}`);
   const act = useAction();
-  const [text, setText] = useState("");
   return (
-    <div className="soc-comments">
+    <div className="soc-comments" onKeyDown={e => { if (e.key === "Escape") close(); }}>
+      <div className="video-thread"><strong>Comments</strong><button type="button" className="mdp-btn" onClick={close}>Close comments</button></div>
       {loading ? <Skeleton rows={1} /> : error ? <ErrorBox error={error} /> : !data?.length ? <p className="mdp-muted">No comments yet.</p> : null}
       {data?.map((c) => (
         <div key={c.id} className="soc-row soc-line">
