@@ -1,5 +1,6 @@
 // GET answers of the member API: who am I, creators, feed, notifications, subscriptions, conversations.
 import { bellItem } from "@/lib/notification-privacy";
+import { withPictures } from "@/lib/notification-pictures";
 import { visiblePeer } from "@/lib/discovery/chat-access";
 import { selfConfirmAllowed } from "@/lib/payments";
 import { requirePermission } from "@/lib/admin/permissions";
@@ -73,11 +74,13 @@ export async function getRoutes({ path, route, url }: ApiCall): Promise<Response
   if (route === "notifications") {
     const u = await requireUser();
     return NextResponse.json(
-      (await db.notification.findMany({
-        where: { userId: u.id },
-        orderBy: { createdAt: "desc" },
-        take: 100,
-      })).map(bellItem),
+      await withPictures(
+        (await db.notification.findMany({
+          where: { userId: u.id },
+          orderBy: { createdAt: "desc" },
+          take: 100,
+        })).map(bellItem),
+      ),
     );
   }
   if (route === "subscriptions") {

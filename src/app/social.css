@@ -423,6 +423,16 @@ body.mdp-noscroll {
   width: calc(100% - 16px);
   margin: var(--space-2) 8px 0;
 }
+/* The create button is the one place (besides heroes) that wears the party gradient; every stop keeps white text AA. */
+.mdp-module__create.ui-btn--soft,
+.mdp-modulebar__create {
+  background: var(--brand-gradient-strong);
+  color: var(--on-brand);
+}
+.mdp-module__create.ui-btn--soft:hover {
+  background: var(--brand-gradient-strong);
+  filter: brightness(0.92);
+}
 .mdp-module__cats {
   margin: var(--space-4) 8px 0;
   padding-top: var(--space-3);
@@ -928,7 +938,7 @@ body.mdp-noscroll {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: var(--brand);
+    background: var(--brand-gradient-strong);
     color: var(--on-brand);
   }
   .mdp-modulebar__create span {
@@ -1024,15 +1034,16 @@ body.mdp-noscroll {
     font-size: 12px;
     font-weight: 600;
   }
-  /* Icon tabs: the names are for screen readers (aria-label), as on the computer top bar. */
-  .mdp-bottom-nav a > span:not(.mdp-unread-badge),
-  .mdp-bottom-nav button > span:not(.ui-avatar) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
+  /* Every tab shows its name under the icon, so a first-time visitor can tell them apart
+     (the link's aria-label still carries the name and the unread count for screen readers). */
+  .mdp-bottom-nav a > span:not(.mdp-unread-badge):not(.mdp-badge-host),
+  .mdp-bottom-nav button > span:not([aria-hidden]) {
+    max-width: 100%;
     overflow: hidden;
-    clip-path: inset(50%);
+    text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: 12px;
+    line-height: 14px;
   }
   .mdp-bottom-nav .is-active {
     color: var(--brand-text);
@@ -1884,3 +1895,35 @@ body.mdp-noscroll {
 .city-feeds__code { display: grid; gap: 6px; max-width: 640px; }
 .city-feeds__code textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); color: var(--text-1); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
 .city-feeds__code button { justify-self: start; }
+/* Menu popover: the way into "Explore everything" (/everything). */
+.mdp-pop__everything {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+  text-decoration: none;
+}
+.mdp-pop__everything:hover { background: color-mix(in srgb, var(--brand-soft) 80%, var(--brand) 8%); }
+.mdp-pop__everything span { display: grid; }
+.mdp-pop__everything small { color: var(--text-2); font-size: var(--fs-meta); }
+
+/* Inbox panel: every way to talk, one tap from the message icon. */
+.mdp-doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 8px 12px; }
+.mdp-doors a { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 92px; padding: 10px 4px 8px; border-radius: 18px; font-size: 14px; font-weight: 700; text-align: center; color: var(--text-1); text-decoration: none; }
+.mdp-doors a > span { --hue: var(--cat-pink-grad); display: grid; place-items: center; width: 52px; height: 52px; border-radius: 18px; color: #fff; background: var(--hue); transition: transform .2s ease-out; }
+.mdp-doors [data-tone="violet"] > span { --hue: var(--cat-violet-grad); }
+.mdp-doors [data-tone="orange"] > span { --hue: var(--cat-orange-grad); }
+.mdp-doors a:hover { background: var(--surface-hover); }
+.mdp-doors a:hover > span { transform: translateY(-2px) scale(1.06); }
+.mdp-pop__label { margin: 0; padding: 4px 16px 8px; font-size: 15px; font-weight: 750; }
+.mdp-module__group { margin: 14px 0 2px; padding: 0 8px; font-size: 14px; font-weight: 750; color: var(--text-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .mdp-doors a { animation: mdp-door-in .32s cubic-bezier(.2, .8, .3, 1) backwards; }
+  .mdp-doors a:nth-child(2) { animation-delay: .05s; }
+  .mdp-doors a:nth-child(3) { animation-delay: .1s; }
+  @keyframes mdp-door-in { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+}

@@ -155,6 +155,6 @@ export function socialOutingWhere(user: User | null): Prisma.OutingWhereInput {
 export async function visibleEvent(eventId: string, user: User | null) {
   return db.event.findFirst({
     where: { id: eventId, ...socialEventWhere(user) },
-    select: { id: true, title: true, slug: true, startsAt: true, cityId: true, visibility: true, status: true, createdById: true, isAdult: true, venueName: true, timezone: true, city: { select: { slug: true, name: true } } },
+    select: { id: true, title: true, slug: true, startsAt: true, cityId: true, visibility: true, status: true, createdById: true, isAdult: true, category: true, imageUrl: true, venueName: true, timezone: true, city: { select: { slug: true, name: true } } },
   });
 }

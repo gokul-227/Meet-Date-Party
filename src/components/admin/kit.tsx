@@ -4,6 +4,7 @@ import { Fragment, Children, cloneElement, createContext, isValidElement, useCon
 import { api } from "@/lib/client";
 import type { Permission } from "@/lib/admin/permissions";
 import { Button, EmptyState, ErrorState, Modal, Skeleton } from "@/components/ui";
+import type { EmptyArtName } from "@/components/artwork/empty-art";
 import { Activity, BarChart3, Inbox, CalendarDays, CircleDollarSign, Database, LayoutDashboard, Newspaper, Settings, Shield, ShieldAlert, TrendingDown, TrendingUp, Users } from "lucide-react";
 
 export type Accent = "blue" | "green" | "purple" | "orange" | "red" | "teal" | "pink" | "amber";
@@ -30,8 +31,24 @@ export function Monogram({ label, shape = "round", size = "md" }: { label: strin
   );
 }
 
+/** Picks the shared member-side drawing that matches what the empty list would hold. */
+export function emptyArtFor(title: string): EmptyArtName {
+  const n = title.toLowerCase();
+  if (/match(ing)?\b.*(row|result|screen|filter)|no results|found|search/.test(n)) return "search";
+  if (/dating|photo/.test(n)) return "heart";
+  if (/nightlife|club|bar\b/.test(n)) return "night";
+  if (/\bvenue|place|city|cities|countr|region|geo/.test(n)) return "place";
+  if (/\bage\b|security|role|verif|permission|secret|key/.test(n)) return "lock";
+  if (/event|outing|schedul|calendar|import|run|job|refresh/.test(n)) return "calendar";
+  if (/ticket|support/.test(n)) return "ticket";
+  if (/message|chat|slack/.test(n)) return "chat";
+  if (/payment|charge|revenue|refund|payout|purchase|subscri|plan|billing|money|price/.test(n)) return "money";
+  if (/post|comment|content|announcement|categor|page/.test(n)) return "post";
+  if (/member|people|user|staff|creator|block|account|organi[sz]er|communit|duplicate/.test(n)) return "people";
+  return "bell";
+}
+
 export function EmptyIllustration({ compact = false }: { compact?: boolean }) {
-  // One icon set (lucide) in a neutral tile; the drawn multi-colour picture was retired in v4.
   return (
     <span className={compact ? "adm-empty-ico adm-empty-ico--sm" : "adm-empty-ico"} aria-hidden="true">
       <Inbox size={compact ? 18 : 24} />
@@ -78,6 +95,28 @@ export const words = (key: string) => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
+const ACTION_NOUN: Record<string, string> = {
+  user: "Member", pii: "Private details", config: "Setting", flag: "Feature flag", ticket: "Support ticket",
+  source: "Data source", job: "Refresh job", entitlement: "Access", billing: "Billing", block: "Block",
+};
+const ACTION_VERB: Record<string, string> = {
+  create: "created", end: "ended", refund: "refunded", request: "requested", remove: "removed", seed: "added defaults",
+  update: "updated", delete: "deleted", feature: "featured", unfeature: "unfeatured", official: "marked official",
+  restore: "restored", set: "changed", approve: "approved", reject: "rejected", revoke: "revoked", open: "opened",
+  resolve: "resolved", run: "started", cancel: "cancelled", reveal: "revealed", dismiss: "dismissed", export: "exported",
+  approved: "approved", rejected: "rejected", verified: "approved",
+  role: "role changed", signout: "signed out everywhere", suspend: "suspended", unsuspend: "unsuspended",
+};
+/** "admin.report.resolve" -> "Report resolved"; unknown codes fall back to words(). */
+export function actionWords(code: string) {
+  const parts = code.replace(/^admin\./, "").split(".");
+  const verb = ACTION_VERB[parts[parts.length - 1]];
+  if (!verb || parts.length < 2) return words(code);
+  const noun = parts.slice(0, -1).map((p) => ACTION_NOUN[p] ?? p).join(" ");
+  const text = `${noun} ${verb}`.toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** How today's sign-ups compare with the daily average of the past week. Says nothing about an average of zero. */
 export function signupHint(today: number, lastWeek: number) {
   const avg = lastWeek / 7;
@@ -106,9 +145,10 @@ export function Failure({ error, retry }: { error: string; retry: () => void }) 
     </ErrorState>
   );
 }
-export function Empty({ children, title = "Nothing here" }: { children?: React.ReactNode; title?: string }) {
+/** `about` names what the list holds (its caption), so a generic title still gets the matching drawing. */
+export function Empty({ children, title = "Nothing here", about = "" }: { children?: React.ReactNode; title?: string; about?: string }) {
   return (
-    <EmptyState icon={<EmptyIllustration />} title={title} headingLevel={2}>
+    <EmptyState art={emptyArtFor(`${title} ${about}`)} title={title} headingLevel={2}>
       {children}
     </EmptyState>
   );
@@ -118,11 +158,11 @@ function moduleMeta(title: string): { Icon: typeof Activity; accent: Accent } {
   const n = title.toLowerCase();
   if (/overview|dashboard/.test(n)) return { Icon: LayoutDashboard, accent: "blue" };
   if (/queue|moderation/.test(n)) return { Icon: Shield, accent: "red" };
-  if (/report|trust|safety|age|dating/.test(n)) return { Icon: Shield, accent: "purple" };
+  if (/report|trust|safety|\bage\b|dating|block/.test(n)) return { Icon: Shield, accent: "purple" };
   if (/people|user|directory/.test(n)) return { Icon: Users, accent: "green" };
   if (/staff|role/.test(n)) return { Icon: Users, accent: "teal" };
   if (/creator/.test(n)) return { Icon: Users, accent: "purple" };
-  if (/event|venue|listing|outing|nightlife|community|organizer|categor/.test(n)) return { Icon: CalendarDays, accent: "teal" };
+  if (/\b(event|venue|listing|outing|nightlife|communit|organizer|categor)/.test(n)) return { Icon: CalendarDays, accent: "teal" };
   if (/source|import|data|geo|duplicate|job|background/.test(n)) return { Icon: Database, accent: "pink" };
   if (/insight|analytics|usage|search|seo/.test(n)) return { Icon: BarChart3, accent: "blue" };
   if (/billing|revenue|payment|purchase|subscription|payout|refund|plan/.test(n)) return { Icon: CircleDollarSign, accent: "purple" };
@@ -131,12 +171,13 @@ function moduleMeta(title: string): { Icon: typeof Activity; accent: Accent } {
   return { Icon: Activity, accent: "blue" };
 }
 
-export function Head({ title, children, sub, accent }: { title: string; sub?: string; accent?: Accent; children?: React.ReactNode }) {
+export function Head({ title, children, sub, accent }: { title: string; sub?: React.ReactNode; accent?: Accent; children?: React.ReactNode }) {
   const meta = moduleMeta(title);
   const Icon = meta.Icon;
   const tone = accent ?? meta.accent;
   return (
-    <header className={`mdp-page-head adm-accent-${tone}`}>
+    <header className={`mdp-page-head adm-head adm-accent-${tone}`}>
+      <span className="adm-head__art" aria-hidden="true"><Icon size={128} strokeWidth={1.4} /></span>
       <div className="adm-title-group">
         <span className="adm-title-icon" aria-hidden="true"><Icon size={22} /></span>
         <div>
@@ -198,7 +239,7 @@ export function Search({ value, onChange, label = "Search" }: { value: string; o
   );
 }
 
-export type Action = { key: string; label: string; tone?: "primary" | "danger"; extra?: Record<string, unknown>; confirm?: boolean };
+export type Action = { consequence?: string; key: string; label: string; tone?: "primary" | "danger"; extra?: Record<string, unknown>; confirm?: boolean };
 
 // Row actions: each opens a confirmation with an audit note, then POSTs to `${base}/${action}`.
 export function RowActions({ base, need, actions, onDone }: { base: string; need: Permission; actions: Action[]; onDone: () => void }) {
@@ -234,12 +275,13 @@ export function RowActions({ base, need, actions, onDone }: { base: string; need
               <Button disabled={busy} onClick={() => setOpen(null)}>
                 Cancel
               </Button>
-              <Button variant="primary" loading={busy} disabled={!note.trim()} onClick={() => run(open)}>
-                Confirm
+              <Button variant="primary" className={open.tone === "danger" ? "ui-btn--danger" : undefined} loading={busy} disabled={!note.trim()} onClick={() => run(open)}>
+                {open.label}
               </Button>
             </>
           }
         >
+          {open.consequence && <p>{open.consequence}</p>}
           <label className="adm-field">
             Reason (may be shared with the member, so do not name who reported them)
             <textarea required value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
@@ -403,7 +445,7 @@ export function Table({ head, children, caption, filterBy, serverPage = false, s
             {!visible.length && (
               <tr>
                 <td className="adm-empty-cell" colSpan={head.length}>
-                  <Empty title={filter ? "No matching rows" : "No records yet"}>
+                  <Empty title={filter ? "No matching rows" : "No records yet"} about={typeof caption === "string" ? caption : ""}>
                     {filter && <Button onClick={() => setFilter("")}>Clear search</Button>}
                   </Empty>
                 </td>
@@ -452,21 +494,27 @@ export function useList<T>(base: string, initial: Record<string, string> = {}) {
   const res = useAdmin<Paged<T> & Record<string, unknown>>(`${base}?${qs}`);
   const set = (k: string, v: string) => setParams((p) => ({ ...p, [k]: v, ...(k === "page" ? {} : { page: "1" }) }));
   const reset = () => setParams({ page: "1", ...initial, q: "" });
-  return { ...res, params, set, reset };
+  /** True when search or a filter differs from how the list opened. */
+  const filtered = Object.entries(params).some(([k, v]) => k !== "page" && v !== (initial[k] ?? ""));
+  return { ...res, params, set, reset, filtered };
 }
 
 export function Pager({ page, pages, total, onPage }: { page: number; pages: number; total: number; onPage: (p: number) => void }) {
   return (
     <nav className="adm-pager" aria-label="Pagination">
       <span className="mdp-muted">
-        {total.toLocaleString("en-GB")} total · page {page} of {pages}
+        {total.toLocaleString("en-GB")} total{pages > 1 && ` · page ${page} of ${pages}`}
       </span>
-      <button className="mdp-btn adm-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-        Previous
-      </button>
-      <button className="mdp-btn adm-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
-        Next
-      </button>
+      {pages > 1 && (
+        <>
+          <button className="mdp-btn adm-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+            Previous
+          </button>
+          <button className="mdp-btn adm-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+            Next
+          </button>
+        </>
+      )}
     </nav>
   );
 }
@@ -722,7 +770,9 @@ export function Kpi({
         : /import|source|job|database|city|region|countr/.test(normalized) ? Database
           : /revenue|payment|purchase|subscription|payout|refund|price|total/.test(normalized) ? CircleDollarSign
             : /conversion|rate|sign-in|gate|prompt/.test(normalized) ? BarChart3 : Activity;
-  const cls = ["adm-kpi2", tone ? `adm-tone-${tone}` : "", accent ? `adm-accent-${accent}` : ""].filter(Boolean).join(" ");
+  const auto: Accent = Icon === ShieldAlert ? "red" : Icon === Users ? "green" : Icon === CalendarDays ? "pink"
+    : Icon === Database ? "teal" : Icon === CircleDollarSign ? "purple" : Icon === BarChart3 ? "blue" : "orange";
+  const cls = ["adm-kpi2", tone ? `adm-tone-${tone}` : "", `adm-accent-${accent ?? auto}`].filter(Boolean).join(" ");
   return (
     <div className={cls}>
       <div className="adm-kpi2-top">
@@ -780,7 +830,7 @@ export function Columns({ title, data, accent }: { title: string; data: { day: s
   );
 }
 
-const DONUT_COLORS = ["#0866ff", "#31a24c", "#8b5cf6", "#ff7a00", "#00a3a3", "#e4405f"];
+const DONUT_COLORS = ["var(--brand)", "var(--cat-violet-fg)", "var(--cat-blue-fg)", "var(--cat-amber-fg)", "var(--cat-green-fg)", "var(--cat-orange-fg)"];
 
 /** Ring / donut chart built from real data slices. */
 export function Donut({ title, items, unit = "", accent }: { title: string; items: { label: string; value: number; color?: string }[]; unit?: string; accent?: Accent }) {
@@ -921,15 +971,12 @@ export function ListBody<T>({
                 ) : error ? (
                   <Failure error={error} retry={reload} />
                 ) : (
-                  <Empty title={empty}>
-                    <Button
-                      onClick={() => {
-                        state.reset();
-                        reload();
-                      }}
-                    >
-                      Reset filters and refresh
-                    </Button>
+                  <Empty title={state.filtered ? "Nothing matches this search or filter" : empty} about={caption}>
+                    {state.filtered ? (
+                      <Button onClick={state.reset}>Reset filters</Button>
+                    ) : (
+                      <Button onClick={reload}>Refresh</Button>
+                    )}
                   </Empty>
                 )}
               </td>
@@ -939,7 +986,7 @@ export function ListBody<T>({
           )}
         </Table>
       </div>
-      {data && !error && !loading && (
+      {data && !error && !loading && data.total > 0 && (
         <Pager page={data.page} pages={Math.max(1, data.pages)} total={data.total} onPage={(p) => set("page", String(p))} />
       )}
     </>

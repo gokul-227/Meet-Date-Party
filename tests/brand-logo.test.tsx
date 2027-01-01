@@ -37,10 +37,11 @@ it("swaps the files with the theme, the same way the colour tokens do", () => {
   expect(css).toMatch(/prefers-color-scheme: dark\)[^@]*:root:not\(\[data-theme="light"\]\) \.brand-logo__light \{\s*display: none/);
 });
 
-it("uses the accent blue, not the old raspberry", () => {
+it("uses the party pink accent, not the old raspberry or the blue", () => {
   const tokens = readFileSync("src/app/tokens.css", "utf8");
-  expect(tokens).toMatch(/--brand: var\(--blue-600\)/);
-  expect(tokens).toContain("--blue-600: #0866ff");
+  expect(tokens).toMatch(/--brand: var\(--pink-600\)/);
+  expect(tokens).toContain("--pink-600: #e4004f");
+  expect(tokens).not.toMatch(/#0866ff/i);
   expect(tokens).not.toMatch(/raspberry|#d6246e/i);
   expect(readFileSync("src/app/admin-console.css", "utf8")).not.toMatch(/#d6246e|#ba1c5e/i);
 });

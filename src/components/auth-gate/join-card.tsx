@@ -6,12 +6,23 @@ import { usePathname } from "next/navigation";
 import { Users } from "lucide-react";
 import { GateButton, useAuthState } from "./provider";
 
+export type JoinText = { title: string; body: string; join: string; login: string };
+const ENGLISH: JoinText = {
+  title: "Join Meet-Date-Party — it's free",
+  body: "See who's going, get reminders and meet people going to the same events.",
+  join: "Join free",
+  login: "Log in",
+};
+
 export function JoinCard({
   signedIn: known,
   className = "",
+  text = ENGLISH,
 }: {
   signedIn?: boolean;
   className?: string;
+  /** The card in the language of the page around it. */
+  text?: JoinText;
 }) {
   const auth = useAuthState();
   const pathname = usePathname();
@@ -23,29 +34,28 @@ export function JoinCard({
   return (
     <aside
       className={`gate-join-card${className ? ` ${className}` : ""}`}
-      aria-label="Join Meet-Date-Party"
+      aria-label={text.title}
     >
       <span className="gate-join-card__icon" aria-hidden="true">
         <Users size={20} />
       </span>
       <div className="gate-join-card__body">
         <p className="gate-join-card__title">
-          Join Meet-Date-Party — it&apos;s free
+          {text.title}
         </p>
         <p className="gate-join-card__text">
-          See who&apos;s going, get reminders and meet people going to the same
-          events.
+          {text.body}
         </p>
         <div className="gate-join-card__actions">
           <GateButton
             action="other"
-            title="Join Meet-Date-Party — it's free"
+            title={text.title}
             className="ui-btn ui-btn--primary"
           >
-            Join free
+            {text.join}
           </GateButton>
           <Link className="ui-btn ui-btn--secondary" href={nextHref}>
-            Log in
+            {text.login}
           </Link>
         </div>
       </div>

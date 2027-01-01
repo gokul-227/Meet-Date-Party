@@ -7,7 +7,7 @@ import { dayOnlyLabel } from "@/lib/day-only";
 export type MiniEvent = { allDay?: boolean; timeNotGiven?: boolean; slug: string; title: string; startsAt: string; timezone: string; place: string; imageUrl: string; category?: string };
 
 
-function when(iso: string, tz: string) {
+export function when(iso: string, tz: string) {
   try {
     return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date(iso));
   } catch {

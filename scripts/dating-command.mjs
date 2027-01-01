@@ -27,6 +27,8 @@ const child = spawn(
         process.env.DATING_DATABASE_URL ||
         "postgres://pairly:pairly_local@127.0.0.1:55439/pairly",
       UNIFIED_DATABASE_URL: "",
+      // The suite sends every request from one address; production ignores this (see modules/dating/TESTING.md).
+      ...(command === "test" ? { PAIRLY_TEST_RATE_LIMIT_MAX: process.env.PAIRLY_TEST_RATE_LIMIT_MAX || "1000" } : {}),
     },
     stdio: "inherit",
   },

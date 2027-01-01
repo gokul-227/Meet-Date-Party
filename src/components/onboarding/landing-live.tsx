@@ -51,7 +51,11 @@ export async function load() {
     liveCities(),
   ]);
   const seen = new Set<string>();
-  const picks = all.filter(e => !seen.has(e.title) && seen.add(e.title)).slice(0, 8);
+  // The ranking chooses which eight to show; the strip reads as a week, so it lists them by date and time.
+  const picks = all
+    .filter((e) => !seen.has(e.title) && seen.add(e.title))
+    .slice(0, 8)
+    .sort((x, y) => x.startsAt.getTime() - y.startsAt.getTime());
   return { city, all, cities, picks };
 }
 

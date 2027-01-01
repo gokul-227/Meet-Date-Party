@@ -1,5 +1,6 @@
 "use client";
 // Settings, subscriptions and creator studio pages. Data and actions come from experience.tsx (`act`).
+import { HeadArt, type HeadArtName } from "@/components/artwork/head-art";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -47,7 +48,10 @@ export function PageHead({
   sub,
   actions,
   children,
+  art = "party",
 }: {
+  /** null: a compact head for tool screens, no picture. */
+  art?: HeadArtName | null;
   icon: ReactNode;
   title: string;
   sub?: ReactNode;
@@ -56,16 +60,19 @@ export function PageHead({
 }) {
   return (
     <Card>
-      <div className="acc-head">
-        <span className="acc-head__icon" aria-hidden="true">
-          {icon}
-        </span>
-        <div className="acc-head__text">
-          <h1>{title}</h1>
-          {sub && <p>{sub}</p>}
+      <header className="acc-head">
+        <div className="acc-head__title">
+          <span className="acc-head__icon" aria-hidden="true">
+            {icon}
+          </span>
+          <div className="acc-head__text">
+            <h1>{title}</h1>
+            {sub && <p>{sub}</p>}
+          </div>
         </div>
         {actions && <div className="acc-head__actions">{actions}</div>}
-      </div>
+        {art && <HeadArt name={art} priority />}
+      </header>
       {children}
     </Card>
   );
@@ -195,7 +202,7 @@ const STUDIO_PAGES: Record<string, [title: string, sub: string, icon: ReactNode]
 /** Header of every /creator/* page. Messages has its own title inside the inbox. */
 export function StudioHead({ route, creator = true }: { route: string; creator?: boolean }) {
   const current = route.replace(/^\/creator\/?/, "") || "dashboard";
-  if (current === "messages") return null;
+  if (current === "messages" || current === "posts/new") return null; // These pages carry their own title.
   if (!creator && !current.startsWith("posts"))
     return <PageHead icon={<Sparkles size={24} />} title="Become a creator" sub="Your own public page, with followers and subscribers. You do not need it to post." />;
   const [title, sub, icon] = STUDIO_PAGES[current] ?? STUDIO_PAGES.dashboard;

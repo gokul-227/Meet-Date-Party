@@ -4,7 +4,7 @@
 // Loaded in the browser only (the API answers with X-Robots-Tag: noindex), so search engines never see it as our text.
 // Actions: Discuss (a normal member post linking to it), Share with a community, Plan an outing, Report, Hide (this
 // browser only). Signed-out visitors can read everything; actions ask them to sign up first.
-import { ExternalLink, EyeOff, Flag, Globe2, MessageSquare, Share2, UsersRound } from "lucide-react";
+import { Drama, Ellipsis, ExternalLink, EyeOff, Flag, Globe2, Heart, MessageSquare, Music, PartyPopper, Share2, TentTree, UsersRound, Utensils, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
@@ -34,6 +34,25 @@ export const WEB_TOPIC_LABELS: [slug: string, label: string][] = [
   ["food-drink", "Food and drink"],
   ["singles", "Dating and meeting people"],
 ];
+
+/** Short posts have no title of their own, so theirs is the start of the text: go on from there, never say it twice. */
+function moreText(p: WebPost) {
+  const title = p.title.replace(/…$/, "");
+  if (!p.excerpt.toLowerCase().startsWith(title.slice(0, 40).toLowerCase())) return p.excerpt;
+  const rest = p.excerpt.slice(title.length).trim();
+  return rest.length > 40 ? `… ${rest}` : "";
+}
+
+/** Outside pictures are not ours to copy, so each topic brings its own colour and icon. */
+const TOPIC_LOOK: Record<string, { tone: string; icon: LucideIcon }> = {
+  concerts: { tone: "violet", icon: Music },
+  nightlife: { tone: "pink", icon: PartyPopper },
+  festivals: { tone: "orange", icon: TentTree },
+  theatre: { tone: "blue", icon: Drama },
+  "food-drink": { tone: "green", icon: Utensils },
+  singles: { tone: "rose", icon: Heart },
+  other: { tone: "violet", icon: Globe2 },
+};
 
 const HIDDEN_KEY = "mdp:web-posts:hidden";
 function readHidden(): string[] {
@@ -80,43 +99,59 @@ function ago(iso: string) {
 
 type Mode = null | "discuss" | "share" | "report";
 
-export function WebPostCard({ post, signedIn, city, onHide }: { post: WebPost; signedIn: boolean; city?: string | null; onHide: (id: string) => void }) {
+export function WebPostCard({ post, signedIn, city, onHide, headingLevel = 2 }: { post: WebPost; signedIn: boolean; city?: string | null; onHide: (id: string) => void; headingLevel?: 1 | 2 }) {
   const [mode, setMode] = useState<Mode>(null);
   const outing = `/go-together/new?${new URLSearchParams({ title: post.title.slice(0, 80), ...(city ? { city } : {}) })}`;
+  const look = TOPIC_LOOK[post.topics.find((t) => t in TOPIC_LOOK) ?? ""] ?? TOPIC_LOOK.other;
+  const Icon = look.icon;
+  const text = moreText(post);
+  const T = headingLevel === 1 ? "h2" : "h3";
+  const external = { target: "_blank", rel: "noopener noreferrer nofollow" };
   return (
     <article className="wp-card" lang={post.language || undefined} aria-labelledby={`wp-${post.id}`}>
-      <p className="wp-source">
-        <Globe2 size={14} aria-hidden />
+      <div className="wp-top" data-tone={look.tone}>
+        <Icon size={64} strokeWidth={1.5} aria-hidden />
         <span>
-          From {post.source.homepage ? <a href={post.source.homepage} target="_blank" rel="noopener noreferrer nofollow">{post.source.name}</a> : post.source.name}
-          {post.author && <> · {post.authorUrl ? <a href={post.authorUrl} target="_blank" rel="noopener noreferrer nofollow">{post.author}</a> : post.author}</>}
-          {" · "}
-          <time dateTime={post.publishedAt}>{ago(post.publishedAt)}</time>
+          <Globe2 size={16} aria-hidden /> From{" "}
+          {post.source.homepage ? <a href={post.source.homepage} {...external}>{post.source.name}</a> : post.source.name}
         </span>
-      </p>
-      <h3 id={`wp-${post.id}`} className="wp-title">
-        <a href={post.url} target="_blank" rel="noopener noreferrer nofollow ugc">
-          {post.title} <ExternalLink size={14} aria-label="opens the original" />
+      </div>
+      <T id={`wp-${post.id}`} className="wp-title">
+        <a href={post.url} {...external} rel="noopener noreferrer nofollow ugc">
+          {post.title} <ExternalLink size={16} aria-label="opens the original" />
         </a>
-      </h3>
-      {post.excerpt && post.excerpt !== post.title && <p className="wp-excerpt">{post.excerpt}</p>}
+      </T>
+      {text && <p className="wp-excerpt">{text}</p>}
       <p className="wp-credit">
-        {post.source.licenseUrl ? <a href={post.source.licenseUrl} target="_blank" rel="noopener noreferrer nofollow">{post.source.attribution}</a> : post.source.attribution}. Not a Meet-Date-Party member post.
+        {post.author && (
+          <>
+            {post.authorUrl ? <a href={post.authorUrl} {...external}>{post.author}</a> : post.author}
+            {" · "}
+          </>
+        )}
+        <time dateTime={post.publishedAt}>{ago(post.publishedAt)}</time>
+        {" · "}
+        {post.source.licenseUrl ? <a href={post.source.licenseUrl} {...external}>{post.source.attribution}</a> : post.source.attribution}
       </p>
       <div className="wp-actions">
-        <AuthGate action="comment" title="Sign up to discuss this" payload={{ kind: "none" }}>
-          <Button size="sm" variant="ghost" onClick={() => setMode("discuss")}><MessageSquare size={15} aria-hidden /> Discuss</Button>
-        </AuthGate>
-        <AuthGate action="share" title="Sign up to share this with a community" payload={{ kind: "none" }}>
-          <Button size="sm" variant="ghost" onClick={() => setMode("share")}><Share2 size={15} aria-hidden /> Share with a community</Button>
-        </AuthGate>
         <AuthGate action="go-together" title="Sign up to plan an outing" payload={{ kind: "nav", href: outing }}>
-          <Link className="mdp-btn wp-link-btn" href={outing} prefetch={false}><UsersRound size={15} aria-hidden /> Plan an outing around this</Link>
+          <Link className="mdp-btn mdp-primary" href={outing} prefetch={false}><UsersRound size={18} aria-hidden /> Go with someone</Link>
         </AuthGate>
-        <AuthGate action="report" payload={{ kind: "none" }}>
-          <Button size="sm" variant="ghost" onClick={() => setMode("report")} aria-label={`Report “${post.title.slice(0, 60)}”`}><Flag size={15} aria-hidden /> Report</Button>
+        <AuthGate action="comment" title="Sign up to discuss this" payload={{ kind: "none" }}>
+          <Button onClick={() => setMode("discuss")}><MessageSquare size={18} aria-hidden /> Discuss</Button>
         </AuthGate>
-        <Button size="sm" variant="ghost" onClick={() => onHide(post.id)} aria-label={`Hide “${post.title.slice(0, 60)}”`}><EyeOff size={15} aria-hidden /> Hide</Button>
+        <details className="wp-more" onKeyDown={(e) => { if (e.key === "Escape") { e.currentTarget.open = false; e.currentTarget.querySelector("summary")?.focus(); } }}>
+          <summary aria-label={`More for “${post.title.slice(0, 60)}”`}><Ellipsis size={20} aria-hidden /></summary>
+          <div>
+            <AuthGate action="share" title="Sign up to share this with a community" payload={{ kind: "none" }}>
+              <Button variant="ghost" onClick={() => setMode("share")}><Share2 size={18} aria-hidden /> Share with a community</Button>
+            </AuthGate>
+            <Button variant="ghost" onClick={() => onHide(post.id)}><EyeOff size={18} aria-hidden /> Hide</Button>
+            <AuthGate action="report" payload={{ kind: "none" }}>
+              <Button variant="ghost" onClick={() => setMode("report")}><Flag size={18} aria-hidden /> Report</Button>
+            </AuthGate>
+          </div>
+        </details>
       </div>
       {signedIn && mode === "discuss" && <DiscussDialog post={post} onClose={() => setMode(null)} />}
       {signedIn && mode === "share" && <ShareDialog post={post} onClose={() => setMode(null)} />}
@@ -262,7 +297,9 @@ export function WebPostsBlock({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- starts the fetch for the current city and topic
     void load(null);
   }, [load]);
-  const shown = (items ?? []).filter((p) => !hidden.includes(p.id));
+  const shown = (items ?? []).filter(
+    (p, i, all) => !hidden.includes(p.id) && all.findIndex((x) => x.title === p.title && x.author === p.author) === i,
+  );
   if (!full && !shown.length) return null;
   const H = headingLevel === 1 ? "h1" : "h2";
   const more = `/discover/web${city ? `?city=${encodeURIComponent(city)}` : topic ? `?topic=${encodeURIComponent(topic)}` : ""}`;
@@ -275,10 +312,10 @@ export function WebPostsBlock({
         {!full && <Link href={more} prefetch={false}>See more</Link>}
       </div>
       <p className="mdp-muted wp-intro">
-        Public posts about going out from other sites, shown with their source and a link to the original. They are not posts by our members.
+        From other sites, not from our members. Each links to the original.
       </p>
       {full && (
-        <div className="mdp-chips" role="group" aria-label="Topic">
+        <div className="mdp-chips wp-topics" role="group" aria-label="Topic">
           <button type="button" className={"mdp-chip" + (!topic ? " mdp-on" : "")} aria-pressed={!topic} onClick={() => setTopic(null)}>All</button>
           {WEB_TOPIC_LABELS.map(([slug, label]) => (
             <button key={slug} type="button" className={"mdp-chip" + (topic === slug ? " mdp-on" : "")} aria-pressed={topic === slug} onClick={() => setTopic(slug)}>{label}</button>
@@ -289,7 +326,7 @@ export function WebPostsBlock({
       {items === null && full && <div className="mdp-skeleton-page" role="status" aria-busy="true" aria-label="Loading" />}
       {items !== null && full && !shown.length && !error && <p className="mdp-muted">Nothing here right now. New posts come in every few hours.</p>}
       <div className="wp-list">
-        {shown.map((p) => <WebPostCard key={p.id} post={p} signedIn={signedIn} city={city} onHide={hide} />)}
+        {shown.map((p) => <WebPostCard key={p.id} post={p} signedIn={signedIn} city={city} onHide={hide} headingLevel={headingLevel} />)}
       </div>
       {full && next && <Button onClick={() => load(next)} disabled={busy}>Show more</Button>}
     </section>

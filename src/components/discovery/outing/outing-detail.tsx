@@ -1,8 +1,10 @@
 "use client";
 import "@/app/detail-pages.css";
+import "@/app/event-journey.css";
+import { MessageCircle } from "lucide-react";
 import { CoverCredit } from "@/components/cover-credit";
 import { RemoteImg } from "@/components/remote-img";
-import { coverAlt, outingCover, wideCover } from "@/lib/media/covers";
+import { coverAlt, wideCover } from "@/lib/media/covers";
 import { GateButton } from "@/components/auth-gate";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,6 +16,7 @@ import { ErrorBox, OUTING_KIND_LABELS, SaveButton, Skeleton, useAction, useApi, 
 import { ShareButton } from "@/components/share/share-button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { type Outing } from "./types";
+import { outingPicture } from "./cards";
 import { ReportButton } from "@/components/safety/report-or-block";
 
 export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) {
@@ -26,117 +29,259 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
   if (loading) return <Skeleton />;
   if (error || !o)
     return <ErrorBox error={error || "Outing not found."} onRetry={reload} />;
-  const cover = outingCover(o);
+  const cover = outingPicture(o);
   const live = o.status === "OPEN" || o.status === "FULL";
   // After a block the outing (or the person) disappears for both sides.
   const leaveAfterBlock = () => router.replace("/go-together");
   async function go(path: string, data: unknown = {}) {
     if (await act.run(`outings/${id}/${path}`, data)) reload();
   }
+  const inside = o.isHost || o.myStatus === "ACCEPTED";
+  const asks = o.pending.filter((m) => m.status === "REQUESTED"),
+    invited = o.pending.filter((m) => m.status !== "REQUESTED");
+  const left = o.maxSize - o.size;
+  const share =
+    live &&
+    (o.visibility === "PUBLIC" ? (
+      <ShareButton
+        className="mdp-btn"
+        path={`/outings/${o.id}`}
+        title={o.title}
+        text={`Want to come along? ${o.title}, ${when(o.startsAt, o.city.timezone)} in ${o.city.name}`}
+        label={me ? "Invite friends" : "Share"}
+        note={o.isHost ? "Friends sign up free and ask to join. You approve each request." : "Friends sign up free and ask the host to join."}
+      />
+    ) : o.isHost ? (
+      <ShareButton
+        className="mdp-btn"
+        path="/join"
+        title="Join me on Meet-Date-Party"
+        text={`Join me on Meet-Date-Party and send me your username, so I can invite you to "${o.title}".`}
+        label="Invite friends"
+        note="This outing is invite only, so the link does not open it. Once friends have an account, invite them below by username."
+      />
+    ) : null);
+  const leave = (label: string) => (
+    <button className="mdp-btn" disabled={act.busy} onClick={() => go("leave")}>
+      {label}
+    </button>
+  );
+  const openChat = o.conversationId && (
+    <a className="mdp-btn mdp-primary" href="#group-chat">
+      <MessageCircle size={20} aria-hidden /> Open group chat
+    </a>
+  );
   return (
-    <div className="soc-page mdp-detail">
-      <header className="mdp-head">
+    <div className={`soc-page mdp-detail evj goj${inside ? " goj--in" : ""}`}>
+      <header className="mdp-head ev-head evj-hero">
         <div className="mdp-cover">
           <RemoteImg src={wideCover(cover.src)} alt={coverAlt(cover, o.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
           <CoverCredit ai={cover.ai} />
         </div>
-        <div className="mdp-summary">
-          <span className="mdp-kicker">{OUTING_KIND_LABELS[o.kind]}</span>
-          <h1>{o.title}</h1>
-          <p className="mdp-muted">
-            {when(o.startsAt, o.city.timezone)} · {o.city.name}
-            {o.venue && (
-              <>
-                {" "}
-                · <Link href={`/venues/${o.venue.slug}`}>{o.venue.name}</Link>
-              </>
-            )}
-          </p>
-          <div className="soc-row">
-            <span className="mdp-badge">
-              {o.visibility === "PUBLIC" ? "Public" : "Invite only"}
-            </span>
-            <span
-              className={"mdp-badge" + (o.status === "FULL" ? " soc-full" : "")}
-            >
-              {o.status === "OPEN"
-                ? `${o.size}/${o.maxSize} going`
-                : o.status.toLowerCase()}
-            </span>
+        <nav className="evj-crumbs" aria-label="Breadcrumb">
+          <Link href="/go-together">‹ Go together</Link>
+          {o.event && <Link href={`/events/${o.event.slug}`}>Event page</Link>}
+        </nav>
+        <div className="mdp-event-body">
+          <div className="ev-head__title">
+            <div>
+              <p className="ev-head__when">{when(o.startsAt, o.city.timezone)}</p>
+              <h1>{o.title}</h1>
+              <p className="ev-head__place">
+                {o.venue ? <Link href={`/venues/${o.venue.slug}`}>{o.venue.name}</Link> : o.city.name}
+                {o.event && !o.title.includes(o.event.title) && ` · For ${o.event.title}`}
+              </p>
+              <p className="ev-badges">
+                <span className="mdp-badge">{OUTING_KIND_LABELS[o.kind]}</span>
+                {o.visibility !== "PUBLIC" && <span className="mdp-badge">Invite only</span>}
+                <span className="mdp-badge">{o.status === "OPEN" ? `${left} ${left === 1 ? "spot" : "spots"} left` : o.status === "FULL" ? "Full" : o.status.toLowerCase()}</span>
+              </p>
+            </div>
           </div>
-          <ErrorBox error={act.error} />
-          <div className="mdp-actions">
-            {!me && (
+        </div>
+      </header>
+
+      <section className="evj-next goj-next" aria-labelledby="goj-next">
+        {!live ? (
+          <>
+            <h2 id="goj-next">{o.status === "CANCELED" ? "This outing was canceled." : "This outing is over."}</h2>
+            <div className="mdp-actions">
+              <Link className="mdp-btn mdp-primary" href="/go-together">
+                Find another one
+              </Link>
+            </div>
+          </>
+        ) : !me ? (
+          <>
+            <h2 id="goj-next">Want to come along?</h2>
+            <p>{o.host.name} says yes or no to each request.</p>
+            <div className="mdp-actions">
               <GateButton action="go-together" title={`Sign up to join ${o.title}`} className="mdp-btn mdp-primary">
                 Join
               </GateButton>
-            )}
-            {me && !o.isHost && o.myStatus === "DECLINED" && <p className="mdp-muted">The host declined your request for this outing.</p>}
-            {me &&
-              !o.isHost &&
-              live &&
-              (o.myStatus === null || o.myStatus === "LEFT") && (
-                <form
-                  className="soc-row soc-grow"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    go("request", { message });
-                  }}
-                >
-                  <label className="soc-sr" htmlFor="req-msg">
-                    Message to the host
-                  </label>
-                  <input
-                    id="req-msg"
-                    className="soc-input soc-grow"
-                    maxLength={500}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Say hi to the host (optional)"
-                  />
-                  <button
-                    className="mdp-btn mdp-primary"
-                    disabled={act.busy || o.status === "FULL"}
-                  >
-                    {o.status === "FULL" ? "Full" : "Ask to join"}
-                  </button>
-                </form>
+              {share}
+            </div>
+          </>
+        ) : o.isHost && asks.length > 0 ? (
+          <>
+            <h2 id="goj-next">{asks.length === 1 ? `${asks[0].user.name} wants to join` : `${asks.length} people want to join`}</h2>
+            <ul className="goj-asks">
+              {asks.map((m) => (
+                <li key={m.user.id}>
+                  <Avatar user={m.user} large />
+                  <div className="soc-grow">
+                    <b>{m.user.name}</b>
+                    {m.message && <p>“{m.message}”</p>}
+                  </div>
+                  <div className="soc-answer">
+                    <button className="mdp-btn mdp-primary" disabled={act.busy || o.status === "FULL"} onClick={() => go("respond", { userId: m.user.id, action: "accept" })}>
+                      Accept
+                    </button>
+                    <button className="mdp-btn" disabled={act.busy} onClick={() => go("respond", { userId: m.user.id, action: "decline" })}>
+                      Decline
+                    </button>
+                    <ReportButton targetType="USER" targetId={m.user.id} person={m.user} label="Report" onBlocked={reload} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : o.isHost ? (
+          <>
+            <h2 id="goj-next">{o.members.length > 0 ? "Your group is on. Say hi." : "Your group is open. Bring someone in."}</h2>
+            <div className="mdp-actions">
+              {o.members.length > 0 && openChat}
+              {share}
+              {o.event && o.status === "OPEN" && (
+                <Link className="mdp-btn" href={`/go-together/event/${o.event.id}`}>
+                  See who wants company
+                </Link>
               )}
-            {o.myStatus === "REQUESTED" && (
-              <span className="mdp-badge">
-                Request sent, waiting for the host
-              </span>
+            </div>
+          </>
+        ) : o.myStatus === "ACCEPTED" ? (
+          <>
+            <h2 id="goj-next">You’re in. Plan the details together.</h2>
+            <div className="mdp-actions">
+              {openChat}
+              {share}
+              {leave("Leave outing")}
+            </div>
+          </>
+        ) : o.myStatus === "REQUESTED" ? (
+          <>
+            <h2 id="goj-next">Request sent. {o.host.name} decides next.</h2>
+            <p>We’ll tell you as soon as there is an answer.</p>
+            <div className="mdp-actions">{leave("Withdraw")}</div>
+          </>
+        ) : o.myStatus === "INVITED" ? (
+          <>
+            <h2 id="goj-next">{o.host.name} wants you to come</h2>
+            <div className="mdp-actions">
+              <button className="mdp-btn mdp-primary" disabled={act.busy || o.status === "FULL"} onClick={() => go("invitation", { action: "accept" })}>
+                Accept invite
+              </button>
+              <button className="mdp-btn" disabled={act.busy} onClick={() => go("invitation", { action: "decline" })}>
+                Decline
+              </button>
+            </div>
+          </>
+        ) : o.myStatus === "DECLINED" ? (
+          <>
+            <h2 id="goj-next">The host declined your request.</h2>
+            <div className="mdp-actions">
+              <Link className="mdp-btn mdp-primary" href={o.event ? `/go-together/event/${o.event.id}` : "/go-together"}>
+                Find another group
+              </Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 id="goj-next">{o.status === "FULL" ? "This group is full." : "Want to come along?"}</h2>
+            <form
+              className="goj-ask"
+              onSubmit={(e) => {
+                e.preventDefault();
+                go("request", { message });
+              }}
+            >
+              <input
+                aria-label="Message to the host"
+                maxLength={500}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder={`Say hi to ${o.host.name} (optional)`}
+              />
+              <button className="mdp-btn mdp-primary" disabled={act.busy || o.status === "FULL"}>
+                {o.status === "FULL" ? "Full" : "Ask to join"}
+              </button>
+            </form>
+            {share}
+          </>
+        )}
+        <ErrorBox error={act.error} />
+      </section>
+
+      <div className="mdp-columns">
+        <div className="mdp-stack">
+          <section className="mdp-card" aria-labelledby="members-h">
+            <h2 id="members-h">Who’s going</h2>
+            <ul className="goj-crew">
+              <li>
+                <Avatar user={o.host} large />
+                <b>{o.host.name}</b>
+                <small>Host</small>
+                {me && !o.isHost && o.host.username && <ReportButton targetType="USER" targetId={o.host.id} person={o.host} label="Report" onBlocked={leaveAfterBlock} />}
+              </li>
+              {o.members.map((m) => (
+                <li key={m.user.id}>
+                  <Avatar user={m.user} large />
+                  <b>{m.user.name}</b>
+                  {m.user.id === me?.id && <small>You</small>}
+                  {me && m.user.id !== me.id && <ReportButton targetType="USER" targetId={m.user.id} person={m.user} label="Report" onBlocked={reload} />}
+                  {o.isHost && live && (
+                    <button className="mdp-btn" disabled={act.busy} onClick={() => go("remove", { userId: m.user.id })}>
+                      Remove
+                    </button>
+                  )}
+                </li>
+              ))}
+              {o.isHost &&
+                invited.map((m) => (
+                  <li key={m.user.id} className="goj-crew__wait">
+                    <Avatar user={m.user} large />
+                    <b>{m.user.name}</b>
+                    <small>Invited</small>
+                  </li>
+                ))}
+            </ul>
+            {o.isHost && live && (
+              <form
+                className="goj-ask"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (await act.run(`outings/${id}/invite`, { username: invitee })) {
+                    setInvitee("");
+                    reload();
+                  }
+                }}
+              >
+                <input aria-label="Invite by username" value={invitee} onChange={(e) => setInvitee(e.target.value)} placeholder="Invite by username" />
+                <button className="mdp-btn" disabled={act.busy || !invitee.trim()}>
+                  Invite
+                </button>
+              </form>
             )}
-            {o.myStatus === "INVITED" && live && (
-              <>
-                <button
-                  className="mdp-btn mdp-primary"
-                  disabled={act.busy || o.status === "FULL"}
-                  onClick={() => go("invitation", { action: "accept" })}
-                >
-                  Accept invite
-                </button>
-                <button
-                  className="mdp-btn"
-                  disabled={act.busy}
-                  onClick={() => go("invitation", { action: "decline" })}
-                >
-                  Decline
-                </button>
-              </>
-            )}
-            {me &&
-              !o.isHost &&
-              ["ACCEPTED", "REQUESTED", "INVITED"].includes(o.myStatus ?? "") &&
-              live && (
-                <button
-                  className="mdp-btn"
-                  disabled={act.busy}
-                  onClick={() => go("leave")}
-                >
-                  {o.myStatus === "ACCEPTED" ? "Leave outing" : "Withdraw"}
-                </button>
-              )}
+          </section>
+          {o.description && (
+            <section className="mdp-card">
+              <h2>The plan</h2>
+              <p className="soc-pre goj-text">{o.description}</p>
+            </section>
+          )}
+          <div className="goj-foot">
+            <SaveButton targetType="OUTING" targetId={o.id} name={o.title} />
+            {me && !o.isHost && <ReportButton targetType="OUTING" targetId={o.id} person={o.host.username ? o.host : null} onBlocked={leaveAfterBlock} />}
             {o.isHost && live && (
               <button
                 className="mdp-btn soc-danger"
@@ -148,155 +293,14 @@ export function OutingDetail({ id, me }: { id: string; me: ModuleProps["me"] }) 
                 Cancel outing
               </button>
             )}
-            {live &&
-              (o.visibility === "PUBLIC" ? (
-                <ShareButton
-                  className="mdp-btn"
-                  path={`/outings/${o.id}`}
-                  title={o.title}
-                  text={`Want to come along? ${o.title}, ${when(o.startsAt, o.city.timezone)} in ${o.city.name}`}
-                  label={me ? "Invite friends" : "Share"}
-                  note={o.isHost ? "Friends sign up free and ask to join. You approve each request." : "Friends sign up free and ask the host to join."}
-                />
-              ) : o.isHost ? (
-                <ShareButton
-                  className="mdp-btn"
-                  path="/join"
-                  title="Join me on Meet-Date-Party"
-                  text={`Join me on Meet-Date-Party and send me your username, so I can invite you to "${o.title}".`}
-                  label="Invite friends"
-                  note="This outing is invite only, so the link does not open it. Once friends have an account, invite them below by username."
-                />
-              ) : null)}
-            <SaveButton targetType="OUTING" targetId={o.id} name={o.title} />
-            {me && !o.isHost && <ReportButton targetType="OUTING" targetId={o.id} person={o.host.username ? o.host : null} onBlocked={leaveAfterBlock} />}
           </div>
         </div>
-      </header>
-      <div className="mdp-columns">
-        <div className="mdp-stack">
-          <section className="mdp-card">
-            <h2>About</h2>
-            <p>Hosted by {o.host.name} in {o.city.name}</p>
-            {o.event && (
-              <p>
-                For the event{" "}
-                <Link href={`/events/${o.event.slug}`}>{o.event.title}</Link>
-              </p>
-            )}
-            {o.description && <p className="soc-pre">{o.description}</p>}
-          </section>
-          <section className="mdp-card" aria-labelledby="members-h">
-            <h2 id="members-h">Who’s going</h2>
-            <div className="soc-row soc-line">
-              <Avatar user={o.host} />
-              <span className="soc-grow">
-                {o.host.name} <span className="mdp-badge">Host</span>
-              </span>
-              {me && !o.isHost && o.host.username && <ReportButton targetType="USER" targetId={o.host.id} person={o.host} label="Report" onBlocked={leaveAfterBlock} />}
-            </div>
-            {o.members.map((m) => (
-              <div key={m.user.id} className="soc-row soc-line">
-                <Avatar user={m.user} />
-                <span className="soc-grow">{m.user.name}</span>
-                {me && m.user.id !== me.id && <ReportButton targetType="USER" targetId={m.user.id} person={m.user} label="Report" onBlocked={reload} />}
-                {o.isHost && live && (
-                  <button
-                    className="mdp-btn"
-                    disabled={act.busy}
-                    onClick={() => go("remove", { userId: m.user.id })}
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-            ))}
-            {o.isHost && o.pending.length > 0 && (
-              <>
-                <h3>Requests and invitations</h3>
-                {o.pending.map((m) => (
-                  <div key={m.user.id} className="soc-row soc-line">
-                    <Avatar user={m.user} />
-                    <div className="soc-grow">
-                      {m.user.name}{" "}
-                      <span className="mdp-badge">
-                        {m.status === "REQUESTED" ? "wants to join" : "invited"}
-                      </span>
-                      {m.message && (
-                        <div className="mdp-muted">“{m.message}”</div>
-                      )}
-                    </div>
-                    <ReportButton targetType="USER" targetId={m.user.id} person={m.user} label="Report" onBlocked={reload} />
-                    {m.status === "REQUESTED" && (
-                      <div className="soc-answer">
-                        <button
-                          className="mdp-btn mdp-primary"
-                          disabled={act.busy || o.status === "FULL"}
-                          onClick={() =>
-                            go("respond", { userId: m.user.id, action: "accept" })
-                          }
-                        >
-                          Accept
-                        </button>
-                        <button
-                          className="mdp-btn"
-                          disabled={act.busy}
-                          onClick={() =>
-                            go("respond", {
-                              userId: m.user.id,
-                              action: "decline",
-                            })
-                          }
-                        >
-                          Decline
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </>
-            )}
-            {o.isHost && live && (
-              <form
-                className="soc-row soc-invite"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (
-                    await act.run(`outings/${id}/invite`, { username: invitee })
-                  ) {
-                    setInvitee("");
-                    reload();
-                  }
-                }}
-              >
-                <label className="soc-sr" htmlFor="invitee">
-                  Invite by username
-                </label>
-                <input
-                  id="invitee"
-                  className="soc-input soc-grow"
-                  value={invitee}
-                  onChange={(e) => setInvitee(e.target.value)}
-                  placeholder="Invite by username"
-                />
-                <button
-                  className="mdp-btn"
-                  disabled={act.busy || !invitee.trim()}
-                >
-                  Invite
-                </button>
-              </form>
-            )}
-          </section>
-        </div>
-        <aside className="mdp-card soc-chat-side" aria-label="Outing chat">
+        <aside id="group-chat" className="mdp-card soc-chat-side" aria-label="Outing chat">
           <h2>Group chat</h2>
           {o.conversationId && live ? (
             <ChatPanel conversationId={o.conversationId} compact />
           ) : (
-            <p className="mdp-muted">
-              {live ? "The group chat opens for the host and accepted members only." : "This outing is over, so its group chat is closed."}
-            </p>
+            <p className="mdp-muted">{live ? "Opens for you once the host accepts." : "This outing is over, so its group chat is closed."}</p>
           )}
         </aside>
       </div>

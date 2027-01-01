@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowLeft, ImagePlus, Loader2, MessageCircle, RotateCw, Search, SendHorizontal, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, Handshake, Heart, ImagePlus, Loader2, MessageCircle, RotateCw, Search, SendHorizontal, Ticket, UsersRound, X } from "lucide-react";
 import { api as request } from "@/lib/client";
 import type { Account, Act, ActionResult, Conversation, Message, Page } from "@/lib/types";
 import { Avatar, Button, EmptyState, ErrorState, IconButton, ListSkeleton, Skeleton } from "../ui";
@@ -12,6 +12,7 @@ import { upload } from "../workspace-forms";
 import { ReportButton } from "../safety/report-or-block";
 import { timeAgo } from "./time";
 import "./messages.css";
+import "./inbox.css";
 
 const api = <T = ActionResult,>(path: string, data?: unknown) => request<T>(path, data);
 
@@ -49,6 +50,80 @@ function mergeNewest(current: Message[], fresh: Message[]) {
   return [...older, ...fresh];
 }
 
+type GroupChat = { id: string; kind: string; title: string; members: number; last: { body: string; at: string; sender: { name: string } } | null; unread: number; updatedAt: string };
+type DatingChat = { conversation_id: string; created_at: string; unread: number; state: string; profile: { name: string; photos?: { url: string }[] } };
+export type InboxKind = "direct" | "group" | "dating";
+/** One row of the inbox: a direct conversation (opens here) or a group or dating chat (opens in its own place). */
+export type InboxRow = { key: string; kind: InboxKind; title: string; sub: string; at: string; unread: number; href?: string; direct?: Conversation; photo?: string; groupKind?: string };
+
+/**
+ * Group chats and dating chats for the inbox. Dating is asked for only when the account has a dating profile,
+ * so a member without one never gets an error. Failures leave that part out; the rest of the inbox still works.
+ */
+function useOtherChats() {
+  const [groups, setGroups] = useState<GroupChat[]>([]),
+    [dating, setDating] = useState<DatingChat[]>([]),
+    [tick, setTick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    request<{ items: GroupChat[] }>("chats")
+      .then((r) => live && setGroups(r.items))
+      .catch(() => {});
+    fetch("/api/dating/v1/unified/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((u) => (u && !u.enrollmentRequired && !u.pendingDeletion && !u.ageLocked ? fetch("/api/dating/v1/matches?limit=50") : null))
+      .then((r) => (r && r.ok ? r.json() : null))
+      .then((d) => live && d && setDating(d.items || []))
+      .catch(() => {});
+    const t = setInterval(() => document.visibilityState === "visible" && setTick((x) => x + 1), 30000);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, [tick]);
+  return { groups, dating };
+}
+
+/** Direct, group and dating conversations in one list, newest first. */
+export function inboxRows(direct: Conversation[], groups: GroupChat[], dating: DatingChat[]): InboxRow[] {
+  return [
+    ...direct.map((c) => ({ key: "d" + c.id, kind: "direct" as const, title: c.other?.name ?? "", sub: c.lastMessage || "No messages yet. Say hello.", at: c.updatedAt, unread: c.unread, direct: c })),
+    ...groups.map((g) => ({
+      key: "g" + g.id,
+      kind: "group" as const,
+      title: g.title || "Group chat",
+      sub: g.last ? `${g.last.sender.name}: ${g.last.body}` : `${g.members} member${g.members === 1 ? "" : "s"} · say hello`,
+      at: g.last?.at ?? g.updatedAt,
+      unread: g.unread,
+      href: "/chats/" + g.id,
+      groupKind: g.kind,
+    })),
+    ...dating.map((m) => ({
+      key: "m" + m.conversation_id,
+      kind: "dating" as const,
+      title: m.profile.name,
+      sub: m.unread ? `${m.unread} new ${m.unread === 1 ? "message" : "messages"}` : m.state === "pending" ? "New match: say hello" : m.state === "expired" ? "Match expired" : "Dating chat",
+      at: m.created_at,
+      unread: m.unread,
+      href: "/dating/messages/" + m.conversation_id,
+      // The dating service names its files /api/v1/...; the app serves them under /api/dating/v1/ (as the dating client does).
+      photo: m.profile.photos?.[0]?.url?.replace(/^\/api\/v1\//, "/api/dating/v1/"),
+    })),
+  ].sort((a, b) => (b.unread > 0 ? 1 : 0) - (a.unread > 0 ? 1 : 0) || new Date(b.at).getTime() - new Date(a.at).getTime());
+}
+const FILTERS: { id: "all" | InboxKind; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "direct", label: "Direct" },
+  { id: "group", label: "Groups" },
+  { id: "dating", label: "Dating" },
+];
+const EMPTY: Record<"all" | InboxKind, { title: string; text: string; href: string; label: string }> = {
+  all: { title: "No conversations yet", text: "Message someone from their page, join a community or match in dating, and your chats show up here.", href: "/people", label: "Meet people" },
+  direct: { title: "No direct messages yet", text: "Message a creator or a friend from their page.", href: "/explore", label: "Find creators" },
+  group: { title: "No group chats yet", text: "Join a community or an outing, or say you're going to an event, and its chat shows up here.", href: "/communities", label: "Find a community" },
+  dating: { title: "No dating chats yet", text: "When you and someone like each other in dating, your chat shows up here.", href: "/dating/discover", label: "Open dating" },
+};
+
 /** /messages and /creator/messages: inbox list on the left, open thread on the right (one pane at a time on phones). */
 export function MessagesPage({
   rows,
@@ -79,7 +154,9 @@ export function MessagesPage({
     [olderBusy, setOlderBusy] = useState(false),
     [cursor, setCursor] = useState<string | null>(null),
     [threadId, setThreadId] = useState(""),
+    [filter, setFilter] = useState<"all" | InboxKind>("all"),
     [tick, setTick] = useState(0);
+  const other = useOtherChats();
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const keepScroll = useRef(false);
@@ -212,8 +289,12 @@ export function MessagesPage({
   }
 
   const q = query.trim().toLowerCase();
-  const list = rows.filter((c) => !q || c.other?.name.toLowerCase().includes(q) || c.other?.username.toLowerCase().includes(q));
-  const unreadTotal = rows.reduce((n, c) => n + (c.unread > 0 ? 1 : 0), 0);
+  const all = inboxRows(rows, other.groups, other.dating);
+  const unreadOf = (k: "all" | InboxKind) => all.filter((r) => r.unread > 0 && (k === "all" || r.kind === k)).length;
+  const list = all.filter(
+    (r) => (filter === "all" || r.kind === filter) && (!q || r.title.toLowerCase().includes(q) || Boolean(r.direct?.other?.username.toLowerCase().includes(q))),
+  );
+  const unreadTotal = unreadOf("all");
 
   // Thread items with day separators and a time under the last bubble of each run.
   const items: Array<{ kind: "day"; label: string; key: string } | { kind: "msg"; m: Message; mine: boolean; tail: boolean; first: boolean }> = [];
@@ -231,9 +312,22 @@ export function MessagesPage({
       <aside className="msg-list" aria-labelledby="msg-list-title">
         <div className="msg-list__head">
           <div className="msg-list__title"><span className="msg-list__glyph" aria-hidden="true"><MessageCircle size={19} /></span><div><h1 id="msg-list-title">Messages</h1><small>{unreadTotal > 0 ? `${unreadTotal} unread` : "Your conversations"}</small></div></div>
-          <Button size="sm" variant="secondary" className="msg-list__groups" href="/chats">
-            Group chats
-          </Button>
+        </div>
+        <div className="msg-filters" role="group" aria-label="Show">
+          {FILTERS.map((f) => {
+            const n = unreadOf(f.id);
+            return (
+              <button key={f.id} type="button" className={"msg-filter" + (filter === f.id ? " is-on" : "")} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+                {f.label}
+                {n > 0 && (
+                  <span className="msg-filter__n">
+                    {n}
+                    <span className="msg-sr"> unread</span>
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
         <label className="msg-search">
           <Search size={16} aria-hidden="true" />
@@ -244,9 +338,9 @@ export function MessagesPage({
           <div className="msg-pad">
             <ListSkeleton rows={5} />
           </div>
-        ) : rows.length === 0 ? (
-          <EmptyState art="chat" title="No conversations yet" action={{ label: "Find people", href: "/explore" }}>
-            Message a creator or a friend from their profile and your chats will show up here.
+        ) : list.length === 0 && !q ? (
+          <EmptyState art="chat" title={EMPTY[filter].title} action={{ label: EMPTY[filter].label, href: EMPTY[filter].href }}>
+            {EMPTY[filter].text}
           </EmptyState>
         ) : list.length === 0 ? (
           <p className="msg-muted msg-pad" role="status">
@@ -254,31 +348,56 @@ export function MessagesPage({
           </p>
         ) : (
           <ul>
-            {list.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  className={"msg-convo" + (c.id === id ? " is-active" : "") + (c.unread ? " is-unread" : "")}
-                  aria-current={c.id === id ? "true" : undefined}
-                  onClick={() => open(c)}
-                >
-                  <Avatar user={c.other} size={48} />
+            {list.map((r) => {
+              const inner = (
+                <>
+                  {r.kind === "direct" ? (
+                    <Avatar user={r.direct!.other} size={48} />
+                  ) : r.kind === "dating" ? (
+                    <Avatar user={{ name: r.title, avatarUrl: r.photo }} size={48} />
+                  ) : (
+                    <span className="msg-convo__group" aria-hidden="true">
+                      {r.groupKind === "OUTING" ? <Handshake size={22} /> : r.groupKind === "EVENT" ? <Ticket size={22} /> : <UsersRound size={22} />}
+                    </span>
+                  )}
                   <span className="msg-convo__text">
                     <span className="msg-convo__top">
-                      <b>{c.other?.name}</b>
-                      <time dateTime={c.updatedAt}>{timeAgo(c.updatedAt)}</time>
+                      <b>{r.title}</b>
+                      <time dateTime={r.at}>{timeAgo(r.at)}</time>
                     </span>
-                    <span className="msg-convo__last">{c.lastMessage || "No messages yet. Say hello."}</span>
+                    <span className="msg-convo__last">
+                      {r.kind !== "direct" && (
+                        <span className={"msg-kind msg-kind--" + r.kind}>
+                          {r.kind === "dating" ? <Heart size={11} aria-hidden="true" /> : <UsersRound size={11} aria-hidden="true" />}
+                          {r.kind === "dating" ? "Dating" : "Group"}
+                        </span>
+                      )}
+                      {r.sub}
+                    </span>
                   </span>
-                  {c.unread > 0 && (
+                  {r.unread > 0 && (
                     <span className="msg-convo__badge">
-                      {c.unread > 9 ? "9+" : c.unread}
+                      {r.unread > 9 ? "9+" : r.unread}
                       <span className="msg-sr"> unread</span>
                     </span>
                   )}
-                </button>
-              </li>
-            ))}
+                </>
+              );
+              const cls = "msg-convo" + (r.direct && r.direct.id === id ? " is-active" : "") + (r.unread ? " is-unread" : "");
+              return (
+                <li key={r.key}>
+                  {r.direct ? (
+                    <button type="button" className={cls} aria-current={r.direct.id === id ? "true" : undefined} onClick={() => open(r.direct!)}>
+                      {inner}
+                    </button>
+                  ) : (
+                    <Link className={cls} href={r.href!}>
+                      {inner}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </aside>

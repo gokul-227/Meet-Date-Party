@@ -44,6 +44,14 @@ async function syncChat(c: { id: string; name: string; conversationId: string | 
   await syncConversation({ id: c.conversationId, kind: "COMMUNITY", contextId: c.id, title: c.name, userIds: ids, exact: true });
 }
 
+/** Creates the community chat if it does not exist yet, then syncs it. A new member finds it under Group chats at once. */
+async function ensureChat(c: { id: string; name: string; conversationId: string | null }) {
+  const ids = (await db.communityMember.findMany({ where: { communityId: c.id, status: "ACTIVE" }, select: { userId: true } })).map((x) => x.userId);
+  const conversationId = await syncConversation({ id: c.conversationId, kind: "COMMUNITY", contextId: c.id, title: c.name, userIds: ids, exact: true });
+  if (conversationId !== c.conversationId) await db.community.update({ where: { id: c.id }, data: { conversationId } });
+  return conversationId;
+}
+
 async function load(slug: string, user: User | null) {
   const c = await db.community.findUnique({ where: { slug }, include: cardInclude });
   if (!c || (c.removed && user?.role !== "ADMIN")) throw new HttpError(404, "Community not found.");
@@ -83,7 +91,37 @@ export const communitiesHandler: Handler = async (ctx) => {
       include: { community: { include: cardInclude } },
       orderBy: { updatedAt: "desc" },
     });
-    return ok({ items: rows.map((r) => ({ ...r.community, myRole: r.role, myStatus: r.status })) });
+    const ids = rows.filter((r) => r.status === "ACTIVE").map((r) => r.communityId);
+    const manage = rows.filter((r) => r.status === "ACTIVE" && isCommunityAdmin(r)).map((r) => r.communityId);
+    const blocked = await blockedIds(user.id);
+    const [events, posts, waiting] = await Promise.all([
+      db.event.findMany({
+        where: { communityId: { in: ids }, isAdult: false, AND: [upcomingCommunityEvent()], OR: [{ createdById: null }, { createdBy: visiblePeer(user.id) }] },
+        select: { communityId: true, slug: true, title: true, startsAt: true, timezone: true },
+        orderBy: { startsAt: "asc" },
+        distinct: ["communityId"],
+      }),
+      db.post.findMany({
+        where: { communityId: { in: ids }, published: true, removed: false, author: { suspended: false }, authorId: { notIn: [...blocked] } },
+        select: { communityId: true, body: true, createdAt: true, author: { select: { name: true } } },
+        orderBy: { createdAt: "desc" },
+        distinct: ["communityId"],
+      }),
+      db.communityMember.groupBy({ by: ["communityId"], where: { communityId: { in: manage }, status: "PENDING" }, _count: true }),
+    ]);
+    return ok({
+      items: rows.map((r) => {
+        const post = posts.find((p) => p.communityId === r.communityId);
+        return {
+          ...r.community,
+          myRole: r.role,
+          myStatus: r.status,
+          pendingCount: waiting.find((w) => w.communityId === r.communityId)?._count ?? 0,
+          nextEvent: events.find((e) => e.communityId === r.communityId) ?? null,
+          lastPost: post ? { body: post.body.slice(0, 140), createdAt: post.createdAt, author: post.author.name } : null,
+        };
+      }),
+    });
   }
 
   const { c, m, canSee } = await load(slug, ctx.user);
@@ -124,11 +162,11 @@ export const communitiesHandler: Handler = async (ctx) => {
     if (sub === "events") {
       const events = await db.event.findMany({
         where: { communityId: c.id, status: "PUBLISHED", visibility: "PUBLIC", OR: [{ createdById: null }, { createdBy: visiblePeer(ctx.user?.id) }], schedule: { effectiveEnd: { gt: new Date() } }, ...(ctx.user && q(ctx, "adult") === "1" ? {} : { isAdult: false }) },
-        select: { id: true, slug: true, title: true, startsAt: true, timezone: true, venueName: true, imageUrl: true, category: true, city: { select: { name: true } } },
+        select: { id: true, slug: true, title: true, startsAt: true, timezone: true, venueName: true, imageUrl: true, category: true, city: { select: { name: true } }, createdById: true },
         orderBy: { startsAt: "asc" },
         take: 50,
       });
-      return ok({ items: events });
+      return ok({ items: events.map(({ createdById, ...e }) => ({ ...e, mine: !!ctx.user && createdById === ctx.user.id })) });
     }
     return null;
   }
@@ -145,7 +183,8 @@ export const communitiesHandler: Handler = async (ctx) => {
     });
     assert(joined.count, 409, "Your membership changed. Refresh and try again.");
     await recount(c.id);
-    await syncChat(c);
+    if (status === "ACTIVE") await ensureChat(c);
+    else await syncChat(c);
     if (status === "PENDING") {
       const admins = await db.communityMember.findMany({ where: { communityId: c.id, status: "ACTIVE", role: { in: ["OWNER", "ADMIN"] } }, select: { userId: true } });
       for (const a of admins) await notifyOnce(a.userId, "community", `${user.name} asked to join ${c.name}.`, `/communities/${c.slug}?tab=members`, undefined, user.id);
@@ -184,7 +223,8 @@ export const communitiesHandler: Handler = async (ctx) => {
     else await db.communityMember.update({ where, data: { role: "MEMBER" } });
     await audit(user.id, `community.member.${d.action}`, c.id, `user=${d.userId}`);
     await recount(c.id);
-    await syncChat(c);
+    if (d.action === "approve") await ensureChat(c);
+    else await syncChat(c);
     return ok({ ok: true });
   }
   if (sub === "posts") {
@@ -207,12 +247,19 @@ export const communitiesHandler: Handler = async (ctx) => {
     if (p.authorId !== user.id) await audit(user.id, "community.post.remove", p.id, `community=${c.id}`);
     return ok({ ok: true });
   }
+  if (sub === "events-remove") {
+    // Takes the event out of the community; the event itself stays.
+    const d = await body(ctx.req, z.object({ eventId: idSchema }));
+    const e = await db.event.findFirst({ where: { id: d.eventId, communityId: c.id }, select: { id: true, createdById: true } });
+    assert(e, 404, "Event not found.");
+    assert(e.createdById === user.id || amAdmin, 403, "Only its organizer or a community admin can do this.");
+    await db.event.update({ where: { id: e.id }, data: { communityId: null } });
+    if (e.createdById !== user.id) await audit(user.id, "community.event.remove", c.id, `event=${e.id}`);
+    return ok({ ok: true });
+  }
   if (sub === "chat") {
     assert(m?.status === "ACTIVE", 403, "Only active members can join the community chat.");
-    const ids = (await db.communityMember.findMany({ where: { communityId: c.id, status: "ACTIVE" }, select: { userId: true } })).map((x) => x.userId);
-    const conversationId = await syncConversation({ id: c.conversationId, kind: "COMMUNITY", contextId: c.id, title: c.name, userIds: ids, exact: true });
-    if (conversationId !== c.conversationId) await db.community.update({ where: { id: c.id }, data: { conversationId } });
-    return ok({ conversationId });
+    return ok({ conversationId: await ensureChat(c) });
   }
   if (sub === "update") {
     assert(amAdmin, 403, "Only community admins can edit.");

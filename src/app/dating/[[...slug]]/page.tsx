@@ -1,3 +1,4 @@
+import { HeadArt } from "@/components/artwork/head-art";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, Check, ChevronDown, ShieldCheck, Users } from "lucide-react";
@@ -11,6 +12,9 @@ import { INTENTION_LABELS, PROMPT_TEXT } from "@/components/dating/options";
 import { JoinBand, PublicFooter, nextQuery } from "@/components/public/kit";
 // Only the dating app uses these styles, so other pages do not wait for them before first paint (perf item 5).
 import "@/app/dating.css";
+import "@/app/dating-profile-setup.css";
+import "@/app/dating-discover-likes.css";
+import "@/app/dating-chat.css";
 /** The landing page at /dating is public; every other dating address is private or a copy of it. */
 export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const landing = !(await params).slug?.length && !(await viewer());
@@ -49,10 +53,10 @@ function DatingPreview({ next }: { next: string }) {
   const q = nextQuery(next);
   return (
     <div className="pk">
-      <PublicBar returnTo={next} />
+      <PublicBar active="dating" returnTo={next} />
       <main id="main-content" className="pk-main">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", ...breadcrumbJsonLd([["Dating", "/dating"]]) }) }} />
-        <section className="pk-hero">
+        <section className="pk-hero pk-hero--vivid">
           <div className="pk-hero__copy">
             <span className="pk-hero__kicker">Dating · 18+ · Free during launch</span>
             <h1>Date people who go to the same things</h1>
@@ -73,6 +77,7 @@ function DatingPreview({ next }: { next: string }) {
               <Link href="/things-to-do">things to do</Link> without an account.
             </p>
           </div>
+          <HeadArt name="dating" priority />
         </section>
 
         <ul className="pk-cols pk-cols--3">

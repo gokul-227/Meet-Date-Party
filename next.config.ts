@@ -27,7 +27,12 @@ const config: NextConfig = {
   },
   // One search page (owner decision, wave 4): /search is a 308 to /discover/search; the query string is kept.
   async redirects() {
-    return [{ source: "/search", destination: "/discover/search", permanent: true }];
+    return [
+      { source: "/search", destination: "/discover/search", permanent: true },
+      // Common guesses for the join page.
+      { source: "/:path(signup|sign-up|join-free)", destination: "/register", permanent: true },
+      { source: "/:path(signin|sign-in)", destination: "/login", permanent: true },
+    ];
   },
   async rewrites() {
     return {

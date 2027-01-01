@@ -3,6 +3,7 @@ import path from "node:path";
 import nodemailer from "nodemailer";
 import { db } from "./db";
 import { hash, token, HttpError } from "./security";
+import { BRAND } from "./brand-colors";
 
 export type Message = { to: string; subject: string; text: string; html?: string; tag: string };
 
@@ -140,10 +141,10 @@ export async function sendAccountMail(userId: string, email: string, purpose: "v
 <body style="margin:0;padding:0;background:#f0f2f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#080809">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f0f2f5;padding:32px 16px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:12px;padding:32px;border:1px solid #e4e6eb">
-<tr><td style="font-size:20px;font-weight:700;color:#0866ff;padding-bottom:16px"><img src="${appBase()}/brand/logo-email-96.png" width="48" height="48" alt="" style="vertical-align:middle;border:0;margin-right:10px">Meet-Date-Party</td></tr>
+<tr><td style="font-size:20px;font-weight:700;color:${BRAND.text};padding-bottom:16px"><img src="${appBase()}/brand/logo-email-96.png" width="48" height="48" alt="" style="vertical-align:middle;border:0;margin-right:10px">Meet-Date-Party</td></tr>
 <tr><td style="font-size:16px;line-height:24px;padding-bottom:20px">Confirm your email address to finish setting up your account:</td></tr>
-<tr><td align="center" style="padding-bottom:20px"><a href="${url}" style="display:inline-block;background:#0866ff;color:#ffffff;font-weight:600;text-decoration:none;border-radius:6px;padding:12px 24px">Confirm email</a></td></tr>
-<tr><td style="font-size:13px;line-height:20px;color:#65686c">This link expires in 24 hours. If you did not request this, you can ignore this message. Need help? Email <a href="mailto:contact@meet-date-party.com" style="color:#0756d6">contact@meet-date-party.com</a>.</td></tr>
+<tr><td align="center" style="padding-bottom:20px"><a href="${url}" style="display:inline-block;background:${BRAND.fill};color:#ffffff;font-weight:600;text-decoration:none;border-radius:6px;padding:12px 24px">Confirm email</a></td></tr>
+<tr><td style="font-size:13px;line-height:20px;color:#65686c">This link expires in 24 hours. If you did not request this, you can ignore this message. Need help? Email <a href="mailto:contact@meet-date-party.com" style="color:${BRAND.text}">contact@meet-date-party.com</a>.</td></tr>
 </table></td></tr></table></body></html>`;
   await deliver({
     to: email,
@@ -172,12 +173,12 @@ export function loginCodeMessage(code: string, minutes: number) {
 <body style="margin:0;padding:0;background:#f0f2f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#080809">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f0f2f5;padding:32px 16px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:12px;padding:32px;border:1px solid #e4e6eb">
-<tr><td style="font-size:20px;font-weight:700;color:#0866ff;padding-bottom:20px"><img src="${appBase()}/brand/logo-email-96.png" width="48" height="48" alt="" style="vertical-align:middle;border:0;margin-right:10px">Meet-Date-Party</td></tr>
+<tr><td style="font-size:20px;font-weight:700;color:${BRAND.text};padding-bottom:20px"><img src="${appBase()}/brand/logo-email-96.png" width="48" height="48" alt="" style="vertical-align:middle;border:0;margin-right:10px">Meet-Date-Party</td></tr>
 <tr><td style="font-size:16px;line-height:24px;padding-bottom:16px">Use this code to sign in:</td></tr>
-<tr><td align="center" style="padding:8px 0 20px"><div style="display:inline-block;font-size:36px;line-height:44px;font-weight:700;letter-spacing:10px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;background:#ebf5ff;color:#080809;border-radius:12px;padding:12px 20px">${code}</div></td></tr>
+<tr><td align="center" style="padding:8px 0 20px"><div style="display:inline-block;font-size:36px;line-height:44px;font-weight:700;letter-spacing:10px;font-family:'SFMono-Regular',Menlo,Consolas,monospace;background:${BRAND.soft};color:#080809;border-radius:12px;padding:12px 20px">${code}</div></td></tr>
 <tr><td style="font-size:14px;line-height:22px;color:#65686c">It expires in ${minutes} minutes and can be used once.</td></tr>
 <tr><td style="font-size:14px;line-height:22px;color:#65686c;padding-top:12px">If you did not try to sign in, you can ignore this email. Never share this code with anyone.</td></tr>
-<tr><td style="font-size:13px;line-height:20px;color:#65686c;padding-top:12px">Need help? Email <a href="mailto:contact@meet-date-party.com" style="color:#0756d6">contact@meet-date-party.com</a>.</td></tr>
+<tr><td style="font-size:13px;line-height:20px;color:#65686c;padding-top:12px">Need help? Email <a href="mailto:contact@meet-date-party.com" style="color:${BRAND.text}">contact@meet-date-party.com</a>.</td></tr>
 </table>
 <p style="font-size:12px;color:#65686c;margin:16px 0 0"><a href="${appBase()}" style="color:#65686c">meet-date-party.com</a></p>
 </td></tr></table></body></html>`;

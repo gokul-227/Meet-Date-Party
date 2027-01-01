@@ -1,5 +1,6 @@
 "use client";
 // /invite (members only): the personal invite link and who joined through it. No rewards, no ranking.
+import { HeadArt } from "@/components/artwork/head-art";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -49,6 +50,7 @@ export function InvitePage() {
           <h1>Invite friends</h1>
           <p>Send your link. When someone joins through it, they show up here.</p>
         </div>
+        <HeadArt name="people" priority />
       </header>
       {error ? (
         <section className="invite-card" role="alert">

@@ -7,7 +7,6 @@ import { db } from "@/lib/db";
 import { rateLimit,
   assert,
   requireUser,
-  requireCreator,
   verifiedUser,
   audit,
   canRead,
@@ -214,6 +213,12 @@ export async function postRoutes({ req, path, route, url }: ApiCall, user: Await
     }
     if (path[2] === "comments") {
       await verifiedUser();
+      if (path[3] && path[4] === "delete") {
+        const result = await db.comment.deleteMany({
+          where: { id: path[3], postId: post.id, authorId: user.id },
+        });
+        return NextResponse.json({ removed: result.count > 0 });
+      }
       const { body } = z
         .object({ body: z.string().trim().min(1).max(1000) })
         .parse(await json(req));

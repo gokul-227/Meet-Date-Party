@@ -23,6 +23,7 @@ import {
   MapPinPlus,
   Martini,
   MessageCircle,
+  MessagesSquare,
   Music2,
   PenSquare,
   Search,
@@ -32,6 +33,7 @@ import {
   Store,
   Ticket,
   UserPlus,
+  Users,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
@@ -39,7 +41,8 @@ import { api } from "@/lib/client";
 import type { Conversation, NotificationDTO } from "@/lib/types";
 import { Avatar } from "./ui/avatar";
 import { CitySelector } from "./discovery/shell-widgets";
-import { NOTIFICATION_ICONS, isDating, notificationText } from "./pages/notifications-page";
+import { NoticeFace } from "./notifications/notice-face";
+import { isDating, notificationText } from "./pages/notifications-page";
 import { timeAgo } from "./pages/time";
 
 /** One round top-bar button with its panel. Closes on a click outside, on Escape (focus returns) and on any link. */
@@ -110,34 +113,38 @@ function TopPopover({
 type Row = { label: string; href: string; icon: LucideIcon; hint?: string };
 const MENU_GROUPS: { title: string; rows: Row[] }[] = [
   {
-    title: "Find things to do",
+    title: "People",
     rows: [
-      { label: "What's on", href: "/discover", icon: Compass, hint: "Events, places and nightlife near you" },
-      { label: "Events", href: "/events", icon: CalendarDays, hint: "Concerts, parties, workshops and more" },
+      { label: "Meet people", href: "/people", icon: Users, hint: "Every way to find your people" },
+      { label: "Dating", href: "/dating/discover", icon: Heart, hint: "Optional, 18+ only" },
       { label: "Go together", href: "/go-together", icon: Handshake, hint: "Find people to go out with" },
+      { label: "Communities", href: "/communities", icon: UsersRound, hint: "Groups with posts, events and a chat" },
+      { label: "Your groups", href: "/groups", icon: MessagesSquare },
+      { label: "Networking", href: "/networking", icon: BriefcaseBusiness },
+      { label: "Invite friends", href: "/invite", icon: UserPlus },
+    ],
+  },
+  {
+    title: "Events",
+    rows: [
+      { label: "All events", href: "/events", icon: CalendarDays, hint: "Concerts, parties, workshops and more" },
+      { label: "What's on", href: "/discover", icon: Compass, hint: "Events, places and nightlife near you" },
+      { label: "From around the web", href: "/discover/web", icon: Globe2, hint: "What other sites say about going out" },
+      { label: "Your events", href: "/events/tickets", icon: Ticket },
+      { label: "Calendar", href: "/events/calendar", icon: CalendarRange },
+      { label: "Saved", href: "/saved", icon: Bookmark },
       { label: "Nightlife", href: "/nightlife", icon: Music2, hint: "Clubs, bars and late events" },
-      { label: "Places", href: "/venues", icon: MapPin, hint: "Venues on a map" },
       { label: "Clubs and bars", href: "/nightlife/clubs", icon: Martini },
+      { label: "Places map", href: "/venues", icon: MapPin, hint: "Venues on a map" },
       { label: "Cities", href: "/cities", icon: Globe2, hint: "Pick any city worldwide" },
     ],
   },
   {
-    title: "Your plans",
+    title: "Creators",
     rows: [
-      { label: "Your tickets", href: "/events/tickets", icon: Ticket },
-      { label: "Your calendar", href: "/events/calendar", icon: CalendarRange },
-      { label: "Saved", href: "/saved", icon: Bookmark },
-    ],
-  },
-  {
-    title: "People",
-    rows: [
-      { label: "Communities", href: "/communities", icon: UsersRound },
-      { label: "Networking", href: "/networking", icon: BriefcaseBusiness },
-      { label: "Dating", href: "/dating/discover", icon: Heart },
-      { label: "Creators", href: "/explore", icon: Star },
+      { label: "Discover creators", href: "/explore", icon: Star },
       { label: "Videos", href: "/videos", icon: Clapperboard },
-      { label: "Invite friends", href: "/invite", icon: UserPlus },
+      { label: "Your subscriptions", href: "/subscriptions", icon: Sparkles },
     ],
   },
   {
@@ -148,6 +155,12 @@ const MENU_GROUPS: { title: string; rows: Row[] }[] = [
       { label: "Search", href: "/discover/search", icon: Search },
     ],
   },
+];
+/** The Inbox holds every way to talk; the doors stay on top of the recent conversations. */
+const INBOX_DOORS: { label: string; href: string; icon: LucideIcon; tone: string }[] = [
+  { label: "Messages", href: "/messages", icon: MessageCircle, tone: "pink" },
+  { label: "Group chats", href: "/chats", icon: MessagesSquare, tone: "violet" },
+  { label: "Dating chats", href: "/dating/messages", icon: Heart, tone: "orange" },
 ];
 
 /** The Create list: the same choices as the phone's "+" button, plus importing many events. */
@@ -179,7 +192,7 @@ function RowLink({ r }: { r: Row }) {
   );
 }
 
-export function MenuPopover({ isCreator }: { isCreator: boolean }) {
+export function MenuPopover() {
   return (
     <TopPopover label="Menu" icon={<LayoutGrid size={20} aria-hidden="true" />} wide>
       {() => (
@@ -188,6 +201,13 @@ export function MenuPopover({ isCreator }: { isCreator: boolean }) {
             <h2 className="mdp-pop__title">Menu</h2>
             <CitySelector />
           </div>
+          <Link className="mdp-pop__everything" href="/everything">
+            <LayoutGrid size={18} aria-hidden="true" />
+            <span>
+              <strong>Explore everything</strong>
+              <small>Every feature in one place, with a short note on what it does</small>
+            </span>
+          </Link>
           <div className="mdp-pop__grid">
             <div className="mdp-pop__card">
               {MENU_GROUPS.map((g) => (
@@ -251,8 +271,19 @@ function MessagesPanel() {
   return (
     <>
       <div className="mdp-pop__head">
-        <h2 className="mdp-pop__title">Messages</h2>
+        <h2 className="mdp-pop__title">Inbox</h2>
       </div>
+      <nav className="mdp-doors" aria-label="Inbox">
+        {INBOX_DOORS.map((d) => (
+          <Link key={d.href} href={d.href} data-tone={d.tone}>
+            <span aria-hidden="true">
+              <d.icon size={24} />
+            </span>
+            {d.label}
+          </Link>
+        ))}
+      </nav>
+      <h3 className="mdp-pop__label">Recent messages</h3>
       <PanelState rows={rows} retry="/messages" empty="No messages yet. Say hello from someone's profile or an outing." />
       {rows && rows.length > 0 && (
         <ul className="mdp-pop__list">
@@ -277,7 +308,7 @@ function MessagesPanel() {
         </ul>
       )}
       <Link className="mdp-pop__all" href="/messages">
-        See all in Inbox
+        See all messages
       </Link>
     </>
   );
@@ -303,8 +334,6 @@ function NotificationsPanel() {
       {shown.length > 0 && (
         <ul className="mdp-pop__list">
           {shown.map((n) => {
-            const kind = NOTIFICATION_ICONS[n.type] ?? { icon: Bell, tone: "brand" };
-            const Icon = kind.icon;
             return (
               <li key={n.id}>
                 <Link
@@ -314,9 +343,7 @@ function NotificationsPanel() {
                     if (!n.readAt) api("notifications/read", { id: n.id }).catch(() => {});
                   }}
                 >
-                  <span className={"mdp-pop__type ntf-tone-" + kind.tone} aria-hidden="true">
-                    <Icon size={24} />
-                  </span>
+                  <NoticeFace type={n.type} image={n.image} size={52} />
                   <span className="mdp-pop__text">
                     <span>
                       {isDating(n) && <span className="ntf-tag">Dating</span>}

@@ -25,5 +25,5 @@ it("never sets text under 12 px anywhere in the app's CSS", () => {
   const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(".css")) files.push(p); } };
   walk("src");
   for (const f of files) expect(readFileSync(f, "utf8"), f).not.toMatch(/font-size:\s*(?:[0-9]|1[01])px/);
-  expect(readFileSync("src/app/tokens.css", "utf8")).toContain("--fs-xs: 12px;");
+  expect(Number(readFileSync("src/app/tokens.css", "utf8").match(/--fs-xs: (\d+)px;/)![1])).toBeGreaterThanOrEqual(12);
 });

@@ -41,14 +41,26 @@ const prefsOf = (me: Account): Prefs => ({
 
 /** Profile, notification and privacy fields. One `settings` payload as before; a save bar appears when something changed. */
 function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked: ReactNode }) {
-  const saved = prefsOf(me);
+  // What the server has: starts from the account and moves on after each save, so typed text survives a photo save.
+  const [saved, setSaved] = useState<Prefs>(() => prefsOf(me));
   const [v, setV] = useState<Prefs>(saved);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const toast = useToast();
   const dirty = (Object.keys(saved) as (keyof Prefs)[]).some((k) => saved[k] !== v[k]);
   const set = <K extends keyof Prefs>(k: K, x: Prefs[K]) => setV((p) => ({ ...p, [k]: x }));
+  /** The photo is saved the moment it is picked or removed; other unsaved fields stay as typed. */
+  const savePhoto = async (avatarId: string | null) => {
+    setPhotoBusy(true);
+    const r = await act("settings", { ...saved, avatarId });
+    setPhotoBusy(false);
+    if (!r) return setError("Your photo wasn't saved. Try again.");
+    setSaved((p) => ({ ...p, avatarId }));
+    set("avatarId", avatarId);
+    toast(avatarId ? "Photo saved. People see it next to your name." : "Photo removed", "success");
+  };
   return (
     <form
       className="set-form"
@@ -56,9 +68,14 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
         e.preventDefault();
         setBusy(true);
         setError("");
-        const r = await act("settings", { ...v, name: v.name.trim(), username: v.username.trim() });
+        const next = { ...v, name: v.name.trim(), username: v.username.trim() };
+        const r = await act("settings", next);
         setBusy(false);
-        if (r) toast("Settings saved", "success");
+        if (r) {
+          setSaved(next);
+          setV(next);
+          toast("Settings saved", "success");
+        }
         else setError("Your changes weren't saved. See the message at the top of the page, then try again.");
       }}
     >
@@ -72,12 +89,12 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
           <div className="set-avatar__actions">
             <label className={"ui-btn ui-btn--secondary set-file" + (uploading ? " is-loading" : "")}>
               <Camera size={18} aria-hidden="true" />
-              {uploading ? "Uploading…" : v.avatarId ? "Change photo" : "Add photo"}
+              {uploading || photoBusy ? "Saving photo…" : v.avatarId ? "Change photo" : "Add photo"}
               <input
                 type="file"
                 name="avatar"
                 accept="image/jpeg,image/png,image/webp"
-                disabled={uploading}
+                disabled={uploading || photoBusy}
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
@@ -85,7 +102,7 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
                   setUploading(true);
                   setError("");
                   try {
-                    set("avatarId", await upload(file, "avatar"));
+                    await savePhoto(await upload(file, "avatar"));
                   } catch (err) {
                     setError((err as Error).message || "Upload failed. Try a JPEG, PNG or WebP image.");
                   } finally {
@@ -95,11 +112,11 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
               />
             </label>
             {v.avatarId && (
-              <Button variant="ghost" size="sm" onClick={() => set("avatarId", null)}>
+              <Button variant="ghost" size="sm" loading={photoBusy} onClick={() => savePhoto(null)}>
                 Remove photo
               </Button>
             )}
-            <small className="acc-hint">JPEG, PNG or WebP. Saved when you press Save changes.</small>
+            <small className="acc-hint">JPEG, PNG or WebP. Saved as soon as you pick it.</small>
           </div>
         </div>
         <div className="set-grid">
@@ -168,7 +185,7 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
             Discard
           </Button>
         )}
-        <Button type="submit" variant="primary" loading={busy} disabled={!dirty || uploading}>
+        <Button type="submit" variant="primary" loading={busy} disabled={!dirty || uploading || photoBusy}>
           Save changes
         </Button>
       </div>
@@ -258,12 +275,9 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
   const [resent, setResent] = useState(false);
   return (
     <>
-      <PageHead icon={<Settings size={24} />} title="Settings" sub={"Signed in as " + me.email} />
+      <PageHead icon={<Settings size={24} />} art={null} title="Settings" sub={"Signed in as " + me.email} />
       <div className="set-main">
-        <Section id="appeals" title="Report decisions" hint="Your 50 most recent report decisions. A person looks at every appeal, and a second moderator where there is one.">
-          <Appeals key={me.id} />
-        </Section>
-        <PreferencesForm key={JSON.stringify(prefsOf(me))} me={me} act={act} blocked={<BlockedPeople />} />
+        <PreferencesForm key={me.id} me={me} act={act} blocked={<BlockedPeople />} />
         <Section
           id="appearance"
           title="Appearance"
@@ -313,6 +327,9 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
               We sent a new verification link to {me.email}. It works once.
             </p>
           )}
+        </Section>
+        <Section id="appeals" title="Report decisions" hint="Your 50 most recent report decisions. A person looks at every appeal, and a second moderator where there is one.">
+          <Appeals key={me.id} />
         </Section>
         <Section id="billing" title="Subscriptions" hint="Manage each subscription on its page.">
           <ul className="set-links">

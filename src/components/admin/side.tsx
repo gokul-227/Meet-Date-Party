@@ -5,7 +5,7 @@ import Link from "next/link";
 import { canOpen } from "@/lib/admin/screens";
 import { useSyncExternalStore } from "react";
 import { Activity, BarChart3, CalendarDays, Compass, Database, ShieldAlert, Users } from "lucide-react";
-import { CompactEmpty, Status, usePerms, useAdmin, when, words } from "./kit";
+import { CompactEmpty, Status, actionWords, usePerms, useAdmin, when } from "./kit";
 
 /** Modules with compact tables. Wide tables keep the full width. */
 export const SIDE_MODULES = new Set([
@@ -127,7 +127,7 @@ function RecentActions() {
         <ul>
           {actions.data.rows.slice(0, 6).map((a) => (
             <li key={a.id} className="adm-side__event">
-              <strong>{words(a.action)}</strong>
+              <strong>{actionWords(a.action)}</strong>
               <small>
                 {a.actor ? `@${a.actor.username}` : "system"} · {when(a.createdAt)}
               </small>

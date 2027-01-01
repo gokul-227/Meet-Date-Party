@@ -4,6 +4,9 @@ import { routeHeading } from "@/lib/route-heading";
 import { FooterUpdates } from "@/components/footer-updates";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { HomeForYou } from "@/components/onboarding/home-for-you";
+import { HomeHero } from "@/components/onboarding/home-hero";
+import { FirstSteps } from "@/components/everything/first-steps";
+import "@/components/everything/everything.css";
 import { useEffect, useEffectEvent, useState } from "react";
 import Link from "next/link";
 import { LEGAL_LINKS } from "@/lib/legal";
@@ -11,13 +14,14 @@ import { SocialShell } from "./social-shell";
 import { MediaAttachment } from "./media-attachment";
 import { api as request } from "@/lib/client";
 import { oauthErrorMessage } from "@/lib/auth-messages";
-import { Composer } from "./workspace-forms";
+import { PostComposer } from "./posting/post-composer";
 import { useRouter } from "next/navigation";
 import { CreatorsPage } from "./pages/creators-page";
 import { NotificationsPage } from "./pages/notifications-page";
 import { MessagesPage } from "./pages/messages-page";
 import { ProfilePage } from "./pages/profile-page";
-import { BookmarksPage } from "./pages/bookmarks-page";
+import { SuggestedCreators } from "./suggestions";
+import { SavedHeader } from "./pages/bookmarks-page";
 import { ReportPostDialog } from "./pages/report-post-dialog";
 import { timeAgo } from "./pages/time";
 import { AuthPanel, AUTH_ROUTES } from "./account/auth";
@@ -48,7 +52,6 @@ import {
   type MenuItem,
 } from "./ui";
 import {
-  Bookmark,
   Lock,
   Flag,
   Pencil,
@@ -91,6 +94,7 @@ const withAdult = (path: string) =>
 /** What the page says after an action. Empty: the page already shows the result (a toast or the changed button). */
 const ACT_NOTICES: Record<string, string> = {
   settings: "",
+  "notifications/read": "",
   follow: "",
   conversations: "",
   "subscriptions/checkout": "",
@@ -127,6 +131,7 @@ export default function Experience({
   const confirm = useConfirm();
   const toast = useToast();
   const [reporting, setReporting] = useState<Post | null>(null);
+  const [lead, setLead] = useState<string>(); // the event in Home's large picture, not repeated below it
   const [commentBusy, setCommentBusy] = useState("");
   useEffect(() => {
     if (route === "/home" && me?.settings?.measureReturns) {
@@ -161,7 +166,8 @@ export default function Experience({
       // CODE-009: only the creator directory pages use the creator list.
       if (["/creators", "/explore"].includes(route)) setCreators(await api<Creator[]>("creators"));
       if (route === "/creator/settings" && u?.role === "SUBSCRIBER") return;
-      if (route.startsWith("/creator/posts"))
+      if (route === "/creator/posts/new") return; // Writing a post needs nothing but the member.
+      if (route === "/creator/posts")
         setData({ feed: await api<Page<Post>>(withAdult("feed?mine=true")) });
       else if (route === "/messages" || route === "/creator/messages")
         setData({ conversations: await api<Conversation[]>("conversations") });
@@ -335,11 +341,11 @@ export default function Experience({
     <Card>
       <EmptyState
         art={route === "/bookmarks" ? "saved" : "post"}
-        title={route === "/creator/posts" ? "No posts yet" : route === "/bookmarks" ? "Nothing saved yet" : "No posts in your feed yet"}
-        action={route === "/creator/posts" ? { label: "Create post", href: "/creator/posts/new" } : route === "/bookmarks" ? { label: "Browse events", href: "/events" } : { label: "Join a community", href: "/communities" }}
+        title={route === "/creator/posts" ? "No posts yet" : route === "/bookmarks" ? "No saved posts yet" : "No posts in your feed yet"}
+        action={route === "/creator/posts" ? { label: "Create post", href: "/creator/posts/new" } : route === "/bookmarks" ? { label: "Browse feed", href: "/feed" } : { label: "Join a community", href: "/communities" }}
       >
         {route === "/creator/posts" ? "Your posts will appear here." : route === "/bookmarks"
-          ? "Save posts to find them here later, or browse what's on this week."
+          ? "Tap the bookmark beside a post to save it here."
           : "Join a community in your city to see posts here. Meanwhile, check what's happening near you above."}
       </EmptyState>
     </Card>
@@ -358,11 +364,6 @@ export default function Experience({
           }
         };
         const menu: MenuItem[] = [
-          {
-            label: p.bookmarked ? "Remove from saved" : "Save post",
-            icon: <Bookmark size={18} />,
-            onSelect: () => toggleSave(p),
-          },
           {
             label: "Report post",
             icon: <Flag size={18} />,
@@ -401,6 +402,9 @@ export default function Experience({
         return (
           <FeedPost
             key={p.id}
+            postId={p.id}
+            saved={p.bookmarked}
+            onSave={me ? () => toggleSave(p) : undefined}
             author={p.author}
             authorHref={p.author.hasPage ? "/" + p.author.username : undefined}
             meta={
@@ -458,28 +462,13 @@ export default function Experience({
             onComment={loadComments}
             // Only creators have a public page to link to.
             onShare={p.author.hasPage ? async () => {
-              const r = await shareLink("/" + p.author.username + "/posts", p.author.name);
+              const r = await shareLink("/" + p.author.username + "/posts#post-" + p.id, p.author.name);
               if (r === "copied") toast("Link copied to clipboard.", "success");
             } : undefined}
             menu={me ? menu : undefined}
           >
             {comments[p.id] && (
               <section aria-label="Comments">
-                {comments[p.id].length === 0 && <small>No comments yet. Be the first.</small>}
-                {comments[p.id].map((c) => (
-                  <div className="post-comment" key={c.id}>
-                    <UIAvatar user={c.author} size={32} />
-                    <div>
-                      <div className="post-comment__bubble">
-                        {c.author.hasPage ? <Link href={"/" + c.author.username}>{c.author.name}</Link> : <b>{c.author.name}</b>}
-                        {c.body}
-                      </div>
-                      <time className="post-comment__time" dateTime={String(c.createdAt)}>
-                        {timeAgo(c.createdAt)}
-                      </time>
-                    </div>
-                  </div>
-                ))}
                 {me && (
                   <form
                     className="post-comment-form"
@@ -506,6 +495,52 @@ export default function Experience({
                     <Button type="submit" variant="ghost" size="sm" aria-label="Post comment" loading={commentBusy === p.id} icon={<SendHorizontal size={18} />} />
                   </form>
                 )}
+                {comments[p.id].length === 0 && <small>No comments yet. Be the first.</small>}
+                {comments[p.id].map((c) => (
+                  <div className="post-comment" key={c.id}>
+                    <UIAvatar user={c.author} size={32} />
+                    <div>
+                      <div className="post-comment__bubble">
+                        {c.author.hasPage ? <Link href={"/" + c.author.username}>{c.author.name}</Link> : <b>{c.author.name}</b>}
+                        {c.body}
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>
+                      <time className="post-comment__time" dateTime={String(c.createdAt)}>
+                        {timeAgo(c.createdAt)}
+                      </time>
+                      {me && me.id !== c.author.id && (
+                        <Button variant="ghost" size="sm" onClick={(event) => {
+                          const input = event.currentTarget.closest("section")?.querySelector<HTMLInputElement>("input[name=comment]");
+                          if (!input) return;
+                          const prefix = "@" + c.author.username + " ";
+                          if (!input.value.startsWith(prefix) && prefix.length + input.value.length <= input.maxLength)
+                            input.value = prefix + input.value;
+                          input.focus();
+                          input.scrollIntoView({ block: "center" });
+                        }}>Reply</Button>
+                      )}
+                      {me?.id === c.author.id && (
+                        <Button variant="ghost" size="sm" onClick={async () => {
+                          if (!(await confirm({
+                            title: "Delete your comment?",
+                            message: "This removes it for everyone and cannot be undone.",
+                            confirmLabel: "Delete comment",
+                            danger: true,
+                          }))) return;
+                          try {
+                            const result = await api<{ removed: boolean }>(withAdult("posts/" + p.id + "/comments/" + c.id + "/delete"), {});
+                            patchPost(p.id, (x) => ({ ...x, commentCount: Math.max(0, x.commentCount - 1) }));
+                            await loadComments();
+                            toast(result.removed ? "Comment deleted." : "Comment already removed.", "success");
+                          } catch (error) {
+                            toast((error as Error).message, "error");
+                          }
+                        }}>Delete</Button>
+                      )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </section>
             )}
           </FeedPost>
@@ -648,7 +683,7 @@ export default function Experience({
       )}
       {(route === "/creator" || route.startsWith("/creator/")) && <StudioHead route={route} creator={isCreator} />}
       {(route === "/explore" || route === "/creators") && (!error || creators.length > 0) && (
-        <CreatorsPage creators={creators} loading={busy} explore={route === "/explore"} />
+        <CreatorsPage creators={creators} loading={busy} />
       )}
       {busy && !["/home", "/feed", "/bookmarks"].includes(route) && !accountPage && !redesigned && (
         <div role="status" aria-label="Loading">
@@ -665,6 +700,7 @@ export default function Experience({
       {["/home", "/feed"].includes(route) && me && (
         <>
           <h1 className="sr-only">{route === "/home" ? "Home" : "Feed"}</h1>
+          {route === "/home" && <HomeHero onPick={setLead} />}
           <PostPrompt
             id="composer"
             user={me}
@@ -683,9 +719,10 @@ export default function Experience({
               { label: "Go together", icon: <Handshake size={24} />, color: "var(--brand-text)", href: "/go-together/new" },
             ]}
           />
-          {/* Home order as agreed: composer, then the stories row, then what is on. */}
+          {/* Home order as agreed: what matters now, composer, first steps, the stories row, then what is on. */}
+          {route === "/home" && <FirstSteps />}
           {route === "/home" && <HomeStories />}
-          {route === "/home" && <HomeForYou />}
+          {route === "/home" && <HomeForYou skip={lead} />}
           {route === "/home" && <HomeExtras stories={false} communities={false} />}
           {route === "/home" && <WebPostsBlock signedIn limit={4} />}
           {route === "/feed" && (
@@ -701,7 +738,7 @@ export default function Experience({
       )}
       {["/home", "/feed", "/creator/posts"].includes(route) && busy && !postsPage && <PostSkeleton count={2} />}
       {["/home", "/feed", "/creator/posts"].includes(route) && !busy && postsPage && postsPage.items.length === 0 && emptyFeed}
-      {route === "/creator/posts/new" && <Composer act={act} creator={isCreator} />}
+      {route === "/creator/posts/new" && me && <PostComposer me={me} creator={isCreator} />}
       {creator ? (
         <ProfilePage creator={creator} me={me} route={route} busy={busy} act={act}>
           {!busy && postsPage?.items.length === 0 && (
@@ -714,17 +751,36 @@ export default function Experience({
           {feed}
         </ProfilePage>
       ) : route === "/bookmarks" ? (
-        <BookmarksPage count={postsPage?.items.length}>
+        <div className="mdp-fill">
+          <SavedHeader active="posts" counts={{ posts: postsPage?.items.length ?? 0 }} />
           {busy && !postsPage && <PostSkeleton count={2} />}
           {!busy && postsPage?.items.length === 0 && emptyFeed}
-          {feed}
-        </BookmarksPage>
+          <div className="saved-reading">
+            {!!postsPage?.items.length && <div className="saved-stream">{feed}</div>}
+            {postsPage && postsPage.items.length < 2 && (
+              <aside className="saved-stream">
+                {!!postsPage.items.length && <Link className="saved-more" href="/feed">Find more posts to save →</Link>}
+                <SuggestedCreators />
+              </aside>
+            )}
+          </div>
+        </div>
       ) : (
         feed
       )}
-      {editing && (
+      {editing && me && (
         <Modal open onClose={() => setEditing(null)} title="Edit post">
-          <Composer key={editing.id} act={act} initial={editing} creator={isCreator} />
+          <PostComposer
+            key={editing.id}
+            me={me}
+            initial={editing}
+            creator={isCreator}
+            onDone={() => {
+              setEditing(null);
+              toast("Your changes are live.", "success");
+              void load();
+            }}
+          />
         </Modal>
       )}
       {route === "/settings" && me && <SettingsPage me={me} act={act} setError={setError} />}

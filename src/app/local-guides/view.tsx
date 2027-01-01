@@ -1,5 +1,7 @@
 // The city guides in French, German and Spanish (src/lib/things-to-do-local.ts). Everything on a page comes from the
 // listings, as on the English pages (src/app/things-to-do/landing.tsx), which also load the events.
+import { HeadArt } from "@/components/artwork/head-art";
+import { SkylineArt } from "@/components/artwork/scenes";
 import Link from "@/app/things-to-do/guide-link";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -135,7 +137,7 @@ export async function LocalGuide({ lang, params }: { lang: Lang; params: LocalPa
     ],
   };
   return (
-    <div lang={lang}>
+    <div className="ttd-local" lang={lang}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <nav className="ttd-crumbs" aria-label={text.breadcrumb}>
         <ol>
@@ -164,7 +166,7 @@ export async function LocalGuide({ lang, params }: { lang: Lang; params: LocalPa
           </Link>
         ))}
       </nav>
-      <JoinCard />
+      <JoinCard text={text.join} />
       {groups.map((s) => (
         <section key={s.id} className="ttd-section" aria-labelledby={`ttd-${s.id}`}>
           <h2 id={`ttd-${s.id}`}>{sectionTitle(s)} <span className="ttd-count">{s.events.length}</span></h2>
@@ -232,7 +234,7 @@ export async function LocalHub({ lang }: { lang: Lang }) {
   const text = TEXT[lang];
   const cities = await hubCities(lang);
   return (
-    <div lang={lang}>
+    <div className="ttd-local" lang={lang}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", ...breadcrumbJsonLd([[text.hub, text.base]]) }) }} />
       <header className="ttd-head ttd-banner">
         <div className="ttd-banner__copy">
@@ -240,12 +242,14 @@ export async function LocalHub({ lang }: { lang: Lang }) {
           <p className="ttd-intro">{cities.length ? text.hubIntro : text.empty}</p>
           <p><Link href="/things-to-do" hrefLang="en">{text.english}</Link></p>
         </div>
+        <HeadArt name="city" priority />
       </header>
-      <JoinCard />
+      <JoinCard text={text.join} />
       <ul className="ttd-cities">
-        {cities.slice(0, 24).map((c) => (
+        {cities.slice(0, 24).map((c, i) => (
           <li key={c.slug}>
             <Card>
+              <span className="pk-sky"><SkylineArt seed={c.slug} tone={i} /></span>
               <div className="ttd-city">
                 <h2><Link href={localHref(lang, c.slug)}>{localName(lang, c.name)}</Link></h2>
                 <p className="ttd-muted">{c.week.toLocaleString(text.locale)} {text.events[1]} · {text.week}</p>

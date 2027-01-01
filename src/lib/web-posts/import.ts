@@ -148,6 +148,7 @@ export async function storePosts(feed: Pick<FeedRow, "id" | "topics" | "requireT
   const reasons: Record<string, number> = {};
   const kept: { hash: string; p: ParsedPost; topics: string[] }[] = [];
   const perAuthor = new Map<string, number>();
+  const said = new Set<string>();
   for (const p of items) {
     if (p.publishedAt < cutoff || p.publishedAt > new Date(+now + DAY)) {
       reasons.old = (reasons.old ?? 0) + 1;
@@ -166,6 +167,13 @@ export async function storePosts(feed: Pick<FeedRow, "id" | "topics" | "requireT
       reasons["author-cap"] = (reasons["author-cap"] ?? 0) + 1;
       continue;
     }
+    // The same words by the same author again (a series of pictures, a repost) are one post here.
+    const words = `${who}|${p.title.toLowerCase()}`;
+    if (said.has(words)) {
+      reasons.repeated = (reasons.repeated ?? 0) + 1;
+      continue;
+    }
+    said.add(words);
     kept.push({ hash: urlHash(p.url), p, topics: v.topics });
   }
   for (const { hash, p, topics } of kept) {

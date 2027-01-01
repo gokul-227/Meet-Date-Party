@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PERMISSIONS } from "@/lib/admin/permissions";
 import { CONSOLE_SCREENS } from "@/lib/admin/routes";
-import AdminConsole, { SECTIONS } from "@/components/admin/console";
+import AdminConsole, { Directory, SECTIONS, sectionsFor } from "@/components/admin/console";
 import { Table } from "@/components/admin/kit";
 import { StaffLogin } from "@/components/admin/staff-login";
 
@@ -53,4 +53,38 @@ describe("Staff console layout", () => {
   it("identifies the staff sign-in page", () => {
     expect(renderToStaticMarkup(element(StaffLogin, { next: "/admin" }))).toContain("Meet Date Party Admin");
   });
+});
+
+it("lists permitted screens directly and filters by section or screen name", () => {
+  const render = (filter: string) => renderToStaticMarkup(element(Directory, {
+    sections: sectionsFor(["content.read"]), mod: "duplicates", filter, setFilter: () => {},
+  }));
+  expect(render("")).not.toContain("/admin/staff");
+  expect(render("")).toContain("/admin/comments");
+  expect(render(" imports ")).toContain('/admin/duplicates');
+  expect(render("DUPL")).toContain('aria-current="page"');
+  expect(render("DUPL")).not.toContain("/admin/imports");
+  expect(render("xyz")).toContain("No screens match");
+});
+
+it("tailors first steps to staff access", () => {
+  const render = (permissions: string[]) => renderToStaticMarkup(element(AdminConsole, {
+    route: "/admin", staff: { id: "s1", name: "", avatarId: null, tier: null, permissions },
+  }));
+  expect(render(["dashboard.read"])).toContain("Dismiss tips");
+  expect(render(["dashboard.read"])).not.toContain("Open the moderation queue");
+  expect(render(["dashboard.read", "reports.read"])).toContain('href="/admin/queue"><span class="adm-steps__n"');
+});
+
+it("offers only searchable records and queue shortcuts the staff member can open", () => {
+  const render = (permissions: string[]) => renderToStaticMarkup(element(AdminConsole, {
+    route: "/admin", staff: { id: "staff", name: "", avatarId: null, tier: null, permissions },
+  }));
+  const limited = render(["dashboard.read"]);
+  expect(limited).not.toContain("Search admin");
+  expect(limited).toContain("Use Explore everything");
+  expect(limited.split("</header>")[0]).not.toContain('href="/admin/queue"');
+  expect(render(["users.read"])).toContain('aria-label="Search admin: People"');
+  expect(render(["content.read"])).toContain('aria-label="Search admin: Posts, Events, Venues"');
+  expect(render(["reports.read"])).toContain('href="/admin/queue"');
 });

@@ -1,29 +1,5 @@
 /* First-run onboarding (/welcome) and the personalised Home blocks. Theme tokens only (light and dark). */
-.ob { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--canvas); color: var(--text-1); }
-.ob-card { width: 100%; max-width: 640px; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 28px; display: grid; gap: 16px; }
-.ob-card h1 { font-size: var(--fs-h1); line-height: 1.2; margin: 0; }
-.ob-step { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
-.ob-progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.ob-progress span { height: 4px; border-radius: 4px; background: var(--surface-3); }
-.ob-progress span.is-on { background: var(--brand); }
-.ob-lede { color: var(--text-2); margin: 8px 0 16px; }
-.ob-muted { color: var(--text-2); font-weight: 400; }
-.ob-picked { display: flex; flex-wrap: wrap; overflow-wrap: anywhere; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 18px; color: var(--brand-text); }
-.ob-picked strong { color: var(--text-1); }
-.ob-search { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: var(--radius-pill, 999px); padding: 10px 14px; margin-bottom: 12px; color: var(--text-2); }
-.ob-search input { flex: 1; border: 0; background: transparent; color: var(--text-1); font: inherit; outline: none; min-width: 0; }
-.ob-search:focus-within { outline: 2px solid var(--brand); }
-.ob-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.ob-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; overflow-wrap: anywhere; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-1); font: inherit; font-weight: 600; cursor: pointer; }
-.ob-chip[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-soft-text); border-color: var(--brand); }
-.ob-opt { display: grid; grid-template-columns: auto auto 1fr; align-items: start; gap: 12px; padding: 14px; border-radius: var(--radius-lg); border: 1px solid var(--border); margin-bottom: 10px; cursor: pointer; }
-.ob-opt input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brand); }
-.ob-opt svg { color: var(--brand-text); }
-.ob-opt span { display: grid; gap: 2px; }
-.ob-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
-.ob-actions__left { display: flex; align-items: center; gap: 8px; }
 .ob-error { color: var(--danger); margin: 0; }
-@media (max-width: 480px) { .ob-card { padding: 20px; } .ob-card h1 { font-size: 22px; } }
 
 /* Personalised Home (HomeForYou) */
 .hfy { display: grid; gap: 16px; }

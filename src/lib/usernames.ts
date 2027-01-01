@@ -7,12 +7,12 @@ export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   "login", "logout", "register", "signup", "signin", "forgot-password", "reset-password", "verify-email", "complete-profile",
   // Discovery pages
   "dating", "discover", "events", "nightlife", "venues", "communities", "organizers", "artists", "cities", "go-together",
-  "outings", "things-to-do", "ideas", "calendar", "embed",
+  "outings", "things-to-do", "ideas", "people", "everything", "calendar", "embed",
   // Information pages
   "about", "terms", "privacy", "safety", "contact", "impressum", "pricing", "help", "support",
   "community-guidelines", "cookies", "accessibility",
   // Technical paths
-  "admin", "api", "og", "covers", "media", "health", "robots", "sitemap", "sitemaps", "manifest", "icon", "favicon", "static", "assets",
+  "admin", "api", "og", "covers", "photos", "fonts", "media", "health", "robots", "sitemap", "sitemaps", "manifest", "icon", "favicon", "static", "assets",
   // Names that would look like the site itself speaking
   "administrator", "moderator", "official", "staff", "system", "security", "meetdateparty", "meet_date_party",
 ]);

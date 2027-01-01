@@ -1,6 +1,7 @@
 "use client";
-import type { ReactNode } from "react";
-import { MessageCircle, MoreHorizontal, Share2, ThumbsUp } from "lucide-react";
+import "./feed-journey.css";
+import { useEffect, useState, type ReactNode } from "react";
+import { Bookmark, MessageCircle, MoreHorizontal, Share2, ThumbsUp } from "lucide-react";
 import { Card, CardHeader } from "./card";
 import { Dropdown, type MenuItem } from "./dropdown";
 import type { AvatarUser } from "./avatar";
@@ -28,6 +29,9 @@ export async function shareLink(url: string, title?: string) {
  * `children` render under the action bar (comments, editors).
  */
 export function FeedPost({
+  postId,
+  onSave,
+  saved,
   author,
   authorHref,
   meta,
@@ -43,6 +47,9 @@ export function FeedPost({
   menu,
   children,
 }: {
+  postId?: string;
+  onSave?: () => void;
+  saved?: boolean;
   author: NonNullable<AvatarUser>;
   authorHref?: string;
   meta?: ReactNode;
@@ -58,15 +65,30 @@ export function FeedPost({
   menu?: MenuItem[];
   children?: ReactNode;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const anchor = postId && "post-" + postId;
+  useEffect(() => {
+    if (anchor && location.hash === "#" + anchor) document.getElementById(anchor)?.scrollIntoView();
+  }, [anchor]);
+  function toggleThread() {
+    if (!expanded) onComment?.();
+    setExpanded(!expanded);
+  }
   const shortText = !!text && text.length < 90 && !media;
   return (
-    <Card as="article" className="ui-post">
+    <Card id={anchor} as="article" className="ui-post">
       <CardHeader
         user={author}
         href={authorHref}
         meta={meta}
         menu={
           menu?.length ? (
+            <div className="feed-tools">
+              {onSave && (
+                <button type="button" className="ui-btn ui-btn--ghost ui-btn--icon" aria-label="Save post" aria-pressed={saved} onClick={onSave}>
+                  <Bookmark size={20} fill={saved ? "currentColor" : "none"} />
+                </button>
+              )}
             <Dropdown
               items={menu}
               trigger={(p) => (
@@ -75,11 +97,12 @@ export function FeedPost({
                 </button>
               )}
             />
+            </div>
           ) : null
         }
       />
       {badges && <div className="ui-post__badges">{badges}</div>}
-      {text ? <p className={cx("ui-post__text", shortText && "ui-post__text--big")}>{text}</p> : <div style={{ height: 12 }} />}
+      {text ? <p className={cx("ui-post__text", shortText && "ui-post__text--big")} data-tone={shortText ? [...text].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 5 : undefined}>{text}</p> : <div style={{ height: 12 }} />}
       {media && <div className="ui-post__media">{media}</div>}
       {(likeCount > 0 || commentCount > 0) && (
         <div className="ui-post__counts">
@@ -97,7 +120,7 @@ export function FeedPost({
             )}
           </span>
           {commentCount > 0 && (
-            <button type="button" onClick={onComment}>
+            <button type="button" aria-expanded={expanded} onClick={toggleThread}>
               {n(commentCount)} {commentCount === 1 ? "comment" : "comments"}
             </button>
           )}
@@ -107,7 +130,7 @@ export function FeedPost({
         <button type="button" className="ui-post__action" aria-pressed={liked} onClick={onLike}>
           <ThumbsUp size={20} fill={liked ? "currentColor" : "none"} aria-hidden="true" /> Like
         </button>
-        <button type="button" className="ui-post__action" onClick={onComment}>
+        <button type="button" className="ui-post__action" aria-expanded={expanded} onClick={toggleThread}>
           <MessageCircle size={20} aria-hidden="true" /> Comment
         </button>
         {onShare && (
@@ -116,7 +139,7 @@ export function FeedPost({
           </button>
         )}
       </div>
-      {children && <div className="ui-post__extra">{children}</div>}
+      {children && <div hidden={!expanded} className="ui-post__extra">{children}</div>}
     </Card>
   );
 }

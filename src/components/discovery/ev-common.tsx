@@ -5,6 +5,7 @@ import { usePrefetched } from "./prefetch";
 import { RemoteImg } from "@/components/remote-img";
 import { eventCover, venueCover } from "@/lib/media/covers";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { EmptyArtName } from "@/components/artwork/empty-art";
 import { Star, ShieldAlert, Handshake } from "lucide-react";
 import { ShareButton } from "@/components/share/share-button";
@@ -118,11 +119,13 @@ export function useAdultPref(signedIn: boolean) {
 }
 
 export function AdultToggle({ signedIn, on, set }: { signedIn: boolean; on: boolean; set: (v: boolean) => void }) {
+  const path = usePathname();
   if (!signedIn)
     return (
-      <button className="mdp-chip" disabled title="Sign in to show 18+ listings">
-        18+ (sign in to enable)
-      </button>
+      // A link, not a dead button: 18+ listings need an account, so this leads to sign-in and back.
+      <a className="mdp-chip" href={`/login?next=${encodeURIComponent(path || "/events")}`}>
+        <ShieldAlert size={14} aria-hidden /> Log in to show 18+
+      </a>
     );
   return (
     <button className="mdp-chip" aria-pressed={on} onClick={() => set(!on)}>
@@ -220,9 +223,11 @@ export function EventCard({ e, adult, signedIn }: { e: EventCardT; adult?: boole
           {e.status === "PENDING_REVIEW" && <span className="mdp-badge">In review</span>}
           {e.visibility !== "PUBLIC" && <span className="mdp-badge">{e.visibility === "PRIVATE" ? "Private" : "Unlisted"}</span>}
           {e.myRsvp && ["WAITLIST", "PENDING_APPROVAL"].includes(e.myRsvp) && <span className="mdp-badge ev-mine">{rsvpLabel(e.myRsvp)}</span>}
-          <span className="mdp-badge" title={e.source.label}>
-            {e.source.kind === "user" ? "User-submitted" : "Imported"}
-          </span>
+          {e.source.kind !== "user" && (
+            <span className="mdp-badge" title={e.source.label}>
+              Imported
+            </span>
+          )}
         </span>
       </div>
       <div className="ev-card__actions">
@@ -239,36 +244,31 @@ export function EventCard({ e, adult, signedIn }: { e: EventCardT; adult?: boole
 export const rsvpLabel = (s: string) =>
   ({ GOING: "Going", INTERESTED: "Interested", WAITLIST: "Waitlisted", PENDING_APPROVAL: "Awaiting approval", DECLINED: "Declined", CANCELED: "Canceled" })[s] ?? s;
 
+type Feedback = { ok?: string; err?: string; link?: { href: string; label: string } };
+/** What the event page says after an RSVP, and where the person finds it again. */
+export function rsvpFeedback(status: string | null): Feedback {
+  const plans = { href: "/events/tickets", label: "Open Your events" };
+  if (status === "GOING") return { ok: "You're going. Your entry code is in Your events.", link: plans };
+  if (status === "INTERESTED") return { ok: "Saved as Interested. You'll find it in Your events.", link: plans };
+  if (!status) return { ok: "Your RSVP was removed." };
+  return { ok: `Saved: ${rsvpLabel(status)}.`, link: plans };
+}
+
 export function VenueCard({ v, selected, onSelect, href }: { v: VenueItemT; selected?: boolean; onSelect?: () => void; href?: string }) {
   return (
-    <article className={"vn-card" + (selected ? " vn-selected" : "")} onMouseEnter={onSelect}>
-      <div className="vn-thumb">
-        <RemoteImg src={venueCover(v).src} width={80} height={80} sizes="80px" />
-      </div>
-      <div className="vn-card-body">
-        <Link href={href ?? `/venues/${v.slug}`}>
-          <strong>{v.name}</strong>
-        </Link>
-        <span className="mdp-muted">
-          {venueCategoryLabel(v.category)}
-          {v.priceLevel ? ` · ${"€".repeat(v.priceLevel)}` : ""}
-          {v.neighborhood ? ` · ${v.neighborhood}` : ""}
-          {v.distanceKm != null ? ` · ${v.distanceKm} km` : ""}
+    <Link className={"goj-plan vn-card" + (selected ? " vn-selected" : "")} href={href ?? `/venues/${v.slug}`} onMouseEnter={onSelect} onFocus={onSelect}>
+      <RemoteImg src={venueCover(v).src} fill sizes="(max-width: 600px) 100vw, 400px" />
+      {v.openNow !== null && <em className={v.openNow ? "vn-is-open" : undefined}>{v.openNow ? "Open now" : "Closed now"}</em>}
+      <strong>{v.name}</strong>
+      <span>
+        {[venueCategoryLabel(v.category), v.priceLevel ? "€".repeat(v.priceLevel) : "", v.neighborhood, v.distanceKm != null ? `${v.distanceKm} km` : "", v.adultOnly ? "18+" : ""].filter(Boolean).join(", ")}
+      </span>
+      {v.ratingCount > 0 && (
+        <span className="vn-rate">
+          <Star size={16} aria-hidden className="vn-star" /> {v.ratingAvg.toFixed(1)} ({v.ratingCount})
         </span>
-        <span className="ev-line">
-          {v.ratingCount > 0 ? (
-            <>
-              <Star size={14} aria-hidden className="vn-star" /> {v.ratingAvg.toFixed(1)} <span className="mdp-muted">({v.ratingCount})</span>
-            </>
-          ) : (
-            <span className="mdp-muted">No reviews yet</span>
-          )}
-          <OpenBadge open={v.openNow} />
-          {v.adultOnly && <span className="mdp-badge mdp-adult">18+</span>}
-        </span>
-        {v.address && <address className="mdp-muted">{v.address}</address>}
-      </div>
-    </article>
+      )}
+    </Link>
   );
 }
 
@@ -350,7 +350,7 @@ export function QrCode({ text, size = 220, label }: { text: string; size?: numbe
 }
 
 /** Small form status line. */
-export function Status({ msg }: { msg: { ok?: string; err?: string } }) {
+export function Status({ msg }: { msg: Feedback }) {
   if (msg.err)
     return (
       <p className="mdp-error" role="alert">
@@ -361,6 +361,12 @@ export function Status({ msg }: { msg: { ok?: string; err?: string } }) {
     return (
       <p className="ev-ok" role="status">
         {msg.ok}
+        {msg.link && (
+          <>
+            {" "}
+            <Link href={msg.link.href}>{msg.link.label}</Link>
+          </>
+        )}
       </p>
     );
   return null;

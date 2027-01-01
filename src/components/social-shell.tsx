@@ -1,6 +1,7 @@
 "use client";
 // App shell (see docs/design/REDESIGN.md): fixed 56px top bar, left shortcut sidebar, centre column, right rail,
 // and a bottom tab bar on phones. Layout patterns only; brand colours and icons are our own.
+import { consumePendingCelebration } from "@/lib/celebrate";
 import { FooterUpdates } from "@/components/footer-updates";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { SearchBox } from "./ui/search-box";
@@ -34,10 +35,11 @@ import {
   ArrowLeft,
   Moon,
   Tag,
-  Inbox,
   CircleHelp,
   type LucideIcon,
   UserPlus,
+  LayoutGrid,
+  Globe2,
 } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { api } from "@/lib/client";
@@ -117,26 +119,28 @@ export type SocialShellProps = {
 };
 
 type Dest = { label: string; href: string; icon: LucideIcon; match?: string };
-/** Centre tabs in the top bar (flows.md section 4): Home is "what's on" (places, nightlife and cities live under it),
- *  Events holds plans and going together, Inbox holds messages, group chats and notifications. */
+/** Centre tabs in the top bar (owner decision 2027-01-01): Home, People, Events, Creators. Messages, group chats and
+ *  dating chats live in the Inbox behind the message icon, and notifications behind the bell. */
 const TABS: Dest[] = [
-  { label: "Home", href: "/home", icon: Home, match: "/home|/feed|/discover|/venues|/nightlife|/cities" },
-  { label: "Events", href: "/events", icon: CalendarDays, match: "/events|/organizers|/artists|/go-together|/outings|/saved|/bookmarks" },
-  { label: "Dating", href: "/dating/discover", icon: Heart, match: "/dating" },
-  { label: "Communities", href: "/communities", icon: UsersRound, match: "/communities|/groups|/networking" },
-  { label: "Inbox", href: "/messages", icon: Inbox, match: "/messages|/chats|/notifications|/creator/messages" },
+  { label: "Home", href: "/home", icon: Home, match: "/home|/feed|/everything" },
+  { label: "People", href: "/people", icon: Users, match: "/people|/dating|/go-together|/outings|/communities|/groups|/networking|/invite" },
+  { label: "Events", href: "/events", icon: CalendarDays, match: "/events|/organizers|/artists|/discover|/venues|/nightlife|/cities|/saved" },
+  { label: "Creators", href: "/explore", icon: Star, match: "/explore|/creators|/videos|/subscriptions|/bookmarks|/creator" },
 ];
+/** The general list in the left column, in the order of the four places. */
 const MORE: Dest[] = [
-  { label: "What's on", href: "/discover", icon: Compass },
+  { label: "Meet people", href: "/people", icon: Users },
+  { label: "Dating", href: "/dating/discover", icon: Heart },
   { label: "Go together", href: "/go-together", icon: Handshake },
+  { label: "Communities", href: "/communities", icon: UsersRound },
+  { label: "What's on", href: "/discover", icon: Compass },
+  { label: "From around the web", href: "/discover/web", icon: Globe2 },
   { label: "Nightlife", href: "/nightlife", icon: Music2 },
-  { label: "Venues", href: "/venues", icon: MapPin },
+  { label: "Places", href: "/venues", icon: MapPin },
   { label: "Saved", href: "/saved", icon: Bookmark },
-  { label: "Groups", href: "/groups", icon: Users },
-  { label: "Messages", href: "/messages", icon: MessageCircle },
-  { label: "Videos", href: "/videos", icon: Clapperboard },
   { label: "Creators", href: "/explore", icon: Star },
-  { label: "Notifications", href: "/notifications", icon: Bell },
+  { label: "Videos", href: "/videos", icon: Clapperboard },
+  { label: "Explore everything", href: "/everything", icon: LayoutGrid },
   { label: "Settings & privacy", href: "/settings", icon: Settings },
 ];
 const isActive = (route: string, d: Dest) => {
@@ -192,9 +196,9 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
   const countFor = (href: string) =>
     href === "/messages" ? unread.messages : href === "/notifications" ? unread.notifications : 0;
   const isCreator = user?.role === "CREATOR" || user?.role === "ADMIN";
-  const section = moduleFor(route, isCreator);
+  const section = moduleFor(route, isCreator, !!user);
   const mode: ShellLayout =
-    layout ?? (route === "/home" || route === "/feed" ? "feed" : CREATE_ROUTES.includes(route) ? "full" : section ? "module" : RAIL_ROUTES.includes(route) ? "rail" : "wide");
+    layout ?? (route === "/home" || route === "/feed" ? "feed" : CREATE_ROUTES.includes(route) ? "full" : section && section.id !== "inbox" ? "module" : RAIL_ROUTES.includes(route) ? "rail" : "wide");
   const menu = mode === "module" ? section : null;
   // Only a creator profile has a public page; staff without one would land on a 404.
   const hasCreatorPage = user?.creator !== undefined ? !!user.creator : user?.role === "CREATOR";
@@ -211,6 +215,10 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
   }, [searchOpen]);
+  // A job that finished on the previous page (e.g. a new community) gets its burst here, once.
+  useEffect(() => {
+    consumePendingCelebration();
+  }, []);
   useEffect(() => {
     document.body.classList.toggle("mdp-noscroll", drawer);
     return () => document.body.classList.remove("mdp-noscroll");
@@ -240,7 +248,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
     { label: "Dating membership", href: "/dating/plans", icon: Sparkles },
     { label: "Safety center", href: "/dating/safety", icon: ShieldCheck },
   ];
-  const mainList = more ? MORE : MORE.filter((d, index) => index < 5 || isActive(route, d));
+  const mainList = more ? MORE : MORE.filter((d, index) => index < 8 || isActive(route, d));
 
   return (
     <AuthGateProvider signedIn={!!user} pending={!!authPending && !user}>
@@ -293,6 +301,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                   <Icon size={24} strokeWidth={on ? 2.4 : 2} fill={on ? "currentColor" : "none"} fillOpacity={on ? 0.16 : 0} />
                   <Badge n={countFor(d.href)} />
                 </span>
+                <span className="mdp-tab__word" aria-hidden="true">{d.label}</span>
               </Link>
             );
           })}
@@ -306,21 +315,25 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           {/* Computers: the menu grid opens everything plus a Create list; signed-out visitors get it too. */}
           {(user || !authPending) && (
             <span className="mdp-desk-only">
-              <MenuPopover isCreator={isCreator} />
+              <MenuPopover />
             </span>
           )}
           {/* Inbox and alerts only mean something once signed in; guests get Join free / Log in instead. */}
           {user && (
             <>
               <span className="mdp-desk-only">
-                <MessagesPopover label={withCount("Messages", unread.messages)} badge={<Badge n={unread.messages} />} />
+                <MessagesPopover label={withCount("Inbox", unread.messages)} badge={<Badge n={unread.messages} />} />
               </span>
               <span className="mdp-desk-only">
                 <NotificationsPopover label={withCount("Notifications", unread.notifications)} badge={<Badge n={unread.notifications} />} />
               </span>
-              <Link className="mdp-round mdp-badge-host mdp-phone-only" href="/messages" aria-label={withCount("Messages", unread.messages)} title="Messages">
+              <Link className="mdp-round mdp-badge-host mdp-phone-only" href="/messages" aria-label={withCount("Inbox", unread.messages)} title="Inbox">
                 <MessageCircle size={20} />
                 <Badge n={unread.messages} />
+              </Link>
+              <Link className="mdp-round mdp-badge-host mdp-phone-only" href="/notifications" aria-label={withCount("Notifications", unread.notifications)} title="Notifications">
+                <Bell size={20} />
+                <Badge n={unread.notifications} />
               </Link>
             </>
           )}
@@ -333,7 +346,9 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                 aria-expanded={account}
                 onClick={() => setAccount(!account)}
               >
-                <Avatar user={user} size={40} />
+                <span aria-hidden="true">
+                  <Avatar user={user} size={40} />
+                </span>
                 <span className="mdp-account__chev" aria-hidden="true">
                   <ChevronDown size={12} strokeWidth={3} />
                 </span>
@@ -517,26 +532,18 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           </footer>
         </aside>
         <main id="main-content" className="mdp-main" tabIndex={-1}>
-          {menu && <ModuleBar m={menu} route={route} signedIn={!!user} />}
+          {section && (mode === "module" || section.id === "inbox") && <ModuleBar m={section} route={route} signedIn={!!user} />}
           <GatePrompts />
           {children}
         </main>
         {(mode === "feed" || mode === "rail") && (
           <aside className="mdp-right-sidebar" aria-label="Upcoming events, communities and contacts">
-            {rightRail ?? <ShellRightRail user={user} />}
+            {rightRail ?? <ShellRightRail user={user} events={activeRoute !== "/home"} />}
           </aside>
         )}
       </div>
       <nav className="mdp-bottom-nav mobile-nav" aria-label="Mobile navigation">
-        {[
-          TABS[0],
-          TABS[1],
-          TABS[2],
-          TABS[3],
-          user || authPending
-            ? { label: "Notifications", href: "/notifications", icon: Bell }
-            : { label: "Discover", href: "/discover", icon: Compass, match: "/discover|/venues|/nightlife|/cities" },
-        ].map((d) => {
+        {TABS.map((d) => {
           const on = isActive(route, d);
           const Icon = d.icon;
           const c = countFor(d.href);
@@ -556,7 +563,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           );
         })}
         <button type="button" aria-label="Menu" aria-expanded={drawer} className={drawer ? "is-active" : ""} onClick={() => setDrawer(!drawer)}>
-          {user ? <Avatar user={user} size={26} /> : <Menu size={24} aria-hidden="true" />}
+          {user ? <span aria-hidden="true"><Avatar user={user} size={26} /></span> : <Menu size={24} aria-hidden="true" />}
           <span>Menu</span>
         </button>
       </nav>

@@ -502,17 +502,11 @@ try {
       (await req("POST", "/users/" + b.id + "/block", {}, a.cookie)).statusCode,
       200,
     );
-    assert.equal(
-      (
-        await req(
-          "GET",
-          "/conversations/" + conversationId + "/messages",
-          undefined,
-          b.cookie,
-        )
-      ).statusCode,
-      404,
-    );
+    {
+      // The ended chat reads as closed and empty: nothing from it is returned.
+      const closed = await req("GET", "/conversations/" + conversationId + "/messages", undefined, b.cookie);
+      assert.deepEqual([closed.statusCode, closed.json().items, closed.json().ended], [200, [], true]);
+    }
     assert.equal(
       (
         await req(
@@ -760,17 +754,11 @@ try {
         .statusCode,
       200,
     );
-    assert.equal(
-      (
-        await req(
-          "GET",
-          "/conversations/" + match.conversationId + "/messages",
-          undefined,
-          peer.cookie,
-        )
-      ).statusCode,
-      404,
-    );
+    {
+      // The ended chat reads as closed and empty: nothing from it is returned.
+      const closed = await req("GET", "/conversations/" + match.conversationId + "/messages", undefined, peer.cookie);
+      assert.deepEqual([closed.statusCode, closed.json().items, closed.json().ended], [200, [], true]);
+    }
     assert.equal(
       (await query("SELECT status FROM matches WHERE id=$1", [match.matchId]))
         .rows[0].status,
@@ -1021,6 +1009,63 @@ try {
       else process.env.STRIPE_WEBHOOK_SECRET = secret;
     }
   });
+  await test("an open chat learns that its match ended, without who or how; strangers still get nothing", async () => {
+    const x = await create("ends-x"), y = await create("ends-y"), z = await create("ends-z");
+    await complete(x, "Ends X");
+    await complete(y, "Ends Y");
+    await req("POST", "/discovery/" + y.id + "/like", {}, x.cookie);
+    const m = (await req("POST", "/discovery/" + x.id + "/like", {}, y.cookie)).json();
+    assert.ok(m.matched);
+    const live = (await req("GET", "/conversations/" + m.conversationId + "/match", undefined, y.cookie)).json();
+    assert.equal(live.ended, undefined);
+    const mid = live.id;
+    assert.equal((await req("DELETE", "/matches/" + mid, {}, x.cookie)).statusCode, 200);
+    for (const c of [x, y]) {
+      const r = await req("GET", "/conversations/" + m.conversationId + "/match", undefined, c.cookie);
+      assert.equal(r.statusCode, 200, r.body);
+      assert.equal(r.json().ended, true);
+      assert.equal(r.json().status, undefined, "how it ended is not said");
+      const msgs = await req("GET", "/conversations/" + m.conversationId + "/messages", undefined, c.cookie);
+      assert.deepEqual([msgs.statusCode, msgs.json().items, msgs.json().ended], [200, [], true]);
+    }
+    assert.equal((await req("GET", "/conversations/" + m.conversationId + "/messages", undefined, z.cookie)).statusCode, 404);
+    assert.equal((await req("GET", "/conversations/" + m.conversationId + "/match", undefined, z.cookie)).statusCode, 404);
+  });
+  await test("publishing while the photo waits for review goes live when staff approve the photo", async () => {
+    const w = await create("waits-for-photo");
+    await photo(w, false);
+    const details = {
+      name: "Robin",
+      bio: "Synthetic profile waiting for its photo review.",
+      city: "Berlin",
+      latitude: 52.52,
+      longitude: 13.405,
+      location_consent: true,
+      interests: ["Art"],
+    };
+    const r = await req("PATCH", "/profile/me", { ...details, complete: true, onboarding_step: 13 }, w.cookie);
+    assert.equal(r.statusCode, 200, r.body);
+    assert.deepEqual([r.json().complete, r.json().waiting], [false, "photo"]);
+    const saved = (await req("GET", "/profile/me", undefined, w.cookie)).json();
+    assert.equal(saved.bio, details.bio, "typed details are kept while the photo waits");
+    assert.equal(saved.complete, false, "not visible before the photo is approved");
+    // Missing details still answer with what to add.
+    const other = await create("waits-missing-bio");
+    await photo(other, false);
+    const missing = await req("PATCH", "/profile/me", { ...details, bio: "", complete: true }, other.cookie);
+    assert.equal(missing.statusCode, 400);
+    await req(
+      "PATCH",
+      "/admin/photos/" + w.photo,
+      { status: "approved", reason: "Controlled photo review" },
+      d.cookie,
+    ).then((x) => assert.equal(x.statusCode, 200, x.body));
+    const live = (await req("GET", "/profile/me", undefined, w.cookie)).json();
+    assert.equal(live.complete, true, "approval publishes the profile");
+    assert.ok(
+      (await query("SELECT 1 FROM notifications WHERE user_id=$1 AND body LIKE 'Your dating profile is live%'", [w.id])).rowCount,
+    );
+  });
   await test("photo moderation hook fails closed in production and manual reviews are audited", async () => {
     const mode = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
@@ -1096,6 +1141,7 @@ try {
     assert.ok(filtered.pendingPhotos.some(
       (p: any) => p.id === c.photo && p.moderation_status === "approved" && p.model === "fixture",
     ));
+    assert.equal(filtered.hasMorePhotos, false);
   });
   await test("provider-verified subscription lifecycle grants and revokes entitlements idempotently", async () => {
     const price = process.env.STRIPE_PREMIUM_PRICE;

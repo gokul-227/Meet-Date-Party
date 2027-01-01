@@ -1,4 +1,5 @@
 import { effectiveEnd, isAllDay, calendarDates } from "@/lib/all-day";
+import { LINKEDIN_URL } from "@/lib/legal";
 import { setting } from "@/lib/platform-settings";
 import { plainEventText } from "@/lib/plain-event-text";
 // Server-only SEO helpers: canonical URLs, per-route metadata, JSON-LD and loaders for the server-rendered
@@ -503,6 +504,8 @@ export function pageMeta(
 }
 
 export const LISTINGS: Record<string, [string, string]> = {
+  everything: ["Explore everything", "Every part of Meet-Date-Party in one place: events, nightlife, places, communities, outings, dating, messages, tickets and help."],
+  people: ["Meet people to go out with", "Find people for tonight, join a local community, meet professionals or date. Free, in any city, and you choose who can contact you."],
   videos: ["Event videos", "Watch short videos from concerts, club nights, festivals and meetups, then find the next event and the people to go with in your city."],
   discover: [
     "Discover events, places and people nearby",
@@ -807,6 +810,7 @@ export function organizationJsonLd() {
       description: SITE_DESCRIPTION,
       areaServed: "Worldwide",
       email: CONTACT_EMAIL,
+      sameAs: [LINKEDIN_URL],
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer support",

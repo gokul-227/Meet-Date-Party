@@ -1,9 +1,11 @@
 "use client";
 // Shared frame for the "create" pages (event, outing, community): the form on the left, and on the right a live
 // preview of the card other people will see plus what happens after publishing.
+import "@/app/go-journey.css";
+import { HeadArt } from "@/components/artwork/head-art";
 import { MapPin, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { aiCoverPath, eventArtPath, type CoverCategory } from "@/lib/media/covers";
+import { aiCoverPath, eventArtPath, photoCoverPath, type CoverCategory } from "@/lib/media/covers";
 import { EmptyArt, type EmptyArtName } from "@/components/artwork/empty-art";
 import { CitySelector } from "./shell-widgets";
 
@@ -17,10 +19,14 @@ export function CreatePage({ title, intro, art, preview, steps, children }: {
   steps: string[];
   children: ReactNode;
 }) {
-  const cover = /^https:\/\//.test(preview.image ?? "") ? preview.image! : (preview.art ? eventArtPath : aiCoverPath)(preview.cover, preview.title);
+  // The same picture the finished card gets; it stays put while the title is being typed.
+  const cover = /^(https:\/\/|\/photos\/|\/covers\/|\/api\/media\/)/.test(preview.image ?? "")
+    ? preview.image!
+    : photoCoverPath(preview.cover, preview.kicker) ?? (preview.art ? eventArtPath : aiCoverPath)(preview.cover, preview.kicker);
   return (
     <div className="mk-page">
       <header className="mk-head">
+        <HeadArt name="events" priority />
         <div>
           <h1>{title}</h1>
           <p>{intro}</p>
@@ -34,13 +40,13 @@ export function CreatePage({ title, intro, art, preview, steps, children }: {
             <h2 id="mk-preview-h">Preview</h2>
             <div className="mk-preview__card">
               {/* eslint-disable-next-line @next/next/no-img-element -- live preview of an address still being typed */}
-              <img src={cover} alt="" width={320} height={180} />
+              <img src={cover} alt="" width={960} height={600} />
               <div>
                 <span className="mk-preview__kicker">{preview.kicker}</span>
                 <strong>{preview.title}</strong>
                 {preview.lines.map(({ icon: Icon, text }) => (
                   <span key={text} className="mk-preview__line">
-                    <Icon size={15} aria-hidden="true" /> {text}
+                    <Icon size={18} aria-hidden="true" /> {text}
                   </span>
                 ))}
               </div>

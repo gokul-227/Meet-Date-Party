@@ -2,11 +2,14 @@
 // Chats: the list of matches beside the open conversation, and the person's profile on wide screens.
 import React, { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate, useParams, Link } from "react-router-dom";
-import { ArrowLeft, Clock, Flag, Send, ShieldCheck, UserRound, UserX } from "lucide-react";
-import { Button, Dropdown, ListSkeleton, useConfirm, useToast } from "@/components/ui";
+import HostLink from "next/link";
+import { ArrowLeft, CalendarHeart, Clock, Copy, Flag, Send, ShieldCheck, UserRound, UserX } from "lucide-react";
+import { Button, Dropdown, Input, ListSkeleton, Modal, useConfirm, useToast } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 import { api, DatingApiError, post, remove } from "./api";
 import { useApp, useLoad, useMatches, type Match } from "./context";
+import { PROMPT_TEXT } from "./options";
+import type { Profile } from "./api";
 import { matchLine, remaining, useMatchPage } from "./matches";
 import { Empty, Face, LinkButton, LoadError, NameLine, Note } from "./parts";
 import { PhotoCard, ProfileDetails, ProfileDialog } from "./profile-view";
@@ -116,15 +119,31 @@ function Conversation({ id }: { id: string }) {
     block = useBlock();
   const { me, socket, typing } = useApp();
   const matches = useMatches();
-  const { data, error, status, loading, reload } = useLoad<{ items: Message[] }>(`/conversations/${id}/messages?limit=${PAGE}`);
-  // Loaded on its own, so it works however many matches the member has.
-  const { data: match, reload: reloadMatch } = useLoad<Match>(`/conversations/${id}/match`);
+  // Loaded on its own, so it works however many matches the member has. An ended match answers { ended: true }:
+  // then the messages are not asked for at all, and live updates stop asking too.
+  const { data: matchOrEnded, error: matchError, status: matchStatus, reload: reloadMatch } = useLoad<Match | Ended>(`/conversations/${id}/match`);
+  const ended = matchOrEnded && "ended" in matchOrEnded ? matchOrEnded : null;
+  const match = matchOrEnded && !ended ? (matchOrEnded as Match) : null;
+  const msgs = useLoad<{ items: Message[] }>(match ? `/conversations/${id}/messages?limit=${PAGE}` : null, false);
+  // Realtime events reload the match first; messages follow only while it is still live.
+  const reloadMsgs = msgs.reload,
+    haveMsgs = Boolean(msgs.data);
+  useEffect(() => {
+    if (match && haveMsgs) void reloadMsgs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when a fresh match answer arrives
+  }, [matchOrEnded]);
+  const data = msgs.data,
+    reload = msgs.reload,
+    error = msgs.error || (matchOrEnded ? "" : matchError),
+    status = msgs.status || matchStatus,
+    loading = msgs.loading || (!matchOrEnded && !matchError);
   const [text, setText] = useState(""),
     [err, setErr] = useState(""),
     [older, setOlder] = useState<Message[]>([]),
     [atStart, setAtStart] = useState(false),
     [busy, setBusy] = useState(""),
-    [dialog, setDialog] = useState<"" | "profile" | "report">("");
+    [dialog, setDialog] = useState<"" | "profile" | "report" | "plan">(""),
+    [planned, setPlanned] = useState<string>("");
   const history = useRef<HTMLDivElement>(null);
   /** Same id when a failed send is tried again, so the server never stores it twice. */
   const draft = useRef({ text: "", id: "" });
@@ -144,9 +163,10 @@ function Conversation({ id }: { id: string }) {
     void reloadMatches();
     nav("/matches");
   };
-  async function send(e?: React.FormEvent) {
+  const composer = useRef<HTMLTextAreaElement>(null);
+  async function send(e?: React.FormEvent, override?: string) {
     e?.preventDefault();
-    const body = text.trim();
+    const body = (override ?? text).trim();
     if (!body || busy) return;
     if (draft.current.text !== body) draft.current = { text: body, id: crypto.randomUUID() };
     setBusy("send");
@@ -213,17 +233,27 @@ function Conversation({ id }: { id: string }) {
       return;
     try {
       await remove("/matches/" + match.id);
+      toast(`You unmatched ${name}. The chat is closed for both of you.`, "success");
       leave();
     } catch (e: any) {
       toast(e.message, "error");
     }
   }
+  if (ended)
+    return (
+      <section className="dt-chat dt-chat--none">
+        <h1 className="sr-only">Chat with {ended.name}</h1>
+        <Empty art="chat" title={`Your match with ${ended.name} has ended`} text="The chat is closed and no more messages can be sent. You can still report a problem from Matches for 30 days." link="/matches" linkLabel="See your matches">
+          <LinkButton to="/discover">Go to Discover</LinkButton>
+        </Empty>
+      </section>
+    );
   if (error && !data)
     return (
       <section className="dt-chat dt-chat--none">
         <h1 className="sr-only">Chat</h1>
         {status === 404 || status === 400 ? (
-          <Empty art="chat" title="This chat is not available" text="The match has ended or the link is wrong." link="/matches" linkLabel="See your matches" />
+          <Empty art="chat" title="This chat is not available" text="This link does not open one of your chats." link="/matches" linkLabel="See your matches" />
         ) : (
           <LoadError error={error} onRetry={reload} />
         )}
@@ -237,10 +267,16 @@ function Conversation({ id }: { id: string }) {
           <Link to="/messages" className="dt-round dt-chat__back" aria-label="Back to chats">
             <ArrowLeft size={20} />
           </Link>
-          <button type="button" className="dt-chat__who" onClick={() => setDialog("profile")} disabled={!match} aria-label={name ? `See ${name}'s profile` : "Profile"}>
+          <button type="button" className="dt-chat__who" onClick={() => setDialog("profile")} disabled={!match} title={name ? `See ${name}'s profile` : undefined}>
             <Face p={match?.profile} size={40} />
             <h1>{match ? <NameLine p={match.profile} /> : "Chat"}</h1>
+            {match && <span className="sr-only">, see profile</span>}
           </button>
+          {match && match.can_message && (
+            <Button className="dt-chat__plan" icon={<CalendarHeart size={18} />} onClick={() => setDialog("plan")}>
+              Plan a date
+            </Button>
+          )}
           {match && (
             <Dropdown
               trigger={(a) => (
@@ -274,6 +310,16 @@ function Conversation({ id }: { id: string }) {
                   <Face p={match.profile} size={88} />
                   <strong>You matched with {name}</strong>
                   <span>Ask about something in their profile to get started.</span>
+                  {match.can_message && (
+                    <Starters
+                      p={match.profile}
+                      mine={me}
+                      onPick={(t) => {
+                        setText(t);
+                        composer.current?.focus();
+                      }}
+                    />
+                  )}
                 </div>
               )}
               {all.map((m, i) => {
@@ -307,8 +353,10 @@ function Conversation({ id }: { id: string }) {
         )}
         {error && data && <button type="button" onClick={reload}>Messages could not refresh. Try again</button>}
         {err && <Note tone="error" className="dt-chat__err">{err}</Note>}
+        {planned && <PlanSent summary={planned} onClose={() => setPlanned("")} />}
         <form className="dt-composer" onSubmit={send}>
           <textarea
+            ref={composer}
             aria-label="Message"
             rows={1}
             value={text}
@@ -338,10 +386,125 @@ function Conversation({ id }: { id: string }) {
         </aside>
       )}
       {dialog === "profile" && match && <ProfileDialog p={match.profile} onClose={() => setDialog("")} onBlocked={leave} />}
+      {dialog === "plan" && match && (
+        <PlanDialog
+          name={name || ""}
+          onClose={() => setDialog("")}
+          onSend={async (where, when) => {
+            const label = new Date(when).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+            await send(undefined, `Date idea: ${where}, ${label}. Does that work for you?`);
+            setDialog("");
+            setPlanned([`Meeting: ${name}`, `Where: ${where}`, `When: ${label}`, "If you don't hear from me, please call me."].join("\n"));
+          }}
+        />
+      )}
       {dialog === "report" && match && (
         <ReportDialog person={{ id: match.peer_id, name: match.profile.name }} onClose={() => setDialog("")} onBlocked={leave} />
       )}
     </>
+  );
+}
+
+type Ended = { ended: true; conversation_id: string; ended_at: string; name: string };
+
+/** Openers built from the other person's real profile: shared interests and their prompt answers. */
+export function starters(p: Profile, mine?: Profile | null): string[] {
+  const out: string[] = [];
+  const shared = (p.interests || []).filter((x) => mine?.interests?.includes(x));
+  if (shared[0]) out.push(`Hi ${p.name}! We both like ${shared[0].toLowerCase()}. What got you into it?`);
+  const prompt = (p.prompts || []).find((x: { answer: string }) => x.answer?.trim());
+  if (prompt) out.push(`I liked your answer to “${PROMPT_TEXT[prompt.id] || prompt.id}”. Tell me more?`);
+  const other = (p.interests || []).find((x) => !shared.includes(x));
+  if (other) out.push(`Hi ${p.name}! ${other} is on your profile. What do you like most about it?`);
+  out.push(`Hi ${p.name}! What are you up to this weekend?`);
+  return out.slice(0, 3);
+}
+function Starters({ p, mine, onPick }: { p: Profile; mine?: Profile | null; onPick: (t: string) => void }) {
+  return (
+    <div className="dt-starters" role="group" aria-label="Ideas for a first message">
+      <small>Tap one to start, then make it yours:</small>
+      {starters(p, mine).map((t) => (
+        <button key={t} type="button" onClick={() => onPick(t)}>
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Suggest a time and a public place; the plan goes into the chat as a message. */
+function PlanDialog({ name, onClose, onSend }: { name: string; onClose: () => void; onSend: (where: string, when: string) => Promise<void> }) {
+  const [where, setWhere] = useState(""),
+    [when, setWhen] = useState(""),
+    [busy, setBusy] = useState(false),
+    [opened] = useState(() => Date.now());
+  const ok = where.trim().length > 2 && Boolean(when) && new Date(when).getTime() > opened;
+  const late = Boolean(when) && new Date(when).getTime() <= opened;
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={`Plan a date with ${name}`}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button
+            variant="primary"
+            loading={busy}
+            disabled={!ok}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await onSend(where.trim(), when);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Send the plan
+          </Button>
+        </>
+      }
+    >
+      <div className="dt-plan">
+        <Input label="Where" hint="A busy public place: a café, a bar, an event." value={where} maxLength={120} onChange={(e) => setWhere(e.target.value)} />
+        <Input label="When" type="datetime-local" value={when} error={late ? "Pick a time that has not passed." : undefined} onChange={(e) => setWhen(e.target.value)} />
+        <p className="dt-muted">
+          No idea yet? <HostLink href="/events">See what&apos;s on</HostLink> and pick something to do together. {name} gets the plan as a message and can answer in the chat.
+        </p>
+      </div>
+    </Modal>
+  );
+}
+
+/** After a plan: tell a friend. The summary is only copied; nothing is sent for the member. */
+function PlanSent({ summary, onClose }: { summary: string; onClose: () => void }) {
+  const [copied, setCopied] = useState("");
+  return (
+    <div className="dt-plansent" role="status">
+      <CalendarHeart size={18} aria-hidden="true" />
+      <p>
+        <strong>Plan sent.</strong> Tell a friend where you&apos;ll be.
+        {copied && <span> {copied}</span>}
+      </p>
+      <Button
+        size="sm"
+        icon={<Copy size={16} />}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(summary);
+            setCopied("Copied. Paste it into a message to a friend.");
+          } catch {
+            setCopied("Copy is not available here. The Safety center has the same summary to select.");
+          }
+        }}
+      >
+        Copy for a friend
+      </Button>
+      <button type="button" className="dt-link" onClick={onClose} aria-label="Close this note">
+        Done
+      </button>
+    </div>
   );
 }
 

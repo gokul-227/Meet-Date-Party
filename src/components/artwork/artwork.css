@@ -139,3 +139,73 @@
 /* v4: decorative motion is retired; drawn covers stay still for everyone. */
 .mdp-art-float, .mdp-art-float-delay, .mdp-art-float-fast, .mdp-art-pulse, .mdp-art-twinkle, .mdp-art-twinkle-2,
 .mdp-art-heart, .mdp-art-eq, .mdp-grad-animated { animation: none; }
+
+/* ---- Page heads with a drawing (HeadArt): soft party tint, faint glow, picture on the right. ----
+   `:root:root` lifts the rule over the per-page head rules (.ev-page .mdp-page-head ...) that paint a plain
+   white card; those stay the look for heads without art. Body text on the tint keeps AA (see tokens.css). */
+:root:root :is(header, section):has(> .head-art) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(150px, 26%, 250px);
+  column-gap: var(--space-5);
+  row-gap: var(--space-3);
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  background: var(--head-glow), var(--head-tint);
+  border: 1px solid var(--head-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+:root:root :is(header, section):has(> .head-art) > :not(.head-art) { grid-column: 1; min-width: 0; }
+/* A lone button in the head keeps its own width instead of stretching across the column. */
+:root:root :is(header, section):has(> .head-art) > :is(a, button) { justify-self: start; }
+.head-art {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  align-self: center;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 5;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 24px rgb(228 0 79 / 0.18);
+  transform: rotate(1.5deg);
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+:is(header, section):hover > .head-art { transform: rotate(0deg) translateY(-2px); }
+@media (max-width: 760px) {
+  :root:root :is(header, section):has(> .head-art) { grid-template-columns: minmax(0, 1fr) 96px; column-gap: var(--space-3); }
+  :root:root :is(header, section):has(> .head-art) > :is(nav, [class*="action"], [class*="cta"], form) { grid-column: 1 / -1; }
+  .head-art { grid-row: 1 / span 2; align-self: start; aspect-ratio: 1; object-fit: cover; object-position: 50% 45%; border-radius: var(--radius-card); transform: none; }
+}
+@media (max-width: 420px) {
+  :root:root :is(header, section):has(> .head-art) { grid-template-columns: minmax(0, 1fr) 72px; }
+}
+
+/* Cards lift a little on hover (pointer devices only; no movement with reduced motion). */
+@media (hover: hover) {
+  :is(.ev-card, .mdp-tile, .hub-comm-card, .pub-events a, .pk-card, .evr-item, .pub-quick-card) {
+    transition: box-shadow var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  }
+  :root :is(.ev-card, .mdp-tile, .hub-comm-card, .pub-events a, .pk-card, .evr-item, .pub-quick-card):hover {
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root :is(.ev-card, .mdp-tile, .hub-comm-card, .pub-events a, .pk-card, .evr-item, .pub-quick-card):hover { transform: none; }
+  .head-art, :is(header, section):hover > .head-art { transform: none; transition: none; }
+}
+
+/* Confetti burst (src/lib/celebrate.ts). */
+.mdp-confetti { position: fixed; inset: 0; pointer-events: none; z-index: var(--z-toast); overflow: hidden; }
+.mdp-confetti span {
+  position: absolute; width: 8px; height: 12px; margin: -6px 0 0 -4px; border-radius: 2px;
+  animation: mdp-confetti 950ms cubic-bezier(.2, .7, .3, 1) forwards;
+}
+.mdp-confetti span:nth-child(3n) { width: 9px; height: 9px; border-radius: 50%; }
+@keyframes mdp-confetti {
+  0% { transform: translate(0, 0) rotate(0deg) scale(.6); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 70px)) rotate(var(--rot)) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .mdp-confetti { display: none; } }

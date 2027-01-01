@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import { TriangleAlert } from "lucide-react";
 import { Button } from "./button";
 import { Modal } from "./modal";
 
@@ -38,6 +39,8 @@ export function ConfirmDialog({
           <Button
             variant="primary"
             className={danger ? "ui-btn--danger" : undefined}
+            // The accent is a pink-red too: a destructive button also carries a warning icon, not only its colour.
+            icon={danger ? <TriangleAlert size={18} aria-hidden="true" /> : undefined}
             loading={busy}
             onClick={onConfirm}
             autoFocus={!danger}

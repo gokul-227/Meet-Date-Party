@@ -1,12 +1,12 @@
-// Small overlay for hero images: "Illustration" for AI-generated covers, or the photo credit (author, licence,
+// Small overlay for hero images: "Symbol picture" for stand-in covers, or the photo credit (author, licence,
 // source link) for Wikimedia Commons / licensed photos. Required attribution for CC BY / CC BY-SA images.
 import type { ImageCredit } from "@/lib/media/covers";
 
 export function CoverCredit({ ai, credit }: { ai: boolean; credit?: ImageCredit | null }) {
   if (ai)
     return (
-      <span className="cover-credit" title="AI-generated illustration, not a photo of this listing">
-        Illustration
+      <span className="cover-credit" title="A picture for the mood, not a photo of this listing">
+        Symbol picture
       </span>
     );
   if (!credit) return null;

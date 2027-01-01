@@ -53,7 +53,11 @@ describe("titles and index rules", () => {
     expect(m.description).toMatch(/^1 upcoming event and 0 venues in Smallville/);
   });
   it("opens only the two landing pages of Dating and Go Together to crawlers", () => {
-    const rules = robots().rules as { allow: string[]; disallow: string[] };
+    const [rules, bulk] = robots().rules as { userAgent: string | string[]; allow: string[]; disallow: string[] }[];
+    expect(rules.userAgent).toBe("*");
+    expect(rules.disallow).not.toContain("/events/");
+    expect(bulk.disallow).toEqual([...rules.disallow, "/events/"]);
+    for (const name of ["Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User"]) expect(bulk.userAgent).not.toContain(name);
     expect(rules.allow).toEqual(expect.arrayContaining(["/dating$", "/go-together$"]));
     expect(rules.disallow).toEqual(expect.arrayContaining(["/dating", "/go-together", "/outings"]));
   });
@@ -91,9 +95,11 @@ it("names the group, not its members, in a community's structured data", () => {
 
 it("skips counting a busy address quietly instead of failing in the visitor's browser", async () => {
   const start = new Date();
+  // A new address per run, so the hourly limit of an earlier run does not count here.
+  const ip = `2001:db8:${Math.floor(Math.random() * 65536).toString(16)}:${Math.floor(Math.random() * 65536).toString(16)}::7`;
   const call = () => {
     const url = new URL("http://localhost/api/gate-events");
-    const req = new Request(url, { method: "POST", headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/133.0", "x-forwarded-for": "198.51.100.77", "cf-connecting-ip": "198.51.100.77" }, body: JSON.stringify({ type: "prompt_shown", action: "other", path: `/${TAG}` }) });
+    const req = new Request(url, { method: "POST", headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/133.0", "x-forwarded-for": ip, "cf-connecting-ip": ip }, body: JSON.stringify({ type: "prompt_shown", action: "other", path: `/${TAG}` }) });
     return gateHandler({ req, method: "POST", path: ["gate-events"], route: "gate-events", url, user: null } as never);
   };
   for (let i = 0; i < 123; i++) expect((await call())!.status).toBe(202);

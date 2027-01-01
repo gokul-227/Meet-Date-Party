@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { COVER_CATEGORIES, COVER_SLOTS, aiCoverPath, communityCover, coverFor, eventCover, eventCoverCategory, hash32, readCredit, venueCover, venueCoverCategory, wideCover } from "@/lib/media/covers";
+import { COVER_CATEGORIES, COVER_SLOTS, PHOTO_POOL, aiCoverPath, communityCover, coverAlt, coverFor, eventCover, eventCoverCategory, hash32, photoCoverPath, readCredit, venueCover, venueCoverCategory, wideCover } from "@/lib/media/covers";
+import { existsSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { RemoteImg } from "@/components/remote-img";
+import { CoverCredit } from "@/components/cover-credit";
 import { COVER_COLOURS, fallbackCover } from "@/lib/media/fallback-cover";
 import { freeLicence } from "@/lib/media/commons";
 import { categoryPrompt, cityPrompt } from "@/lib/media/ai-cover-gen";
@@ -12,8 +17,9 @@ describe("media covers", () => {
   });
   it("keeps real photos and falls back to the AI library", () => {
     expect(coverFor("https://img.example/x.jpg", "concerts", "s")).toEqual({ src: "https://img.example/x.jpg", ai: false });
-    expect(coverFor("", "concerts", "s")).toEqual({ src: aiCoverPath("concerts", "s"), ai: true });
-    expect(eventCover({ imageUrl: "", category: "concert", slug: "a" }).src).toMatch(/^\/covers\/concerts\/\d+\.webp\?art=1$/);
+    expect(coverFor("", "concerts", "s")).toEqual({ src: photoCoverPath("concerts", "s"), ai: true });
+    expect(coverFor("", "tech", "s")).toEqual({ src: aiCoverPath("tech", "s"), ai: true });
+    expect(eventCover({ imageUrl: "", category: "concert", slug: "a" }).src).toMatch(/^\/photos\/[a-z-]+-960\.avif$/);
     expect(venueCover({ imageUrl: "", category: "CAFE", slug: "b" }).src).toMatch(/^\/covers\/cafes\//);
   });
   it("maps categories with title hints", () => {
@@ -70,8 +76,19 @@ describe("drawn stand-in covers", () => {
 });
 
 describe("event stand-in artwork", () => {
-  it("never uses a library photo for an event without its own image", () => {
-    expect(eventCover({ imageUrl: "", category: "concert", slug: "a" }).src).toMatch(/^\/covers\/concerts\/\d+\.webp\?art=1$/);
+  it("always labels a stand-in photo, so it cannot pass for the real event", () => {
+    const cover = eventCover({ imageUrl: "", category: "concert", slug: "a" });
+    expect(cover).toEqual({ src: expect.stringMatching(/^\/photos\/[a-z-]+-960\.avif$/), ai: true });
+    const card = (props: object) => renderToStaticMarkup(createElement(RemoteImg, { sizes: "360px", width: 640, height: 360, ...props } as never));
+    expect(card({ src: cover.src })).toContain("Symbol picture");
+    expect(card({ src: "https://img.example/own.jpg" })).not.toContain("Symbol picture");
+    expect(coverAlt(cover, "Night")).toBe("Symbol picture: Night");
+    expect(renderToStaticMarkup(createElement(CoverCredit, { ai: cover.ai }))).toContain("Symbol picture");
+  });
+  it("has a file for every stand-in photo", () => {
+    for (const name of Object.values(PHOTO_POOL).flat()) expect(existsSync(`public/photos/${name}-960.avif`), name).toBe(true);
+  });
+  it("draws artwork where no photo fits, and keeps an event's own image", () => {
     expect(eventCover({ imageUrl: "https://img.example/own.jpg", slug: "a" })).toEqual({ src: "https://img.example/own.jpg", ai: false });
     expect(wideCover(eventCover({ slug: "a" }).src)).toMatch(/\?art=1&wide=1$/);
   });

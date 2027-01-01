@@ -19,6 +19,9 @@ export default function HelpPage() {
         Short answers about how Meet-Date-Party works today. Can&apos;t find what you need? See{" "}
         <Link href="/support">how to get help</Link> or email {mail}.
       </p>
+      <p>
+        New here? <Link href="/everything">Explore everything</Link> lists every feature with a short note on what it does.
+      </p>
 
       <h2 id="account">Account and sign-in</h2>
       <h3>How do I create an account?</h3>

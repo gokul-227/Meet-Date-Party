@@ -1,26 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Bell, CheckCheck, Heart, HeartHandshake, MessageCircle, Sparkles, Star, UserPlus } from "lucide-react";
+import { ArrowRight, Bell, BellRing, CheckCheck } from "lucide-react";
 import type { Act, NotificationDTO } from "@/lib/types";
-import { Button, Card, EmptyState, ListSkeleton, Tabs } from "../ui";
+import { mergeNotices, noticeLook, type NoticeArea } from "@/lib/notification-look";
+import { NoticeFace } from "../notifications/notice-face";
+import { Button, EmptyState, ListSkeleton, Tabs } from "../ui";
 import { timeAgo } from "./time";
 import "./notifications.css";
 
-export const NOTIFICATION_ICONS: Record<string, { icon: typeof Bell; tone: string }> = {
-  follow: { icon: UserPlus, tone: "brand" },
-  like: { icon: Heart, tone: "danger" },
-  comment: { icon: MessageCircle, tone: "success" },
-  message: { icon: MessageCircle, tone: "info" },
-  subscriber: { icon: Star, tone: "warning" },
-  invite: { icon: UserPlus, tone: "success" },
-  welcome: { icon: Sparkles, tone: "brand" },
-  // Mirrored from dating (modules/dating/src/server/unified.ts mirrorToBell); links go to /dating routes.
-  // Unread dating messages from one person are already collapsed server-side into "N new messages from X".
-  dating_like: { icon: Heart, tone: "dating" },
-  dating_match: { icon: HeartHandshake, tone: "dating" },
-  dating_message: { icon: MessageCircle, tone: "dating" },
-};
 export const isDating = (n: NotificationDTO) => n.type.startsWith("dating_");
 /** Dating items arrive as "Dating: …"; the row shows a Dating tag instead of the prefix. */
 export const notificationText = (n: NotificationDTO) => (isDating(n) ? n.text.replace(/^Dating:\s*/, "") : n.text);
@@ -36,35 +24,36 @@ function bucket(iso: string) {
   return "Earlier";
 }
 
-/** /notifications: All / Unread / Dating filters, grouped by day, a mark-all action and rows with a type icon and unread dot. */
+const AREAS: { id: NoticeArea; label: string }[] = [
+  { id: "events", label: "Events" },
+  { id: "people", label: "People" },
+  { id: "dating", label: "Dating" },
+  { id: "creators", label: "Creators" },
+];
+
+/** /notifications: filters by what it is about, days, pictures, one clear button per row, repeats merged. */
 export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act: Act }) {
   const [tab, setTab] = useState("all");
   const [marking, setMarking] = useState(false);
-  const unread = rows?.filter((n) => !n.readAt).length ?? 0;
-  const dating = rows?.filter(isDating) ?? [];
-  const shown = (rows ?? []).filter((n) => (tab === "unread" ? !n.readAt : tab === "dating" ? isDating(n) : true));
-  const groups: { label: string; items: NotificationDTO[] }[] = [];
-  for (const n of shown) {
-    const label = bucket(n.createdAt);
-    const g = groups.at(-1);
-    if (g?.label === label) g.items.push(n);
-    else groups.push({ label, items: [n] });
-  }
+  const merged = mergeNotices(rows ?? [], bucket);
+  const unread = merged.filter((n) => !n.readAt).length;
+  const shown = merged.filter((n) => (tab === "all" ? true : tab === "unread" ? !n.readAt : noticeLook(n.type).area === tab));
+  const groups = ["Today", "Yesterday", "This week", "Earlier"]
+    .map((label) => ({ label, items: shown.filter((n) => bucket(n.createdAt) === label) }))
+    .filter((g) => g.items.length);
   return (
-    <div className="mdp-fill ntf-layout">
-    <div className="ntf-main">
-    <Card className={"ntf" + (rows && rows.length < 6 ? "" : " mdp-grow")} aria-labelledby="ntf-title">
-      <div className="ntf__head">
+    <section className="ntf" aria-labelledby="ntf-title">
+      <header className={"ntf-top" + (unread ? " has-news" : "")}>
+        <span className="ntf-top__bell" aria-hidden="true">
+          {unread ? <BellRing size={38} /> : <Bell size={38} />}
+        </span>
         <div>
           <h1 id="ntf-title">Notifications</h1>
-          <p className="ntf__sub" role="status">
-            {!rows ? "Loading…" : unread ? `${unread} unread` : "You're all caught up"}
-          </p>
+          <p role="status">{!rows ? "Loading…" : unread ? `${unread} new` : "You’re all caught up"}</p>
         </div>
         {unread > 0 && (
           <Button
-            variant="ghost"
-            icon={<CheckCheck size={18} />}
+            icon={<CheckCheck size={20} />}
             loading={marking}
             onClick={async () => {
               setMarking(true);
@@ -75,32 +64,28 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
             Mark all as read
           </Button>
         )}
-      </div>
-      <Tabs
-        label="Filter notifications"
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: "all", label: "All" },
-          { id: "unread", label: unread ? `Unread (${unread})` : "Unread" },
-          ...(dating.length ? [{ id: "dating", label: "Dating" }] : []),
-        ]}
-      />
+      </header>
+      {merged.length > 0 && (
+        <Tabs
+          label="Filter notifications"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { id: "all", label: "All" },
+            { id: "unread", label: unread ? `New (${unread})` : "New" },
+            ...AREAS.filter((a) => merged.some((n) => noticeLook(n.type).area === a.id)),
+          ]}
+        />
+      )}
       {!rows ? (
-        <div className="ntf__pad">
-          <ListSkeleton rows={6} />
-        </div>
+        <ListSkeleton rows={6} />
       ) : shown.length === 0 ? (
         <EmptyState
           art="bell"
-          title={tab === "unread" ? "You're all caught up" : tab === "dating" ? "No dating updates" : "No notifications yet"}
-          action={tab === "all" ? { label: "Find events near you", href: "/events" } : undefined}
+          title={tab === "all" ? "Nothing here yet" : "You’re all caught up"}
+          action={tab === "all" ? { label: "Find an event", href: "/events" } : undefined}
         >
-          {tab === "unread"
-            ? "New likes, follows and messages will show up here."
-            : tab === "dating"
-              ? "Likes, matches and dating messages will show up here."
-              : "When people follow you, like your posts or message you, you'll see it here."}
+          {tab === "all" ? "Join an event or say hi to someone. Their answers land here." : "New ones show up here."}
         </EmptyState>
       ) : (
         groups.map((g) => (
@@ -108,32 +93,33 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
             <h2 id={"ntf-g-" + g.label.replace(" ", "-")}>{g.label}</h2>
             <ul className="ntf__list">
               {g.items.map((n) => {
-                const kind = NOTIFICATION_ICONS[n.type] ?? { icon: Bell, tone: "brand" };
-                const Icon = kind.icon;
+                const { action } = noticeLook(n.type, n.text);
                 return (
                   <li key={n.id}>
                     <Link
                       className={"ntf-row" + (n.readAt ? "" : " is-unread")}
                       href={n.href}
                       onClick={() => {
-                        if (!n.readAt) act("notifications/read", { id: n.id });
+                        if (n.ids.length) act("notifications/read", { ids: n.ids });
                       }}
                     >
-                      <span className={"ntf-row__icon ntf-tone-" + kind.tone} aria-hidden="true">
-                        <Icon size={20} />
-                      </span>
+                      <NoticeFace type={n.type} image={n.image} />
                       <span className="ntf-row__text">
                         <span>
+                          {!n.readAt && <span className="ntf-sr">New: </span>}
                           {isDating(n) && <span className="ntf-tag">Dating</span>}
                           {notificationText(n)}
                         </span>
-                        <time dateTime={n.createdAt} title={new Date(n.createdAt).toLocaleString("en-GB", { timeZone: "UTC" })}>
-                          {timeAgo(n.createdAt)}
-                        </time>
+                        <small>
+                          <time dateTime={n.createdAt} title={new Date(n.createdAt).toLocaleString("en-GB", { timeZone: "UTC" })}>
+                            {timeAgo(n.createdAt)}
+                          </time>
+                          {n.more > 0 && <b>+{n.more} more</b>}
+                        </small>
                       </span>
-                      {!n.readAt && (
-                        <span className="ntf-row__dot">
-                          <span className="ntf-sr">Unread</span>
+                      {action && (
+                        <span className="ntf-row__go">
+                          {action} <ArrowRight size={18} aria-hidden="true" />
                         </span>
                       )}
                     </Link>
@@ -144,8 +130,6 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
           </section>
         ))
       )}
-    </Card>
-    </div>
-    </div>
+    </section>
   );
 }

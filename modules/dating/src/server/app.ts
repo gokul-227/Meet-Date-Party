@@ -77,6 +77,33 @@ const page = (r: FastifyRequest) => {
     .parse(r.query);
   return [p.limit, p.offset];
 };
+/** Everything Discover needs before a profile may be shown: same rule for publishing and for the photo check. */
+export async function readyToPublish(q: typeof query, userId: string) {
+  return Boolean(
+    (
+      await q(
+        `SELECT 1 FROM profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1 AND u.email_verified AND p.name<>'' AND p.bio<>''
+         AND p.location_consent AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND cardinality(p.interests)>0
+         AND EXISTS(SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='approved')`,
+        [userId],
+      )
+    ).rowCount,
+  );
+}
+/** True when the only thing missing is the staff check of a photo that is already uploaded. */
+export async function onlyPhotoWaiting(q: typeof query, userId: string) {
+  return Boolean(
+    (
+      await q(
+        `SELECT 1 FROM profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1 AND u.email_verified AND p.name<>'' AND p.bio<>''
+         AND p.location_consent AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND cardinality(p.interests)>0
+         AND EXISTS(SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='pending')
+         AND NOT EXISTS(SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='approved')`,
+        [userId],
+      )
+    ).rowCount,
+  );
+}
 export async function notify(
   q: typeof query,
   user: string,
@@ -537,6 +564,8 @@ export async function buildApp(
     .strict();
   route("PATCH", "/profile/me", async (r: FastifyRequest, _p: any, u: any) => {
     const d = profileSchema.parse(body(r));
+    let waiting: "photo" | null = null,
+      published = false;
     // Store only an approximate position (about 11 km), never the device's exact coordinates.
     for (const k of ["latitude", "longitude"] as const)
       if (typeof d[k] === "number") d[k] = Math.round(d[k] * 10) / 10;
@@ -561,42 +590,25 @@ export async function buildApp(
         "UPDATE profiles SET latitude=NULL,longitude=NULL WHERE user_id=$1 AND NOT location_consent",
         [u.id],
       );
-      const p = (await q("SELECT * FROM profiles WHERE user_id=$1", [u.id]))
-        .rows[0];
-      const ready =
-        u.email_verified &&
-        p.name &&
-        p.bio &&
-        p.location_consent &&
-        p.latitude !== null &&
-        p.longitude !== null &&
-        p.interests.length &&
-        (
-          await q(
-            "SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='approved'",
-            [u.id],
-          )
-        ).rowCount;
-      if (
-        d.complete &&
-        !ready &&
-        (
-          await q(
-            "SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='pending' AND NOT EXISTS(SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='approved')",
-            [u.id],
-          )
-        ).rowCount
-      )
-        fail(400, "Your photo is still being checked. We'll notify you when it's live, then you can publish your profile.");
-      if (d.complete && !ready)
+      const ready = await readyToPublish(q, u.id);
+      if (d.complete && !ready) {
+        // Everything but the photo check is done: remember the wish to publish (step 13). Approving the photo
+        // then publishes the profile (see /admin/photos/:id), so the member does not have to come back.
+        if (await onlyPhotoWaiting(q, u.id)) {
+          await q("UPDATE profiles SET onboarding_step=13,complete=false WHERE user_id=$1", [u.id]);
+          waiting = "photo";
+          return;
+        }
         fail(
           400,
           "Verify your email and add your name, bio, location, interests and photo first",
         );
+      }
       if (!ready)
         await q("UPDATE profiles SET complete=false WHERE user_id=$1", [u.id]);
+      published = Boolean(ready && (d.complete || (await q("SELECT complete FROM profiles WHERE user_id=$1", [u.id])).rows[0]?.complete));
     });
-    return { ok: true };
+    return { ok: true, complete: published, waiting };
   });
   route(
     "PATCH",
@@ -1040,7 +1052,20 @@ export async function buildApp(
           [id(r), u.id],
         )
       ).rows[0];
-      if (!m) fail(404, "Match unavailable");
+      if (!m) {
+        // A match that ended (unmatch or block, by either person) answers plainly, so an open chat can say so and
+        // stop asking. Who ended it and how is not said here.
+        const ended = (
+          await query(
+            `SELECT c.id conversation_id,m.ended_at,p.name FROM matches m JOIN conversations c ON c.match_id=m.id
+             JOIN profiles p ON p.user_id=CASE WHEN m.user_a=$2 THEN m.user_b ELSE m.user_a END
+             WHERE c.id=$1 AND $2 IN(m.user_a,m.user_b) AND m.status IN('unmatched','blocked')`,
+            [id(r), u.id],
+          )
+        ).rows[0];
+        if (ended) return { ended: true, conversation_id: ended.conversation_id, ended_at: ended.ended_at, name: ended.name };
+        fail(404, "Match unavailable");
+      }
       const profile = (await profiles(query, [m.peer_id], u.id))[0];
       if (!profile) fail(404, "Match unavailable");
       const { a_first: _a, b_first: _b, ...rest } = m;
@@ -1130,6 +1155,15 @@ export async function buildApp(
     "/conversations/:id/messages",
     async (r: FastifyRequest, _p: any, u: any) => {
       const cid = id(r);
+      // A participant of a match that just ended gets an empty, closed answer rather than an error (an open chat
+      // may ask once more in the moment it ends). Nothing from the ended chat is sent.
+      const endedHere = (
+        await query(
+          `SELECT 1 FROM conversations c JOIN matches m ON m.id=c.match_id WHERE c.id=$1 AND $2 IN(m.user_a,m.user_b) AND m.status IN('unmatched','blocked')`,
+          [cid, u.id],
+        )
+      ).rowCount;
+      if (endedHere) return { items: [], ended: true };
       await member(query, cid, u.id);
       const [limit, offset] = page(r);
       const rows = (
@@ -1557,6 +1591,17 @@ export async function buildApp(
         .string()
         .max(100)
         .parse((r.query as any).search || "");
+      const photos = (
+        await query(
+          `SELECT f.id,f.user_id,f.moderation_status,p.name,c.result,c.scores,c.model
+           FROM profile_photos f JOIN profiles p ON p.user_id=f.user_id
+           LEFT JOIN photo_checks c ON c.photo_id=f.id
+           WHERE ($1='pending' AND f.moderation_status='pending') OR c.result=$1
+           ORDER BY (c.result='forbidden') DESC NULLS LAST, f.created_at, f.id LIMIT 51 OFFSET $2`,
+          [z.enum(["pending","safe","doubtful","forbidden"]).parse((r.query as any).result ?? "pending"),
+           z.coerce.number().int().nonnegative().parse((r.query as any).offset ?? 0)],
+        )
+      ).rows;
       return {
         users: (
           await query(
@@ -1564,17 +1609,8 @@ export async function buildApp(
             ["%" + search + "%"],
           )
         ).rows,
-        pendingPhotos: (
-          await query(
-            `SELECT f.id,f.user_id,f.moderation_status,p.name,c.result,c.scores,c.model
-             FROM profile_photos f JOIN profiles p ON p.user_id=f.user_id
-             LEFT JOIN photo_checks c ON c.photo_id=f.id
-             WHERE ($1='pending' AND f.moderation_status='pending') OR c.result=$1
-             ORDER BY (c.result='forbidden') DESC NULLS LAST, f.created_at LIMIT 50 OFFSET $2`,
-            [z.enum(["pending","safe","doubtful","forbidden"]).parse((r.query as any).result ?? "pending"),
-             z.coerce.number().int().nonnegative().parse((r.query as any).offset ?? 0)],
-          )
-        ).rows,
+        pendingPhotos: photos.slice(0, 50),
+        hasMorePhotos: photos.length > 50,
         reports: (
           await query(
             "SELECT r.*,t.name AS target_name,tu.status AS target_status,w.name AS reporter_name FROM reports r LEFT JOIN profiles t ON t.user_id=r.target_id LEFT JOIN users tu ON tu.id=r.target_id LEFT JOIN profiles w ON w.user_id=r.reporter_id ORDER BY (r.status='open') DESC,r.created_at DESC LIMIT 50",
@@ -1673,7 +1709,15 @@ export async function buildApp(
           "account",
           "Your photo review has been updated",
         );
-        if (d.status === "approved") void mirrorToBell(photo.user_id, "photo");
+        if (d.status === "approved") {
+          void mirrorToBell(photo.user_id, "photo");
+          // The member already asked to publish and only this check was missing: the profile goes live now.
+          const asked = (await q("SELECT onboarding_step>=13 AND NOT complete AS go FROM profiles WHERE user_id=$1", [photo.user_id])).rows[0]?.go;
+          if (asked && (await readyToPublish(q, photo.user_id))) {
+            await q("UPDATE profiles SET complete=true,updated_at=now() WHERE user_id=$1", [photo.user_id]);
+            await notify(q, photo.user_id, "account", "Your dating profile is live. People can now find you in Discover.");
+          }
+        }
       });
       await staffLog(u, "photo." + d.status, id(r), d.reason);
       return { ok: true };

@@ -23,7 +23,7 @@ import {
 const outingInclude = {
   host: { select: { ...userCardSelect, suspended: true } },
   city: { select: { slug: true, name: true, timezone: true } },
-  event: { select: { id: true, slug: true, title: true, startsAt: true } },
+  event: { select: { id: true, slug: true, title: true, startsAt: true, category: true, imageUrl: true } },
   venue: { select: { id: true, slug: true, name: true } },
   members: { include: { user: { select: { ...userCardSelect, suspended: true } } }, orderBy: { createdAt: "asc" as const } },
 } satisfies Prisma.OutingInclude;

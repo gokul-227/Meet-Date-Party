@@ -1,0 +1,516 @@
+/* Dating profile setup and edit (components/dating/profile-setup.tsx). Classes start with dps-. Tokens only. */
+.dps {
+  display: grid;
+  gap: var(--space-4);
+}
+.dps-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.dps-head h1 {
+  font-size: clamp(28px, 4vw, 36px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.dps-head p {
+  margin-top: 4px;
+  color: var(--text-2);
+}
+.dps-head .dps-kicker {
+  margin: 0 0 4px;
+  color: var(--brand-text);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+}
+
+/* The path: four named steps, done ones ticked, each one a button back to that step. */
+.dps-path {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: dps;
+}
+.dps-path li {
+  position: relative;
+}
+.dps-path li + li::before {
+  content: "";
+  position: absolute;
+  top: 17px;
+  right: calc(100% - 10px);
+  width: calc(100% - 44px);
+  height: 3px;
+  border-radius: 3px;
+  background: var(--surface-3);
+}
+.dps-path li.is-done + li::before,
+.dps-path li.is-now::before {
+  background: var(--brand);
+}
+.dps-path button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.dps-path__dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text-1);
+  font-weight: 700;
+  transition:
+    transform var(--dur-2, 0.2s) ease,
+    background-color var(--dur-2, 0.2s) ease;
+}
+.dps-path .is-done .dps-path__dot {
+  background: var(--success-solid);
+  color: #fff;
+}
+.dps-path .is-now button {
+  color: var(--text-1);
+}
+.dps-path .is-now .dps-path__dot {
+  background: var(--brand-gradient);
+  color: var(--on-brand, #fff);
+  transform: scale(1.08);
+  box-shadow: 0 0 0 4px var(--brand-soft);
+}
+
+/* Form left, live card right; on phones the card sits under the form. */
+.dps-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  gap: var(--space-5);
+  align-items: start;
+}
+.dps-form {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.dps-section {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+.dps-section > h2 {
+  font-size: var(--fs-h2);
+}
+.dps-section .dt-fieldset,
+.dps-section .ui-field {
+  margin: 0;
+}
+.dps-hint {
+  margin-top: var(--space-2) !important;
+  font-size: var(--fs-meta);
+}
+.dps-more {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+.dps-more[open] {
+  padding-bottom: var(--space-4);
+}
+.dps-more summary {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  color: var(--brand-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.dps-more > :not(summary) {
+  margin-top: var(--space-3);
+}
+
+/* Photos: big tiles, the first one marked as the main photo, state on the picture. */
+.dps-photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dps-photo,
+.dps-add {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.dps-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: dps-in var(--dur-3, 0.3s) ease both;
+}
+.dps-photo.is-rejected img {
+  opacity: 0.45;
+}
+.dps-photo__main,
+.dps-photo__state {
+  position: absolute;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 16px);
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(18, 6, 15, 0.78);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.dps-photo__main {
+  top: 8px;
+  background: var(--brand);
+}
+.dps-photo__state {
+  bottom: 8px;
+}
+.dps-photo__state.is-bad {
+  background: var(--danger-solid);
+}
+.dps-photo__tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+}
+.dps-photo__tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(18, 6, 15, 0.78);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dps-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
+  padding: var(--space-3);
+  border: 2px dashed color-mix(in srgb, var(--brand) 55%, transparent);
+  background: color-mix(in srgb, var(--brand-soft) 70%, transparent);
+  color: var(--brand-soft-text);
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--dur-2, 0.2s) ease;
+}
+.dps-add:hover {
+  transform: translateY(-2px);
+}
+.dps-add:focus-within {
+  outline: 3px solid var(--focus-ring, var(--brand));
+  outline-offset: 2px;
+}
+.dps-add small {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.dps-add input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dps-add.is-busy {
+  opacity: 0.7;
+}
+.dps-photos li:only-child {
+  grid-column: 1 / -1;
+}
+.dps-photos li:only-child .dps-add {
+  aspect-ratio: 16 / 9;
+}
+
+.dps-prompts {
+  display: grid;
+  gap: var(--space-3);
+}
+.dps-prompt {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.dps-prompt .ui-field {
+  width: 100%;
+}
+.dps-where {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding-top: var(--space-2);
+}
+.dps-where > .ui-field,
+.dps-where > .ui-switch {
+  width: 100%;
+}
+.dps-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 600;
+}
+
+/* What is still needed, with a jump to the step that holds it. */
+.dps-ready h2 {
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-h3);
+}
+.dps-ready ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}
+.dps-ready.is-done p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--success);
+  font-weight: 600;
+}
+
+/* One action row that stays in reach: above the phone's bottom bar, at the bottom of the form on computers. */
+.dps-bar {
+  position: sticky;
+  z-index: var(--z-sticky, 20);
+  bottom: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-bar, 0 -4px 16px rgba(0, 0, 0, 0.18));
+}
+.dps-bar > .ui-btn--ghost {
+  margin-right: auto;
+}
+.dps-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  color: var(--success);
+  font-weight: 600;
+}
+.dps-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.dps-jump a {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  font-weight: 600;
+}
+.dps-section[id] {
+  scroll-margin-top: calc(var(--topbar-h) + 64px);
+}
+
+/* Live preview of the card. */
+.dps-preview {
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--space-4));
+  display: grid;
+  gap: var(--space-3);
+}
+.dps-preview__label {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.dps-preview .dt-photo {
+  border-radius: var(--radius-card);
+}
+
+/* After Publish. */
+.dps-result {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: var(--space-7);
+  align-items: center;
+  padding: var(--space-7);
+  border-radius: 28px;
+  background:
+    radial-gradient(
+      circle at 85% 10%,
+      color-mix(in srgb, #ffd23f 30%, transparent),
+      transparent 45%
+    ),
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, #5b21d9 35%, var(--surface)),
+      color-mix(in srgb, #e4004f 30%, var(--surface))
+    );
+}
+.dps-result__card .dt-photo {
+  border-radius: var(--radius-card);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+  animation: dps-rise var(--dur-3, 0.35s) ease both;
+}
+.dps-result__text {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.dps-result__text h1 {
+  font-size: clamp(32px, 5vw, 48px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.dps-result__text p {
+  max-width: 46ch;
+  font-size: 17px;
+}
+.dps-result__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #ffd23f;
+  color: #12060f;
+  animation: dps-pop var(--dur-3, 0.35s) ease both;
+}
+.dps-result.is-waiting .dps-result__icon {
+  background: var(--surface);
+  color: var(--brand-text);
+}
+.dps-result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+@keyframes dps-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dps-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) rotate(-2deg);
+  }
+}
+@keyframes dps-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dps-photo img,
+  .dps-result__card .dt-photo,
+  .dps-result__icon {
+    animation: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .dps-grid,
+  .dps-result {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dps-preview {
+    position: static;
+  }
+  .dps-preview .dt-photo {
+    max-height: 420px;
+  }
+  .dps-result {
+    padding: var(--space-5);
+    gap: var(--space-5);
+  }
+  .dps-result__card {
+    max-width: 260px;
+  }
+  .dps-bar {
+    bottom: calc(var(--mdp-bottom-bar-h, 64px) + var(--space-2));
+  }
+}
+@media (max-width: 520px) {
+  .dps-section {
+    padding: var(--space-4);
+  }
+  .dps-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dps-path button {
+    font-size: 12px;
+  }
+  .dps-bar .ui-btn--primary {
+    flex: 1;
+  }
+}
+/* Before a profile exists the dating tabs lead nowhere: the setup shows only its own path. */
+.dt-app--wizard .dt-tabs {
+  display: none;
+}
+/* Phones: cards run edge to edge (dating.css), so the words around them get their own side margin. */
+@media (max-width: 680px) {
+  .dps-head,
+  .dps-path,
+  .dps-jump,
+  .dps-preview__label,
+  .dps-form > .dps-saved {
+    padding-inline: var(--space-3);
+  }
+  .dps-bar {
+    margin-inline: var(--space-2);
+  }
+  .dps-result {
+    border-radius: 0;
+  }
+}

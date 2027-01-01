@@ -2,6 +2,7 @@
 // together works, real open outings when there are any (facts only: title, time, city, free places; no names),
 // the safety rules, and a first step that needs no account (browse events, open an outing). Signing up comes only
 // when the visitor acts.
+import { HeadArt } from "@/components/artwork/head-art";
 import Link from "next/link";
 import { CalendarDays, ChevronDown, Handshake, MapPin, ShieldCheck, UsersRound } from "lucide-react";
 import { PublicBar } from "@/components/public-bar";
@@ -107,6 +108,7 @@ export async function GoTogetherLanding() {
               For adults 18 and over. Already a member? <Link href={`/login${q}`}>Log in</Link>.
             </p>
           </div>
+          <HeadArt name="plans" priority />
         </section>
 
         <ul className="pk-cols pk-cols--3">

@@ -1,0 +1,29 @@
+/* Creator cards with Follow on the card: the name link covers the card, the button sits above it. */
+.pg-creator__link {
+  color: inherit;
+  text-decoration: none;
+}
+.pg-creator__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.pg-creator__link:focus-visible {
+  outline: none;
+}
+.pg-creator--follow:has(.pg-creator__link:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.pg-creator__follow {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+.pg-creator--follow .pg-creator__foot {
+  gap: var(--space-3);
+}
+.pg-creator--follow .pg-creator__foot > span {
+  line-height: 1.5;
+}

@@ -11,7 +11,7 @@ export type Outing = {
   visibility: string;
   host: UserCard;
   city: { slug: string; name: string; timezone: string };
-  event: { id: string; slug: string; title: string; startsAt: string } | null;
+  event: { id: string; slug: string; title: string; startsAt: string; category?: string; imageUrl?: string | null } | null;
   venue: { id: string; slug: string; name: string } | null;
   size: number;
   members: { user: UserCard; status: string }[];

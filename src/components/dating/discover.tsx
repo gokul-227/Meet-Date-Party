@@ -125,7 +125,7 @@ function DeckEmpty({
   if (!me!.complete)
     return (
       <Empty
-        art="post"
+        art="heart"
         title="Finish your profile to meet people"
         text={
           todo.length
@@ -199,6 +199,8 @@ export function Discover() {
       person: Profile;
     } | null>(null),
     [rewound, setRewound] = useState<Profile | null>(null),
+    /** What the last tap did, said in words under the deck (with Undo after a pass). */
+    [last, setLast] = useState<{ kind: SwipeKind | "back"; name: string } | null>(null),
     [lastPass, setLastPass] = useState(false),
     [filters, setFilters] = useState(false),
     [locked, setLocked] = useState(false);
@@ -215,6 +217,7 @@ export function Discover() {
       const d = await post(`/discovery/${p.id}/${kind}`, extra);
       if (d.matched) setMatch({ conversationId: d.conversationId, person: p });
       setLastPass(kind === "pass");
+      setLast({ kind, name: p.name });
       if (rewound?.id === p.id) setRewound(null);
       await reload();
     } catch (e: any) {
@@ -231,6 +234,7 @@ export function Discover() {
       const d = await post("/discovery/rewind");
       setLastPass(false);
       if (d.profile) setRewound(d.profile);
+      setLast(d.profile ? { kind: "back", name: d.profile.name } : null);
       await reload();
     } catch (e: any) {
       setErr(e.message);
@@ -251,6 +255,34 @@ export function Discover() {
           </Button>
         </PageHead>
         <Note tone="error">{err}</Note>
+        {last && (
+          <p className="dt-lastact" role="status">
+            {last.kind === "pass" ? (
+              <X size={16} aria-hidden="true" />
+            ) : last.kind === "back" ? (
+              <RotateCcw size={16} aria-hidden="true" />
+            ) : (
+              <Heart size={16} aria-hidden="true" fill="currentColor" />
+            )}
+            <span>
+              {last.kind === "pass"
+                ? `You passed on ${last.name}.`
+                : last.kind === "back"
+                  ? `${last.name} is back on top.`
+                  : `You liked ${last.name}. If ${last.name} likes you too, it's a match.`}
+            </span>
+            {last.kind === "pass" && lastPass && (
+              <button type="button" className="dt-link" onClick={() => void rewind()} disabled={busy}>
+                Undo
+              </button>
+            )}
+            {(last.kind === "like" || last.kind === "interest") && (
+              <LinkButton to="/likes" variant="ghost" className="dt-lastact__link">
+                Your likes
+              </LinkButton>
+            )}
+          </p>
+        )}
         {error && !data ? (
           <LoadError error={error} onRetry={reload} />
         ) : !data ? (

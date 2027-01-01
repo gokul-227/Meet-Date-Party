@@ -1,5 +1,7 @@
 "use client";
 import "./hubs.css";
+import "@/app/event-journey.css";
+import "@/app/go-journey.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,13 +12,15 @@ import { COMMUNITY_CATEGORIES } from "@/lib/discovery/taxonomy";
 import { isActiveCommunity, showOfficialBadge } from "@/lib/official";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { categoryStyle } from "@/lib/category-palette";
+import { TopicArt } from "@/components/artwork/scenes";
+import { RemoteImg } from "@/components/remote-img";
+import { communityCoverCategory, photoCoverPath } from "@/lib/media/covers";
 
 import { nextQuery } from "@/components/public/kit";
 import type { CityChoice } from "@/components/discovery/shell-widgets";
 import {
   COMMUNITY_KINDS,
   HUB_COMMUNITIES_PAGE_SIZE,
-  communityInitials,
   honestMemberCountText,
   hubLabel,
   type HubCommunitiesPage,
@@ -26,45 +30,36 @@ import {
 function CommunityHubCard({ c }: { c: HubCommunity }) {
   const cs = categoryStyle(c.category);
   const Icon = CATEGORY_ICONS[c.category.toUpperCase()] ?? Sparkles;
+  const photo = photoCoverPath(communityCoverCategory(c.category), c.slug);
   return (
     <Link
-      className="hub-comm-card"
+      className="hub-comm-card goj-plan cmy-card"
       href={`/communities/${c.slug}`}
-      style={{ "--cat": cs.color } as React.CSSProperties}
+      style={{ "--cat": cs.color, "--cat-grad": cs.gradient } as React.CSSProperties}
     >
       <div className="hub-comm-banner" aria-hidden="true">
-        <span className="hub-comm-banner__art">
-          <Icon size={40} strokeWidth={1.5} />
+        {/* No cover of its own: a mood photo, else the category's drawing on its colour; never an empty band. */}
+        <span className="hub-comm-banner__cover">
+          {photo ? <RemoteImg src={photo} fill sizes="(max-width: 600px) 100vw, 420px" /> : <TopicArt topic={c.category.toUpperCase()} />}
         </span>
         <span className="hub-comm-banner__pill">
           <Icon size={13} /> {hubLabel(c.category)}
         </span>
         {showOfficialBadge(c) && <span className="hub-comm-banner__official">Official</span>}
       </div>
-      <div className="hub-comm-top">
-        <div className="hub-comm-avatar" aria-hidden="true">
-          {communityInitials(c.name)}
-        </div>
-        <div className="hub-comm-info">
-          <span className="hub-comm-name">{c.name}</span>
-          <span className="hub-comm-sub">
-            {hubLabel(c.kind)}
-            {c.city ? ` · ${c.city.name}` : ""}
-          </span>
-        </div>
-      </div>
+      <strong className="hub-comm-name">{c.name}</strong>
       {c.description && <p className="hub-comm-desc">{c.description}</p>}
       <div className="hub-comm-footer">
-        <strong>{honestMemberCountText(c.memberCount)}</strong>
-        <span aria-hidden="true">·</span>
-        <span>{c.visibility === "PRIVATE" ? "Private" : "Public"}</span>
-        {c.ownerOnly && <span className="hub-badge hub-badge--warn">Only visible to you</span>}
-        {c.myStatus && (
-          <span className="hub-badge hub-badge--brand">
-            {c.myStatus === "PENDING" ? "Request pending" : hubLabel(c.myRole ?? "member")}
+        <b>{honestMemberCountText(c.memberCount)}</b>
+        {c.city && <span>· {c.city.name}</span>}
+        {c.visibility === "PRIVATE" && <span>· Private</span>}
+        {!!c.upcomingEvents && (
+          <span>
+            · {c.upcomingEvents} {c.upcomingEvents === 1 ? "event" : "events"}
           </span>
         )}
       </div>
+      {c.ownerOnly ? <em>Only visible to you</em> : c.myStatus ? <em>{c.myStatus === "PENDING" ? "Request pending" : c.myRole === "OWNER" ? "Yours" : "Joined"}</em> : null}
     </Link>
   );
 }
@@ -255,27 +250,23 @@ export function CommunitiesHub({
     <SocialShell user={user} activeRoute="/communities">
       <div className="hub-page hub-page--with-rail">
         <div className="hub-main-col">
-          <header className="hub-head hub-head--art">
-            <div className="hub-head__copy">
-              <span className="hub-kicker">Communities</span>
-              <h1>{scopedToCity && city ? `Communities in ${city.name}` : "Find your people"}</h1>
-              <p>Join local meetups, clubs and founder circles that share your interests, or start your own group for free.</p>
-              <div className="hub-head__actions">
-                {user && (
-                  <Link className="hub-btn" href="/groups">
-                    My groups
-                  </Link>
-                )}
-                <Link className="hub-btn hub-btn--primary hub-create" href="/communities/new">
-                  <Plus size={18} aria-hidden="true" /> Create community
+          <header className="evj-head">
+            <h1>{scopedToCity && city ? `Communities in ${city.name}` : "Find your people"}</h1>
+            <nav className="evj-make" aria-label="Community shortcuts">
+              <Link className="mdp-btn mdp-primary" href="/communities/new">
+                <Plus size={18} aria-hidden="true" /> Create community
+              </Link>
+              {user && (
+                <Link className="mdp-btn" href="/groups">
+                  My groups
                 </Link>
-              </div>
-            </div>
+              )}
+            </nav>
           </header>
 
-          <div className="hub-controls">
+          <div className="evj-find">
             <form
-              className="hub-search-row"
+              className="evj-search"
               role="search"
               aria-label="Communities"
               onSubmit={(e) => {
@@ -283,79 +274,59 @@ export function CommunitiesHub({
                 applyFilters({ q: searchInput.trim() });
               }}
             >
-              <div className="hub-search-field">
-                <span className="hub-search-field__icon" aria-hidden="true">
-                  <Search size={18} />
-                </span>
-                <label className="sr-only" htmlFor="hub-comm-q">
-                  Search communities
-                </label>
-                <input
-                  id="hub-comm-q"
-                  type="search"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Search communities"
-                />
-              </div>
-              <button type="submit" className="hub-btn hub-btn--primary">
-                Search
-              </button>
-              {city && (
-                <label className="hub-toggle">
-                  <input
-                    type="checkbox"
-                    checked={anywhere}
-                    onChange={(e) => applyFilters({ anywhere: e.target.checked })}
-                  />
-                  All cities
-                </label>
-              )}
+              <Search size={20} aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="Search communities"
+                value={searchInput}
+                onChange={(e) => {
+                  setSearchInput(e.target.value);
+                  if (!e.target.value && q) applyFilters({ q: "" });
+                }}
+                placeholder="Techno, running, founders…"
+              />
+              <button type="submit">Search</button>
             </form>
 
-            <div className="hub-chips" role="group" aria-label="Category">
-              <button
-                type="button"
-                className="hub-chip"
-                aria-pressed={!category}
-                onClick={() => applyFilters({ category: "" })}
-              >
-                All
-              </button>
+            <div className="evj-row evj-types" role="group" aria-label="Topic">
               {COMMUNITY_CATEGORIES.map((c) => {
                 const Icon = CATEGORY_ICONS[c] ?? Sparkles;
                 return (
                   <button
                     type="button"
                     key={c}
-                    className="hub-chip"
                     aria-pressed={category === c}
-                    onClick={() => applyFilters({ category: c })}
+                    onClick={() => applyFilters({ category: category === c ? "" : c })}
+                    style={{ "--cat": categoryStyle(c).color, "--cat-dark": categoryStyle(c).colorDark, "--hue": categoryStyle(c).gradient } as React.CSSProperties}
                   >
-                    <span className="hub-chip-icon" aria-hidden="true">
-                      <Icon size={14} />
-                    </span>
-                    {hubLabel(c)}
+                    <Icon size={17} aria-hidden="true" /> {hubLabel(c)}
                   </button>
                 );
               })}
             </div>
 
-            <div className="hub-chips" role="group" aria-label="Type">
-              <button type="button" className="hub-chip" aria-pressed={!kind} onClick={() => applyFilters({ kind: "" })}>
-                Any type
-              </button>
+            <div className="evj-row" role="group" aria-label="Show">
+              {city && (
+                <button type="button" aria-pressed={anywhere} onClick={() => applyFilters({ anywhere: !anywhere })}>
+                  All cities
+                </button>
+              )}
               {COMMUNITY_KINDS.map((k) => (
-                <button
-                  type="button"
-                  key={k}
-                  className="hub-chip"
-                  aria-pressed={kind === k}
-                  onClick={() => applyFilters({ kind: k })}
-                >
+                <button type="button" key={k} aria-pressed={kind === k} onClick={() => applyFilters({ kind: kind === k ? "" : k })}>
                   {hubLabel(k)}
                 </button>
               ))}
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput("");
+                    applyFilters({ category: "", kind: "", q: "" });
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
           </div>
 
@@ -441,16 +412,11 @@ export function CommunitiesHub({
           ) : (
             <>
               <div className="hub-meta-bar">
-                <span>
+                <span aria-live="polite">
                   Showing {shown.length} of {page.total} {page.total === 1 ? "community" : "communities"}
                 </span>
-                {scopedToCity && city && (
-                  <button type="button" className="soc-link" onClick={() => applyFilters({ anywhere: true })}>
-                    Browse all cities
-                  </button>
-                )}
               </div>
-              <div className="hub-comm-grid">
+              <div className="goj-plans">
                 {shown.map((c) => (
                   <CommunityHubCard key={c.id} c={c} />
                 ))}

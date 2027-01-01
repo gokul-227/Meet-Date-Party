@@ -373,7 +373,7 @@ export function AuthPanel({
         </Link>
         {compact ? (
           <p className="acc-entry__value">
-            {isSignIn ? "Find local events and meet people who want to go too." : "Choose how people will see your name when you join an event or community."}
+            {isSignIn ? "Go out. Meet someone." : "Choose how people will see your name when you join an event or community."}
           </p>
         ) : (
           <>

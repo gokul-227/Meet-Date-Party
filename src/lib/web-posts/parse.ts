@@ -71,6 +71,8 @@ export function plain(text: unknown, max = EXCERPT_MAX): string {
   )
     .normalize("NFC")
     .replace(/[\u0000-\u001f\u007f]/g, " ")
+    // ":haacknet:" and the like are pictures on the source site; here they would be code.
+    .replace(/(^|\s):[a-z][\w-]{1,40}:(?=\s|$)/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
   if (s.length <= max) return s;

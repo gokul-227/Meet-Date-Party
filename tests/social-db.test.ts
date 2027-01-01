@@ -167,6 +167,21 @@ describe("private community visibility", () => {
   });
 });
 
+describe("community group chat", () => {
+  it("is in the new member's Group chats as soon as they join a public community", async () => {
+    const c = await call(A, "POST", "communities", { name: `${TAG} walkers`, category: "SOCIAL", visibility: "PUBLIC" });
+    expect(c.status).toBe(201);
+    communityIds.push(c.body.id);
+    expect((await call(B, "POST", `communities/${c.body.slug}/join`)).body.status).toBe("ACTIVE");
+    const list = await call(B, "GET", "chats");
+    const chat = list.body.items.find((x: { kind: string; title: string }) => x.kind === "COMMUNITY" && x.title === `${TAG} walkers`);
+    expect(chat).toBeTruthy();
+    expect(chat.members).toBe(2);
+    expect((await call(B, "POST", `chats/${chat.id}/messages`, { body: "Hello all" })).status).toBe(201);
+    expect((await call(A, "GET", `chats/${chat.id}/messages`)).body.items.map((m: { body: string }) => m.body)).toContain("Hello all");
+  });
+});
+
 describe("stories", () => {
   it("expired stories are not listed or viewable; viewers are author-only", async () => {
     const live = await call(B, "POST", "stories", { text: "hello" });
@@ -178,7 +193,8 @@ describe("stories", () => {
     expect(ids).toContain(live.body.id);
     expect(ids).not.toContain(old.id);
     expect((await call(C, "POST", `stories/${old.id}/view`)).status).toBe(404);
-    expect((await call(C, "POST", `stories/${live.body.id}/view`)).status).toBe(200);
+    const views = await Promise.all([1, 2].map(() => call(C, "POST", `stories/${live.body.id}/view`)));
+    expect(views.map(view => view.status)).toEqual([200, 200]);
     expect((await call(C, "GET", `stories/${live.body.id}/viewers`)).status).toBe(403);
     expect((await call(B, "GET", `stories/${live.body.id}/viewers`)).body.items).toHaveLength(1);
   });

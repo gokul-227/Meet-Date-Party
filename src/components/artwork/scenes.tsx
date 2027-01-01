@@ -371,7 +371,7 @@ export function FriendsOutArt({ className }: { className?: string }) {
         <rect x="20" y="300" width="480" height="40" fill="#2e1065" />
         <Person x={62} y={196} scale={1.25} skin="#8d5524" hair="#1c1917" style="curly" top="#f59e0b" />
         <Person x={352} y={190} scale={1.3} skin="#f1c27d" hair="#7c2d12" style="short" beard top="#14b8a6" />
-        <Person x={154} y={172} scale={1.45} skin="#ffdbac" hair="#b45309" style="long" top="#0866ff" />
+        <Person x={154} y={172} scale={1.45} skin="#ffdbac" hair="#b45309" style="long" top="#e4004f" />
         <Person x={252} y={178} scale={1.42} skin="#c68642" hair="#292524" style="bun" glasses top="#e11d48" />
       </g>
       <g className="mdp-art-float">
@@ -385,7 +385,7 @@ export function FriendsOutArt({ className }: { className?: string }) {
       </g>
       <g className="mdp-art-float-delay">
         <path d="M396 34h94a14 14 0 0 1 14 14v26a14 14 0 0 1-14 14h-72l-16 14v-14h-6a14 14 0 0 1-14-14V48a14 14 0 0 1 14-14z" fill="#fff" />
-        <rect x="396" y="48" width="76" height="8" rx="4" fill="#0866ff" />
+        <rect x="396" y="48" width="76" height="8" rx="4" fill="#e4004f" />
         <rect x="396" y="63" width="50" height="7" rx="3.5" fill="#94a3b8" />
       </g>
     </Art>

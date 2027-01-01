@@ -25,9 +25,9 @@ const DRAWINGS = {
         <path d="M60 20v12M100 20v12" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
         <g fill="#e2e8f0">
           <rect x="52" y="52" width="12" height="10" rx="3" />
-          <rect x="74" y="52" width="12" height="10" rx="3" fill="#0866ff" />
+          <rect x="74" y="52" width="12" height="10" rx="3" fill="#e4004f" />
           <rect x="96" y="52" width="12" height="10" rx="3" />
-          <rect x="52" y="70" width="12" height="10" rx="3" fill="#31a24c" />
+          <rect x="52" y="70" width="12" height="10" rx="3" fill="#7c3aed" />
           <rect x="74" y="70" width="12" height="10" rx="3" />
           <rect x="96" y="70" width="12" height="10" rx="3" fill="#f7b928" />
         </g>
@@ -44,28 +44,28 @@ const DRAWINGS = {
         <rect x="72" y="44" width="46" height="7" rx="3.500" fill="#78350f" />
         <rect x="72" y="58" width="30" height="6" rx="3" fill="#b45309" />
       </g>
-      {spark(130, 26, 0.9, "#0866ff")}
+      {spark(130, 26, 0.9, "#e4004f")}
       {spark(30, 88, 0.7, "#e4405f", true)}
     </>
   ),
   people: (
     <>
       {face(52, 50, "#c68642", "#1c1917", "#f7b928")}
-      {face(108, 50, "#fcd5b0", "#7c2d12", "#31a24c")}
-      {face(80, 44, "#8d5524", "#292524", "#0866ff")}
+      {face(108, 50, "#fcd5b0", "#7c2d12", "#7c3aed")}
+      {face(80, 44, "#8d5524", "#292524", "#e4004f")}
       {spark(132, 24, 0.8, "#8b5cf6")}
       {spark(28, 28, 0.7, "#e4405f", true)}
     </>
   ),
   chat: (
     <>
-      <path className="mdp-art-float" d="M34 26h58a12 12 0 0 1 12 12v18a12 12 0 0 1-12 12H58L42 82V68h-8a12 12 0 0 1-12-12V38a12 12 0 0 1 12-12z" fill="#0866ff" />
+      <path className="mdp-art-float" d="M34 26h58a12 12 0 0 1 12 12v18a12 12 0 0 1-12 12H58L42 82V68h-8a12 12 0 0 1-12-12V38a12 12 0 0 1 12-12z" fill="#e4004f" />
       <g fill="#fff">
         <circle cx="46" cy="47" r="4" />
         <circle cx="62" cy="47" r="4" />
         <circle cx="78" cy="47" r="4" />
       </g>
-      <path className="mdp-art-float-delay" d="M84 54h44a10 10 0 0 1 10 10v14a10 10 0 0 1-10 10h-4v12l-14-12H84a10 10 0 0 1-10-10V64a10 10 0 0 1 10-10z" fill="#31a24c" />
+      <path className="mdp-art-float-delay" d="M84 54h44a10 10 0 0 1 10 10v14a10 10 0 0 1-10 10h-4v12l-14-12H84a10 10 0 0 1-10-10V64a10 10 0 0 1 10-10z" fill="#7c3aed" />
       <path d="M86 68h38M86 77h24" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
     </>
   ),
@@ -77,7 +77,7 @@ const DRAWINGS = {
       <rect x="48" y="64" width="38" height="7" rx="3.500" fill="#e2e8f0" />
       <g className="mdp-art-float">
         <path d="M114 82l14 14" stroke="#f59e0b" strokeWidth="9" strokeLinecap="round" />
-        <circle cx="102" cy="68" r="19" fill="#bae6fd" stroke="#0866ff" strokeWidth="6" />
+        <circle cx="102" cy="68" r="19" fill="#bae6fd" stroke="#e4004f" strokeWidth="6" />
         <path d="M92 64a11 11 0 0 1 9-7" stroke="#fff" strokeWidth="3.500" strokeLinecap="round" fill="none" />
       </g>
       {spark(126, 30, 0.8, "#8b5cf6")}
@@ -87,7 +87,7 @@ const DRAWINGS = {
     <>
       <rect x="36" y="34" width="60" height="50" rx="9" fill="#8b5cf6" transform="rotate(-8 66 60)" />
       <rect x="62" y="34" width="60" height="50" rx="9" fill="#e4405f" transform="rotate(8 92 60)" />
-      <path className="mdp-art-float" d="M60 22h40a6 6 0 0 1 6 6v64L80 74 54 92V28a6 6 0 0 1 6-6z" fill="#0866ff" />
+      <path className="mdp-art-float" d="M60 22h40a6 6 0 0 1 6 6v64L80 74 54 92V28a6 6 0 0 1 6-6z" fill="#e4004f" />
       <path d="M80 34l4.500 10 10.500 1-8 7 2.500 10.500L80 57l-9.500 5.500L73 52l-8-7 10.500-1z" fill="#fde047" />
     </>
   ),
@@ -127,7 +127,7 @@ const DRAWINGS = {
         <circle cx="80" cy="18" r="5" fill="#b45309" />
         <path d="M63 50c0-10 5-17 12-19" stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" opacity=".8" />
       </g>
-      <circle cx="110" cy="34" r="12" fill="#31a24c" />
+      <circle cx="110" cy="34" r="12" fill="#7c3aed" />
       <path d="M104 34l4 4 8-8" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
   ),
@@ -146,7 +146,7 @@ const DRAWINGS = {
     <>
       <rect x="34" y="22" width="74" height="74" rx="10" fill="#fff" stroke="#cbd5e1" strokeWidth="2" />
       <path d="M42 30h58v34H42z" fill="#bae6fd" />
-      <path d="M42 64l16-18 13 12 9-9 20 15z" fill="#31a24c" />
+      <path d="M42 64l16-18 13 12 9-9 20 15z" fill="#7c3aed" />
       <circle cx="88" cy="40" r="6" fill="#f7b928" />
       <rect x="42" y="72" width="46" height="6" rx="3" fill="#cbd5e1" />
       <rect x="42" y="83" width="30" height="6" rx="3" fill="#e2e8f0" />
@@ -158,9 +158,9 @@ const DRAWINGS = {
   ),
   money: (
     <>
-      <path d="M40 88V66h16v22zM64 88V52h16v36zM88 88V38h16v50z" fill="#31a24c" />
+      <path d="M40 88V66h16v22zM64 88V52h16v36zM88 88V38h16v50z" fill="#7c3aed" />
       <path d="M34 92h92" stroke="#94a3b8" strokeWidth="4" strokeLinecap="round" />
-      <path d="M40 50l26-16 14 8 26-22" stroke="#0866ff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d="M40 50l26-16 14 8 26-22" stroke="#e4004f" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
       <circle className="mdp-art-float" cx="120" cy="64" r="15" fill="#f7b928" stroke="#b45309" strokeWidth="2.500" />
       <path d="M125 58a7.500 7.500 0 1 0 0 12M109 62h10M109 67h9" stroke="#78350f" strokeWidth="2.400" strokeLinecap="round" fill="none" />
     </>
@@ -168,7 +168,7 @@ const DRAWINGS = {
   lock: (
     <>
       <path d="M62 52V40a18 18 0 0 1 36 0v12" stroke="#94a3b8" strokeWidth="8" fill="none" />
-      <rect x="50" y="50" width="60" height="46" rx="11" fill="#0866ff" />
+      <rect x="50" y="50" width="60" height="46" rx="11" fill="#e4004f" />
       <circle cx="80" cy="69" r="7" fill="#fff" />
       <path d="M80 72v12" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
       {spark(124, 34, 0.9, "#f7b928")}
@@ -179,8 +179,12 @@ const DRAWINGS = {
 export type EmptyArtName = keyof typeof DRAWINGS;
 export const EMPTY_ART_NAMES = Object.keys(DRAWINGS) as EmptyArtName[];
 
-/** v4: decorative illustrations are retired (no artificial artwork); kept as a no-op so callers stay valid. */
-export function EmptyArt(_props: { name: EmptyArtName }) {
-  void _props;
-  return null;
+/** A small drawing for an empty list or page: a soft accent disc with the drawing on it. Decorative. */
+export function EmptyArt({ name }: { name: EmptyArtName }) {
+  return (
+    <svg className="mdp-art ui-empty__art" viewBox="0 0 160 112" width={160} height={112} aria-hidden="true">
+      <circle cx="80" cy="58" r="52" fill="var(--brand-soft)" />
+      {DRAWINGS[name]}
+    </svg>
+  );
 }

@@ -1,0 +1,203 @@
+/* The product's look on EVERY screen (design standard 108): night field, photo heads, big rounded colour cards,
+   worded tabs, coloured menu tiles. Loaded last; `:root:root` lifts shared rules over per-page files that load later.
+   Colours come from tokens.css. Motion: transform and opacity only, off with reduced motion. */
+
+h1, h2, h3, .ui-card__title h2 { font-family: var(--font-display); letter-spacing: var(--tracking-title); text-wrap: balance; }
+:root { --topbar-h: 68px; --sidebar-w: 300px; --module-w: 312px; --rail-w: 340px; --feed-w: 760px; }
+
+/* ---- Top bar: five places with words ---- */
+:root:root .mdp-tabs { align-items: center; gap: 4px; }
+:root:root .mdp-tab { width: auto; height: 46px; gap: 9px; padding: 0 16px; border-radius: var(--radius-control); font-weight: 600; transition: transform var(--motion-1) var(--ease-glide); }
+:root:root .mdp-tab::before { inset: 0; border-radius: inherit; z-index: 0; }
+:root:root .mdp-tab > * { position: relative; z-index: 1; }
+:root:root .mdp-tab.is-active { color: var(--on-brand); }
+:root:root .mdp-tab.is-active::before, :root:root .mdp-tab.is-active:hover::before { background: var(--brand); }
+:root:root .mdp-tab.is-active::after { display: none; }
+:root:root .mdp-tab:active { transform: scale(.96); }
+@media (max-width: 1320px) { :root:root .mdp-tab { padding: 0 12px; } :root:root .mdp-tab:not(.is-active) .mdp-tab__word { display: none; } }
+:root:root .mdp-round { width: 44px; height: 44px; }
+:root:root .pub-bar { height: 68px; }
+@media (min-width: 801px) {
+  :root:root .pub-bar { grid-template-columns: 1fr auto 1fr; }
+  :root:root .pub-bar nav { gap: 4px; }
+  :root:root .pub-bar nav a { display: flex; flex: none; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-control); }
+  :root:root .pub-bar nav span { display: inline; }
+  :root:root .pub-bar nav a[aria-current] { background: var(--brand); color: var(--on-brand); }
+  :root:root .pub-bar nav svg { width: 20px; height: 20px; }
+}
+@media (min-width: 801px) and (max-width: 1240px) { :root:root .pub-bar nav a:not([aria-current]) span { display: none; } }
+:root:root .pub-login { height: 44px; border-radius: var(--radius-control); padding: 0 20px; }
+
+/* ---- Left menu: each place has its own colour ---- */
+:root:root .mdp-shortcut { min-height: 56px; border-radius: 16px; font-weight: 600; }
+:root:root .mdp-shortcut .mdp-ico { width: 42px; height: 42px; border-radius: 13px; color: #fff; background: #c4003f; transition: transform var(--motion-2) var(--ease-bounce); }
+:root:root .mdp-shortcut:nth-child(7n + 2) .mdp-ico { background: #5b21d9; }
+:root:root .mdp-shortcut:nth-child(7n + 3) .mdp-ico { background: #b8410e; }
+:root:root .mdp-shortcut:nth-child(7n + 4) .mdp-ico { background: #2740e8; }
+:root:root .mdp-shortcut:nth-child(7n + 5) .mdp-ico { background: #0a7d5c; }
+:root:root .mdp-shortcut:nth-child(7n + 6) .mdp-ico { background: #b3157a; }
+:root:root .mdp-shortcut:nth-child(7n + 7) .mdp-ico { background: #8a5a00; }
+:root:root .mdp-shortcut:hover .mdp-ico { transform: scale(1.08) rotate(-4deg); }
+:root:root .mdp-shortcut.is-active { background: var(--surface-2); }
+:root:root .mdp-layout--module .mdp-left-sidebar:not(.mdp-mobile-open) { background: transparent; box-shadow: none; }
+
+/* ---- Cards, buttons, fields, chips ---- */
+:root:root :is(.ui-btn, .mdp-btn):not(.ui-btn--icon, .ui-btn--sm) { min-height: 46px; padding-inline: 20px; border-radius: var(--radius-control); font-weight: 700; }
+:root:root :is(.ui-btn--sm) { border-radius: 12px; }
+:root:root :is(.mdp-chip, .ev-pill) { min-height: 42px; padding-inline: 16px; border-radius: var(--radius-control); font-weight: 600; }
+:root:root :is(.mdp-chip[aria-pressed="true"], .mdp-chip.mdp-on, .ev-pill-on) { background: var(--brand); color: var(--on-brand); }
+:root:root :is(.ui-input, .mdp-main input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), .mdp-main select, .mdp-main textarea) { border-radius: var(--radius-control); }
+
+/* ---- Page heads: a full photo, big title in white ---- */
+:root:root :is(header, section, .ui-card):has(> .head-art) {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: var(--space-3);
+  position: relative; isolation: isolate; overflow: hidden; min-height: clamp(260px, 27vw, 380px);
+  padding: clamp(22px, 3vw, 38px); border: 0; border-radius: var(--radius-hero); color: #fff; background: var(--night); box-shadow: none;
+}
+:root:root :is(header, section, .ui-card) > .head-art {
+  position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; object-fit: cover; transform: none;
+}
+:root:root :is(header, section, .ui-card):has(> .head-art)::after { content: none; }
+:root:root:root :is(header, section, .ui-card):has(> .head-art)::before {
+  content: ""; display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(0deg, rgb(18 6 15 / .82), rgb(18 6 15 / .3) 60%, rgb(18 6 15 / .1)), linear-gradient(90deg, rgb(150 4 72 / .86) 0%, rgb(120 10 110 / .55) 45%, rgb(91 33 217 / .1) 90%);
+}
+:root:root :is(header, section, .ui-card):has(> .head-art) :is(h1, h2, p, .mdp-kicker, small, .evr-note, .evr-note em) { color: #fff; opacity: 1; }
+:root:root :is(header, section, .ui-card):has(> .head-art) h1 { margin: 0; max-width: 18ch; font-size: clamp(34px, 4.6vw, 62px); font-weight: 800; line-height: 1; letter-spacing: var(--tracking-display); }
+:root:root :is(header, section, .ui-card):has(> .head-art) p { max-width: 52ch; font-size: 17px; }
+:root:root :is(header, section, .ui-card):has(> .head-art) .pg-head__icon { display: none; }
+:root:root :is(header, section, .ui-card):has(> .head-art) :is(.ui-btn, .mdp-btn):not(.ui-btn--primary, .mdp-primary) { background: rgb(255 255 255 / .2); color: #fff; backdrop-filter: blur(8px); }
+:root:root :is(header, section, .ui-card):has(> .head-art) :is(.ui-btn--primary, .mdp-primary) { background: #fff; color: #b8003c; }
+/* Nightlife paints its own banner picture: same scrim. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:root :is(header, section, .ui-card) > .head-art { animation: look-drift 24s var(--ease-glide) infinite alternate; }
+  @keyframes look-drift { from { transform: scale(1); } to { transform: scale(1.09) translate3d(-1.5%, -1%, 0); } }
+}
+
+/* ---- Event, place and group cards: the picture leads ---- */
+:root:root :is(.ev-card, .mdp-tile, .hub-comm-card, .hfy-ev) { border-radius: 24px; overflow: hidden; }
+:root:root .mdp-tile-media { aspect-ratio: 4 / 3; overflow: hidden; }
+:root:root :is(.ev-card, .mdp-tile, .hub-comm-card, .hfy-ev) img { transition: transform var(--motion-4) var(--ease-glide); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { :root:root :is(.ev-card, .mdp-tile, .hub-comm-card, .hfy-ev):hover img { transform: scale(1.06); } }
+:root:root :is(.ev-card, .mdp-tile, .hfy-ev) strong { font-size: 19px; letter-spacing: -.02em; line-height: 1.15; }
+:root:root .hub-comm-banner { height: 150px; }
+:root:root .hub-comm-banner__cover { position: absolute; inset: 0; }
+:root:root .hub-comm-name { font-size: 20px; letter-spacing: -.02em; }
+:root:root .ev-date-badge { border-radius: 14px; background: #fff; color: #1c0a16; }
+:root:root .ev-date-badge b { color: #c4003f; }
+
+/* ---- Explore everything: the picture map of every feature ---- */
+:root:root .evr { gap: 28px; }
+
+/* ---- Cards in a row (features, steps): a colour field each, never four grey boxes ---- */
+:root:root :is(.pk-cols) > .pk-card { min-height: 220px; align-content: end; padding: 24px; border-radius: 26px; color: #fff; background: #c4003f; }
+:root:root .pk-cols > .pk-card:nth-child(4n + 2) { background: #5b21d9; }
+:root:root .pk-cols > .pk-card:nth-child(4n + 3) { background: #2740e8; }
+:root:root .pk-cols > .pk-card:nth-child(4n + 4) { background: #b8410e; }
+:root:root .pk-section:nth-of-type(even) .pk-cols > .pk-card:nth-child(4n + 1) { background: #9a1f6b; }
+:root:root .pk-cols > .pk-card :is(h2, h3, p, .pk-card__title) { color: #fff; }
+:root:root .pk-cols > .pk-card :is(h3, .pk-card__title) { font-size: 24px; line-height: 1.1; letter-spacing: -.02em; }
+:root:root .pk-cols > .pk-card .pk-ico { width: 56px; height: 56px; border-radius: 18px; background: rgb(255 255 255 / .2); color: #fff; }
+
+/* ---- Home hero: what matters now ---- */
+:root:root .look-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 10px; min-height: clamp(340px, 34vw, 430px); margin: 0 0 var(--space-5); padding: clamp(22px, 3vw, 36px); overflow: hidden; border-radius: var(--radius-hero); background: var(--night); color: #fff; }
+:root:root .look-hero__img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+:root:root .look-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgb(18 6 15 / .92), rgb(18 6 15 / .45) 55%, rgb(18 6 15 / .05)), linear-gradient(90deg, rgb(150 4 72 / .8), rgb(91 33 217 / .1) 80%); }
+:root:root .look-hero :is(h2, p) { margin: 0; color: #fff; }
+:root:root .look-hero h2 { max-width: 16ch; font-size: clamp(34px, 4.4vw, 58px); font-weight: 800; line-height: 1; letter-spacing: var(--tracking-display); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+:root:root .look-hero p { font-size: 18px; }
+:root:root .look-hero__when { padding: 6px 14px; border-radius: 12px; background: #fff; color: #b8003c !important; font-size: 16px !important; font-weight: 700; }
+.look-hero__acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.look-hero__acts > a { display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 22px; border-radius: 15px; font-weight: 700; transition: transform var(--motion-1) var(--ease-glide); }
+.look-hero__acts > a:active { transform: scale(.96); }
+.look-hero__main { background: #fff; color: #b8003c; }
+.look-hero__more { background: rgb(255 255 255 / .2); color: #fff; backdrop-filter: blur(8px); }
+
+/* Small event tiles: text keeps clear of the rounded corner. */
+:root:root .hfy-ev { background: var(--surface-2); padding-bottom: 16px; }
+:root:root .hfy-ev > :is(time, strong, small) { padding-inline: 16px; }
+:root:root .hfy-ev .ev-media { border-radius: 0; margin-bottom: 6px; }
+:root:root .hfy-head h2 { font-size: 24px; }
+:root:root .hfy-card { border-radius: 26px; padding: 20px; }
+
+/* ---- First steps: bright tiles ---- */
+
+/* ---- Empty pages: a real picture and one action ---- */
+:root:root .ui-empty:not(.ui-error) { position: relative; isolation: isolate; justify-content: center; min-height: 320px; overflow: hidden; border-radius: 24px; color: #fff; background: linear-gradient(0deg, rgb(18 6 15 / .8), rgb(60 6 70 / .62)), url("/photos/head-night-1280.avif") center / cover; }
+:root:root .ui-empty:not(.ui-error) .ui-empty__art { display: none; }
+:root:root .ui-empty:not(.ui-error) :is(.ui-empty__title, .ui-empty__text, .ui-empty__text a:not(.ui-btn, .mdp-btn)) { color: #fff; }
+:root:root .ui-empty__title { font-size: clamp(24px, 2.6vw, 34px); letter-spacing: -.02em; }
+:root:root .ui-empty__text { font-size: 17px; }
+:root:root .ui-empty:not(.ui-error) .ui-btn--primary { background: #fff; color: #b8003c; }
+
+/* ---- Sign in: the night on the left ---- */
+:root:root .acc-entry .acc-auth__intro { position: relative; isolation: isolate; overflow: hidden; align-content: end; min-height: 620px; border-radius: 32px; background: linear-gradient(0deg, rgb(18 6 15 / .9), rgb(120 4 62 / .5) 60%, rgb(91 33 217 / .25)), url("/photos/hero-hands-1600.avif") 42% 50% / cover; box-shadow: none; }
+:root:root .acc-entry .acc-entry__value { font-size: clamp(34px, 3.6vw, 52px); font-weight: 800; line-height: 1; letter-spacing: var(--tracking-display); }
+:root:root .acc-entry .acc-auth__shot, :root:root .acc-entry .acc-auth__perks small { display: none; }
+:root:root .acc-auth__card { border-radius: 28px; }
+:root:root .acc-auth__card h1 { font-size: 32px; }
+@media (max-width: 900px) { :root:root .acc-entry .acc-auth__intro { min-height: 300px; } }
+
+/* ---- Panes that are empty: the picture fills the pane ---- */
+:root:root :is(.msg-list, .msg-thread, .msg-thread__body) > .ui-empty { flex: 1 1 auto; align-self: stretch; margin: 0; padding-inline: 24px; }
+:root:root :is(.msg-thread, .msg-thread__body) > .ui-empty { border-radius: 0; background-image: linear-gradient(0deg, rgb(18 6 15 / .82), rgb(120 4 62 / .5)), url("/photos/hero-hands-1600.avif"); }
+
+/* Page heads that are a grid keep title and line together at the bottom. */
+:root:root .hub-head--art .hub-head__copy { align-content: end; justify-items: start; margin-top: auto; gap: 6px; }
+:root:root .hub-head--art .hub-kicker { color: #fff; background: none; }
+
+/* Invitation card: a colour field. */
+:root:root .groups-discover { padding: 32px; border-radius: 26px; background: linear-gradient(120deg, #c4003f, #7a1fc4); }
+:root:root .groups-discover :is(h2, p, .mdp-kicker) { color: #fff; opacity: 1; }
+:root:root .groups-discover h2 { font-size: clamp(26px, 3vw, 38px); letter-spacing: -.02em; }
+:root:root .groups-discover .mdp-btn { background: #fff; color: #b8003c; }
+
+/* Stand-in photos on cards: small, quiet, always there. */
+:where(:has(> .cover-credit--card)) { position: relative; }
+.cover-credit--card { top: auto; bottom: 8px; right: 8px; max-width: calc(100% - 16px); font-size: 12px; font-weight: 500; }
+:root:root .look-hero .cover-credit--card { top: 16px; bottom: auto; right: 16px; }
+
+/* ---- Dating menu: the same coloured tiles ---- */
+:root:root .dt-nav .dt-ico { border-radius: 12px; color: #fff; background: #e4004f; }
+:root:root .dt-rail nav > .dt-nav:nth-of-type(5n + 2) .dt-ico { background: #5b21d9; }
+:root:root .dt-rail nav > .dt-nav:nth-of-type(5n + 3) .dt-ico { background: #b8410e; }
+:root:root .dt-rail nav > .dt-nav:nth-of-type(5n + 4) .dt-ico { background: #2740e8; }
+:root:root .dt-rail nav > .dt-nav:nth-of-type(5n + 5) .dt-ico { background: #b3157a; }
+:root:root .dt-deck-empty { padding: 0; overflow: hidden; border: 0; border-radius: 28px; }
+:root:root .dt-deck-empty > .ui-empty { flex: 1 1 auto; align-self: stretch; width: 100%; height: 100%; border-radius: 0; background-image: linear-gradient(0deg, rgb(18 6 15 / .85), rgb(160 4 72 / .35)), url("/photos/hero-hands-1600.avif"); }
+
+/* ---- Lost page: still our world ---- */
+:root:root .recovery-panel { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; min-height: 460px; padding: 36px; overflow: hidden; border-radius: var(--radius-hero); color: #fff; background: var(--night); }
+:root:root .recovery-panel .recovery-icon { display: none; }
+:root:root .recovery-panel :is(h1, p) { color: #fff; }
+:root:root .recovery-panel h1 { font-size: clamp(34px, 4.4vw, 58px); font-weight: 800; line-height: 1; letter-spacing: var(--tracking-display); }
+
+/* Text on colour fields is white, whatever the theme's text colour is. */
+:root:root .pk-cols > .pk-card :is(li, li > span, b, small, .pk-link, a:not(.ui-btn, .mdp-btn)) { color: #fff; }
+:root:root .pk-cols > .pk-card .pk-chips > li { background: rgb(0 0 0 / .28); border-color: transparent; }
+
+/* Short posts speak on colour, as people know it from other networks. White text reaches 4.5:1 on every stop. */
+:root:root .ui-post__text--big[data-tone] { display: grid; place-items: center; min-height: 230px; margin: 4px 0 0; padding: 34px 40px; text-align: center; text-wrap: balance; font-size: clamp(24px, 2.6vw, 34px); font-weight: 700; line-height: 1.2; color: #fff; background: linear-gradient(135deg, #7a1fd1, #d6004f); }
+:root:root .ui-post__text--big[data-tone="1"] { background: linear-gradient(135deg, #b3247f, #c33a00); }
+:root:root .ui-post__text--big[data-tone="2"] { background: linear-gradient(135deg, #1f4fd6, #8a2bd8); }
+:root:root .ui-post__text--big[data-tone="3"] { background: linear-gradient(135deg, #00705a, #1f5fc4); }
+:root:root .ui-post__text--big[data-tone="4"] { background: linear-gradient(135deg, #d6004f, #6a1b9a); }
+
+/* Membership: one colour per plan */
+:root:root .plans > .plan[data-tone] { --plan: #5b21b6; border: 0; color: #fff; background: radial-gradient(80% 60% at 100% 0%, rgb(255 255 255 / .2), transparent 70%), var(--plan); }
+:root:root .plans > .plan[data-tone="1"] { --plan: #1f4fd6; }
+:root:root .plans > .plan[data-tone="2"] { --plan: #d1004d; }
+:root:root .plans > .plan[data-tone="3"] { --plan: #a83b00; }
+:root:root .plans > .plan[data-tone="4"] { --plan: #a0188a; }
+:root:root .plans > .plan[data-tone="5"] { --plan: #00705a; }
+:root:root .plans > .plan[data-tone] :is(h2, p, small, li, svg, .plan-price) { color: #fff; }
+:root:root .plans > .plan[data-tone] .pill { color: #33051a; background: #fff; }
+:root:root .plans > .plan[data-tone] .button { color: #33051a; background: #fff; }
+:root:root .plans > .plan[data-tone] .button svg { color: inherit; }
+:root:root .plans > .plan[data-tone] .plan-current { color: #fff; background: rgb(0 0 0 / .28); }
+
+/* Create pages: photo head, sections marked in colour */
+:root:root .mk-head { position: relative; overflow: hidden; min-height: 170px; align-items: flex-end; }
+:root:root .mk-head > .mdp-art:not(.head-art) { display: none; }
+:root:root .mk-form :is(legend, h2) { font-size: 20px; }
+:root:root .mdp-page-head h1 + p { margin-top: 8px; }

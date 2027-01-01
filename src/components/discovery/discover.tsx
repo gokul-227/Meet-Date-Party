@@ -5,10 +5,13 @@
 import { AuthGate, GateButton, JoinCard } from "@/components/auth-gate";
 import { thingsToDoHref } from "@/lib/things-to-do";
 import "@/app/discovery-discover.css";
+import "@/app/event-journey.css";
+import "@/app/go-journey.css";
+import "@/app/place-journey.css";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { CalendarDays, Flame, MapPin, Search, Sparkles, Store, UsersRound, UserRound, Mic2, Building2, Globe2 } from "lucide-react";
+import { CalendarDays, Flame, MapPin, Search, Store, UsersRound, UserRound, Mic2, Building2, Globe2 } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import type { ModuleProps } from "./router";
 import { useCity, writeCity, type CityChoice } from "./shell-widgets";
@@ -114,31 +117,41 @@ const fmt = (d: string, tz: string, endsAt?: string | null) => {
   }
 };
 
+/** An event as a picture; the reason it is suggested sits on it. */
 function EventTile({ e }: { e: EventItem }) {
   return (
-    <Link className="mdp-tile dsc-tile" href={e.href}>
-      <div className="mdp-tile-media">
-        <RemoteImg src={eventCover(e).src} width={640} height={360} sizes="(max-width: 600px) 100vw, 360px" />
-      </div>
-      <div className="mdp-tile-body">
-        <span className="mdp-kicker">{fmt(e.startsAt, e.timezone, e.endsAt)}</span>
-        <strong>{e.title}</strong>
-        <span className="mdp-muted">
-          {[e.venueName, e.city?.name].filter(Boolean).join(" · ")}
+    <Link className="goj-plan" href={e.href}>
+      <RemoteImg src={eventCover(e).src} fill sizes="(max-width: 600px) 100vw, 360px" />
+      {e.because ? <em>You like {e.because}</em> : e.isAdult ? <em>18+</em> : e.isFree ? <em>Free</em> : null}
+      <time dateTime={e.startsAt} suppressHydrationWarning>
+        {fmt(e.startsAt, e.timezone, e.endsAt)}
+      </time>
+      <strong>{e.title}</strong>
+      <span>{[e.venueName, e.city?.name].filter(Boolean).join(", ")}</span>
+      {!!e.recentRsvps && (
+        <span className="vn-rate">
+          <Flame size={16} aria-hidden /> {e.recentRsvps} joined this week
         </span>
-        <span className="dsc-badges">
-          <span className="mdp-badge">{e.categoryLabel}</span>
-          {e.isFree && <span className="mdp-badge">Free</span>}
-          {e.isAdult && <span className="mdp-badge mdp-adult">18+</span>}
-          {!!e.recentRsvps && (
-            <span className="mdp-badge">
-              <Flame size={12} aria-hidden /> {e.recentRsvps} new RSVP{e.recentRsvps === 1 ? "" : "s"} this week
-            </span>
-          )}
-          {e.because && <span className="mdp-badge">Because you like {e.because}</span>}
-        </span>
-      </div>
+      )}
     </Link>
+  );
+}
+
+function Rail({ id, title, more, items }: { id: string; title: string; more?: { href: string; label: string }; items: EventItem[] }) {
+  return (
+    <section className="hm-row" aria-labelledby={id}>
+      <div className="hm-row__head">
+        <h2 id={id}>{title}</h2>
+        {more && <Link href={more.href}>{more.label}</Link>}
+      </div>
+      <ul className="hm-rail">
+        {items.map((e) => (
+          <li key={e.id}>
+            <EventTile e={e} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -148,7 +161,7 @@ function SearchBox({ initial, citySlug }: { initial: string; citySlug?: string }
   const id = useId();
   return (
     <form
-      className="dsc-search"
+      className="evj-search"
       role="search"
       aria-label="Events, places and people"
       onSubmit={(ev) => {
@@ -160,9 +173,9 @@ function SearchBox({ initial, citySlug }: { initial: string; citySlug?: string }
       <label htmlFor={id} className="dsc-sr">
         Search events, venues, communities, people, organizers, artists and cities
       </label>
-      <Search size={18} aria-hidden />
-      <input id={id} value={v} onChange={(e) => setV(e.target.value)} placeholder="Events, places, people" minLength={2} maxLength={80} />
-      <button className="mdp-btn mdp-primary" disabled={v.trim().length < 2} title={v.trim().length < 2 ? "Type at least 2 characters" : undefined}>
+      <Search size={22} aria-hidden />
+      <input id={id} type="search" value={v} onChange={(e) => setV(e.target.value)} placeholder="Events, places, people" minLength={2} maxLength={80} />
+      <button type="submit" disabled={v.trim().length < 2} title={v.trim().length < 2 ? "Type at least 2 characters" : undefined}>
         Search
       </button>
     </form>
@@ -178,36 +191,18 @@ function AdultToggle({ me, on, set }: { me: ModuleProps["me"]; on: boolean; set:
   );
 }
 
-// Top categories first (busiest), "Other" last, empty ones hidden; the long tail sits behind a toggle.
-const TOP_CATEGORIES = 8;
-function CategoryBrowser({ categories }: { categories: Hub["categories"] }) {
-  const [all, setAll] = useState(false);
-  const listId = useId();
-  const live = categories
-    .filter((c) => c.count > 0)
-    .sort((a, b) => Number(a.slug === "other") - Number(b.slug === "other") || b.count - a.count);
-  if (!live.length) return <Empty art="calendar" title="No upcoming events in the next 30 days">Try another city, or check back after the next import.</Empty>;
-  const shown = all ? live : live.slice(0, TOP_CATEGORIES);
-  const max = live.reduce((m, c) => Math.max(m, c.count), 1);
+/** Kinds of events with something coming up, busiest first and "Other" last. */
+function CategoryRow({ categories }: { categories: Hub["categories"] }) {
+  const live = categories.filter((c) => c.count > 0).sort((a, b) => Number(a.slug === "other") - Number(b.slug === "other") || b.count - a.count);
+  if (!live.length) return null;
   return (
-    <>
-      <ul className="dsc-cats" id={listId}>
-        {shown.map((c) => (
-          <li key={c.slug}>
-            <Link href={c.href} className="dsc-catrow">
-              <strong>{c.label}</strong>
-              <span className="dsc-catrow__n">{c.count.toLocaleString("en-GB")}</span>
-              <i aria-hidden className="dsc-catrow__bar" style={{ inlineSize: `${Math.max(4, Math.round((c.count / max) * 100))}%` }} />
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {live.length > TOP_CATEGORIES && (
-        <button type="button" className="mdp-btn dsc-cats-more" aria-expanded={all} aria-controls={listId} onClick={() => setAll(!all)}>
-          {all ? "Show fewer categories" : `Show all ${live.length} categories`}
-        </button>
-      )}
-    </>
+    <nav className="evj-row evj-types" id="dsc-cats" aria-label="Kinds of events">
+      {live.map((c, i) => (
+        <Link key={c.slug} href={c.href} data-hue={i % 6}>
+          {c.label} <small>{c.count.toLocaleString("en-GB")}</small>
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -218,22 +213,22 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
   const hub = useApi<Hub>(`discover?${qs}`);
   const recs = useApi<Recs>(me ? `recommendations?${qs}` : null);
   const d = hub.data;
+  const lead = d?.trending[0] ?? d?.upcoming[0];
+  const seen = new Set(lead ? [lead.id] : []);
+  const fresh = (list: EventItem[]) => list.filter((e) => !seen.has(e.id) && seen.add(e.id));
+  const trending = fresh(d?.trending ?? []);
+  const upcoming = fresh(d?.upcoming ?? []);
   return (
-    <div className="dsc">
+    <div className="dsc plc">
       {embedded ? (
-        <section className="dsc-pagehead" aria-label={`Search in ${city?.name}`}>
-          <SearchBox initial="" citySlug={city?.slug} />
-          <AdultToggle me={me} on={adult} set={setAdult} />
-        </section>
-      ) : (
-      <header className="dsc-hero">
-        <div className="dsc-hero__copy">
-          <h1>{city ? `What's on in ${city.name}` : "Discover events and places"}</h1>
-          <p className="mdp-muted">{city ? "Find events, venues and communities in this city." : "Search across cities or choose one below."}</p>
-        </div>
         <SearchBox initial="" citySlug={city?.slug} />
-        <AdultToggle me={me} on={adult} set={setAdult} />
-      </header>
+      ) : (
+        <header className="dsc-hero">
+          <div className="evj-head">
+            <h1>{city ? `What's on in ${city.name}` : "Discover events and places"}</h1>
+          </div>
+          <SearchBox initial="" citySlug={city?.slug} />
+        </header>
       )}
       {!city && <CityPrompt path="/discover">See what&apos;s on near you, or browse everything below.</CityPrompt>}
 
@@ -242,124 +237,83 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
 
       {d && (
         <>
-          {d.trending.length > 0 && (
-          <section aria-labelledby="dsc-trend">
-            <div className="dsc-head">
-              <h2 id="dsc-trend">
-                <Flame size={20} aria-hidden /> Trending {city ? `in ${city.name}` : ""}
-              </h2>
-              <Link href={city ? `/events?city=${city.slug}` : "/events"}>See all events</Link>
-            </div>
-              <div className="mdp-grid">
-                {d.trending.map((e) => (
-                  <EventTile key={e.id} e={e} />
-                ))}
-              </div>
-          </section>
+          <CategoryRow categories={d.categories} />
+          {lead && (
+            <Link className="evj-lead" href={lead.href}>
+              <RemoteImg src={wideCover(eventCover(lead).src)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload={!embedded} />
+              <em>{d.trending.length ? "Most joined" : "Next up"}</em>
+              <time dateTime={lead.startsAt} suppressHydrationWarning>
+                {fmt(lead.startsAt, lead.timezone, lead.endsAt)}
+              </time>
+              <strong>{lead.title}</strong>
+              <span>{[lead.venueName, lead.city?.name].filter(Boolean).join(", ")}</span>
+              <b>See the event</b>
+            </Link>
           )}
-
-          {d.upcoming.length > 0 && (
-            <section aria-labelledby="dsc-soon">
-              <div className="dsc-head">
-                <h2 id="dsc-soon">
-                  <CalendarDays size={20} aria-hidden /> Coming up soon
-                </h2>
-              </div>
-              <div className="mdp-grid">
-                {d.upcoming.map((e) => (
-                  <EventTile key={e.id} e={e} />
-                ))}
+          {trending.length > 0 && <Rail id="dsc-trend" title={city ? `Popular in ${city.name}` : "Popular now"} more={{ href: city ? `/events?city=${city.slug}` : "/events", label: "See all" }} items={trending} />}
+          {upcoming.length > 0 && <Rail id="dsc-soon" title="Coming up" more={trending.length ? undefined : { href: city ? `/events?city=${city.slug}` : "/events", label: "See all" }} items={upcoming} />}
+          {!lead && (
+            <section className="goj-first">
+              <h2>No events listed in the next 30 days</h2>
+              <p>Make the first plan, or look at another city.</p>
+              <div className="mdp-actions">
+                {city && (
+                  <Link className="mdp-btn mdp-primary" href={`/go-together/new?city=${encodeURIComponent(city.slug)}`}>
+                    Start an outing
+                  </Link>
+                )}
+                <AuthGate action="create" title="Sign up to submit an event" payload={{ kind: "nav", href: "/events/new" }}>
+                  <Link className="mdp-btn mdp-primary" href="/events/new">
+                    Submit an event
+                  </Link>
+                </AuthGate>
+                <Link className="mdp-btn mdp-primary" href="/cities">
+                  Other cities
+                </Link>
               </div>
             </section>
           )}
-          {d.trending.length === 0 && d.upcoming.length === 0 && (
-            <Empty art="calendar" title="No events listed in the next 30 days">
-              {city && (
-                <p>
-                  Have a plan of your own? <Link href={`/go-together/new?city=${encodeURIComponent(city.slug)}`}>Start an outing</Link> in {city.name}.
-                </p>
-              )}
-              <Link className="mdp-btn" href="/cities">Browse other cities</Link>{" "}
-              <AuthGate action="create" title="Sign up to submit an event" payload={{ kind: "nav", href: "/events/new" }}>
-                <Link className="mdp-btn" href="/events/new">Submit an event</Link>
-              </AuthGate>
-            </Empty>
-          )}
-
-          {d.totalUpcoming > 0 && (
-          <section aria-labelledby="dsc-cats">
-            <div className="dsc-head">
-              <h2 id="dsc-cats">Browse by category</h2>
-              <span className="mdp-muted">
-                {d.totalUpcoming.toLocaleString("en-GB")} events · next 30 days{city ? ` in ${city.name}` : ""}
-              </span>
-            </div>
-            <CategoryBrowser categories={d.categories} />
-          </section>
-          )}
-
-          {me && (
-            <section aria-labelledby="dsc-recs">
-              <div className="dsc-head">
-                <h2 id="dsc-recs">
-                  <Sparkles size={20} aria-hidden /> Recommended for you
-                </h2>
-                {recs.data?.basedOn.length ? <span className="mdp-muted">Based on {recs.data.basedOn.map((b) => b.label).join(", ")}</span> : null}
-              </div>
-              <ErrorBox error={recs.error} onRetry={recs.reload} />
-              {recs.loading && <Skeleton rows={1} />}
-              {recs.data && recs.data.items.length > 0 && (
-                <div className="mdp-grid">
-                  {recs.data.items.map((e) => (
-                    <EventTile key={e.id} e={e} />
-                  ))}
-                </div>
-              )}
-              {recs.data && recs.data.items.length === 0 && (
-                <Empty art="saved" title={recs.data.reason === "no-signals" ? "Save or RSVP to events to get recommendations" : "No new matches right now"}>
-                  Recommendations use the categories of events you saved or RSVPed to.
-                </Empty>
-              )}
-            </section>
-          )}
-
+          <ErrorBox error={recs.error} onRetry={recs.reload} />
+          {me && !!recs.data?.items.length && <Rail id="dsc-recs" title="Picked for you" items={recs.data.items} />}
           {/* Outside posts: on a city page those that name the city, on the main hub the newest of all. */}
           <WebPostsBlock signedIn={!!me} city={embedded ? city?.slug : null} cityName={embedded ? city?.name : undefined} limit={4} />
-
-          <section aria-labelledby="dsc-places" className="dsc-split">
-            <div className="mdp-card">
-              <h2 id="dsc-places">
-                <Store size={20} aria-hidden /> Places
-              </h2>
-              {d.venueCategories.length ? (
-                <div className="mdp-chips">
-                  {d.venueCategories.map((v) => (
-                    <Link key={v.slug} className="mdp-chip" href={v.href}>
-                      {v.label} · {v.count}
-                    </Link>
-                  ))}
-                </div>
-              ) : city ? (
-                <>
-                  <p className="mdp-muted">No places listed in {city.name} yet.</p>
-                  <AuthGate action="create" title="Sign up to add a place" payload={{ kind: "nav", href: "/venues/new" }}>
-                    <Link className="mdp-btn" href="/venues/new">Add a place</Link>
-                  </AuthGate>
-                </>
-              ) : (
-                <p className="mdp-muted">Choose a city to browse places.</p>
-              )}
+          <section className="hm-row" aria-labelledby="dsc-places">
+            <div className="hm-row__head">
+              <h2 id="dsc-places">Places</h2>
+              {city && d.venueCategories.length > 0 && <Link href={`/venues?city=${city.slug}`}>See the map</Link>}
             </div>
-            <div className="mdp-card">
-              <h2>
-                <UsersRound size={20} aria-hidden /> Communities
-              </h2>
-              <p className="mdp-muted">{count(d.communityCount, "public community", "public communities")}{city ? ` in ${city.name}` : ""}.</p>
-              <Link className="mdp-btn" href="/communities">
-                Explore communities
-              </Link>
-            </div>
+            {d.venueCategories.length ? (
+              <nav className="evj-row evj-types" aria-label="Kinds of places">
+                {d.venueCategories.map((v, i) => (
+                  <Link key={v.slug} href={v.href} data-hue={(i + 1) % 6}>
+                    {v.label} <small>{v.count}</small>
+                  </Link>
+                ))}
+              </nav>
+            ) : (
+              <p className="pro-none">
+                {city ? (
+                  <>
+                    None listed yet.{" "}
+                    <AuthGate action="create" title="Sign up to add a place" payload={{ kind: "nav", href: "/venues/new" }}>
+                      <Link href="/venues/new">Add the first one</Link>
+                    </AuthGate>
+                  </>
+                ) : (
+                  "Choose a city to browse places."
+                )}
+              </p>
+            )}
           </section>
+          <div className="hm-ask">
+            <p>
+              <strong>Find your people</strong> {d.communityCount > 0 ? `${count(d.communityCount, "community", "communities")}${city ? ` in ${city.name}` : ""}.` : "Join a group, or start one."}
+            </p>
+            <Link className="mdp-btn mdp-primary" href="/communities">
+              See communities
+            </Link>
+          </div>
+          <AdultToggle me={me} on={adult} set={setAdult} />
         </>
       )}
     </div>
@@ -413,16 +367,15 @@ function SearchView({ me }: { me: ModuleProps["me"] }) {
       </section>
     );
   return (
-    <div className="dsc">
-      <header className="dsc-pagehead">
-        <h1>Search</h1>
-        <AdultToggle me={me} on={adult} set={setAdult} />
+    <div className="dsc plc">
+      <header className="evj-head">
+        <h1>{query ? `“${query}”` : "Search"}</h1>
       </header>
       <SearchBox key={query} initial={query} citySlug={citySlug} />
-      <div className="dsc-tabs" role="tablist" aria-label="Result types">
+      <div className="evj-row" role="tablist" aria-label="Result types">
         {TABS.map(([k, name, Icon]) => (
-          <button key={k} role="tab" type="button" aria-selected={tab === k} className={"mdp-chip" + (tab === k ? " mdp-on" : "")} onClick={() => go(k)}>
-            <Icon size={14} aria-hidden /> {name}
+          <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => go(k)}>
+            <Icon size={18} aria-hidden /> {name}
           </button>
         ))}
       </div>
@@ -437,7 +390,7 @@ function SearchView({ me }: { me: ModuleProps["me"] }) {
               {section(
                 "events",
                 "Events",
-                <div className="mdp-grid">
+                <div className="goj-plans">
                   {r.events?.map((e) => (
                     <EventTile key={e.id} e={e} />
                   ))}
@@ -565,6 +518,7 @@ function SearchView({ me }: { me: ModuleProps["me"] }) {
           )}
         </div>
       )}
+      <AdultToggle me={me} on={adult} set={setAdult} />
     </div>
   );
 }
@@ -585,35 +539,31 @@ function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
   const photo = city.imageUrl && city.imageCredit ? city.imageUrl : "";
   const hero = { src: photo || cityCoverPath(city.slug), ai: !photo };
   return (
-    <div className="dsc">
-      <header className="dsc-city-hero">
-        <RemoteImg className="dsc-city-hero__img" src={wideCover(hero.src)} alt={coverAlt(hero, city.name)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
+    <div className="dsc plc">
+      <header className="evj-lead dsc-city">
+        <RemoteImg src={wideCover(hero.src)} alt={coverAlt(hero, city.name)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
         <CoverCredit ai={hero.ai} credit={city.imageCredit} />
-        <div>
-          <span className="mdp-kicker">{city.country.name}</span>
-          <h1 className="dsc-city-hero__name">{city.name}</h1>
+        {mine && <em>Your city</em>}
+        <span>{city.country.name}</span>
+        <h1>{city.name}</h1>
+        <p>
+          {count(city._count.events, "event")}, {count(city._count.venues, "place")}, {count(city._count.communities, "community", "communities")}
+        </p>
+        <div className="mdp-actions">
+          <Link className="mdp-btn mdp-primary" href={thingsToDoHref(city.slug)}>
+            <CalendarDays size={20} aria-hidden /> What’s on this week
+          </Link>
+          {!mine && (
+            <button
+              type="button"
+              className="mdp-btn"
+              onClick={() => writeCity({ slug: city.slug, name: city.name, countryCode: city.countryCode, lat: city.lat, lng: city.lng, timezone: city.timezone })}
+            >
+              <MapPin size={20} aria-hidden /> Make this my city
+            </button>
+          )}
         </div>
       </header>
-      <div className="dsc-city-bar">
-        <span>
-          <MapPin size={16} aria-hidden />
-          <span>
-            {city.name}, {city.country.name} · {count(city._count.events, "event")} · {count(city._count.venues, "place")} · {count(city._count.communities, "community", "communities")}{" · "}
-            <Link href={thingsToDoHref(city.slug)}>Things to do this week</Link>
-          </span>
-        </span>
-        {mine ? (
-          <span className="mdp-badge">Your city</span>
-        ) : (
-        <button
-          type="button"
-          className="mdp-btn"
-          onClick={() => writeCity({ slug: city.slug, name: city.name, countryCode: city.countryCode, lat: city.lat, lng: city.lng, timezone: city.timezone })}
-        >
-          Make this my city
-        </button>
-        )}
-      </div>
       {!me && <JoinCard signedIn={false} />}
       <HubView embedded me={me} city={{ slug: city.slug, name: city.name }} />
     </div>

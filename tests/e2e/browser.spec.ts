@@ -37,7 +37,7 @@ test("public creator discovery and intentional responsive shell at all requested
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/creators");
     await expect(
-      page.getByRole("heading", { name: "Creators", exact: true }),
+      page.getByRole("heading", { name: "Creators", exact: true, level: 1 }),
     ).toBeVisible();
     await expect(page.locator(".pg-creator").first()).toBeVisible();
     const overflow = await page.evaluate(
@@ -169,24 +169,20 @@ test("creator publishes private media and a subscriber unlocks and messages thro
     const body = `A private studio lesson ${suffix}`;
     const preview = `Members-only browser QA ${suffix}`;
     await creator.getByRole("textbox", { name: /^Post/ }).fill(body);
+    await creator.getByRole("radio", { name: "Subscribers" }).check({ force: true });
     await creator.getByLabel(/^Public preview/).fill(preview);
-    await creator
-      .getByRole("combobox", { name: /Visibility/ })
-      .selectOption("SUBSCRIBERS");
-    await creator.getByLabel(/^Photos and videos/).setInputFiles({
+    await creator.getByLabel(/^Add photos or a video/).setInputFiles({
       name: "studio.png",
       mimeType: "image/png",
       buffer: await testPng(),
     });
-    await expect(
-      creator.getByText("1 attachment uploaded", { exact: true }),
-    ).toBeVisible();
+    await expect(creator.getByRole("button", { name: "Remove photo 1" })).toBeVisible();
     await creator.getByRole("checkbox", { name: /I own this content/ }).check();
     const saveResponse = creator.waitForResponse(
       (r) => r.url().endsWith("/api/posts") && r.request().method() === "POST",
     );
     await creator
-      .getByRole("button", { name: "Save post", exact: true })
+      .getByRole("button", { name: "Post", exact: true })
       .click();
     const saved = await saveResponse;
     expect(saved.status(), await saved.text()).toBe(201);

@@ -1,8 +1,10 @@
 "use client";
+import "@/app/go-journey.css";
+import { CalendarPlus } from "lucide-react";
 import Link from "next/link";
 import { RemoteImg } from "@/components/remote-img";
 import { eventCover } from "@/lib/media/covers";
-import { Empty, ErrorBox, Skeleton, useApi, when } from "../soc-ui";
+import { ErrorBox, Skeleton, useAction, useApi, when } from "../soc-ui";
 import { type EventLite } from "./types";
 
 export function EventList({ items }: { items: EventLite[] }) {
@@ -25,19 +27,53 @@ export function EventList({ items }: { items: EventLite[] }) {
     </div>
   );
 }
-export function CommunityEvents({ slug }: { slug: string }) {
-  const { data, error, loading, reload } = useApi<{ items: EventLite[] }>(
-    `communities/${slug}/events`,
-  );
+export function CommunityEvents({ slug, canPlan, canManage }: { slug: string; canPlan: boolean; canManage: boolean }) {
+  const { data, error, loading, reload } = useApi<{ items: (EventLite & { mine?: boolean })[] }>(`communities/${slug}/events`);
+  const act = useAction();
   if (loading) return <Skeleton rows={2} />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
+  const plan = canPlan && (
+    <Link className="mdp-btn mdp-primary" href={`/events/new?community=${encodeURIComponent(slug)}`}>
+      <CalendarPlus size={20} aria-hidden /> Plan an event
+    </Link>
+  );
   if (!data?.items.length)
     return (
-      <Empty art="calendar" title="No upcoming events">
-        Organizers can link events to this community when they create them.
-      </Empty>
+      <section className="goj-first">
+        <h2>{canPlan ? "Plan the first get-together" : "No events planned yet"}</h2>
+        <p>{canPlan ? "Everyone in the group sees it here." : "Members can plan one at any time."}</p>
+        {plan}
+      </section>
     );
-  return <EventList items={data.items} />;
+  return (
+    <>
+      <ErrorBox error={act.error} />
+      <div className="goj-plans">
+        {data.items.map((e) => (
+          <div key={e.id} className="cmy-event">
+            <Link className="goj-plan" href={`/events/${e.slug}`}>
+              <RemoteImg src={eventCover(e).src} alt="" fill sizes="(max-width: 600px) 100vw, 400px" />
+              <time dateTime={e.startsAt}>{when(e.startsAt, e.timezone)}</time>
+              <strong>{e.title}</strong>
+              <span>{[e.venueName, e.city?.name].filter(Boolean).join(" · ")}</span>
+            </Link>
+            {(e.mine || canManage) && (
+              <button
+                type="button"
+                className="mdp-btn"
+                disabled={act.busy}
+                aria-label={`Take ${e.title} out of this community`}
+                onClick={async () => (await act.run(`communities/${slug}/events-remove`, { eventId: e.id })) && reload()}
+              >
+                Take out
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      {plan && <div className="mdp-actions">{plan}</div>}
+    </>
+  );
 }
 
 /** Side panel: the next three events of the community. Nothing is shown when none are planned. */

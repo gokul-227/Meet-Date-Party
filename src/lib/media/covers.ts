@@ -4,6 +4,8 @@
 // /covers/<key>.webp). The AI pick is deterministic per item (FNV-1a hash of its id/slug), so cards differ from one
 // another but never change between renders. /covers falls back to an existing slot while the library is filling.
 
+import { eventPictureId } from "./event-picture";
+
 /** Library categories. Each gets COVER_SLOTS illustrations. */
 export const COVER_CATEGORIES = [
   "concerts", "nightlife", "comedy", "theatre", "festivals", "food-drink", "art", "film", "sports", "workshops",
@@ -91,13 +93,29 @@ export function cityCoverPath(citySlug: string, seed = citySlug): string {
   return `/covers/city/${encodeURIComponent(citySlug)}/${hash32(seed) % CITY_COVER_SLOTS}.webp`;
 }
 
-export const isAiCover = (src: string | null | undefined) => !!src && src.startsWith("/covers/");
+export const isAiCover = (src: string | null | undefined) => !!src && (src.startsWith("/covers/") || src.startsWith("/photos/"));
 
 /** The same illustration for a wide banner: the drawn fallback gets more room at the sides instead of being cropped. */
-export const wideCover = (src: string) => (isAiCover(src) ? `${src}${src.includes("?") ? "&" : "?"}wide=1` : src);
+export const wideCover = (src: string) => (src.startsWith("/covers/") ? `${src}${src.includes("?") ? "&" : "?"}wide=1` : src);
+
+/** Real CC0 photos (public/photos, sources in docs/design/IMAGE-SOURCES.md) that stand in for an event, place or group
+ * without its own picture. They show a mood, not the listing, so RemoteImg (cards) and CoverCredit (detail pages) label them
+ * "Symbol picture". */
+const LIVE = ["concert-reach", "stage-gold", "crowd-silhouette", "crowd-lights", "band-amber", "stage-purple", "stage-arch", "stage-haze"];
+const TABLE = ["cocktail-mint", "cocktail-flower", "table-glasses"];
+const CITY = ["city-lights", "city-towers", "city-dusk"];
+export const PHOTO_POOL: Partial<Record<CoverCategory, string[]>> = {
+  concerts: LIVE, festivals: ["festival-evening", ...LIVE], clubs: LIVE, nightlife: [...LIVE, "cocktail-mint", "cocktail-flower"],
+  comedy: ["stage-arch", "stage-haze", "stage-gold"], bars: TABLE, restaurants: TABLE, "food-drink": TABLE, dating: TABLE, singles: TABLE,
+  outings: ["festival-evening", ...CITY], city: CITY,
+};
+export function photoCoverPath(category: CoverCategory, seed: string): string | null {
+  const pool = PHOTO_POOL[category];
+  return pool?.length ? `/photos/${pool[hash32(seed) % pool.length]}-960.avif` : null;
+}
 
 /** Drawn category artwork without people or places, always the SVG stand-in and never a photo-like library image.
- * Events use it: a realistic picture could be taken for the actual event or venue. */
+ * Events use it where no labelled stand-in photo fits the category. */
 export function eventArtPath(category: CoverCategory, seed: string): string {
   return `${aiCoverPath(category, seed)}?art=1`;
 }
@@ -107,17 +125,18 @@ export type Cover = { src: string; ai: boolean };
 /** The image to show for an item: its own photo when present, otherwise a library illustration. */
 export function coverFor(imageUrl: string | null | undefined, category: CoverCategory, seed: string): Cover {
   if (imageUrl && /^https:\/\//.test(imageUrl)) return { src: imageUrl, ai: false };
-  return { src: aiCoverPath(category, seed), ai: true };
+  return { src: photoCoverPath(category, seed) ?? aiCoverPath(category, seed), ai: true };
 }
 export function eventCover(e: { imageUrl?: string | null; category?: string | null; title?: string | null; slug?: string; id?: string }): Cover {
-  if (e.imageUrl && /^https:\/\//.test(e.imageUrl)) return { src: e.imageUrl, ai: false };
-  return { src: eventArtPath(eventCoverCategory(e.category, e.title), e.slug ?? e.id ?? e.title ?? ""), ai: true };
+  if (e.imageUrl && (/^https:\/\//.test(e.imageUrl) || eventPictureId(e.imageUrl))) return { src: e.imageUrl, ai: false };
+  const category = eventCoverCategory(e.category, e.title), seed = e.slug ?? e.id ?? e.title ?? "";
+  return { src: photoCoverPath(category, seed) ?? eventArtPath(category, seed), ai: true };
 }
 export const venueCover = (v: { imageUrl?: string | null; category?: string | null; name?: string | null; slug?: string; id?: string }) =>
   coverFor(v.imageUrl, venueCoverCategory(v.category, v.name), v.slug ?? v.id ?? v.name ?? "");
 
 /** Alt text for illustrations: honest about being generated. */
-export const coverAlt = (cover: Cover, label: string) => (cover.ai ? `Illustration: ${label}` : label);
+export const coverAlt = (cover: Cover, label: string) => (cover.ai ? `Symbol picture: ${label}` : label);
 
 /** Credit stored with Commons / licensed photos. */
 export type ImageCredit = { author?: string; license?: string; licenseUrl?: string; sourceUrl?: string; provider?: string };

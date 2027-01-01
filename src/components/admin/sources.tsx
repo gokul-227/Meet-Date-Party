@@ -2,7 +2,7 @@
 // Admin data-aggregation panels (PART 6.5): /admin/sources, /admin/imports, /admin/duplicates, /admin/geo.
 // Rendered by ./console.tsx. All data comes from the admin-sources API; nothing here is invented.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Can, Donut, Drawer, Empty, Failure, Head, Kpi, Loading, Monogram, Table, usePerms, when } from "./kit";
+import { Can, Donut, Drawer, Empty, Failure, Head, Kpi, Loading, Monogram, Table, usePerms, when, words } from "./kit";
 import { api } from "@/lib/client";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 
@@ -52,6 +52,16 @@ function useLoad<T>(path: string | null) {
     };
   }, [path]);
   return { data:loading ? null : data, error:loading ? "" : error, loading, reload: load };
+}
+
+/** 1440 -> "Once a day"; 90 -> "Every 1 h 30 min". */
+export function everyWords(minutes: number) {
+  if (minutes === 1440) return "Once a day";
+  if (minutes === 10080) return "Once a week";
+  if (minutes % 1440 === 0) return `Every ${minutes / 1440} days`;
+  if (minutes === 60) return "Every hour";
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return `Every ${h ? `${h} h` : ""}${h && m ? " " : ""}${m ? `${m} min` : ""}`;
 }
 
 function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
@@ -134,10 +144,10 @@ function SourceEditor({ source, onSaved, canStoreKeys }: { source: Source; onSav
       {source.needsApiKey && (
         <form className="mdp-form mdp-data-key" onSubmit={(e) => { e.preventDefault(); void act(() => api(`admin-sources/${source.id}/key`, { apiKey }).then(() => setApiKey("")), "API key stored (encrypted)."); }}>
           <label>API key {source.hasApiKey ? <span className="mdp-badge">Key stored</span> : <span className="mdp-badge">No key</span>}
-            <input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={canStoreKeys ? "Paste a new key to replace" : "Server has no DATA_SOURCE_SECRET"} disabled={!canStoreKeys} />
+            <input type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={canStoreKeys ? "Paste a new key to replace" : "Saving keys is not set up on this server"} disabled={!canStoreKeys} />
           </label>
           <div className="mdp-data-actions">
-            <button className="mdp-btn mdp-primary" disabled={busy || !canStoreKeys || apiKey.length < 8} title={canStoreKeys ? undefined : "DATA_SOURCE_SECRET is not set on the server"}>Set key</button>
+            <button className="mdp-btn mdp-primary" disabled={busy || !canStoreKeys || apiKey.length < 8} title={canStoreKeys ? undefined : "Saving keys is not set up on this server"}>Set key</button>
             <button type="button" className="mdp-btn" disabled={busy || !source.hasApiKey} onClick={() => void act(() => api(`admin-sources/${source.id}/key`, { clear: true }), "API key cleared.")}>Clear key</button>
           </div>
           {!canStoreKeys && <p className="mdp-muted">Keys cannot be stored until the server has DATA_SOURCE_SECRET configured.</p>}
@@ -223,7 +233,10 @@ function CreateSource({ connectors, onCreated }: { connectors: ConnectorInfo[]; 
       {info && <p className="mdp-muted">{info.description} Licence: {info.license || "per publisher"}.</p>}
       <label>Configuration (JSON)<textarea rows={6} className="mdp-data-code" value={config} onChange={(e) => setConfig(e.target.value)} spellCheck={false} /></label>
       {err && <p className="mdp-error" role="alert">{err}</p>}
-      <div><button className="mdp-btn mdp-primary" disabled={busy || !key || !name}>Create source</button></div>
+      <div>
+        <button className="mdp-btn mdp-primary" disabled={busy || !key || !name} aria-describedby={!key || !name ? "new-source-why" : undefined}>Create source</button>
+        {(!key || !name) && <small id="new-source-why" className="mdp-muted"> Fill in Key and Display name to create it.</small>}
+      </div>
     </form>
   );
 }
@@ -330,6 +343,7 @@ function SourcesPanel() {
                           <label className="mdp-sr" htmlFor={`iv-${s.id}`}>Sync interval in minutes for {s.name}</label>
                           <input id={`iv-${s.id}`} disabled={!edit} type="number" min={15} max={525600} value={iv} onChange={(e) => setIntervals((m) => ({ ...m, [s.id]: Number(e.target.value) }))} />
                           <span className="mdp-muted">min</span>
+                          <small className="mdp-muted adm-block">{everyWords(s.syncIntervalMinutes)}</small>
                           {edit && <button className="mdp-btn" disabled={busy === s.id || iv === s.syncIntervalMinutes}>Set</button>}
                         </form>
                       </td>
@@ -344,9 +358,12 @@ function SourcesPanel() {
                       <td>{s.records.toLocaleString("en-GB")}</td>
                       <td>
                         <div className="mdp-data-actions">
-                          {edit && <button className="mdp-btn mdp-primary" disabled={running || busy === s.id || keyMissing || !s.license} title={keyMissing ? "Store an API key first" : !s.license ? "Record the licence first" : running ? "Import in progress" : undefined} onClick={() => void mutate(s, "run", { params: {} })}>
+                          {edit && <button className="mdp-btn mdp-primary" disabled={running || busy === s.id || keyMissing || !s.license} aria-describedby={keyMissing || !s.license ? `why-${s.id}` : undefined} onClick={() => void mutate(s, "run", { params: {} })}>
                             {running ? "Running…" : "Run now"}
                           </button>}
+                          {edit && !running && (keyMissing || !s.license) && (
+                            <small id={`why-${s.id}`} className="mdp-muted">{keyMissing ? "Store an API key in Settings first." : "Record the licence in Settings first."}</small>
+                          )}
                           {edit && <button className="mdp-btn" aria-expanded={open?.id === s.id && open.tab === "settings"} onClick={() => setOpen(open?.id === s.id && open.tab === "settings" ? null : { id: s.id, tab: "settings" })}>Settings</button>}
                           <button className="mdp-btn" aria-expanded={open?.id === s.id && open.tab === "records"} onClick={() => setOpen(open?.id === s.id && open.tab === "records" ? null : { id: s.id, tab: "records" })}>Records</button>
                           {j && <a className="mdp-btn" href={`/admin/imports?job=${j.id}`}>Last job</a>}
@@ -383,12 +400,12 @@ function JobDetail({ id, onClose }: { id: string; onClose: () => void }) {
     return () => clearInterval(t);
   }, [active, reload]);
   return (
-    <Drawer title={`Import job ${id.slice(-8)}`} onClose={onClose}>
+    <Drawer title={`Import run ${id.slice(-8)}`} onClose={onClose}>
       {error && <Failure error={error} retry={reload}/>}
       {!data && !error && <div className="mdp-skeleton" aria-busy="true" />}
       {data && (
         <>
-          <p><span className={statusClass(data.status)}>{data.status}</span> {data.source?.name} · started {fmt(data.startedAt)} · finished {fmt(data.finishedAt)} {data.triggeredBy ? `· by @${data.triggeredBy.username}` : "· by worker/CLI"}</p>
+          <p><span className={statusClass(data.status)}>{data.status}</span> {data.source?.name} · started {fmt(data.startedAt)} · finished {fmt(data.finishedAt)} {data.triggeredBy ? `· by @${data.triggeredBy.username}` : "· scheduled run"}</p>
           {data.params && Object.keys(data.params).length > 0 && <p className="mdp-muted">Parameters: <code>{JSON.stringify(data.params)}</code></p>}
           <Stats j={data} />
           {data.error && <p className="mdp-error" role="alert">{data.error}</p>}
@@ -442,11 +459,11 @@ function ImportsPanel() {
         {error && <Failure error={error} retry={reload}/>}
 
         {data && (
-          <Table caption="Import runs" head={["Started", "Source", "Status", "Fetched", "New", "Updated", "Unchanged", "Dupes", "Failed", "Actions"]} serverPage search details={false}>
+          <Table caption="Import runs" head={["Started", "Source", "Status", "Fetched", "New", "Updated", "Unchanged", "Duplicates", "Failed", "Actions"]} serverPage search details={false}>
                 {!data.items.length ? <tr><td colSpan={10} className="adm-empty-cell"><Empty title="No import jobs match">Try another status or choose Run now in Data sources. <button className="adm-link" onClick={reload}>Refresh</button></Empty></td></tr> : data.items.map((j) => (
                   <tr key={j.id}>
                     <td>{fmt(j.startedAt ?? j.createdAt)}</td>
-                    <td>{j.source?.name}<div className="mdp-muted">{j.triggeredBy ? `@${j.triggeredBy.username}` : "worker/CLI"}</div></td>
+                    <td>{j.source?.name}<div className="mdp-muted">{j.triggeredBy ? `@${j.triggeredBy.username}` : "Scheduled run"}</div></td>
                     <td><span className={statusClass(j.status)}>{j.status}</span>{j.error && <div className="mdp-muted mdp-data-clip" title={j.error}>{j.error}</div>}</td>
                     <td>{j.fetched.toLocaleString("en-GB")}</td><td>{j.created.toLocaleString("en-GB")}</td><td>{j.updated.toLocaleString("en-GB")}</td><td>{j.unchanged.toLocaleString("en-GB")}</td><td>{j.duplicates}</td><td>{j.failed}</td>
                     <td><button className="mdp-btn" onClick={() => setJobId(j.id)}>Details</button></td>
@@ -518,15 +535,15 @@ function DuplicatesPanel() {
             </Empty>
           )}
         </td></tr> : data.items.map(item=><tr key={item.id}>
-          <td>{item.entityType}</td><td>{item.primary?.name ?? "Deleted"}</td><td>{item.duplicate?.name ?? "Deleted"}</td>
-          <td>{(item.score*100).toFixed(0)}%</td><td>{item.reason}</td><td data-sort={item.createdAt}>{fmt(item.createdAt)}</td>
+          <td>{words(item.entityType)}</td><td>{item.primary?.name ?? "Deleted"}</td><td>{item.duplicate?.name ?? "Deleted"}</td>
+          <td>{(item.score*100).toFixed(0)}% match</td><td>{item.reason}</td><td data-sort={item.createdAt}>{fmt(item.createdAt)}</td>
           <td><button className="mdp-btn" onClick={()=>{setErr("");setCandidate(item)}}>Compare</button></td>
         </tr>)}
       </Table>
       {c && <Drawer title="Compare records" onClose={()=>!busy && setCandidate(null)}>
           {err && <p className="mdp-error" role="alert">{err}</p>}
           <header>
-            <span className="mdp-badge">{c.entityType}</span> <strong>Score {(c.score * 100).toFixed(0)}%</strong> <span className="mdp-muted">{c.reason}</span>
+            <span className="mdp-badge">{words(c.entityType)}</span> <strong>{(c.score * 100).toFixed(0)}% match</strong> <span className="mdp-muted">{c.reason}</span>
           </header>
           <div className="mdp-data-compare mdp-data-tablewrap" tabIndex={0} role="region" aria-label="Compare duplicates">
             <table className="mdp-data-table">
@@ -565,7 +582,7 @@ function GeoPanel() {
   return (
     <>
       <div className="mdp-card">
-        <h2>Gazetteer</h2>
+        <h2>Places on file</h2>
         {geo.error && <Failure error={geo.error} retry={geo.reload}/>}
         {!geo.data && !geo.error && <div className="mdp-skeleton" aria-busy="true" />}
         {geo.data && (geo.data.cities === 0 ? (
@@ -623,9 +640,9 @@ export function AdminSources({ route }: { route: string }) {
   const section = route.includes("imports") ? "imports" : route.includes("duplicates") ? "duplicates" : route.includes("geo") ? "geo" : "sources";
   const titles: Record<string, [string, string]> = {
     sources: ["Data sources", "Connectors, licences, API keys, schedules and manual imports."],
-    imports: ["Import jobs", "Statistics and failures for every import run."],
-    duplicates: ["Duplicate review", "Likely cross-source duplicates. Nothing is merged without review."],
-    geo: ["Geography & coverage", "Countries, regions and cities, and imported data per city."],
+    imports: ["Import runs", "What each import fetched, added and updated, and which records failed. Choose Details to see the errors."],
+    duplicates: ["Possible duplicates", "Venues or events that look like the same place or event from two sources. Nothing is merged until you choose Merge."],
+    geo: ["Countries and cities", "Countries, regions and cities, and how much imported data each city has."],
   };
   return (
     <section className="mdp-data" aria-label={titles[section][0]}>

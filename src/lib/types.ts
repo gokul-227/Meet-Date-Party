@@ -121,7 +121,7 @@ export type CreatorProfileDTO = CreatorProfile;
 export type DashboardDTO = Dashboard;
 export type AdminDTO = Administration;
 export type ActResult = ActionResult;
-export type NotificationDTO = Serialized<import("@prisma/client").Notification>;
+export type NotificationDTO = Serialized<import("@prisma/client").Notification> & { image?: string };
 export type PaymentDTO = Serialized<
   import("@prisma/client").PaymentTransaction
 >;
