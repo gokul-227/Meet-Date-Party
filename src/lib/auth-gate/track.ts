@@ -7,6 +7,9 @@ export type GateEventType = "shown" | "started" | "completed" | "prompt_shown" |
 
 export function trackGate(type: GateEventType, action: GateAction | "prompt", detail: { path?: string; method?: string } = {}) {
   if (typeof window === "undefined" || action === "dating" || action === "message") return;
+  // Automated browsers and pages rendered ahead of a visit are not people seeing the gate.
+  const doc = globalThis.document as (Document & { prerendering?: boolean }) | undefined;
+  if (globalThis.navigator?.webdriver || doc?.prerendering || doc?.visibilityState === "hidden") return;
   const body = JSON.stringify({ type, action, method: detail.method ?? "" });
   void fetch("/api/gate-events", {
     method: "POST",
