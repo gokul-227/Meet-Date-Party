@@ -344,7 +344,9 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                 aria-expanded={account}
                 onClick={() => setAccount(!account)}
               >
-                <Avatar user={user} size={40} />
+                <span aria-hidden="true">
+                  <Avatar user={user} size={40} />
+                </span>
                 <span className="mdp-account__chev" aria-hidden="true">
                   <ChevronDown size={12} strokeWidth={3} />
                 </span>
@@ -559,7 +561,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
           );
         })}
         <button type="button" aria-label="Menu" aria-expanded={drawer} className={drawer ? "is-active" : ""} onClick={() => setDrawer(!drawer)}>
-          {user ? <Avatar user={user} size={26} /> : <Menu size={24} aria-hidden="true" />}
+          {user ? <span aria-hidden="true"><Avatar user={user} size={26} /></span> : <Menu size={24} aria-hidden="true" />}
           <span>Menu</span>
         </button>
       </nav>

@@ -1037,7 +1037,7 @@ body.mdp-noscroll {
   /* Every tab shows its name under the icon, so a first-time visitor can tell them apart
      (the link's aria-label still carries the name and the unread count for screen readers). */
   .mdp-bottom-nav a > span:not(.mdp-unread-badge):not(.mdp-badge-host),
-  .mdp-bottom-nav button > span:not(.ui-avatar) {
+  .mdp-bottom-nav button > span:not([aria-hidden]) {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
