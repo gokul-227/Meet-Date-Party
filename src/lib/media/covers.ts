@@ -94,7 +94,13 @@ export function cityCoverPath(citySlug: string, seed = citySlug): string {
 export const isAiCover = (src: string | null | undefined) => !!src && src.startsWith("/covers/");
 
 /** The same illustration for a wide banner: the drawn fallback gets more room at the sides instead of being cropped. */
-export const wideCover = (src: string) => (isAiCover(src) ? `${src}?wide=1` : src);
+export const wideCover = (src: string) => (isAiCover(src) ? `${src}${src.includes("?") ? "&" : "?"}wide=1` : src);
+
+/** Drawn category artwork without people or places, always the SVG stand-in and never a photo-like library image.
+ * Events use it: a realistic picture could be taken for the actual event or venue. */
+export function eventArtPath(category: CoverCategory, seed: string): string {
+  return `${aiCoverPath(category, seed)}?art=1`;
+}
 
 export type Cover = { src: string; ai: boolean };
 
@@ -103,8 +109,10 @@ export function coverFor(imageUrl: string | null | undefined, category: CoverCat
   if (imageUrl && /^https:\/\//.test(imageUrl)) return { src: imageUrl, ai: false };
   return { src: aiCoverPath(category, seed), ai: true };
 }
-export const eventCover = (e: { imageUrl?: string | null; category?: string | null; title?: string | null; slug?: string; id?: string }) =>
-  coverFor(e.imageUrl, eventCoverCategory(e.category, e.title), e.slug ?? e.id ?? e.title ?? "");
+export function eventCover(e: { imageUrl?: string | null; category?: string | null; title?: string | null; slug?: string; id?: string }): Cover {
+  if (e.imageUrl && /^https:\/\//.test(e.imageUrl)) return { src: e.imageUrl, ai: false };
+  return { src: eventArtPath(eventCoverCategory(e.category, e.title), e.slug ?? e.id ?? e.title ?? ""), ai: true };
+}
 export const venueCover = (v: { imageUrl?: string | null; category?: string | null; name?: string | null; slug?: string; id?: string }) =>
   coverFor(v.imageUrl, venueCoverCategory(v.category, v.name), v.slug ?? v.id ?? v.name ?? "");
 

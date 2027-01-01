@@ -13,6 +13,9 @@ const person = (x: number, y: number, skin: string, hair: string, top: string) =
 const note = (x: number, y: number, s: number, fill: string) =>
   `<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}"><path d="M-5-14L9-18v22h-3v-15L-2-9V9h-3z"/><ellipse cx="-7" cy="9" rx="5.500" ry="4.300"/><ellipse cx="4" cy="5" rx="5.500" ry="4.300"/></g>`;
 
+const OUTING_PATH =
+  '<circle cx="104" cy="22" r="9" fill="#fde047"/><path d="M0 78q36-30 78-12t82 2v22H0z" fill="#000" opacity=".16"/><path d="M96 74q16-4 14-14t-4-12" stroke="#fff" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round" fill="none"/><path d="M106 44S94 32 94 24a12 12 0 0 1 24 0c0 8-12 20-12 20z" fill="#fff"/><circle cx="106" cy="24" r="4.500" fill="#e11d48"/>';
+
 /** Drawings are centred on 80,45. */
 const MOTIFS: Record<CoverCategory, string> = {
   concerts:
@@ -69,10 +72,18 @@ const MOTIFS: Record<CoverCategory, string> = {
   markets:
     '<path d="M54 40h52v36H54z" fill="#fff"/><path d="M50 22h60l5 16H45z" fill="#fff"/><path d="M62 22h12l-2 16H57zM86 22h12l5 16H88z" fill="#ef4444"/><path d="M45 38h14a7 7 0 0 1-14 0zM73 38h14a7 7 0 0 1-14 0zM101 38h14a7 7 0 0 1-14 0z" fill="#fff"/><path d="M59 38h14a7 7 0 0 1-14 0zM87 38h14a7 7 0 0 1-14 0z" fill="#ef4444"/><path d="M54 60h52v6H54z" fill="#92400e"/><circle cx="63" cy="56" r="4.500" fill="#f97316"/><circle cx="72" cy="56" r="4.500" fill="#84cc16"/><circle cx="81" cy="56" r="4.500" fill="#facc15"/><circle cx="90" cy="56" r="4.500" fill="#e11d48"/><circle cx="98" cy="56" r="4" fill="#a855f7"/>',
   outings:
-    '<circle cx="104" cy="22" r="9" fill="#fde047"/><path d="M0 78q36-30 78-12t82 2v22H0z" fill="#000" opacity=".16"/><path d="M96 74q16-4 14-14t-4-12" stroke="#fff" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round" fill="none"/><path d="M106 44S94 32 94 24a12 12 0 0 1 24 0c0 8-12 20-12 20z" fill="#fff"/><circle cx="106" cy="24" r="4.500" fill="#e11d48"/>' +
+    OUTING_PATH +
     person(58, 38, "#fcd5b0", "#7c2d12", "#fff") + person(78, 46, "#8d5524", "#1c1917", "#fde047"),
   city:
     '<circle cx="102" cy="24" r="10" fill="#fef3c7"/><path d="M36 78V50h14V38h14v40zM96 78V42h14v12h14v24z" fill="#fff" opacity=".45"/><path d="M62 78V30l12-10 12 10v48z" fill="#fff"/><path d="M84 78V46h18v32z" fill="#fde68a"/><path d="M68 36h4v5h-4zM76 36h4v5h-4zM68 47h4v5h-4zM76 47h4v5h-4zM68 58h4v5h-4zM76 58h4v5h-4zM89 52h3v5h-3zM95 52h3v5h-3zM89 63h3v5h-3zM95 63h3v5h-3z" fill="#4f46e5"/>',
+};
+
+/** Event stand-ins never show people: an event without its own picture gets an object-only scene. */
+const ART: Partial<Record<CoverCategory, string>> = {
+  community:
+    '<path d="M40 30q40 14 80 0" stroke="#fff" stroke-width="1.200" fill="none"/>' + spark(52, 34, 0.45, "#fde047") + spark(80, 38, 0.45, "#fff") + spark(108, 34, 0.45, "#fde047") +
+    '<path d="M42 62h76v5H42z" fill="#fef3c7"/><path d="M48 67v12M112 67v12" stroke="#fef3c7" stroke-width="3"/><path d="M56 48h12l-2 14h-8zM92 48h12l-2 14h-8z" fill="#fff"/><path d="M68 52q5 0 4 5t-5 4M104 52q5 0 4 5t-5 4" stroke="#fff" stroke-width="2" fill="none"/><path d="M74 50h12v12H74z" fill="#fb7185"/><path d="M74 54h12" stroke="#fff" stroke-width="1.500"/>',
+  outings: OUTING_PATH,
 };
 
 /** Gradient pairs per category. Both stops keep white text at 4.5:1, for titles that sit on a cover. */
@@ -109,7 +120,7 @@ function backdrop(n: number, wide: boolean): string {
 
 /** @param key "<category>/<slot>" or "city/<slug>/<slot>"
  *  @param wide banner shape (40:9): the scene stays whole in a low, wide frame */
-export function fallbackCover(key: string, wide = false): string {
+export function fallbackCover(key: string, wide = false, art = false): string {
   const named = key.split("/")[0] as CoverCategory;
   const category = MOTIFS[named] ? named : "city";
   const n = hash32(key);
@@ -118,7 +129,7 @@ export function fallbackCover(key: string, wide = false): string {
   const [x, width] = wide ? [-120, 400] : [0, 160];
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} 0 ${width} 90" width="${width * 4}" height="360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>` +
-    `<rect x="${x}" width="${width}" height="90" fill="url(#g)"/>${backdrop(n, wide)}${MOTIFS[category]}</svg>`
+    `<rect x="${x}" width="${width}" height="90" fill="url(#g)"/>${backdrop(n, wide)}${(art && ART[category]) || MOTIFS[category]}</svg>`
   );
 }
 

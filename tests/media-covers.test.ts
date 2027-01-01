@@ -13,7 +13,7 @@ describe("media covers", () => {
   it("keeps real photos and falls back to the AI library", () => {
     expect(coverFor("https://img.example/x.jpg", "concerts", "s")).toEqual({ src: "https://img.example/x.jpg", ai: false });
     expect(coverFor("", "concerts", "s")).toEqual({ src: aiCoverPath("concerts", "s"), ai: true });
-    expect(eventCover({ imageUrl: "", category: "concert", slug: "a" }).src).toMatch(/^\/covers\/concerts\/\d+\.webp$/);
+    expect(eventCover({ imageUrl: "", category: "concert", slug: "a" }).src).toMatch(/^\/covers\/concerts\/\d+\.webp\?art=1$/);
     expect(venueCover({ imageUrl: "", category: "CAFE", slug: "b" }).src).toMatch(/^\/covers\/cafes\//);
   });
   it("maps categories with title hints", () => {
@@ -66,5 +66,22 @@ describe("drawn stand-in covers", () => {
   });
   it("keeps white titles readable on every background", () => {
     for (const c of COVER_COLOURS) expect(1.05 / (luminance(c) + 0.05), c).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("event stand-in artwork", () => {
+  it("never uses a library photo for an event without its own image", () => {
+    expect(eventCover({ imageUrl: "", category: "concert", slug: "a" }).src).toMatch(/^\/covers\/concerts\/\d+\.webp\?art=1$/);
+    expect(eventCover({ imageUrl: "https://img.example/own.jpg", slug: "a" })).toEqual({ src: "https://img.example/own.jpg", ai: false });
+    expect(wideCover(eventCover({ slug: "a" }).src)).toMatch(/\?art=1&wide=1$/);
+  });
+  it("serves drawn artwork without people for every category", async () => {
+    const { GET } = await import("@/app/covers/[...key]/route");
+    for (const c of COVER_CATEGORIES) {
+      const res = await GET(new Request(`http://localhost/covers/${c}/1.webp?art=1`), { params: Promise.resolve({ key: [c, "1.webp"] }) });
+      expect(res.headers.get("content-type")).toBe("image/svg+xml");
+      // person() draws a head circle with r="9" inside a translated group.
+      expect(await res.text(), c).not.toMatch(/<g transform="translate\([^)]*\)"><path d="M-13 26/);
+    }
   });
 });

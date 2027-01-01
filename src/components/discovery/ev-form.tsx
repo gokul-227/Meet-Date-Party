@@ -415,6 +415,7 @@ export function EventCreate({ me }: ModuleProps) {
   const review = done?.status === "PENDING_REVIEW";
   const preview = {
     cover: eventCoverCategory(draft.category, draft.title),
+    art: true,
     image: draft.imageUrl,
     kicker: start ? whenText(start.toISOString()) : "Date and time",
     title: draft.title || "Your event title",
