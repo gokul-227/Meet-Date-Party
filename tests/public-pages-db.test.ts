@@ -91,9 +91,11 @@ it("names the group, not its members, in a community's structured data", () => {
 
 it("skips counting a busy address quietly instead of failing in the visitor's browser", async () => {
   const start = new Date();
+  // A new address per run, so the hourly limit of an earlier run does not count here.
+  const ip = `2001:db8:${Math.floor(Math.random() * 65536).toString(16)}:${Math.floor(Math.random() * 65536).toString(16)}::7`;
   const call = () => {
     const url = new URL("http://localhost/api/gate-events");
-    const req = new Request(url, { method: "POST", headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/133.0", "x-forwarded-for": "198.51.100.77", "cf-connecting-ip": "198.51.100.77" }, body: JSON.stringify({ type: "prompt_shown", action: "other", path: `/${TAG}` }) });
+    const req = new Request(url, { method: "POST", headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/133.0", "x-forwarded-for": ip, "cf-connecting-ip": ip }, body: JSON.stringify({ type: "prompt_shown", action: "other", path: `/${TAG}` }) });
     return gateHandler({ req, method: "POST", path: ["gate-events"], route: "gate-events", url, user: null } as never);
   };
   for (let i = 0; i < 123; i++) expect((await call())!.status).toBe(202);
