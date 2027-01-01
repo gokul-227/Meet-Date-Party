@@ -1,0 +1,96 @@
+{
+ "results": [
+  {
+   "id": "555303",
+   "title": "L’araldica: scienza storica, documentaria e simbolica",
+   "description": "Ciclo di seminari a cura del dott. Pier Felice degli Uberti",
+   "url": "https://culturabologna.it/events/555303",
+   "coordinate": {
+    "lon": 11.341036,
+    "lat": 44.492287
+   },
+   "address": "Vicolo Spirito Santo, 2 Bologna",
+   "categories_1": "incontri",
+   "categories_2": null,
+   "categories_3": null,
+   "online": "NO",
+   "start": "2026-04-28",
+   "end": "2027-10-30",
+   "date_multiple": "2026-04-28,2026-04-30,2026-05-14,2026-05-21,2027-01-29,2027-03-03,2027-10-30",
+   "bolognaestate": "NO",
+   "quartiere": "Porto - Saragozza",
+   "area_metropolitana": "NO",
+   "zona_di_prossimita": "MALPIGHI",
+   "area_statistica": "MALPIGHI-1"
+  },
+  {
+   "id": "571519",
+   "title": "Tra le righe",
+   "description": "Gruppo di lettura",
+   "url": "https://culturabologna.it/events/571519",
+   "coordinate": {
+    "lon": 11.265945899748,
+    "lat": 44.523022697885
+   },
+   "address": "via Legnano 2",
+   "categories_1": "cinema",
+   "categories_2": "incontri",
+   "categories_3": "laboratori",
+   "online": "NO",
+   "start": "2026-09-07",
+   "end": "2027-06-07",
+   "date_multiple": "2026-09-07,2026-10-05,2026-11-02,2026-11-30,2027-01-11,2027-02-01,2027-03-01,2027-04-05,2027-05-03,2027-06-07",
+   "bolognaestate": "NO",
+   "quartiere": "Borgo Panigale - Reno",
+   "area_metropolitana": "NO",
+   "zona_di_prossimita": "BORGO PANIGALE",
+   "area_statistica": "DUCATI-VILLAGGIO INA"
+  },
+  {
+   "id": "568892",
+   "title": "Something Blue, uno spettacolo à la carte",
+   "description": "Galahad Hicks",
+   "url": "https://culturabologna.it/events/568892",
+   "coordinate": {
+    "lon": 11.370766,
+    "lat": 44.4932493
+   },
+   "address": "Via Giuseppe Massarenti 202/A, 40138 Bologna",
+   "categories_1": "spettacoli",
+   "categories_2": null,
+   "categories_3": null,
+   "online": "NO",
+   "start": "2026-09-11",
+   "end": "2027-05-14",
+   "date_multiple": "2026-09-11,2026-09-18,2026-10-16,2026-11-06,2026-11-07,2026-12-05,2027-01-15,2027-02-27,2027-03-19,2027-04-10,2027-05-14",
+   "bolognaestate": "NO",
+   "quartiere": "San Donato - San Vitale",
+   "area_metropolitana": "NO",
+   "zona_di_prossimita": "CIRENAICA - MASSARENTI - SCANDELLARA",
+   "area_statistica": "MENGOLI"
+  },
+  {
+   "id": "551204",
+   "title": "VIVA VARDA! Il cinema è donna",
+   "description": "mostra monografica dedicata alla prima regista donna insignita dell’Oscar alla carriera e vincitrice a Cannes, Venezia, Berlino e Locarno",
+   "url": "https://culturabologna.it/events/551204",
+   "coordinate": {
+    "lon": 11.343678880312,
+    "lat": 44.494502365775
+   },
+   "address": "Piazza Re Enzo, Bologna",
+   "categories_1": "mostre",
+   "categories_2": null,
+   "categories_3": null,
+   "online": "NO",
+   "start": "2026-03-05",
+   "end": "2027-01-10",
+   "date_multiple": null,
+   "bolognaestate": "NO",
+   "quartiere": "Santo Stefano",
+   "area_metropolitana": "NO",
+   "zona_di_prossimita": "GALVANI",
+   "area_statistica": "GALVANI-1"
+  }
+ ]
+}

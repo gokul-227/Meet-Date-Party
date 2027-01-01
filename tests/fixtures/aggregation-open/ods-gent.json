@@ -1,0 +1,42 @@
+{
+ "results": [
+  {
+   "event": "http://stad.gent/id/event/tourism/0f1cf381-d08c-4448-bacf-9b262b475a2b",
+   "name_nl": "Markt voor verse voeding en nieuwe koopwaar",
+   "description_nl": "Shoppen op de Vrijdagmarkt",
+   "url": "https://visit.gent.be/nl/agenda/markt-voor-verse-voeding-en-nieuwe-koopwaar",
+   "created": "2022-01-06T10:28:56+00:00",
+   "modified": "2026-11-24T09:58:34+00:00",
+   "date_start": "2022-01-01",
+   "date_end": "2050-12-31",
+   "ctcname_nl": "Vrijdagmarkt - Markt voor verse voeding en nieuwe koopwaar",
+   "address": "Vrijdagmarkt",
+   "postal": "9000",
+   "local": "Gent",
+   "country": "BE",
+   "geo": {
+    "lon": 3.7256089974289,
+    "lat": 51.057007522099
+   }
+  },
+  {
+   "event": "http://stad.gent/id/event/tourism/79248ec4-d3ed-4939-b92a-aa71f0cc3d0e",
+   "name_nl": "BORDERS",
+   "description_nl": "Bots. Balanceer. Beweeg.",
+   "url": "https://visit.gent.be/nl/agenda/borders",
+   "created": "2026-02-13T10:02:09+00:00",
+   "modified": "2026-12-18T14:35:11+00:00",
+   "date_start": "2026-03-26",
+   "date_end": "2027-04-11",
+   "ctcname_nl": "GUM - Gents Universiteitsmuseum",
+   "address": "35 Karel Lodewijk Ledeganckstraat",
+   "postal": "9000",
+   "local": "Gent",
+   "country": "BE",
+   "geo": {
+    "lon": 3.7232207238731,
+    "lat": 51.036002450503
+   }
+  }
+ ]
+}

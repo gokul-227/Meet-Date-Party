@@ -25,6 +25,10 @@ Checked 2026-12-04. Y = permitted, N = not permitted, C = conditional, ? = unver
 | Paris Open Data | ODbL | Y | Y | Y | Y | C (ODbL) | Y | N |
 | NYC Open Data | NYC Open Data ToU | Y ? | ? | Y | Y | ? | ? | N |
 | Berlin open data | CC0 / CC BY / DL-DE 2.0 per dataset | Y | Per dataset | Y | Y | Y | N | N |
+| Bologna, Castilla y León, Neuss agendas | CC BY 4.0 | Y | Y (credit line on the source) | Y | Y | Y with credit | N | N |
+| Stad Gent | Modellicentie Gratis Hergebruik v1.0 | Y | Y (name the licensor) | Y | Y | Y | N | N |
+| Seoul Open Data Plaza (OA-15486) | KOGL Type 1 | Y | Y | Y | Y | Y with credit | N | Free key |
+| Tokyo open data (Tokyo Big Sight) | CC BY 4.0 | Y | Y | Y | Y | Y with credit | N | N |
 | London Datastore | OGL v3 typical (?) | Y | Y | Y | Y | Y | N | N |
 | Public iCal | Per publisher | ? | Per publisher | C | C | N | — | Publisher consent |
 | Organizer/venue/user submissions | Our ToS (licence grant) | Y | — | Y | Y | Per ToS | — | N |

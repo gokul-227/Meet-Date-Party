@@ -4,11 +4,13 @@
 // Presets verified live 2026-12-04: Nantes Métropole (agenda v3), Bordeaux Métropole (met_agenda, OpenAgenda
 // schema), Toulouse Métropole (agenda des manifestations culturelles).
 import { z } from "zod";
+import { EVENT_CATEGORY_SLUGS } from "@/lib/discovery/taxonomy";
 import { classifyEvent } from "../classify";
 import { fetchJson, requireArray } from "../http";
 import { cleanRichText, cleanText, httpOrEmpty } from "../text";
 import type { Connector, NormalizedEvent } from "../types";
 import { zonedToUtc } from "./ical-parser";
+import { slots } from "./world-agendas";
 
 const field = z.string().regex(/^[A-Za-z0-9_.]+$/).max(80);
 export const odsMappingSchema = z.object({
@@ -36,6 +38,10 @@ export const odsMappingSchema = z.object({
   freeValues: z.array(z.string().max(40)).max(10).default(["oui", "gratuit", "true", "yes", "1"]),
   cancelled: field.optional(),
   cancelledValues: z.array(z.string().max(40)).max(10).default(["oui", "true", "yes", "1", "annulé", "cancelled"]),
+  /** Comma-separated list of the show days (YYYY-MM-DD). When set, each upcoming day becomes its own event. */
+  dateList: field.optional(),
+  /** Source category label (lower case) → our category. The first mapped label wins over the keyword classifier. */
+  categoryMap: z.record(z.string().max(80), z.enum(EVENT_CATEGORY_SLUGS)).default({}),
 });
 export type OdsMapping = z.infer<typeof odsMappingSchema>;
 
@@ -52,6 +58,8 @@ const configSchema = z.object({
   maxRecords: z.number().int().min(100).max(9900).default(2000),
   /** Images are often third-party credited; only store them when the dataset licence clearly covers them. */
   includeImages: z.boolean().default(false),
+  /** Rows running longer than this (start to end) are left out: they are standing markets or opening hours, not outings. */
+  maxSpanDays: z.number().int().min(1).max(3660).optional(),
   mapping: odsMappingSchema,
 });
 export type OdsConfig = z.infer<typeof configSchema>;
@@ -94,31 +102,61 @@ const url = (v: unknown) => {
   return httpOrEmpty(/^[a-z0-9.-]+\.[a-z]{2,}\//i.test(s) ? `https://${s}` : s);
 };
 
-export function normalizeOdsRecord(r: Record<string, unknown>, cfg: Pick<OdsConfig, "mapping" | "timezone" | "citySlug" | "includeImages">): NormalizedEvent | null {
+const isBareDate = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+/** A bare end date with no closing time means the whole day: 23:59 local. */
+function endOf(r: Record<string, unknown>, m: OdsMapping, tz: string): Date | null {
+  const v = getPath(r, m.end);
+  const t = m.endTime ? getPath(r, m.endTime) : undefined;
+  return parseLocalDateTime(v, isBareDate(v) && !cleanText(t, 10) ? "23:59" : t, tz);
+}
+
+/** Field set on a row split out of a date list: the one show day it stands for. */
+export const ODS_DAY = "__mdp_day";
+
+/**
+ * Rows listing several show days become one row per upcoming day (ids `<id>:<day>`). More than MAX_SHOWS days
+ * is a run (exhibition, season) and stays one row from the first to the last day.
+ */
+export function expandOdsDates(r: Record<string, unknown>, m: OdsMapping, tz: string, now = new Date()): Record<string, unknown>[] {
+  if (!m.dateList) return [r];
+  const days = [...new Set(String(getPath(r, m.dateList) ?? "").split(/[,;\s]+/).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))];
+  if (days.length < 2) return [r];
+  const shows = days.map((d) => ({ start: parseLocalDateTime(d, null, tz)!, end: parseLocalDateTime(d, "23:59", tz) }));
+  const upcoming = slots(shows, now);
+  if (upcoming.length === 1 && upcoming[0]!.key === "run") return [r];
+  return upcoming.map((s) => ({ ...r, [ODS_DAY]: days.find((d) => +parseLocalDateTime(d, null, tz)! === +new Date(s.start)) }));
+}
+
+export function normalizeOdsRecord(r: Record<string, unknown>, cfg: Pick<OdsConfig, "mapping" | "timezone" | "citySlug" | "includeImages"> & { maxSpanDays?: number }): NormalizedEvent | null {
   const m = cfg.mapping;
-  const id = cleanText(getPath(r, m.id), 200);
+  const day = typeof r[ODS_DAY] === "string" ? (r[ODS_DAY] as string) : "";
+  const baseId = cleanText(getPath(r, m.id), 190);
+  const id = day && baseId ? `${baseId}:${day}` : baseId;
   const title = cleanText(getPath(r, m.title), 300);
-  const start = parseLocalDateTime(getPath(r, m.start), getPath(r, m.startTime), cfg.timezone);
+  const start = parseLocalDateTime(day || getPath(r, m.start), getPath(r, m.startTime), cfg.timezone);
   if (!id || !title || !start) return null;
   if (m.cancelled) {
     const c = cleanText(getPath(r, m.cancelled), 40).toLowerCase();
     if (c && m.cancelledValues.some((v) => v.toLowerCase() === c)) return null;
   }
-  let end = m.end ? parseLocalDateTime(getPath(r, m.end), getPath(r, m.endTime), cfg.timezone) : null;
-  if (!end && m.endTime && m.start) end = parseLocalDateTime(getPath(r, m.start), getPath(r, m.endTime), cfg.timezone);
+  let end = day ? null : m.end ? endOf(r, m, cfg.timezone) : null;
+  if (!end && m.endTime && m.start) end = parseLocalDateTime(day || getPath(r, m.start), getPath(r, m.endTime), cfg.timezone);
+  if (!end && day) end = parseLocalDateTime(day, "23:59", cfg.timezone);
+  if (cfg.maxSpanDays && end && +end - +start > cfg.maxSpanDays * 86_400_000) return null;
   const geo = getPath(r, m.geo) as { lat?: unknown; lon?: unknown } | undefined;
   const lat = num(geo?.lat ?? getPath(r, m.lat)), lng = num(geo?.lon ?? getPath(r, m.lng));
   const validGeo = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
   const categories = m.categories.flatMap((f) => listOf(getPath(r, f)));
   const description = cleanRichText(m.description.map((f) => getPath(r, f)).filter((v) => typeof v === "string" && v).join("\n"), 8000);
   const cls = classifyEvent({ title, categories, description });
+  const mapped = cls.isAdult ? undefined : categories.map((c) => m.categoryMap[c.toLowerCase()]).find(Boolean);
   const freeV = cleanText(getPath(r, m.free), 40).toLowerCase();
   return {
     kind: "EVENT",
     externalId: id,
     title,
     description,
-    category: cls.category,
+    category: mapped ?? cls.category,
     genres: [],
     tags: [...new Set([...cls.tags, ...categories.map((c) => c.toLowerCase())])].slice(0, 30),
     startsAt: start,
@@ -207,6 +245,83 @@ ODS_PRESETS["ods-brisbane"] = {
   }),
 };
 
+// City and regional agendas outside France (licences read on each dataset page 2027-01-01, see DATA_SOURCE_REGISTER.md).
+ODS_PRESETS["ods-bologna"] = {
+  name: "Bologna cultural agenda (Comune di Bologna, Opendatasoft)",
+  license: "CC BY 4.0",
+  licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+  attribution: "Comune di Bologna – Eventi, Bologna Agenda Cultura (opendata.comune.bologna.it), CC BY 4.0",
+  config: configSchema.parse({
+    // Online events and those elsewhere in the metropolitan area are left out: this source is the city itself.
+    baseUrl: "https://opendata.comune.bologna.it", dataset: "eventi-bologna-agenda-cultura", where: 'end >= now() and online = "NO" and area_metropolitana = "NO"',
+    orderBy: "start asc", timezone: "Europe/Rome", citySlug: "bologna-it", maxRecords: 3000,
+    mapping: {
+      id: "id", title: "title", description: ["description"], start: "start", end: "end", geo: "coordinate", address: ["address"], url: "url",
+      categories: ["categories_1", "categories_2", "categories_3"], dateList: "date_multiple",
+      categoryMap: {
+        mostre: "art", spettacoli: "theatre", musica: "concert", cinema: "film", laboratori: "workshop", incontri: "community",
+        "visite-guidate": "community", itinerari: "community", "conferenze-e-convegni": "conference", gallerie: "art", arte: "art", proiezioni: "film",
+        "teatro-e-danza": "theatre", libri: "community",
+      },
+    },
+  }),
+};
+
+ODS_PRESETS["ods-castilla-y-leon"] = {
+  name: "Castilla y León cultural agenda (Junta de Castilla y León, Opendatasoft)",
+  license: "CC BY 4.0",
+  licenseUrl: "https://creativecommons.org/licenses/by/4.0/deed",
+  attribution: "Junta de Castilla y León – Eventos de la agenda cultural (datosabiertos.jcyl.es), CC BY 4.0",
+  config: configSchema.parse({
+    // A whole region (Valladolid, Burgos, León, Salamanca…): every event is placed by its coordinates.
+    baseUrl: "https://analisis.datosabiertos.jcyl.es", dataset: "eventos-de-la-agenda-cultural-categorizados-y-geolocalizados",
+    where: "fecha_fin >= now() or (fecha_fin is null and fecha_inicio >= now())", orderBy: "fecha_inicio asc", timezone: "Europe/Madrid", citySlug: null, maxRecords: 2000,
+    mapping: {
+      id: "id_evento", title: "titulo", description: ["descripcion"], start: "fecha_inicio", startTime: "hora_inicio", end: "fecha_fin", endTime: "hora_fin",
+      geo: "posicion", lat: "latitud", lng: "longitud", venueName: "lugar_celebracion", address: ["calle", "cp", "nombre_localidad"], url: "enlace_contenido",
+      categories: ["tematica", "categoria"], free: "precio", freeValues: ["gratuito", "gratis", "entrada libre", "entrada gratuita"],
+      categoryMap: {
+        concierto: "concert", conciertos: "concert", exposición: "art", exposiciones: "art", "cine o audiovisual": "film", cine: "film", circo: "theatre",
+        danza: "theatre", magia: "theatre", "teatro títeres monólogo": "theatre", taller: "workshop", conferencia: "community", "foro o reunión": "community",
+        "club de lectura": "community", cuentacuentos: "family", presentación: "community", fiesta: "cultural-festival", "ferias y fiestas": "cultural-festival",
+      },
+    },
+  }),
+};
+
+ODS_PRESETS["ods-neuss"] = {
+  name: "Neuss events calendar (Stadt Neuss, Opendatasoft)",
+  license: "CC BY 4.0",
+  licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+  attribution: "Stadt Neuss – Veranstaltungskalender (opendata.rhein-kreis-neuss.de), CC BY 4.0",
+  config: configSchema.parse({
+    // Times are published in UTC; the rows carry no coordinates, so the city is fixed.
+    baseUrl: "https://opendata.rhein-kreis-neuss.de", dataset: "stadt-neuss-veranstaltungskalender", where: "datetimeend >= now() or (datetimeend is null and datetimestart >= now())",
+    orderBy: "datetimestart asc", timezone: "Europe/Berlin", citySlug: "neuss-de", maxRecords: 3000, maxSpanDays: 120,
+    mapping: {
+      id: "id", title: "name", description: ["info"], start: "datetimestart", end: "datetimeend", venueName: "ort", address: ["ort"], url: "url", categories: ["kategorie"],
+      categoryMap: {
+        ausstellungen: "art", "ballett und tanz": "theatre", "brauchtum und feste": "cultural-festival", "jazz, rock, pop": "concert", "kinder und jugendliche": "family",
+        "klassische musik": "concert", messeveranstaltung: "business", "märkte, börsen": "food-drink", partys: "nightlife", sport: "sports", "theater, kabarett": "theatre",
+        "vorträge, lesungen": "community", workshop: "workshop",
+      },
+    },
+  }),
+};
+
+ODS_PRESETS["ods-gent"] = {
+  name: "Ghent tourist events (Stad Gent, Opendatasoft)",
+  license: "Modellicentie Gratis Hergebruik v1.0",
+  licenseUrl: "https://www.vlaanderen.be/digitaal-vlaanderen/onze-oplossingen/open-data/voorwaarden-voor-het-hergebruik-van-overheidsinformatie/modellicentie-gratis-hergebruik",
+  attribution: "Stad Gent, Dienst Economie en Toerisme – Toeristische evenementen (data.stad.gent), Modellicentie Gratis Hergebruik",
+  config: configSchema.parse({
+    // Weekly markets are listed from 2022 to 2050: spans over 120 days are standing markets, not outings.
+    baseUrl: "https://data.stad.gent", dataset: "toeristische-evenementen-visit-gent", where: "date_end >= now()", orderBy: "date_start asc",
+    timezone: "Europe/Brussels", citySlug: null, maxRecords: 500, maxSpanDays: 120,
+    mapping: { id: "event", title: "name_nl", description: ["description_nl"], start: "date_start", end: "date_end", geo: "geo", venueName: "ctcname_nl", address: ["address", "postal", "local"], url: "url" },
+  }),
+};
+
 /** Public OpenAgenda export on public.opendatasoft.com (all agendas, ~20k upcoming rows), one city per source. */
 const OA_PUBLIC_MAPPING: OdsMapping = { ...OPENAGENDA_MAPPING, url: "canonicalurl" };
 const OA_CITIES: [key: string, city: string, slug: string, label: string, tz?: string][] = [
@@ -265,7 +380,9 @@ export const opendatasoftEvents: Connector = {
       if (cfg.orderBy) p.set("order_by", cfg.orderBy);
       const data = await fetchJson<{ results?: unknown }>(`${api}?${p}`, { minIntervalMs: 500, signal: ctx.signal, label: `Opendatasoft ${cfg.dataset}` });
       const rows = requireArray(data.results, "results");
-      if (rows.length) yield rows;
+      const now = new Date();
+      const expanded = rows.flatMap((r) => (r && typeof r === "object" ? expandOdsDates(r as Record<string, unknown>, cfg.mapping, cfg.timezone, now) : [r]));
+      if (expanded.length) yield expanded;
       if (rows.length < 100) break;
     }
   },
