@@ -83,7 +83,37 @@ export const communitiesHandler: Handler = async (ctx) => {
       include: { community: { include: cardInclude } },
       orderBy: { updatedAt: "desc" },
     });
-    return ok({ items: rows.map((r) => ({ ...r.community, myRole: r.role, myStatus: r.status })) });
+    const ids = rows.filter((r) => r.status === "ACTIVE").map((r) => r.communityId);
+    const manage = rows.filter((r) => r.status === "ACTIVE" && isCommunityAdmin(r)).map((r) => r.communityId);
+    const blocked = await blockedIds(user.id);
+    const [events, posts, waiting] = await Promise.all([
+      db.event.findMany({
+        where: { communityId: { in: ids }, isAdult: false, AND: [upcomingCommunityEvent()], OR: [{ createdById: null }, { createdBy: visiblePeer(user.id) }] },
+        select: { communityId: true, slug: true, title: true, startsAt: true, timezone: true },
+        orderBy: { startsAt: "asc" },
+        distinct: ["communityId"],
+      }),
+      db.post.findMany({
+        where: { communityId: { in: ids }, published: true, removed: false, author: { suspended: false }, authorId: { notIn: [...blocked] } },
+        select: { communityId: true, body: true, createdAt: true, author: { select: { name: true } } },
+        orderBy: { createdAt: "desc" },
+        distinct: ["communityId"],
+      }),
+      db.communityMember.groupBy({ by: ["communityId"], where: { communityId: { in: manage }, status: "PENDING" }, _count: true }),
+    ]);
+    return ok({
+      items: rows.map((r) => {
+        const post = posts.find((p) => p.communityId === r.communityId);
+        return {
+          ...r.community,
+          myRole: r.role,
+          myStatus: r.status,
+          pendingCount: waiting.find((w) => w.communityId === r.communityId)?._count ?? 0,
+          nextEvent: events.find((e) => e.communityId === r.communityId) ?? null,
+          lastPost: post ? { body: post.body.slice(0, 140), createdAt: post.createdAt, author: post.author.name } : null,
+        };
+      }),
+    });
   }
 
   const { c, m, canSee } = await load(slug, ctx.user);

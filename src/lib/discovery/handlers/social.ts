@@ -330,6 +330,12 @@ async function social(ctx: Ctx) {
     if (city) where.homeCity = { slug: city };
     const interest = q(ctx, "interest");
     if (interest) where.interests = { has: interest.toLowerCase() };
+    // One search box: a job, a company, an interest or a name.
+    const search = q(ctx, "q", 80)?.trim();
+    if (search) {
+      const contains = { contains: search, mode: "insensitive" as const };
+      where.OR = [{ profession: contains }, { company: contains }, { headline: contains }, { interests: { has: search.toLowerCase() } }, { user: { name: contains } }];
+    }
     const rows = await db.userProfile.findMany({ where, include: { user: { select: userCardSelect }, homeCity: { select: { name: true, slug: true } } }, orderBy: { updatedAt: "desc" }, take: 60 });
     return ok({ items: rows.map((r) => ({ user: r.user, headline: r.headline, profession: r.profession, company: r.company, city: r.homeCity, interests: r.interests.slice(0, 8) })) });
   }

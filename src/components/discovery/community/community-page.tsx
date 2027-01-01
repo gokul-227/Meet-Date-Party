@@ -100,7 +100,7 @@ export function CommunityPage({
     <div className="soc-page mdp-detail evj goj">
       <header className="mdp-head ev-head evj-hero">
         <div className="mdp-cover" aria-hidden="true">
-          <RemoteImg src={wideCover(communityCover(c, isOfficial(c.owner)).src)} fill alt=" " sizes="(max-width: 1180px) 100vw, 1180px" preload />
+          <RemoteImg src={wideCover(communityCover(c, isOfficial(c.owner)).src)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
           <CoverCredit ai />
         </div>
         <nav className="evj-crumbs" aria-label="Breadcrumb">

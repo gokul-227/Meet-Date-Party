@@ -533,7 +533,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
         </main>
         {(mode === "feed" || mode === "rail") && (
           <aside className="mdp-right-sidebar" aria-label="Upcoming events, communities and contacts">
-            {rightRail ?? <ShellRightRail user={user} />}
+            {rightRail ?? <ShellRightRail user={user} events={activeRoute !== "/home"} />}
           </aside>
         )}
       </div>

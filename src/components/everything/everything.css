@@ -37,42 +37,25 @@
 .evr-empty p { margin: 0 0 var(--space-3); color: var(--text-2); }
 
 /* First steps on Home */
-.fst { display: grid; gap: var(--space-2); }
+/* First steps: one clear next step; the others are small round stops under it. */
+.fst { display: grid; align-content: space-between; gap: 22px; min-height: 204px; padding: 24px; border-radius: 28px; color: #fff; background: linear-gradient(120deg, #9d0036, #d4004b); }
+.fst--violet { background: linear-gradient(120deg, #4c1d95, #6d28d9); }
+.fst--blue { background: linear-gradient(120deg, #1e2fb8, #3350f0); }
+.fst--orange { background: linear-gradient(120deg, #8f2f06, #b8410e); }
+.fst--green { background: linear-gradient(120deg, #064e3b, #0a6b50); }
+.fst--wait { background: var(--surface); }
 .fst__head { display: flex; align-items: flex-start; gap: var(--space-3); }
-.fst__head h2 { margin: 0; font-size: var(--fs-h3); color: var(--text-1); }
-.fst__head p { margin: 2px 0 0; color: var(--text-2); font-size: var(--fs-meta); }
 .fst__head > div { flex: 1; min-width: 0; }
-.fst__close {
-  flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); margin: -8px -8px 0 0;
-  border: 0; border-radius: 50%; background: transparent; color: var(--text-2); cursor: pointer;
-}
-.fst__close:hover { background: var(--surface-hover); }
-.fst__close:focus-visible { outline: 2px solid var(--focus-ring); }
-.fst__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; counter-reset: fst; }
-.fst__step {
-  display: grid; gap: 2px; min-height: var(--tap-min); height: 100%; padding: var(--space-3); border-radius: var(--radius-card);
-  background: var(--surface-2); color: var(--text-1); text-decoration: none; counter-increment: fst;
-}
-.fst__step:hover { background: var(--surface-3); }
-.fst__step strong::before { content: counter(fst) ". "; color: var(--brand-text); }
-/* Each step carries its category colour; a done step shows a tick instead of its number. */
-.fst__step.cat-blue { --fst-soft: var(--cat-blue-soft); --fst-fg: var(--cat-blue-fg); }
-.fst__step.cat-pink { --fst-soft: var(--cat-pink-soft); --fst-fg: var(--cat-pink-fg); }
-.fst__step.cat-violet { --fst-soft: var(--cat-violet-soft); --fst-fg: var(--cat-violet-fg); }
-.fst__step.cat-orange { --fst-soft: var(--cat-orange-soft); --fst-fg: var(--cat-orange-fg); }
-.fst__step.cat-green { --fst-soft: var(--cat-green-soft); --fst-fg: var(--cat-green-fg); }
-.fst__step[class*="cat-"] { background: var(--fst-soft); }
-.fst__step[class*="cat-"] strong::before { color: var(--fst-fg); }
-.fst__step[class*="cat-"]:hover { filter: brightness(0.97); }
-.fst__step.is-done strong::before { content: none; }
-.fst__step.is-done strong { display: flex; align-items: center; gap: 4px; }
-.fst__tick { flex: none; padding: 2px; border-radius: 50%; background: var(--fst-fg, var(--brand-text)); color: var(--surface); }
-.fst__step.is-done > span { text-decoration: line-through; }
-.fst__bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.fst__bar > span { display: block; height: 100%; background: var(--hero-gradient); transform-origin: left; transition: transform var(--motion-4) var(--ease-glide); }
-@media (prefers-reduced-motion: reduce) { .fst__bar > span { transition: none; } }
-.fst__step span { color: var(--text-2); font-size: var(--fs-meta); }
-.fst__all { justify-self: start; color: var(--brand-text); font-weight: var(--fw-semibold); font-size: var(--fs-meta); }
+.mdp-main .fst__head h2 { margin: 0; font-size: clamp(26px, 3vw, 34px); font-weight: 800; letter-spacing: -.04em; line-height: 1.05; color: #fff; }
+.fst__head p { margin: 6px 0 0; font-size: 17px; color: #fff; }
+.fst__close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; color: #fff; background: rgb(0 0 0 / .2); cursor: pointer; }
+.fst :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.fst__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.fst__list { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.fst__step { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: #fff; background: rgb(0 0 0 / .22); }
+.fst__step.is-done { color: #0a6b50; background: #fff; }
+.fst__step[aria-current] { box-shadow: 0 0 0 3px #fff; }
+.fst__go { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border-radius: 17px; font-weight: 750; color: #2a0618; background: #fff; text-decoration: none; }
 
 /* Group colours: soft tile + strong icon from the six category tokens (icon 3:1+, both themes). */
 .evr-group[data-tone="pink"] .evr-item__ico { background: var(--cat-pink-soft); color: var(--cat-pink-fg); }

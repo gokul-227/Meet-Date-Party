@@ -160,3 +160,30 @@
   .ev-page .ev-cal-d { min-height: 52px; padding: 6px 4px; border-radius: 12px; text-align: center; }
   .ev-page .ev-cal-e { height: 8px; min-height: 8px; padding: 0; font-size: 0; }
 }
+
+.evj-row > a { display: inline-flex; flex: none; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 99px; font-size: 15px; font-weight: 700; color: var(--text-1); background: var(--surface); text-decoration: none; }
+.evj-row > a:hover { background: var(--surface-3); }
+/* Home: rows of pictures instead of boxes in boxes */
+.hm-row { display: grid; gap: 14px; min-width: 0; }
+.hm-row__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mdp-main .hm-row__head h2 { margin: 0; font-size: clamp(24px, 3vw, 32px); font-weight: 800; line-height: 1.1; letter-spacing: -.04em; }
+.hm-row__head a { display: inline-flex; flex: none; align-items: center; min-height: 44px; font-weight: 700; color: var(--brand-text); }
+.hm-rail { display: flex; gap: 14px; margin: 0; padding: 0 0 6px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; list-style: none; }
+.hm-rail > * { flex: 0 0 262px; scroll-snap-align: start; }
+.hm-rail .goj-plan { height: 100%; min-height: 320px; }
+.hm-people { display: flex; gap: 18px; margin: 0; padding: 2px 0; overflow-x: auto; scrollbar-width: none; list-style: none; }
+.hm-people a { display: grid; justify-items: center; gap: 6px; font-weight: 700; color: var(--text-1); text-decoration: none; }
+.hm-people .avatar.large { width: 76px; height: 76px; margin: 0; border: 0; font-size: 26px; }
+.hm-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 20px 24px; border-radius: 26px; color: #fff; background: var(--cat-violet-grad); }
+.hm-ask p { margin: 0; font-size: 17px; }
+.hm-ask strong { display: block; font-size: 24px; letter-spacing: -.03em; }
+.hm-ask .mdp-btn.mdp-primary { min-height: 52px; border-radius: 17px; color: #4c1d95; background: #fff; }
+.hfy { gap: 26px; }
+@media (min-width: 1201px) { .hm-narrow { display: none; } }
+@media (max-width: 720px) {
+  .hm-row > :not(.hm-rail, .evj-row, .hm-people) { margin-inline: 12px; }
+  .hm-rail, .hm-people { padding-inline: 12px; scroll-padding-inline: 12px; }
+  .hm-row > .evj-row { margin-inline: 0; }
+  .fst { margin-inline: 12px; }
+}
+.mdp-main .feed-heading.feed-heading { font-size: clamp(24px, 3vw, 32px); font-weight: 800; letter-spacing: -.04em; }

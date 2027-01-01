@@ -1,188 +1,342 @@
 "use client";
-import { HeadArt } from "@/components/artwork/head-art";
-import { Briefcase, MapPin } from "lucide-react";
+import "@/app/event-journey.css";
+import "@/app/go-journey.css";
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  CalendarDays,
+  MapPin,
+  MessageSquare,
+  Plus,
+  Search,
+  UserRoundPlus,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
-import { PROFESSIONAL_CATEGORIES, interestLabel } from "@/lib/discovery/taxonomy";
+import { RemoteImg } from "@/components/remote-img";
+import {
+  PROFESSIONAL_CATEGORIES,
+  interestLabel,
+} from "@/lib/discovery/taxonomy";
+import { communityCover, eventCover } from "@/lib/media/covers";
+import { isOfficial, memberText } from "@/lib/official";
 import type { ModuleProps } from "../router";
 import { MessageButton } from "../message-button";
 import { useCity } from "../shell-widgets";
-import { Empty, ErrorBox, SignInPrompt, Skeleton, type UserCard, label, useApi } from "../soc-ui";
+import {
+  ErrorBox,
+  SignInPrompt,
+  Skeleton,
+  type UserCard,
+  label,
+  useApi,
+  when,
+} from "../soc-ui";
 import { type Community, type EventLite } from "./types";
-import { CommunityCard } from "./discover";
-import { EventList } from "./events";
+
+/** A community as a picture: one tap opens it. */
+function GroupPicture({ c }: { c: Community }) {
+  return (
+    <Link className="goj-plan" href={`/communities/${c.slug}`}>
+      <RemoteImg
+        src={communityCover(c, isOfficial(c.owner)).src}
+        fill
+        sizes="(max-width: 600px) 100vw, 400px"
+      />
+      <em>{label(c.category)}</em>
+      <strong>{c.name}</strong>
+      <span>
+        {[memberText(c.memberCount), c.city?.name].filter(Boolean).join(", ")}
+      </span>
+    </Link>
+  );
+}
+
+/** One of my groups: the picture, and the two things to come back for (next event, latest post). */
+function MyGroup({ c }: { c: Community }) {
+  const href = `/communities/${c.slug}`;
+  const pending = c.myStatus === "PENDING";
+  return (
+    <article className="mdp-card grp">
+      <Link className="grp__pic" href={href}>
+        <RemoteImg
+          src={communityCover(c, isOfficial(c.owner)).src}
+          fill
+          sizes="(max-width: 720px) 100vw, 560px"
+        />
+        {(pending || c.myRole === "OWNER" || c.myRole === "ADMIN") && (
+          <em>
+            {pending
+              ? "Waiting for approval"
+              : c.myRole === "OWNER"
+                ? "Yours"
+                : "You manage this"}
+          </em>
+        )}
+        <strong>{c.name}</strong>
+        <span>
+          {[memberText(c.memberCount), c.city?.name].filter(Boolean).join(", ")}
+        </span>
+      </Link>
+      {!pending && (
+        <div className="grp__new">
+          {!!c.pendingCount && (
+            <Link className="grp__ask" href={`${href}?tab=members`}>
+              <UserRoundPlus size={22} aria-hidden />
+              <b>
+                {c.pendingCount === 1
+                  ? "1 person wants to join"
+                  : `${c.pendingCount} people want to join`}
+              </b>
+            </Link>
+          )}
+          {c.nextEvent ? (
+            <Link href={`/events/${c.nextEvent.slug}`}>
+              <CalendarDays size={22} aria-hidden />
+              <span>
+                <b>{c.nextEvent.title}</b>
+                <small suppressHydrationWarning>
+                  {when(c.nextEvent.startsAt, c.nextEvent.timezone)}
+                </small>
+              </span>
+            </Link>
+          ) : (
+            <Link href={`/events/new?community=${encodeURIComponent(c.slug)}`}>
+              <CalendarDays size={22} aria-hidden />
+              <b>Plan an event together</b>
+            </Link>
+          )}
+          <Link href={href}>
+            <MessageSquare size={22} aria-hidden />
+            {c.lastPost ? (
+              <span>
+                <b>{c.lastPost.author}</b>
+                <small>{c.lastPost.body}</small>
+              </span>
+            ) : (
+              <b>Say hello first</b>
+            )}
+          </Link>
+        </div>
+      )}
+    </article>
+  );
+}
 
 export function MyGroups({ me }: { me: ModuleProps["me"] }) {
   const { data, error, loading, reload } = useApi<{ items: Community[] }>(
     me ? "communities/mine" : null,
   );
   const city = useCity();
-  const none = !!data && !data.items.length;
-  const nearby = useApi<{ items: Community[] }>(none && city ? `communities?city=${encodeURIComponent(city.slug)}` : null);
-  const ideas = nearby.data?.items.slice(0, 4) ?? [];
+  const nearby = useApi<{ items: Community[] }>(
+    me && data
+      ? `communities?limit=12${city ? `&city=${encodeURIComponent(city.slug)}` : ""}`
+      : null,
+  );
+  const mine = new Set(data?.items.map((c) => c.id));
+  const ideas = (nearby.data?.items ?? [])
+    .filter((c) => !mine.has(c.id))
+    .slice(0, 6);
   if (!me) return <SignInPrompt what="see your groups" headingLevel={1} />;
   return (
-    <div className="soc-page">
-      <header className="mdp-page-head">
-        <div><span className="mdp-kicker">Your communities</span><h1>My groups</h1><p>Keep up with the conversations, events and people in your groups.</p></div>
-        <div className="soc-row">
-          <Link className="mdp-btn" href="/communities">
-            Discover
-          </Link>
+    <div className="goj">
+      <header className="evj-head">
+        <h1>Your groups</h1>
+        <nav className="evj-make" aria-label="Group shortcuts">
           <Link className="mdp-btn mdp-primary" href="/communities/new">
-            Create
+            <Plus size={20} aria-hidden /> Start a group
           </Link>
-        </div>
-        <HeadArt name="people" priority />
+        </nav>
       </header>
       {loading ? (
         <Skeleton />
       ) : error ? (
         <ErrorBox error={error} onRetry={reload} />
       ) : !data?.items.length ? (
-        <>
-          <Empty art="people" title="You have not joined a community yet">
-            Join one to see its posts, events and chat here. <Link href="/communities">Discover communities</Link> or <Link href="/communities/new">start your own</Link>.
-          </Empty>
-          {ideas.length > 0 && (
-            <section className="groups-content" aria-labelledby="near-h">
-              <div className="soc-section-title">
-                <h2 id="near-h">Communities in {city?.name}</h2>
-                <Link href="/communities">See all</Link>
-              </div>
-              <div className="mdp-grid">
-                {ideas.map((c) => (
-                  <CommunityCard key={c.id} c={c} />
-                ))}
-              </div>
-            </section>
-          )}
-        </>
+        <section className="goj-first">
+          <h2>Find people who like what you like</h2>
+          <p>Join a group and its events, posts and chat wait for you here.</p>
+          <Link className="mdp-btn mdp-primary" href="/communities">
+            Find a group
+          </Link>
+        </section>
       ) : (
-        <>
-          <section className="groups-content"><div className="soc-section-title"><h2>Your groups</h2><span>Open a group to see its latest activity</span></div><div className="mdp-grid">{data.items.map((c) => <CommunityCard key={c.id} c={c} />)}</div></section>
-          <aside className="groups-discover"><span className="mdp-kicker">Find your next circle</span><h2>More good things happen together</h2><p>Browse local communities or start one around an interest you care about.</p><Link className="mdp-btn mdp-primary" href="/communities">Explore communities</Link></aside>
-        </>
+        <div className="grp-list">
+          {data.items.map((c) => (
+            <MyGroup key={c.id} c={c} />
+          ))}
+        </div>
+      )}
+      {ideas.length > 0 && (
+        <section aria-labelledby="near-h">
+          <div className="soc-row soc-between">
+            <h2 id="near-h">{city ? `More in ${city.name}` : "More groups"}</h2>
+            <Link className="soc-link" href="/communities">
+              See all
+            </Link>
+          </div>
+          <div className="goj-plans">
+            {ideas.map((c) => (
+              <GroupPicture key={c.id} c={c} />
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );
 }
 
-const FILTER_HINT = { profession: "e.g. Designer", company: "e.g. a company name", interest: "e.g. climbing" };
+type Pro = {
+  user: UserCard;
+  headline: string;
+  profession: string;
+  company: string;
+  city: { name: string } | null;
+  interests: string[];
+};
 
 export function Networking({ me }: { me: ModuleProps["me"] }) {
   const city = useCity();
-  const [f, setF] = useState({
-    profession: "",
-    company: "",
-    interest: "",
-    local: true,
-  });
-  const [applied, setApplied] = useState(f);
+  const [text, setText] = useState("");
+  const [q, setQ] = useState("");
+  const [local, setLocal] = useState(true);
   const [evCat, setEvCat] = useState<string>("networking");
   const p = new URLSearchParams();
-  if (applied.profession) p.set("profession", applied.profession);
-  if (applied.company) p.set("company", applied.company);
-  if (applied.interest) p.set("interest", applied.interest);
-  if (applied.local && city) p.set("city", city.slug);
-  const people = useApi<{
-    items: {
-      user: UserCard;
-      headline: string;
-      profession: string;
-      company: string;
-      city: { name: string } | null;
-      interests: string[];
-    }[];
-  }>(me ? `social/people?${p}` : null);
+  if (q) p.set("q", q);
+  if (local && city) p.set("city", city.slug);
+  const people = useApi<{ items: Pro[] }>(me ? `social/people?${p}` : null);
+  const where = city ? `&city=${city.slug}` : "";
   const comms = useApi<{ items: Community[] }>(
-    `communities?kind=PROFESSIONAL${city ? `&city=${city.slug}` : ""}`,
+    `communities?kind=PROFESSIONAL${where}`,
   );
   const events = useApi<{ items?: EventLite[] } | EventLite[]>(
-    `events?category=${evCat}${city ? `&city=${city.slug}` : ""}`,
+    `events?category=${evCat}${where}`,
   );
-  const evItems = Array.isArray(events.data)
-    ? events.data
-    : (events.data?.items ?? []);
+  const evItems = (
+    Array.isArray(events.data) ? events.data : (events.data?.items ?? [])
+  ).slice(0, 6);
+  const found = people.data?.items ?? [];
   return (
-    <div className="soc-page">
-      <header className="mdp-page-head">
-        <div>
-          <span className="mdp-kicker">Networking</span>
-          <h1>Meet professionals{city ? ` in ${city.name}` : ""}</h1>
-          <p className="mdp-muted">
-            Only people who chose “List me in the networking directory” appear
-            here.
-          </p>
-        </div>
-        <Link className="mdp-btn" href="/go-together/settings">
-          My professional profile
-        </Link>
-        <HeadArt name="people" priority />
+    <div className="goj">
+      <header className="evj-head">
+        <h1>Meet professionals{city && local ? ` in ${city.name}` : ""}</h1>
+        {me && (
+          <nav className="evj-make pro-me" aria-label="Networking shortcuts">
+            <Link className="mdp-btn" href="/go-together/settings">
+              My professional profile
+            </Link>
+          </nav>
+        )}
       </header>
-      <section aria-labelledby="dir-h">
-        <h2 id="dir-h">Directory</h2>
-        {!me ? (
-          <SignInPrompt what="browse the professional directory" />
-        ) : (
-          <>
-            <form
-              className="soc-dir-filter mdp-card"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setApplied(f);
-              }}
-            >
-              {(["profession", "company", "interest"] as const).map((k) => (
-                <label key={k} className="soc-field">
-                  {label(k)}
-                  <input
-                    className="soc-input"
-                    placeholder={FILTER_HINT[k]}
-                    value={f[k]}
-                    onChange={(e) => setF({ ...f, [k]: e.target.value })}
-                  />
-                </label>
-              ))}
-              <label className="soc-check">
-                <input
-                  type="checkbox"
-                  checked={f.local}
-                  onChange={(e) => setF({ ...f, local: e.target.checked })}
-                />{" "}
-                {city ? city.name : "My city"} only
-              </label>
-              <button className="mdp-btn mdp-primary">Filter</button>
-            </form>
+      {!me ? (
+        <SignInPrompt what="browse the professional directory" />
+      ) : (
+        <>
+          <form
+            className="evj-find"
+            role="search"
+            aria-label="Professionals"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setQ(text.trim());
+            }}
+          >
+            <div className="evj-search">
+              <Search size={22} aria-hidden />
+              <input
+                type="search"
+                aria-label="Job, company, interest or name"
+                placeholder="Job, company, interest or name"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+              <button className="mdp-btn mdp-primary">Search</button>
+            </div>
+            {city && (
+              <div className="evj-row" role="group" aria-label="Where">
+                <button
+                  type="button"
+                  aria-pressed={local}
+                  onClick={() => setLocal(true)}
+                >
+                  {city.name}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!local}
+                  onClick={() => setLocal(false)}
+                >
+                  Everywhere
+                </button>
+              </div>
+            )}
+          </form>
+          <section aria-label="People">
             {people.loading ? (
               <Skeleton rows={2} />
             ) : people.error ? (
               <ErrorBox error={people.error} onRetry={people.reload} />
-            ) : !people.data?.items.length ? (
-              <Empty art="search" title="No one matches yet">
-                People appear after opting in from their profile settings.
-              </Empty>
+            ) : !found.length ? (
+              <section className="goj-first">
+                <h2>
+                  {q
+                    ? `No one found for “${q}”`
+                    : "Be the first people see here"}
+                </h2>
+                <p>
+                  {q
+                    ? "Try another word, or look everywhere."
+                    : "Only members who choose to be listed appear. Add your job and switch it on."}
+                </p>
+                {q ? (
+                  <button
+                    type="button"
+                    className="mdp-btn mdp-primary"
+                    onClick={() => {
+                      setText("");
+                      setQ("");
+                      setLocal(false);
+                    }}
+                  >
+                    Show everyone
+                  </button>
+                ) : (
+                  <Link
+                    className="mdp-btn mdp-primary"
+                    href="/go-together/settings"
+                  >
+                    List me
+                  </Link>
+                )}
+              </section>
             ) : (
-              <div className="mdp-grid">
-                {people.data.items.map((x) => (
-                  <article key={x.user.id} className="mdp-card soc-person">
-                    <div className="soc-row">
-                      <Avatar user={x.user} />
-                      <div>
-                        <strong>{x.user.name}</strong>
-                        <div className="mdp-muted">
-                          {x.headline || `@${x.user.username}`}
-                        </div>
-                      </div>
-                    </div>
-                    <ul className="soc-facts">
-                      {x.profession && <li><Briefcase size={16} aria-hidden="true" /> {[x.profession, x.company].filter(Boolean).join(" at ")}</li>}
-                      {x.city && <li><MapPin size={16} aria-hidden="true" /> {x.city.name}</li>}
-                    </ul>
+              <ul className="pro-list">
+                {found.map((x) => (
+                  <li key={x.user.id} className="mdp-card pro">
+                    <Link href={`/${x.user.username}`}>
+                      <Avatar user={x.user} large />
+                      <strong>{x.user.name}</strong>
+                    </Link>
+                    {(x.headline || x.profession) && (
+                      <p>{x.headline || x.profession}</p>
+                    )}
+                    {x.company && (
+                      <small>
+                        <BriefcaseBusiness size={17} aria-hidden />{" "}
+                        {x.headline && x.profession
+                          ? `${x.profession} at ${x.company}`
+                          : x.company}
+                      </small>
+                    )}
+                    {x.city && (
+                      <small>
+                        <MapPin size={17} aria-hidden /> {x.city.name}
+                      </small>
+                    )}
                     {x.interests.length > 0 && (
                       <div className="mdp-chips">
-                        {x.interests.map((i) => (
+                        {x.interests.slice(0, 3).map((i) => (
                           <span key={i} className="mdp-badge">
                             {interestLabel(i)}
                           </span>
@@ -190,38 +344,20 @@ export function Networking({ me }: { me: ModuleProps["me"] }) {
                       </div>
                     )}
                     <MessageButton userId={x.user.id} name={x.user.name} />
-                  </article>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
-          </>
-        )}
-      </section>
-      <section aria-labelledby="pc-h" className="soc-section">
-        <h2 id="pc-h">Professional communities</h2>
-        {comms.loading ? (
-          <Skeleton rows={1} />
-        ) : !comms.data?.items.length ? (
-          <Empty art="people" title="No professional communities yet">
-            <Link href="/communities/new">Create one</Link> and choose
-            “Professional network”.
-          </Empty>
-        ) : (
-          <div className="mdp-grid">
-            {comms.data.items.map((c) => (
-              <CommunityCard key={c.id} c={c} />
-            ))}
-          </div>
-        )}
-      </section>
-      <section aria-labelledby="pe-h" className="soc-section">
-        <h2 id="pe-h">Professional events</h2>
-        <div className="mdp-chips" role="group" aria-label="Event category">
+          </section>
+        </>
+      )}
+      <section aria-labelledby="pe-h">
+        <h2 id="pe-h">Where to meet them</h2>
+        <div className="evj-row" role="group" aria-label="Event category">
           {PROFESSIONAL_CATEGORIES.map((c) => (
             <button
               key={c}
               type="button"
-              className="mdp-chip"
               aria-pressed={evCat === c}
               onClick={() => setEvCat(c)}
             >
@@ -234,13 +370,52 @@ export function Networking({ me }: { me: ModuleProps["me"] }) {
         ) : events.error ? (
           <ErrorBox error={events.error} onRetry={events.reload} />
         ) : !evItems.length ? (
-          <Empty art="calendar" title="No upcoming events in this category">
-            Events arrive from organizer submissions and approved data imports.
-          </Empty>
+          <p className="pro-none">
+            Nothing planned yet.{" "}
+            <Link href="/events/new">
+              Host the first one <ArrowRight size={17} aria-hidden />
+            </Link>
+          </p>
         ) : (
-          <EventList items={evItems} />
+          <div className="goj-plans">
+            {evItems.map((e) => (
+              <Link key={e.id} className="goj-plan" href={`/events/${e.slug}`}>
+                <RemoteImg
+                  src={eventCover(e).src}
+                  fill
+                  sizes="(max-width: 600px) 100vw, 400px"
+                />
+                <time dateTime={e.startsAt} suppressHydrationWarning>
+                  {when(e.startsAt, e.timezone)}
+                </time>
+                <strong>{e.title}</strong>
+                <span>
+                  {[e.venueName, e.city?.name].filter(Boolean).join(", ")}
+                </span>
+              </Link>
+            ))}
+          </div>
         )}
       </section>
+      {comms.data && (
+        <section aria-labelledby="pc-h">
+          <h2 id="pc-h">Professional groups</h2>
+          {comms.data.items.length ? (
+            <div className="goj-plans">
+              {comms.data.items.slice(0, 6).map((c) => (
+                <GroupPicture key={c.id} c={c} />
+              ))}
+            </div>
+          ) : (
+            <p className="pro-none">
+              None yet.{" "}
+              <Link href="/communities/new">
+                Start one <ArrowRight size={17} aria-hidden />
+              </Link>
+            </p>
+          )}
+        </section>
+      )}
     </div>
   );
 }

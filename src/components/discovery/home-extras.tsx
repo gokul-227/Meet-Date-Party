@@ -1,6 +1,7 @@
 "use client";
 // Home page extras (mounted by the architect on /home): stories bar, people looking to go out tonight in the
 // viewer's city and suggested communities. ReactionBar (reaction picker for a post id) is re-exported for the feed.
+import "@/app/go-journey.css";
 import { RemoteImg } from "@/components/remote-img";
 import { communityCover } from "@/lib/media/covers";
 import Link from "next/link";
@@ -41,12 +42,10 @@ export function HomeExtras({ stories = true, communities = true }: { stories?: b
   return (
     <div className="soc-home">
       {stories && me && <StoriesBar me={me} />}
-      <section className="mdp-card" aria-labelledby="home-tonight">
-        <div className="soc-row soc-between">
-          <h2 id="home-tonight">Going out tonight{city ? ` in ${city.name}` : ""}</h2>
-          <Link className="soc-link" href="/go-together">
-            See all
-          </Link>
+      <section className="hm-row" aria-labelledby="home-tonight">
+        <div className="hm-row__head">
+          <h2 id="home-tonight">Who’s going out{city ? ` in ${city.name}` : ""}</h2>
+          <Link href="/go-together">See all</Link>
         </div>
         {!city ? (
           <CityPrompt path="/go-together">Pick a city to see who’s going out tonight.</CityPrompt>
@@ -56,26 +55,34 @@ export function HomeExtras({ stories = true, communities = true }: { stories?: b
           <ErrorBox error={gt.error} onRetry={gt.reload} />
         ) : (
           <>
-            {gt.data?.tonight.length ? (
-              <div className="mdp-grid">
-                {gt.data.tonight.slice(0, 3).map((o) => (
-                  <OutingCard key={o.id} o={o} />
-                ))}
-              </div>
-            ) : (
-              <p className="mdp-muted">
-                No open outings tonight yet. <Link href="/go-together/new">Start one</Link> or see{" "}
-                <Link href={`/things-to-do/${city.slug}/tonight`}>what&apos;s on tonight in {city.name}</Link>.
-              </p>
-            )}
             {me && (gt.data?.people.length ?? 0) > 0 && (
-              <div className="soc-people-strip" aria-label="People looking for company">
-                {gt.data!.people.slice(0, 8).map((p) => (
-                  <span key={p.user.id} className="soc-person-chip" title={p.reasons.join(" · ") || "Opted in to Go Together"}>
-                    <Avatar user={p.user} />
-                    {p.user.name.split(" ")[0]}
-                  </span>
+              <ul className="hm-people" aria-label="People looking for company">
+                {gt.data!.people.slice(0, 10).map((p) => (
+                  <li key={p.user.id}>
+                    <Link href={`/${p.user.username}`} title={p.reasons.join(", ") || undefined}>
+                      <Avatar user={p.user} large />
+                      {p.user.name.split(" ")[0]}
+                    </Link>
+                  </li>
                 ))}
+              </ul>
+            )}
+            {gt.data?.tonight.length ? (
+              <ul className="hm-rail">
+                {gt.data.tonight.slice(0, 6).map((o) => (
+                  <li key={o.id}>
+                    <OutingCard o={o} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="hm-ask">
+                <p>
+                  <strong>Out tonight?</strong> Post a plan and others can join you.
+                </p>
+                <Link className="mdp-btn mdp-primary" href="/go-together/new">
+                  Make a plan
+                </Link>
               </div>
             )}
           </>

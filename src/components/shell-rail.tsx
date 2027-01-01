@@ -44,9 +44,9 @@ function RailSection({ title, href, children }: { title: string; href?: string; 
   );
 }
 
-export function ShellRightRail({ user }: { user: SocialUser | null }) {
+export function ShellRightRail({ user, events: withEvents = true }: { user: SocialUser | null; events?: boolean }) {
   const city = useCity();
-  const events = useLoad<{ items: RailEvent[] }>(city ? `events?city=${city.slug}&limit=4` : "events?limit=4");
+  const events = useLoad<{ items: RailEvent[] }>(!withEvents ? null : city ? `events?city=${city.slug}&limit=4` : "events?limit=4");
   const comms = useLoad<{ items: RailCommunity[] }>(city ? `communities?city=${city.slug}&limit=4` : "communities?limit=4");
   const convs = useLoad<{ id: string; other: Contact; unread: number }[]>(user ? "conversations" : null);
   const creators = useLoad<Contact[]>("creators");
@@ -62,6 +62,9 @@ export function ShellRightRail({ user }: { user: SocialUser | null }) {
           Create community
         </Link>
       </div>
+      {/* Home shows the same events as pictures in its main column. */}
+      {withEvents && (
+        <>
       <RailSection title={city ? `Events in ${city.name}` : "Upcoming events"} href="/events">
         {events.loading ? (
           <ListSkeleton rows={3} />
@@ -90,6 +93,8 @@ export function ShellRightRail({ user }: { user: SocialUser | null }) {
         )}
       </RailSection>
       <div className="mdp-rail-divider" />
+        </>
+      )}
       <RailSection title="Communities for you" href="/communities">
         {comms.loading ? (
           <ListSkeleton rows={2} />

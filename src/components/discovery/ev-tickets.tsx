@@ -185,7 +185,7 @@ function TicketRow({ t }: { t: TicketT }) {
         tabIndex={-1}
         aria-hidden="true"
       >
-        <RemoteImg src={eventCover(e).src} alt=" " fill sizes="160px" />
+        <RemoteImg src={eventCover(e).src} fill sizes="160px" />
       </Link>
       <div>
         <time dateTime={e.startsAt} suppressHydrationWarning>
@@ -252,7 +252,7 @@ function Hosting() {
         <Link key={e.id} className="goj-plan" href={`/events/${e.slug}/manage`}>
           <RemoteImg
             src={eventCover(e).src}
-            alt=" "
+           
             fill
             sizes="(max-width: 600px) 100vw, 400px"
           />

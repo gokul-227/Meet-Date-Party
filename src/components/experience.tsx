@@ -129,6 +129,7 @@ export default function Experience({
   const confirm = useConfirm();
   const toast = useToast();
   const [reporting, setReporting] = useState<Post | null>(null);
+  const [lead, setLead] = useState<string>(); // the event in Home's large picture, not repeated below it
   const [commentBusy, setCommentBusy] = useState("");
   useEffect(() => {
     if (route === "/home" && me?.settings?.measureReturns) {
@@ -667,7 +668,7 @@ export default function Experience({
       {["/home", "/feed"].includes(route) && me && (
         <>
           <h1 className="sr-only">{route === "/home" ? "Home" : "Feed"}</h1>
-          {route === "/home" && <HomeHero />}
+          {route === "/home" && <HomeHero onPick={setLead} />}
           <PostPrompt
             id="composer"
             user={me}
@@ -689,7 +690,7 @@ export default function Experience({
           {/* Home order as agreed: what matters now, composer, first steps, the stories row, then what is on. */}
           {route === "/home" && <FirstSteps />}
           {route === "/home" && <HomeStories />}
-          {route === "/home" && <HomeForYou />}
+          {route === "/home" && <HomeForYou skip={lead} />}
           {route === "/home" && <HomeExtras stories={false} communities={false} />}
           {route === "/home" && postsPage && postsPage.items.length > 0 && (
             <h2 className="feed-heading">Latest posts</h2>

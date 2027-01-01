@@ -17,6 +17,8 @@ export type Community = {
   canSee?: boolean;
   canManage?: boolean;
   pendingCount?: number;
+  nextEvent?: { slug: string; title: string; startsAt: string; timezone: string } | null;
+  lastPost?: { body: string; createdAt: string; author: string } | null;
 };
 
 export type EventLite = {
