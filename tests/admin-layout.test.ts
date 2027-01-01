@@ -66,3 +66,12 @@ it("lists permitted screens directly and filters by section or screen name", () 
   expect(render("DUPL")).not.toContain("/admin/imports");
   expect(render("xyz")).toContain("No screens match");
 });
+
+it("tailors first steps to staff access", () => {
+  const render = (permissions: string[]) => renderToStaticMarkup(element(AdminConsole, {
+    route: "/admin", staff: { id: "s1", name: "", avatarId: null, tier: null, permissions },
+  }));
+  expect(render(["dashboard.read"])).toContain("Dismiss tips");
+  expect(render(["dashboard.read"])).not.toContain("Start in the moderation queue");
+  expect(render(["dashboard.read", "reports.read"])).toContain("Start in the moderation queue");
+});

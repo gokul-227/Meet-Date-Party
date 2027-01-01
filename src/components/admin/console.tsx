@@ -2,7 +2,7 @@
 // Authorization: the page checks the ADMIN role before rendering; every console/admin-v2 API re-checks it.
 // Shared services: src/lib/admin/* (also used by Slack /mdp). Slack link-code panel: ./slack-link.tsx.
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   Bell,
   Menu,
@@ -377,6 +377,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
         )}
         <div className={showContextRail ? "adm-body adm-body--side" : "adm-body"}>
           <div className="adm-content">
+            {allowed && !mod && <FirstSteps key={staff.id} staff={staff} explore={() => setPanel("More")} />}
             {allowed && !canChange(staff.permissions, mod) && (
               <p className="adm-note">Your role can look at this page but not change it.</p>
             )}
@@ -511,4 +512,40 @@ export function Directory({ sections, mod, filter, setFilter }: {
       ))}
     </nav>
   );
+}
+
+function FirstSteps({ staff, explore }: { staff: StaffMember; explore: () => void }) {
+  const key = "staff:firstSteps:" + staff.id;
+  const [visible, setVisible] = useState(true);
+  const dismissed = useSyncExternalStore(
+    subscribeToStorage,
+    () => {
+      try { return !!localStorage.getItem(key); } catch { return false; }
+    },
+    () => false,
+  );
+  if (!visible || dismissed) return null;
+  return (
+    <Card pad>
+      <strong>First steps</strong>
+      <p>
+        {canOpen(staff.permissions, "queue")
+          ? "Start in the moderation queue. Open a report and review the evidence before taking action."
+          : "Start with the overview. Choose a section to see the work available to your role."}
+        {" "}Use More to find any screen by name.
+      </p>
+      <div className="adm-actions">
+        <Button onClick={explore}>Explore everything</Button>
+        <Button onClick={() => {
+          setVisible(false);
+          try { localStorage.setItem(key, "dismissed"); } catch { /* Dismiss for this visit. */ }
+        }}>Dismiss tips</Button>
+      </div>
+    </Card>
+  );
+}
+
+function subscribeToStorage(update: () => void) {
+  window.addEventListener("storage", update);
+  return () => window.removeEventListener("storage", update);
 }
