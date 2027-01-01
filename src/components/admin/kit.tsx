@@ -143,7 +143,7 @@ function moduleMeta(title: string): { Icon: typeof Activity; accent: Accent } {
   if (/people|user|directory/.test(n)) return { Icon: Users, accent: "green" };
   if (/staff|role/.test(n)) return { Icon: Users, accent: "teal" };
   if (/creator/.test(n)) return { Icon: Users, accent: "purple" };
-  if (/event|venue|listing|outing|nightlife|community|organizer|categor/.test(n)) return { Icon: CalendarDays, accent: "teal" };
+  if (/\b(event|venue|listing|outing|nightlife|communit|organizer|categor)/.test(n)) return { Icon: CalendarDays, accent: "teal" };
   if (/source|import|data|geo|duplicate|job|background/.test(n)) return { Icon: Database, accent: "pink" };
   if (/insight|analytics|usage|search|seo/.test(n)) return { Icon: BarChart3, accent: "blue" };
   if (/billing|revenue|payment|purchase|subscription|payout|refund|plan/.test(n)) return { Icon: CircleDollarSign, accent: "purple" };

@@ -89,5 +89,7 @@ describe("page heads", () => {
   it("does not mistake words containing \"age\" for age verification", () => {
     expect(renderToStaticMarkup(<Head title="Usage and limits" />)).toContain("adm-accent-blue");
     expect(renderToStaticMarkup(<Head title="Age verification" />)).toContain("adm-accent-purple");
+    expect(renderToStaticMarkup(<Head title="Revenue" />)).not.toContain("adm-accent-teal");
+    expect(renderToStaticMarkup(<Head title="Nightlife venues" />)).toContain("adm-accent-teal");
   });
 });

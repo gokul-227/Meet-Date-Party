@@ -15,4 +15,6 @@ it("distinguishes an unavailable charge list from a successful empty result", ()
   expect(html).toContain("Test charges are unavailable");
   expect(html).not.toContain("Internal billing detail");
   expect(html).not.toContain("No charges recorded yet");
+  expect(html).not.toContain("Try again");
+  expect(html).toContain('href="/admin/purchases"');
 });
