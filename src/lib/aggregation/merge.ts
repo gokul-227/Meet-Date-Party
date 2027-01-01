@@ -2,6 +2,9 @@
 // RSVPs, invitations, event posts, venue reviews), hides the duplicate (venue HIDDEN, event REJECTED) and marks the candidate MERGED.
 import { db } from "@/lib/db";
 
+/** Reason on candidates merged without a person; such an event returns when its source changes its title or time. */
+export const EXACT_DUPLICATE = "same title, time and place";
+
 export async function mergeDuplicate(candidateId: string) {
   return db.$transaction(async (tx) => {
     const c = await tx.duplicateCandidate.findUnique({ where: { id: candidateId } });
@@ -40,4 +43,31 @@ export async function mergeDuplicate(candidateId: string) {
     await tx.duplicateCandidate.updateMany({ where: { entityType: c.entityType, status: "OPEN", OR: [{ primaryId: drop }, { duplicateId: drop }] }, data: { status: "DISMISSED" } });
     return { candidate: c, moved };
   });
+}
+
+/**
+ * Listings of one import with the same title, start and named place are one event to a visitor: sources list a show once
+ * per ticket seller, or twice by mistake. Keeps the oldest and merges the rest. Events made by members are never touched.
+ */
+export async function mergeExactDuplicates(sourceKey: string, limit = 2000) {
+  const groups = await db.$queryRaw<{ ids: string[] }[]>`
+    SELECT array_agg("id" ORDER BY "createdAt", "id") AS ids
+    FROM "Event"
+    WHERE "sourceKey" = ${sourceKey} AND "createdById" IS NULL AND "status" = 'PUBLISHED' AND COALESCE("endsAt", "startsAt") > now()
+      AND ("venueId" IS NOT NULL OR btrim("venueName") <> '')
+    GROUP BY lower(btrim("title")), "startsAt", "cityId", COALESCE("venueId", lower(btrim("venueName")))
+    HAVING count(*) > 1
+    LIMIT ${limit}`;
+  let merged = 0;
+  for (const { ids: [keep, ...copies] } of groups)
+    for (const drop of copies) {
+      const key = { entityType: "EVENT" as const, primaryId: keep, duplicateId: drop };
+      const open = { status: "OPEN" as const, score: 1, reason: EXACT_DUPLICATE };
+      const known = await db.duplicateCandidate.findUnique({ where: { entityType_primaryId_duplicateId: key }, select: { status: true } });
+      if (known?.status === "DISMISSED") continue; // staff decided these are two events
+      const c = await db.duplicateCandidate.upsert({ where: { entityType_primaryId_duplicateId: key }, create: { ...key, ...open }, update: open, select: { id: true } });
+      await mergeDuplicate(c.id);
+      merged++;
+    }
+  return merged;
 }

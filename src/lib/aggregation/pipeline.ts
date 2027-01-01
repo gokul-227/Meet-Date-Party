@@ -5,6 +5,7 @@ import { decryptSecret } from "./crypto";
 import { persist, VANISHED, type PersistCtx } from "./persist";
 import { getConnector } from "./registry";
 import { normalizedSchema, SourceDisabledError, type ConnectorContext, type Logger } from "./types";
+import { mergeExactDuplicates } from "./merge";
 import { importFailed } from "@/lib/slack-ops";
 import { setting } from "@/lib/platform-settings";
 import { ACTIVE_STATUSES } from "@/lib/discovery/events-rules";
@@ -173,6 +174,10 @@ async function runJobNow(jobId: string, log: Logger, signal?: AbortSignal): Prom
     }
     pending = pctx.owner?.pending ?? 0;
     if (src.ownerId && m.fetched > 0 && m.failed === 0 && !truncated) await cancelVanished(src.id, started);
+    if (!src.ownerId && m.created + m.updated > 0) {
+      const merged = await mergeExactDuplicates(src.key);
+      if (merged) log("info", "import duplicates merged", { jobId, source: src.key, merged });
+    }
     if (m.failed > 0) status = m.created + m.updated + m.unchanged > 0 ? "PARTIAL" : "FAILED";
   } catch (e) {
     status = "FAILED";

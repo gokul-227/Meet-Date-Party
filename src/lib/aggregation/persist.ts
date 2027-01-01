@@ -9,6 +9,7 @@ import { slugify } from "@/lib/discovery/http";
 import { idsNear } from "@/lib/discovery/geo";
 import { classifyChange, contentHash, type Change } from "./hash";
 import { checkEventDuplicates, checkVenueDuplicates } from "./dedupe";
+import { EXACT_DUPLICATE } from "./merge";
 import { linkEventVenue, newLinkCtx, type LinkCtx } from "./venue-link";
 import type { Normalized, NormalizedCity, NormalizedEvent, NormalizedVenue } from "./types";
 
@@ -114,6 +115,12 @@ async function tellGuestsAboutMove(before: { id: string; slug: string; startsAt:
 /** Content hash of a record whose event left the calendar and was cancelled for that reason. */
 export const VANISHED = "vanished";
 
+/** A copy hidden by mergeExactDuplicates whose source has now given it another title or time. */
+async function noLongerDuplicate(current: { id: string; status: string; title: string; startsAt: Date }, next: NormalizedEvent) {
+  if (current.status !== "REJECTED" || (current.title === next.title && +current.startsAt === +next.startsAt)) return false;
+  return !!(await db.duplicateCandidate.findFirst({ where: { entityType: "EVENT", duplicateId: current.id, status: "MERGED", reason: EXACT_DUPLICATE }, select: { id: true } }));
+}
+
 async function persistEvent(ctx: PersistCtx, e: NormalizedEvent): Promise<PersistResult> {
   const hash = contentHash(e);
   const prev = await existing(ctx, e.externalId);
@@ -167,11 +174,13 @@ async function persistEvent(ctx: PersistCtx, e: NormalizedEvent): Promise<Persis
   let id: string;
   let duplicates = 0;
   if (change === "updated") {
-    const before = ctx.owner ? await db.event.findUnique({ where: { id: prev!.entityId } }) : null;
+    const current = await db.event.findUnique({ where: { id: prev!.entityId } });
+    const before = ctx.owner ? current : null;
+    const separate = !ctx.owner && !!current && (await noLongerDuplicate(current, e));
     const review = !!ctx.owner && before?.status === "PUBLISHED" && editNeedsReview(before, { ...data, visibility: before.visibility }, false, ctx.owner.reviewAll);
     const back = prev!.contentHash === VANISHED && before?.status === "CANCELED";
     if (review) ctx.owner!.pending++;
-    id = (await db.event.update({ where: { id: prev!.entityId }, data: { ...data, ...(review ? { status: "PENDING_REVIEW" as const } : back ? { status: submissionStatus({ isAdult: e.isAdult, category: e.category, visibility: "PUBLIC" }, false, ctx.owner!.reviewAll) } : {}) }, select: { id: true } })).id;
+    id = (await db.event.update({ where: { id: prev!.entityId }, data: { ...data, ...(separate ? { status: "PUBLISHED" as const } : review ? { status: "PENDING_REVIEW" as const } : back ? { status: submissionStatus({ isAdult: e.isAdult, category: e.category, visibility: "PUBLIC" }, false, ctx.owner!.reviewAll) } : {}) }, select: { id: true } })).id;
     if (before) await tellGuestsAboutMove(before, data);
   } else {
     const status = ctx.owner ? submissionStatus({ isAdult: e.isAdult, category: e.category, visibility: "PUBLIC" }, false, ctx.owner.reviewAll) : "PUBLISHED";

@@ -1,7 +1,9 @@
 // Integration test against the local DB: merging duplicates keeps everything members added to the hidden record.
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { mergeDuplicate } from "@/lib/aggregation/merge";
+import { mergeDuplicate, mergeExactDuplicates } from "@/lib/aggregation/merge";
 import { db } from "@/lib/db";
+import { persist } from "@/lib/aggregation/persist";
+import { normalizedSchema } from "@/lib/aggregation/types";
 
 const P = `mrg${Date.now().toString(36)}`;
 let ready = false;
@@ -83,4 +85,40 @@ it("moves event posts, invitations and RSVPs", async () => {
   expect(await db.post.count({ where: { eventId: keep } })).toBe(1);
   expect(await db.eventInvite.count({ where: { eventId: keep } })).toBe(2);
   expect((await db.event.findUniqueOrThrow({ where: { id: drop } })).status).toBe("REJECTED");
+});
+
+it("merges what one source lists twice, leaves other events alone, and brings a copy back when its date moves", async () => {
+  if (!ready) return;
+  const source = await db.dataSource.create({ data: { key: P, name: P, connector: "test", entity: "EVENT" } });
+  const at = new Date(Math.floor(Date.now() / 1000) * 1000 + 3 * 864e5);
+  const ctx = { sourceId: source.id, sourceKey: P, attribution: "", cityCache: new Map() };
+  const add = async (externalId: string, title: string, startsAt: Date, venueName = "Town hall") =>
+    (await persist(ctx, normalizedSchema.parse({
+      kind: "EVENT", externalId, title, startsAt, venueName, citySlug: `${P}-city`, lat: 52.52, lng: 13.405, category: "concert",
+      description: "", genres: [], tags: [], endsAt: null, address: "", priceMinCents: null, priceMaxCents: null, isFree: false,
+      ticketUrl: "", externalUrl: "", imageUrl: "", recurrence: "", isAdult: false,
+    }))).entityId;
+  const status = async (id: string) => (await db.event.findUniqueOrThrow({ where: { id } })).status;
+  try {
+    const first = await add("1", `${P} show`, at);
+    const copy = await add("2", `${P} SHOW`, at);
+    const later = await add("3", `${P} show`, new Date(+at + 36e5));
+    const nowhere = [await add("4", `${P} walk`, at, ""), await add("5", `${P} walk`, at, "")];
+    await db.savedItem.create({ data: { userId: users[0], targetType: "EVENT", targetId: copy } });
+    const merged = await mergeExactDuplicates(P);
+    expect([await status(first), await status(copy), await status(later)]).toEqual(["PUBLISHED", "REJECTED", "PUBLISHED"]);
+    expect(await db.savedItem.count({ where: { userId: users[0], targetId: first } })).toBe(1);
+    expect(merged).toBeGreaterThanOrEqual(1);
+    // Without a named place nobody can tell whether two listings are the same event.
+    for (const id of nowhere) expect(await status(id)).toBe("PUBLISHED");
+    expect(await mergeExactDuplicates(P)).toBe(0);
+    await add("2", `${P} SHOW`, new Date(+at + 864e5));
+    expect(await status(copy)).toBe("PUBLISHED");
+  } finally {
+    const mine = (await db.event.findMany({ where: { sourceKey: P }, select: { id: true } })).map((e) => e.id);
+    await db.duplicateCandidate.deleteMany({ where: { duplicateId: { in: mine } } });
+    await db.event.deleteMany({ where: { id: { in: mine } } });
+    await db.venue.deleteMany({ where: { sourceKey: P } });
+    await db.dataSource.delete({ where: { id: source.id } });
+  }
 });
