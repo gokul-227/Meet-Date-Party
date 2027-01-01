@@ -1111,8 +1111,9 @@ function Plans() {
       />
       <LoadError error={error} onRetry={reload} />
       <div className="plans">
-        {PLANS.map((plan) => (
+        {PLANS.map((plan, i) => (
           <div
+            data-tone={i}
             className={"plan " + (plan.recommended ? "featured" : "")}
             key={plan.id}
           >

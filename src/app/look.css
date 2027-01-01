@@ -202,3 +202,29 @@ h1, h2, h3, .ui-card__title h2 { font-family: var(--font-display); letter-spacin
 /* Text on colour fields is white, whatever the theme's text colour is. */
 :root:root .pk-cols > .pk-card :is(li, li > span, b, small, .pk-link, a:not(.ui-btn, .mdp-btn)) { color: #fff; }
 :root:root .pk-cols > .pk-card .pk-chips > li { background: rgb(0 0 0 / .28); border-color: transparent; }
+
+/* Short posts speak on colour, as people know it from other networks. White text reaches 4.5:1 on every stop. */
+:root:root .ui-post__text--big[data-tone] { display: grid; place-items: center; min-height: 230px; margin: 4px 0 0; padding: 34px 40px; text-align: center; text-wrap: balance; font-size: clamp(24px, 2.6vw, 34px); font-weight: 700; line-height: 1.2; color: #fff; background: linear-gradient(135deg, #7a1fd1, #d6004f); }
+:root:root .ui-post__text--big[data-tone="1"] { background: linear-gradient(135deg, #b3247f, #c33a00); }
+:root:root .ui-post__text--big[data-tone="2"] { background: linear-gradient(135deg, #1f4fd6, #8a2bd8); }
+:root:root .ui-post__text--big[data-tone="3"] { background: linear-gradient(135deg, #00705a, #1f5fc4); }
+:root:root .ui-post__text--big[data-tone="4"] { background: linear-gradient(135deg, #d6004f, #6a1b9a); }
+
+/* Membership: one colour per plan */
+:root:root .plans > .plan[data-tone] { --plan: #5b21b6; border: 0; color: #fff; background: radial-gradient(80% 60% at 100% 0%, rgb(255 255 255 / .2), transparent 70%), var(--plan); }
+:root:root .plans > .plan[data-tone="1"] { --plan: #1f4fd6; }
+:root:root .plans > .plan[data-tone="2"] { --plan: #d1004d; }
+:root:root .plans > .plan[data-tone="3"] { --plan: #a83b00; }
+:root:root .plans > .plan[data-tone="4"] { --plan: #a0188a; }
+:root:root .plans > .plan[data-tone="5"] { --plan: #00705a; }
+:root:root .plans > .plan[data-tone] :is(h2, p, small, li, svg, .plan-price) { color: #fff; }
+:root:root .plans > .plan[data-tone] .pill { color: #33051a; background: #fff; }
+:root:root .plans > .plan[data-tone] .button { color: #33051a; background: #fff; }
+:root:root .plans > .plan[data-tone] .button svg { color: inherit; }
+:root:root .plans > .plan[data-tone] .plan-current { color: #fff; background: rgb(0 0 0 / .28); }
+
+/* Create pages: photo head, sections marked in colour */
+:root:root .mk-head { position: relative; overflow: hidden; min-height: 170px; align-items: flex-end; }
+:root:root .mk-head > .mdp-art:not(.head-art) { display: none; }
+:root:root .mk-form :is(legend, h2) { font-size: 20px; }
+:root:root .mdp-page-head h1 + p { margin-top: 8px; }

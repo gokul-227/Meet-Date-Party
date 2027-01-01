@@ -1,6 +1,7 @@
 "use client";
 // Shared frame for the "create" pages (event, outing, community): the form on the left, and on the right a live
 // preview of the card other people will see plus what happens after publishing.
+import { HeadArt } from "@/components/artwork/head-art";
 import { MapPin, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { aiCoverPath, eventArtPath, type CoverCategory } from "@/lib/media/covers";
@@ -21,6 +22,7 @@ export function CreatePage({ title, intro, art, preview, steps, children }: {
   return (
     <div className="mk-page">
       <header className="mk-head">
+        <HeadArt name="events" priority />
         <div>
           <h1>{title}</h1>
           <p>{intro}</p>

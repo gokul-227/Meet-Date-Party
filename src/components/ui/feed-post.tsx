@@ -79,7 +79,7 @@ export function FeedPost({
         }
       />
       {badges && <div className="ui-post__badges">{badges}</div>}
-      {text ? <p className={cx("ui-post__text", shortText && "ui-post__text--big")}>{text}</p> : <div style={{ height: 12 }} />}
+      {text ? <p className={cx("ui-post__text", shortText && "ui-post__text--big")} data-tone={shortText ? [...text].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 5 : undefined}>{text}</p> : <div style={{ height: 12 }} />}
       {media && <div className="ui-post__media">{media}</div>}
       {(likeCount > 0 || commentCount > 0) && (
         <div className="ui-post__counts">
