@@ -1,6 +1,11 @@
-import { RRule } from "rrule";
+import * as rruleModule from "rrule";
 import { safeTimezone, zonedParts, zonedToUtc } from "./events-dates";
 import { validRrule } from "./events-rules";
+
+// The web build gets rrule's ES module (named exports); Node (the job worker, run by tsx) gets its CommonJS file,
+// whose exports sit under `default`. A named import crashes the worker at start.
+type Rrule = typeof rruleModule;
+const { RRule } = "RRule" in rruleModule ? rruleModule : (rruleModule as unknown as { default: Rrule }).default;
 
 // Use UTC fields as wall-clock coordinates for recurrence arithmetic.
 export function wallClock(date: Date, zone: string) {

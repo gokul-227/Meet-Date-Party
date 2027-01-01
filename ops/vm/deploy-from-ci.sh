@@ -41,7 +41,17 @@ if [ "$ok" != 1 ]; then
   echo "new app not healthy; kept the previous version" >&2; exit 4
 fi
 for id in $OLD; do docker stop -t 30 "$id" >/dev/null && docker rm "$id" >/dev/null; done
+# The worker has no web port to probe: a good one is still on its first start after 20 s. One that keeps
+# crashing goes back to the version it ran before, and the deploy fails so that somebody looks.
+worker() { docker ps -aq --filter label=com.docker.compose.project=mdp --filter label=com.docker.compose.service=worker | head -1; }
+PREV="$(docker inspect -f '{{.Config.Image}}' "$(worker)" 2>/dev/null | cut -d: -f2 || true)"
 "${C[@]}" up -d --no-deps worker
+sleep 20
+if [ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "$(worker)" 2>/dev/null)" != "true 0" ]; then
+  docker logs --tail 15 "$(worker)" >&2 || true
+  if [[ "$PREV" =~ ^[0-9a-f]{12}$ ]] && [ "$PREV" != "$TAG" ]; then MDP_TAG="$PREV" "${C[@]}" up -d --no-deps worker || true; fi
+  echo "the new worker keeps crashing; it runs ${PREV:-nothing} again" >&2; exit 5
+fi
 echo "healthy $TAG"
 docker image rm "$IMG" >/dev/null 2>&1 || true
 # Keep the 3 newest local meet-date-party tags for rollback (MDP_TAG=<tag> ops/vm/deploy.sh --no-build).
