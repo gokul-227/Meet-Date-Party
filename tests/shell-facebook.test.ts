@@ -59,8 +59,9 @@ it("orders Home as agreed: composer, stories row, then what is on", () => {
   expect(home).toContain("What's on your mind, ${me.name.split(\" \")[0]}?");
 });
 
-it("runs feed cards edge to edge on phones without cards inside cards", () => {
+it("runs cards edge to edge on phones on every shell page, without cards inside cards", () => {
   const css = readFileSync("src/app/social.css", "utf8");
-  expect(css).toMatch(/@media \(max-width: 680px\) \{\s*\.mdp-layout--feed \.mdp-main \{\s*padding-inline: 0;/);
+  expect(css).toMatch(/@media \(max-width: 680px\) \{\s*:is\(\.mdp-layout--feed, \.mdp-layout--rail, \.mdp-layout--module, \.mdp-layout--wide\) \.mdp-main \{\s*padding-inline: 0;/);
+  expect(css).toMatch(/\.mdp-main :is\(\.ui-card, \.mdp-card, \.hfy-card\),\s*\.mdp-main \.mdp-detail :is\(\.mdp-head, \.mdp-cover\) \{\s*border-radius: 0;/);
   expect(readFileSync("src/app/discovery-events.css", "utf8")).toMatch(/:is\(\.ui-card, \.mdp-card, \.hfy-card\) \.mdp-city-prompt \{ padding: 0; box-shadow: none;/);
 });

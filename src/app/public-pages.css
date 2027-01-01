@@ -179,10 +179,6 @@
 html:has(.pub-bar) {
   scroll-padding-top: 72px;
 }
-/* Account entry: keep provider choices and form actions intact while clarifying the welcome panel. */
-.acc-auth:has(.acc-code) .acc-auth__card { border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
-.acc-auth:has(.acc-code) .acc-auth__perks { gap: 12px; }
-.acc-auth:has(.acc-code) .acc-auth__links .acc-link { min-height: 44px; border-radius: 8px; }
 .ev-date-badge {
   position: absolute;
   top: 10px;
@@ -1367,7 +1363,7 @@ body .gate-bar.gate-bar--invite {
 .pub-panel .acc-oauth button:hover {
   background: var(--surface-hover);
 }
-:is(.pub-panel, .gate-card, .gate-bar, .acc-auth__card:has(.acc-code)) .ui-btn {
+:is(.pub-panel, .gate-card, .gate-bar) .ui-btn {
   min-height: 36px;
   border-radius: 6px;
   font: 600 15px/1.3 var(--font);
@@ -1381,15 +1377,14 @@ body .gate-bar.gate-bar--invite {
   flex-wrap: wrap;
   gap: 8px;
 }
-:is(.pub-panel, .gate-card, .acc-auth__card) input[type="email"] {
+:is(.pub-panel, .gate-card) input[type="email"] {
   font-size: 16px;
   border: 1px solid var(--border-strong);
   min-height: 44px;
   border-radius: 6px;
 }
 @media (max-width: 800px) {
-  :is(.pub-panel, .gate-card, .gate-bar, .acc-auth__card:has(.acc-code))
-    .ui-btn,
+  :is(.pub-panel, .gate-card, .gate-bar) .ui-btn,
   .gate-card .gate-link {
     min-height: 44px;
   }
@@ -1407,129 +1402,6 @@ body .gate-bar.gate-bar--invite {
     width: 44px;
   }
 }
-/* Only the two passwordless routes share the standalone shell and code form. */
-.acc-standalone:has(.acc-auth .acc-code) {
-  padding: 0;
-  justify-content: start;
-  --sign-width: 1040px;
-}
-.acc-standalone:has(.acc-code) .acc-standalone__brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  height: 56px;
-  background: var(--surface);
-  color: var(--brand-text);
-  box-shadow: var(--shadow-bar);
-  font-size: 20px;
-  font-weight: 700;
-  margin: 0;
-}
-.acc-standalone .acc-auth:has(.acc-code) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
-  align-items: start;
-  max-width: var(--sign-width);
-  margin: clamp(24px, 8vh, 80px) auto;
-  padding: 0 20px;
-  gap: 40px;
-}
-.acc-auth:has(.acc-code) .acc-auth__intro {
-  display: block;
-  min-width: 0;
-}
-.acc-auth:has(.acc-code) .acc-auth__brand {
-  display: none;
-}
-.acc-auth:has(.acc-code) .acc-auth__headline {
-  margin: 0 0 8px;
-  font-size: 24px;
-  line-height: 1.25;
-}
-.acc-auth:has(.acc-code) .acc-auth__para {
-  font-size: 15px;
-}
-.acc-auth:has(.acc-code) .acc-auth__perks {
-  gap: 12px;
-  margin-top: 20px;
-}
-.acc-auth:has(.acc-code) .acc-auth__perks li {
-  padding: 16px;
-  gap: 12px;
-  background: var(--surface);
-  border-radius: 8px;
-  box-shadow: var(--shadow-card);
-}
-.acc-auth:has(.acc-code) .acc-auth__perk-icon {
-  width: 40px;
-  height: 40px;
-  background: var(--surface-3);
-  color: var(--text-1);
-  box-shadow: none;
-}
-.acc-auth:has(.acc-code) .acc-auth__perks b {
-  font-size: 17px;
-  margin-bottom: 4px;
-}
-.acc-auth:has(.acc-code) .acc-auth__side {
-  min-width: 0;
-}
-.acc-auth:has(.acc-code) .acc-auth__card {
-  padding: 20px;
-  margin: 0;
-}
-.acc-auth:has(.acc-code) .acc-auth__card h1 {
-  font-size: 24px;
-  line-height: 1.25;
-}
-.acc-auth:has(.acc-code) .acc-auth__links {
-  gap: 8px;
-  margin-top: 16px;
-  padding-top: 16px;
-}
-.acc-auth:has(.acc-code) .acc-auth__links .acc-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  width: 100%;
-  background: var(--brand-soft);
-  color: var(--brand-soft-text);
-  border-radius: 6px;
-  padding: 6px;
-  min-height: 36px;
-}
-.acc-auth:has(.acc-code) .acc-auth__foot nav {
-  gap: 4px 12px;
-  flex-wrap: wrap;
-}
-.acc-auth:has(.acc-code) :is(.acc-auth__foot a, .acc-auth__help) {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  font-size: 13px;
-}
-@media (max-width: 900px) {
-  .acc-standalone .acc-auth:has(.acc-code) {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 520px;
-    gap: 20px;
-    padding: 0 12px;
-    margin: 16px auto;
-  }
-  .acc-auth:has(.acc-code) .acc-auth__side {
-    order: -1;
-  }
-  .acc-auth:has(.acc-code) .acc-auth__card {
-    padding: 16px;
-  }
-  .acc-auth:has(.acc-code) .acc-auth__links .acc-link {
-    min-height: 44px;
-  }
-}
-
 /* Non-blocking Facebook-style join card on public event, city, things-to-do, venue and organizer pages. */
 .gate-join-card {
   display: flex;
@@ -1594,80 +1466,6 @@ body .gate-bar.gate-bar--invite {
     min-height: 44px;
     flex: 1 1 auto;
   }
-}
-
-/* Sign in and sign up: a colourful welcome side next to a plain, readable form. */
-.acc-standalone .acc-auth:has(.acc-code) { max-width: 1120px; align-items: stretch; }
-.acc-auth:has(.acc-code) .acc-auth__intro { padding: 28px; border-radius: var(--radius-card); background: var(--surface); color: var(--text-1); align-content: start; }
-.acc-auth:has(.acc-code) .acc-auth__intro :is(p, b, small, .acc-auth__headline, .acc-auth__para) { color: var(--text-1); }
-.acc-auth__art { width: min(100%, 420px); margin: 0 auto 4px; }
-.acc-auth__art svg { display: block; width: 100%; height: auto; }
-.acc-auth:has(.acc-code) .acc-auth__perks li { background: rgb(15 23 42 / 22%); box-shadow: none; border-radius: var(--radius-card); }
-.acc-auth:has(.acc-code) .acc-auth__perk-icon { color: var(--brand-soft-text); background: var(--brand-soft); }
-.acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(2) .acc-auth__perk-icon { background: var(--brand-soft); }
-.acc-auth:has(.acc-code) .acc-auth__perks li:nth-child(3) .acc-auth__perk-icon { background: var(--brand-soft); }
-@media (max-width: 900px) { .acc-auth__art { display: none; } .acc-auth:has(.acc-code) .acc-auth__intro { padding: 18px; } }
-
-/* Sign in and sign up: both columns fill the first screen on desktop; the form stays first on phones. */
-.acc-standalone .acc-auth:has(.acc-code) { max-width: 1280px; gap: 28px; margin-block: clamp(20px, 4vh, 48px); grid-template-columns: minmax(0, 1fr) minmax(0, 460px); }
-.acc-auth:has(.acc-code) .acc-auth__intro { display: grid; align-content: center; gap: 4px; padding: clamp(24px, 3vw, 44px); border-radius: var(--radius-card); background: var(--surface); }
-.acc-auth__art { width: min(100%, 470px); }
-.acc-auth:has(.acc-code) .acc-auth__headline { font-size: clamp(24px, 2.4vw, 28px); line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
-.acc-auth:has(.acc-code) .acc-auth__para { font-size: 17px; }
-.acc-auth:has(.acc-code) .acc-auth__side { display: grid; align-content: space-between; gap: 16px; }
-.acc-auth:has(.acc-code) .acc-auth__card { padding: 28px; border: 0; border-radius: var(--radius-card); }
-.acc-auth:has(.acc-code) .acc-auth__card h1 { font-size: 28px; font-weight: 700; letter-spacing: -.015em; }
-.acc-auth__browse { display: grid; gap: 6px; padding: 22px; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); }
-.acc-auth__browse :is(h2, p) { margin: 0; }
-.acc-auth__browse h2 { font-size: 18px; font-weight: 700; }
-.acc-auth__browse p { color: var(--text-2); }
-.acc-auth__browse div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
-.acc-auth__browse a { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 84px; padding: 10px 4px; border-radius: var(--radius-card); background: var(--surface-2); color: var(--text-1); font-size: 14px; font-weight: 700; text-align: center; }
-.acc-auth__browse a:hover { background: var(--surface-3); }
-.acc-auth__browse svg { color: var(--brand-text); }
-.acc-auth__browse a:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-@media (max-width: 900px) {
-  .acc-standalone .acc-auth:has(.acc-code) { grid-template-columns: minmax(0, 1fr); max-width: 560px; gap: 16px; margin-block: 12px; }
-  .acc-auth:has(.acc-code) .acc-auth__card { padding: 20px 16px; }
-  .acc-auth__art { display: block; max-width: 300px; }
-  .acc-auth:has(.acc-code) .acc-auth__foot a { min-height: 44px; }
-}
-
-/* Passwordless entry */
-.acc-standalone:has(.acc-auth.acc-entry) { justify-content: center; }
-.acc-standalone:has(.acc-auth.acc-entry) .acc-standalone__brand { display: none; }
-.acc-standalone .acc-auth.acc-entry {
-  max-width: 960px;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
-  gap: 48px;
-}
-.acc-auth.acc-entry .acc-auth__intro {
-  order: -1;
-  background: none;
-  padding: 0;
-  gap: 16px;
-}
-.acc-auth.acc-entry .acc-auth__brand { display: flex; align-items: center; gap: 12px; }
-.acc-auth.acc-entry .acc-auth__intro .acc-auth__brand b { font-size: 24px; color: var(--text-primary); }
-.acc-auth.acc-entry .acc-auth__logo { background: var(--brand); color: white; }
-.acc-auth.acc-entry .acc-auth__intro .acc-entry__value {
-  color: var(--text-primary);
-  font-weight: 600;
-  font-size: 28px;
-  line-height: 1.25;
-  margin: 0;
-}
-.acc-auth.acc-entry .acc-auth__card { border-radius: 8px; padding: 24px; }
-.acc-auth.acc-entry .acc-auth__card h1 { font-size: 24px; font-weight: 700; }
-.acc-entry .acc-auth__browse { background: none; box-shadow: none; padding: 0; text-align: center; }
-.acc-entry .acc-auth__browse a { background: var(--bg-surface); border-radius: 8px; min-height: 68px; font-size: 13px; }
-.acc-entry .acc-auth__browse a:hover { background: var(--bg-pressed); }
-@media (max-width: 900px) {
-  .acc-standalone .acc-auth.acc-entry { grid-template-columns: minmax(0, 1fr); max-width: 460px; gap: 16px; }
-  .acc-auth.acc-entry .acc-auth__intro { justify-items: center; gap: 8px; text-align: center; }
-  .acc-auth.acc-entry .acc-auth__intro .acc-entry__value { font-size: 17px; }
-  .acc-auth.acc-entry .acc-auth__card { padding: 16px; }
 }
 
 /* /cookies: inventory tables. Full table from 600px; below that each row stacks as a small card. */

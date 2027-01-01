@@ -2,6 +2,7 @@
 
 import { routeHeading } from "@/lib/route-heading";
 import { FooterUpdates } from "@/components/footer-updates";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { HomeForYou } from "@/components/onboarding/home-for-you";
 import { useEffect, useEffectEvent, useState } from "react";
 import Link from "next/link";
@@ -56,7 +57,6 @@ import {
   Image as ImageIcon,
   CalendarDays,
   Handshake,
-  Heart,
 } from "lucide-react";
 import type {
   Account,
@@ -575,7 +575,7 @@ export default function Experience({
       <div className="acc-standalone">
         {/* Phones show the card first, so the logo link home also sits on top there. */}
         <Link href="/" className="acc-standalone__brand" aria-label="Meet-Date-Party home">
-          <Heart size={18} fill="currentColor" aria-hidden="true" /> Meet-Date-Party
+          <BrandLogo size={32} /> Meet-Date-Party
         </Link>
         <main id="main-content">
           {notice && (

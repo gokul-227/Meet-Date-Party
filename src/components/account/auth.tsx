@@ -4,8 +4,9 @@ import Link from "next/link";
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, CircleCheck, Compass, Heart, MailCheck, MailWarning, PartyPopper, Ticket, Users } from "lucide-react";
+import { CalendarDays, CircleCheck, Compass, MailCheck, MailWarning, PartyPopper, Ticket, Users } from "lucide-react";
 import { Button, Card } from "@/components/ui";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { api as request } from "@/lib/client";
 import { attributionHeaders, clearAttribution } from "@/lib/analytics/client";
 import { profileDestination } from "@/lib/login-redirect";
@@ -364,11 +365,9 @@ export function AuthPanel({
     <div className={compact ? "acc-auth acc-entry" : "acc-auth"}>
       <div className="acc-auth__intro">
         <Link href="/" className="acc-auth__brand" aria-label="Meet-Date-Party home">
-          <span className="acc-auth__logo" aria-hidden="true">
-            <Heart size={26} fill="currentColor" />
-          </span>
+          <BrandLogo size={compact ? 48 : 40} className="acc-auth__logo" />
           <span>
-            <b>Meet-Date-Party</b>
+            <b className="acc-auth__name">Meet-Date-Party</b>
             {!compact && <small>Go out. Meet people. Fall for someone.</small>}
           </span>
         </Link>
@@ -384,37 +383,37 @@ export function AuthPanel({
             <p className="acc-auth__para">
               Find local events, make plans with friends or meet someone for a date.
             </p>
-            <ul className="acc-auth__perks">
-              <li>
-                <span className="acc-auth__perk-icon" aria-hidden="true">
-                  <CalendarDays size={22} />
-                </span>
-                <span>
-                  <b>Discover events and nightlife</b>
-                  <small>Concerts, parties, workshops and venues in your city.</small>
-                </span>
-              </li>
-              <li>
-                <span className="acc-auth__perk-icon" aria-hidden="true">
-                  <Users size={22} />
-                </span>
-                <span>
-                  <b>Go out together</b>
-                  <small>Join communities and find people who want to go to the same event.</small>
-                </span>
-              </li>
-              <li>
-                <span className="acc-auth__perk-icon" aria-hidden="true">
-                  <PartyPopper size={22} />
-                </span>
-                <span>
-                  <b>Date on your own terms</b>
-                  <small>Meet people who share your plans, with safety tools built in.</small>
-                </span>
-              </li>
-            </ul>
           </>
         )}
+        <ul className="acc-auth__perks">
+          <li>
+            <span className="acc-auth__perk-icon" aria-hidden="true">
+              <CalendarDays size={22} />
+            </span>
+            <span>
+              <b>Discover events and nightlife</b>
+              <small>Concerts, parties, workshops and venues in your city.</small>
+            </span>
+          </li>
+          <li>
+            <span className="acc-auth__perk-icon" aria-hidden="true">
+              <Users size={22} />
+            </span>
+            <span>
+              <b>Go out together</b>
+              <small>Join communities and find people who want to go to the same event.</small>
+            </span>
+          </li>
+          <li>
+            <span className="acc-auth__perk-icon" aria-hidden="true">
+              <PartyPopper size={22} />
+            </span>
+            <span>
+              <b>Date on your own terms</b>
+              <small>Meet people who share your plans, with safety tools built in.</small>
+            </span>
+          </li>
+        </ul>
       </div>
       <div className="acc-auth__side">
         <Card className="acc-auth__card" aria-labelledby="acc-auth-title">
@@ -427,10 +426,18 @@ export function AuthPanel({
           )}
           {body}
           <div className="acc-auth__links">
-            {route === "/login" ? (
-              <Link className="acc-link" rel="nofollow" href={"/register" + nextQ}>
-                New here? Create an account
+            {isSignIn && (
+              <Link className="acc-auth__help" href="/contact">
+                Having trouble signing in?
               </Link>
+            )}
+            {route === "/login" ? (
+              <>
+                <hr className="acc-auth__or" />
+                <Link className="acc-auth__create" rel="nofollow" href={"/register" + nextQ}>
+                  Create new account
+                </Link>
+              </>
             ) : route === "/register" ? (
               <Link className="acc-link" href={"/login" + nextQ}>
                 Already have an account? Sign in
@@ -438,11 +445,6 @@ export function AuthPanel({
             ) : (
               <Link className="acc-link" href="/login">
                 Sign in or create an account
-              </Link>
-            )}
-            {isSignIn && (
-              <Link className="acc-auth__help" href="/contact">
-                Having trouble signing in?
               </Link>
             )}
           </div>
@@ -472,7 +474,7 @@ export function AuthPanel({
             <Link href="/help">Help</Link>
             <Link href="/impressum">{LEGAL_NOTICE_TITLE}</Link>
           </nav>
-          <p>Meet-Date-Party · 2026</p>
+          <p>Meet-Date-Party · {new Date().getFullYear()}</p>
         </footer>
       </div>
     </div>

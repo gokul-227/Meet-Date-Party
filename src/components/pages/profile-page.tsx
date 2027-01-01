@@ -175,7 +175,7 @@ export function ProfilePage({
           )}
         </div>
         <div className="mdp-identity">
-          <Avatar user={creator} size={128} />
+          <Avatar user={creator} size={168} />
           <div className="pg-cover__who">
             <h1>
               {creator.name}

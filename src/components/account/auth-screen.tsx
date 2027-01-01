@@ -3,7 +3,7 @@
 // Avoids downloading the full app shell and waiting on /api/me before rendering the form.
 import { useState } from "react";
 import Link from "next/link";
-import { Heart } from "lucide-react";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import { AuthPanel } from "./auth";
 
 export default function AuthScreen({
@@ -28,7 +28,7 @@ export default function AuthScreen({
     <div className="acc-standalone">
       <header className="acc-standalone__top">
         <Link href="/" className="acc-standalone__brand" aria-label="Meet-Date-Party home">
-          <Heart size={18} fill="currentColor" aria-hidden="true" /> Meet-Date-Party
+          <BrandLogo size={32} /> Meet-Date-Party
         </Link>
       </header>
       <main id="main-content">

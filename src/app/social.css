@@ -1119,17 +1119,23 @@ body.mdp-noscroll {
     gap: 6px;
   }
 }
-/* Phones: feed cards run edge to edge with square corners and an 8 px grey gap. */
+/* Phones: cards run edge to edge with square corners and an 8 px grey gap, on every shell page. */
 @media (max-width: 680px) {
-  .mdp-layout--feed .mdp-main {
+  :is(.mdp-layout--feed, .mdp-layout--rail, .mdp-layout--module, .mdp-layout--wide) .mdp-main {
     padding-inline: 0;
     padding-top: var(--space-2);
   }
   .mdp-layout--feed .mdp-main :is(.ui-card, .mdp-card, .hfy-card) {
     margin-bottom: var(--space-2);
+  }
+  :is(.mdp-layout--feed, .mdp-layout--rail, .mdp-layout--module, .mdp-layout--wide) .mdp-main :is(.ui-card, .mdp-card, .hfy-card),
+  .mdp-main .mdp-detail :is(.mdp-head, .mdp-cover) {
     border-radius: 0;
   }
-  .mdp-layout--feed .mdp-main > .feed-heading {
+  /* Text that is not inside a card keeps a 12 px margin from the screen edge. */
+  .mdp-layout--feed .mdp-main > .feed-heading,
+  .mdp-main :is(.ev-subbar, .ev-count, .soc-row, .soc-section > h2),
+  .mdp-main footer.legal {
     padding-inline: var(--space-3);
   }
 }

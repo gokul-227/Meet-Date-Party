@@ -49,6 +49,10 @@
   border-radius: var(--radius-card) var(--radius-card) 0 0;
   background: var(--surface-3);
 }
+/* Profiles: a taller cover so the 168 px photo overlaps only its lower part. */
+.mdp-detail .mdp-head:has(.mdp-identity) .mdp-cover:not(:empty) {
+  height: clamp(200px, 37cqi, 400px);
+}
 .mdp-cover img {
   width: 100%;
   height: 100%;
@@ -169,7 +173,7 @@
   padding: 0 16px 12px;
 }
 .mdp-identity .ui-avatar {
-  margin-top: -64px;
+  margin-top: -84px;
   border: 4px solid var(--surface);
   align-self: flex-start;
   position: relative;
@@ -178,12 +182,20 @@
   flex: 1 1 190px;
   padding-top: 12px;
 }
+.mdp-identity .pg-cover__who h1 {
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 700;
+}
 .mdp-profile-tabs {
   margin: 0 12px;
   border-top: 1px solid var(--divider);
 }
 .mdp-profile-tabs .ui-tabs {
   border-bottom: 0;
+}
+.mdp-profile-tabs .ui-tab {
+  height: 60px;
 }
 .mdp-detail
   .cx
@@ -236,6 +248,10 @@
   .mdp-identity .pg-cover__who {
     flex-basis: 100%;
     padding-top: 0;
+  }
+  .mdp-identity .pg-cover__who h1 {
+    font-size: 24px;
+    line-height: 28px;
   }
   .mdp-identity .mdp-actions > * {
     flex: auto;
