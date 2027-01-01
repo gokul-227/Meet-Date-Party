@@ -10,6 +10,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { createJob, jsonLog, reapOrphanJobs, runJob, withSourceLock } from "@/lib/aggregation/pipeline";
+import { mergeSwitchedOffSources } from "@/lib/aggregation/merge";
 import { importYield } from "@/lib/request-load";
 import { getConnector } from "@/lib/aggregation/registry";
 import { cityUrl, eventUrl, submitIndexNow, venueUrl } from "@/lib/indexnow";
@@ -219,6 +220,13 @@ export async function executeRun(runId: string, opts: RunOptions = {}) {
         await beat({ eventsDeleted: cleanup.events });
       } catch (e) {
         errors.push(`cleanup: ${(e as Error).message.slice(0, 300)}`);
+      }
+      // Every import merges its own duplicates; a source that is switched off no longer imports, so do it here.
+      try {
+        const merged = await mergeSwitchedOffSources();
+        if (merged) log("info", "duplicates of switched-off sources merged", { merged });
+      } catch (e) {
+        errors.push(`duplicates: ${(e as Error).message.slice(0, 300)}`);
       }
       // Account deletion (SEC-003/SEC-017): purge accounts whose 30-day grace period has ended.
       try {

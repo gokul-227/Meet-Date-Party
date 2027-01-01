@@ -1,6 +1,6 @@
 // Integration test against the local DB: merging duplicates keeps everything members added to the hidden record.
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { mergeDuplicate, mergeExactDuplicates } from "@/lib/aggregation/merge";
+import { mergeDuplicate, mergeExactDuplicates, mergeSwitchedOffSources } from "@/lib/aggregation/merge";
 import { db } from "@/lib/db";
 import { persist } from "@/lib/aggregation/persist";
 import { normalizedSchema } from "@/lib/aggregation/types";
@@ -114,6 +114,11 @@ it("merges what one source lists twice, leaves other events alone, and brings a 
     expect(await mergeExactDuplicates(P)).toBe(0);
     await add("2", `${P} SHOW`, new Date(+at + 864e5));
     expect(await status(copy)).toBe("PUBLISHED");
+    // A source that is switched off never imports again; the regular clean-up merges its copies.
+    const again = await add("6", `${P} show`, at);
+    await db.dataSource.update({ where: { id: source.id }, data: { enabled: false } });
+    await mergeSwitchedOffSources();
+    expect([await status(first), await status(again)]).toEqual(["PUBLISHED", "REJECTED"]);
   } finally {
     const mine = (await db.event.findMany({ where: { sourceKey: P }, select: { id: true } })).map((e) => e.id);
     await db.duplicateCandidate.deleteMany({ where: { duplicateId: { in: mine } } });

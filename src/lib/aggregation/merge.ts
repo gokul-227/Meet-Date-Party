@@ -71,3 +71,11 @@ export async function mergeExactDuplicates(sourceKey: string, limit = 2000) {
     }
   return merged;
 }
+
+/** The same for sources that are switched off: no import will do it for them. */
+export async function mergeSwitchedOffSources() {
+  const off = await db.dataSource.findMany({ where: { enabled: false, ownerId: null, entity: { not: "GEO" } }, select: { key: true } });
+  let merged = 0;
+  for (const { key } of off) merged += await mergeExactDuplicates(key);
+  return merged;
+}
