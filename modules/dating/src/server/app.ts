@@ -13,7 +13,6 @@ import { mkdir, writeFile, readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import Stripe from "stripe";
-import type { WebSocket } from "ws";
 import {
   billingProvider,
   billingMode,
@@ -40,6 +39,7 @@ import {
   ORIENTATIONS,
 } from "./features.ts";
 import { query, transaction } from "./db.ts";
+import { createRealtime } from "./realtime.ts";
 import { captureRequestError } from "./sentry.ts";
 import { notifyDatingReport } from "./ops-slack.ts";
 import { FIRST_MESSAGE_HELD, FIRST_MESSAGE_WARNING, firstMessageHits } from "./first-message.ts";
@@ -77,14 +77,6 @@ const page = (r: FastifyRequest) => {
     .parse(r.query);
   return [p.limit, p.offset];
 };
-const sockets = new Map<string, Set<WebSocket>>();
-const socketRequests=new WeakMap<WebSocket,FastifyRequest>();
-function disconnect(user: string) {
-  for (const socket of sockets.get(user) || [])
-    socket.close(1008, "Session ended");
-  sockets.delete(user);
-}
-function emit(user: string,event:unknown){for(const socket of sockets.get(user)||[]){void (async()=>{try{if(unifiedEnabled()){const request=socketRequests.get(socket);if(!request)throw new Error('Session missing');await getUser(request);}if(socket.readyState===1)socket.send(JSON.stringify(event));}catch{socket.close(1008,'Session ended');}})();}}
 export async function notify(
   q: typeof query,
   user: string,
@@ -371,6 +363,11 @@ export async function buildApp(
     limits: { fileSize: 8 * 1024 * 1024, files: 1 },
   });
   await app.register(websocket, { options: { maxPayload: 8192 } });
+  // Live events reach a user's sockets in every app process (F095); each socket's session is re-checked on delivery.
+  const live = createRealtime({ redisUrl: process.env.REDIS_URL, authorize: getUser, log: (m) => app.log.warn(m) });
+  app.addHook("onClose", async () => live.stop());
+  const emit = live.emit;
+  const disconnect = (user: string) => live.close(user, 1008, "Session ended");
   app.addHook("onRequest", async (r) => {
     if (
       !["GET", "HEAD", "OPTIONS"].includes(r.method) &&
@@ -1420,7 +1417,7 @@ export async function buildApp(
     // SEC-009 + owner decision: hidden at once, purged after a 30-day grace period (see ./purge.ts).
     await audit(query, u.id, "account.delete", u.id);
     const { scheduledFor } = await requestDatingDeletion(u.id);
-    for (const s of sockets.get(u.id) || []) s.close();
+    live.close(u.id);
     reply.clearCookie("sid", { path: "/" });
     return { ok: true, scheduledFor };
   });
@@ -1619,7 +1616,7 @@ export async function buildApp(
         if (d.status === "suspended")
           await q("DELETE FROM user_sessions WHERE user_id=$1", [target]);
       });
-      for (const s of sockets.get(target) || []) s.close();
+      live.close(target);
       await staffLog(u, "member." + d.status, target, d.reason);
       return { ok: true };
     },
@@ -1724,13 +1721,7 @@ export async function buildApp(
         return;
       }
       const u = await getUser(r);
-      if (!sockets.has(u.id)) sockets.set(u.id, new Set());
-      sockets.get(u.id)!.add(socket);
-      socketRequests.set(socket,r);
-      socket.on("close", () => {
-        sockets.get(u.id)?.delete(socket);
-        if (!sockets.get(u.id)?.size) sockets.delete(u.id);
-      });
+      live.add(u.id, socket, r);
       let last = 0;
       socket.on("message", async (raw) => {
         try {

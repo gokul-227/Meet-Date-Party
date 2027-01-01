@@ -86,6 +86,18 @@ jobs:
             sleep 10
           done
           echo "timed out waiting for $SHA"; exit 1
+      - name: Purge the Cloudflare cache (cached HTML points at the previous build's chunks)
+        # Needed once ops/cloudflare/cache-rules.json caches public HTML (docs/ops/RUNBOOK.md section F). Skipped
+        # while the secrets are unset. Token scope: Zone > Cache Purge on meet-date-party.com only.
+        if: steps.tip.outputs.is_tip == 'true'
+        env:
+          ZONE: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          TOKEN: ${{ secrets.CLOUDFLARE_CACHE_PURGE_TOKEN }}
+        run: |
+          if [ -z "$ZONE" ] || [ -z "$TOKEN" ]; then echo "purge_cache skipped: secrets not set"; exit 0; fi
+          curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/$ZONE/purge_cache" \
+            -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+            --data '{"purge_everything":true}' | jq -e '.success' >/dev/null
       - name: Notify Slack #deploys
         if: always() && steps.tip.outputs.is_tip == 'true'
         env:

@@ -27,6 +27,45 @@ Follow [VM operations](VM.md) and verify the revision, health and worker progres
 
 Follow [secret rotation](SECRETS.md). Include application, mail, payment, storage, edge, CI and monitoring consumers. For legacy provider recovery see the private ops notes.
 
+## F. Edge cache rules
+
+`ops/cloudflare/cache-rules.json` is the zone's cache ruleset (Cloudflare dashboard: Caching > Cache Rules, or the
+Rulesets API, phase `http_request_cache_settings`). Rules are evaluated in order and the last match wins: static
+assets, OG images, then anonymous public HTML (edge TTL follows the origin's `Cache-Control`, which
+`src/lib/edge-cache.ts` sets to `s-maxage=60` only for anonymous public pages), then the bypass rule for the API, the
+admin host, auth/account/dating paths and any personalising cookie. Without the HTML rule Cloudflare answers every
+page `cf-cache-status: DYNAMIC` and each anonymous view renders on the 1-CPU app.
+
+**Apply the HTML rule only after the deploy purge works.** A cached page names the `_next/static` chunks of the
+build that rendered it, and a deploy replaces the image (old chunks are gone at the origin); Remote AI Platform
+removed its edge HTML caching for exactly this reason. The "Deploy (VM)" workflow purges the zone cache after the new
+SHA is live when the repository secrets `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_CACHE_PURGE_TOKEN` (scope: Zone > Cache
+Purge on this zone only) are set; check its log says the purge ran before adding the rule. After changing the zone, check a
+public page twice with `curl -sI` (`HIT` on the second request) and a signed-in request (`DYNAMIC`/`BYPASS`).
+
+What the origin sends (`src/lib/edge-cache.ts`, set in `src/proxy.ts`):
+
+| Request | Cache-Control |
+|---|---|
+| Anonymous GET of `/events*`, `/venues/*`, `/cities/<city>`, `/things-to-do*`, `/ideas*`, `/nightlife`, `/organizers/*`, `/artists/*`, `/communities/<slug>`, `/discover`, legal and help pages | `public, s-maxage=60, stale-while-revalidate=600`, no `Set-Cookie` |
+| `/`, `/cities`, `/communities` (they pick a city from Cloudflare's visitor-location headers) | `private, no-store` (not cached) |
+| Any page with a `fo_session`, `sid` or `mdp_city` cookie, the admin host, sign-in, dating, account and every other page | `private, no-store` |
+| `/api/*` | signed-in or personal: `private, no-store`; anonymous public listings: `public, max-age=30, s-maxage=60` (the edge bypasses `/api` anyway) |
+| `/covers/*`, `/og/*`, app icons | public with their own TTL |
+| `/_next/image` | Next's own header; bypassed at the edge because the answer (AVIF or WebP) depends on `Accept` |
+
+The bypass expression the zone must carry last (copy of `ops/cloudflare/cache-rules.json`, "Bypass" rule, action
+"Bypass cache"):
+
+```
+starts_with(http.request.uri.path, "/api/") or http.host eq "admin.meet-date-party.com"
+or starts_with(http.request.uri.path, "/auth") or starts_with(http.request.uri.path, "/account")
+or starts_with(http.request.uri.path, "/dating") or starts_with(http.request.uri.path, "/_next/image")
+or ((http.cookie contains "session" or http.cookie contains "fo_session" or http.cookie contains "sid="
+     or http.cookie contains "mdp_city")
+    and not (starts_with(http.request.uri.path, "/_next/static/") or starts_with(http.request.uri.path, "/og/")))
+```
+
 ## 0. Isolation rules
 
 Use dedicated networks, volumes, credentials and database roles. Sharing a host requires owner approval.

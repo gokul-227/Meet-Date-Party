@@ -1,9 +1,10 @@
 "use client";
 // Soft sign-up prompts for signed-out visitors. Never block content:
-//  - a join bar (sticky above the tab bar on phones, a slim banner under the top bar on desktop), dismissible 24 h,
-//    shown only once the visitor has opened BAR_AFTER_DETAILS detail pages this session and counted once per session;
+//  - a join bar (a slim banner under the top bar on desktop; left out on phones, where the top bar shows Join free),
+//    dismissible 24 h, shown only once the visitor has opened BAR_AFTER_DETAILS detail pages this session and
+//    counted once per session;
 //  (The "Enjoying the tour?" slide-in card was removed by owner decision; action-triggered prompts stay.)
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Sparkles, UserPlus, X } from "lucide-react";
 import { BAR_AFTER_DETAILS, BAR_DISMISS_KEY, PROMPT_COUNTED_KEY, countDetailView, dismiss, dismissedRecently } from "@/lib/auth-gate/intent";
@@ -30,6 +31,7 @@ const session = () => {
 export function SignupPrompts({ onSignup }: { onSignup: () => void }) {
   const pathname = usePathname() ?? "/";
   const [bar, setBar] = useState(true);
+  const barRef = useRef<HTMLElement>(null);
   const [inviter, setInviter] = useState<string | null>(null);
 
   // Arrived through a member's link (?ref=): say who invited them and what that member will see.
@@ -53,19 +55,27 @@ export function SignupPrompts({ onSignup }: { onSignup: () => void }) {
     // (html[data-join-bar="off"]); it is removed here, or shown once the second detail page opens.
     const showBar = countDetailView(pathname, session()) >= BAR_AFTER_DETAILS && !dismissedRecently(BAR_DISMISS_KEY, local());
     if (showBar) document.documentElement.removeAttribute("data-join-bar");
+    let frame = 0;
     const t = setTimeout(() => {
       setBar(showBar);
       if (!showBar) return;
-      const s = session();
-      if (s?.getItem(PROMPT_COUNTED_KEY)) return;
-      try {
-        s?.setItem(PROMPT_COUNTED_KEY, "1");
-      } catch {
-        /* storage blocked: count anyway */
-      }
-      trackGate("prompt_shown", "prompt", { method: "bar" });
+      // Counted once it is drawn, and only where it is on screen (phones leave it out, see .gate-bar in public-pages.css).
+      frame = requestAnimationFrame(() => {
+        if (!barRef.current?.getClientRects().length) return;
+        const s = session();
+        if (s?.getItem(PROMPT_COUNTED_KEY)) return;
+        try {
+          s?.setItem(PROMPT_COUNTED_KEY, "1");
+        } catch {
+          /* storage blocked: count anyway */
+        }
+        trackGate("prompt_shown", "prompt", { method: "bar" });
+      });
     }, 600);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      cancelAnimationFrame(frame);
+    };
   }, [pathname]);
 
   if (HIDDEN_ON.test(pathname)) return null;
@@ -105,7 +115,7 @@ export function SignupPrompts({ onSignup }: { onSignup: () => void }) {
   return (
     <>
       {bar && (
-        <aside className="gate-bar" aria-label="Join free">
+        <aside className="gate-bar" aria-label="Join free" ref={barRef}>
           <span className="gate-bar__text">
             <Sparkles size={16} aria-hidden="true" />
             <span>

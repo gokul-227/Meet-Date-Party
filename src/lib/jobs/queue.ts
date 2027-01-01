@@ -11,14 +11,14 @@ export function queueEnabled() {
   return Boolean(process.env.REDIS_URL) && process.env.JOBS_MODE === "queue";
 }
 
-function encode(args: string[]) {
+export function encodeCommand(args: string[]) {
   return `*${args.length}\r\n` + args.map((a) => `$${Buffer.byteLength(a)}\r\n${a}\r\n`).join("");
 }
 
-type Reply = string | number | null | Reply[];
+export type Reply = string | number | null | Reply[];
 
 /** Parses one RESP reply from buf; returns [reply, bytesConsumed] or null when incomplete. */
-function parse(buf: Buffer, at = 0): [Reply, number] | null {
+export function parseReply(buf: Buffer, at = 0): [Reply, number] | null {
   const nl = buf.indexOf("\r\n", at);
   if (nl < 0) return null;
   const type = String.fromCharCode(buf[at]);
@@ -39,7 +39,7 @@ function parse(buf: Buffer, at = 0): [Reply, number] | null {
     const out: Reply[] = [];
     let pos = next;
     for (let i = 0; i < n; i++) {
-      const r = parse(buf, pos);
+      const r = parseReply(buf, pos);
       if (!r) return null;
       out.push(r[0]);
       pos = r[1];
@@ -65,15 +65,15 @@ export function redisCommand(args: string[], timeoutMs = 5_000): Promise<Reply> 
       fn();
     };
     sock.on("connect", () => {
-      const pre = url.password ? encode(["AUTH", decodeURIComponent(url.password)]) : "";
-      sock.write(pre + encode(args));
+      const pre = url.password ? encodeCommand(["AUTH", decodeURIComponent(url.password)]) : "";
+      sock.write(pre + encodeCommand(args));
     });
     let skipAuth = Boolean(url.password);
     sock.on("data", (chunk) => {
       buf = Buffer.concat([buf, chunk]);
       try {
         for (;;) {
-          const r = parse(buf);
+          const r = parseReply(buf);
           if (!r) return;
           buf = buf.subarray(r[1]);
           if (skipAuth) {
