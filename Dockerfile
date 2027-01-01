@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # One public Next.js frontend, with the dating domain bound privately inside the container.
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -20,7 +20,7 @@ RUN --mount=type=secret,id=sentry_auth_token,required=false \
       [ -s "$f" ] && export "SENTRY_$(echo $n | tr a-z A-Z)=$(cat "$f")"; done; \
     npm run build
 
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime
 WORKDIR /app
 # Commit SHA reported by /api/version (passed by ops/vm/deploy.sh and .github/workflows/deploy.yml).
 ARG GIT_SHA=
