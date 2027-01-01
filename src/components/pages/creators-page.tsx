@@ -6,12 +6,11 @@ import { creatorCoverPath, wideCover } from "@/lib/media/covers";
 import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BadgeCheck, Search, UserCheck, UserPlus, Users } from "lucide-react";
-import { useAuthState, useRequireAuth } from "@/components/auth-gate";
-import { api } from "@/lib/client";
+import { BadgeCheck, Search, Users } from "lucide-react";
+import { FollowButton } from "../follow-button";
 import type { Creator } from "@/lib/types";
 import { SuggestedCommunities, SuggestedEvents } from "../suggestions";
-import { Avatar, Button, Card, Chip, EmptyState, ListSkeleton, PillRow, useToast } from "../ui";
+import { Avatar, Card, Chip, EmptyState, ListSkeleton, PillRow } from "../ui";
 import "./pages.css";
 import "@/app/detail-pages.css";
 import "./creators-follow.css";
@@ -89,27 +88,7 @@ export function CreatorsPage({ creators, loading }: { creators: Creator[]; loadi
 
 /** One creator: the card opens their page; Follow works right here, so following several people takes one tap each. */
 function CreatorCard({ c }: { c: Creator }) {
-  const { signedIn } = useAuthState();
-  const gate = useRequireAuth();
-  const toast = useToast();
-  const [following, setFollowing] = useState(c.following);
   const [count, setCount] = useState(c.followerCount);
-  const [busy, setBusy] = useState(false);
-  const follow = async () => {
-    if (!signedIn)
-      return gate({ action: "follow", target: c.name, payload: { kind: "api", path: "follow", body: { creatorId: c.id, following: true } } });
-    setBusy(true);
-    try {
-      const r = await api<{ following: boolean }>("follow", { creatorId: c.id, following: !following });
-      if (r.following !== following) setCount((n) => n + (r.following ? 1 : -1));
-      setFollowing(r.following);
-      toast(r.following ? `You follow ${c.name}. Their public posts show on Home.` : `You no longer follow ${c.name}`, "success");
-    } catch (e) {
-      toast((e as Error).message || "Couldn't follow. Try again.", "error");
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
             <article className="ui-card pg-creator pg-creator--follow">
               <div className="pg-creator__cover">
@@ -133,18 +112,7 @@ function CreatorCard({ c }: { c: Creator }) {
                     <br />
                     <b>{!c.sandboxCheckout ? "Free during launch" : c.monthlyPriceCents ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free"}</b>
                   </span>
-                  <Button
-                    size="sm"
-                    className="pg-creator__follow"
-                    variant={following ? "secondary" : "primary"}
-                    icon={following ? <UserCheck size={16} /> : <UserPlus size={16} />}
-                    aria-pressed={following}
-                    aria-label={(following ? "Following " : "Follow ") + c.name}
-                    loading={busy}
-                    onClick={follow}
-                  >
-                    {following ? "Following" : "Follow"}
-                  </Button>
+                  <FollowButton creator={c} className="pg-creator__follow" onChange={(on) => setCount((n) => n + (on ? 1 : -1))} />
                 </div>
               </div>
             </article>

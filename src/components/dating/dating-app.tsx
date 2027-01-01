@@ -6,16 +6,12 @@ import {
   BrowserRouter,
   Routes,
   Route,
-  Link,
   useLocation,
   Navigate,
 } from "react-router-dom";
 import {
   Heart,
   Shield,
-  Star,
-  Check,
-  ArrowRight,
   MapPin,
 } from "lucide-react";
 import { api, post, remove, profileLoadFailure, type Profile } from "./api";
@@ -31,6 +27,7 @@ import { DatingContext, SocialContext, useApp, useLoad } from "./context";
 import { ProfileSetup } from "./profile-setup";
 import { OwnProfile } from "./own-profile";
 import { DatingSettings } from "./dating-settings";
+import { Membership } from "./membership";
 import { Chats } from "./chat";
 import { Likes } from "./likes";
 import { Matches } from "./matches";
@@ -39,9 +36,7 @@ import { Empty, LoadError as LoadErrorCard } from "./parts";
 import { Preferences } from "./preferences";
 import { DatingShell } from "./shell";
 import { ProfileCardSkeleton } from "./skeleton";
-import { ListSkeleton } from "@/components/ui";
 import { ConfirmDialog, useConfirm } from "@/components/ui/confirm-dialog";
-import { PLANS, PRICING_CONTACT_EMAIL, getPlan, planReference } from "@/lib/plans";
 import { usePathname, useRouter as useNextRouter } from "next/navigation";
 function App() {
   const [me, setMe] = useState<Profile | null>(null),
@@ -167,8 +162,8 @@ function Shell() {
           element={<DatingSettings />}
         />
         <Route path="notifications" element={<ToNotifications />} />
-        <Route path="plans" element={old(<Plans />)} />
-        <Route path="checkout" element={old(<Checkout />)} />
+        <Route path="plans" element={<Membership />} />
+        <Route path="checkout" element={<Membership />} />
         <Route path="safety" element={old(<Safety />)} />
         <Route path="account" element={<DatingSettings at="account" />} />
         <Route
@@ -210,17 +205,6 @@ function Heading({
     </header>
   );
 }
-/** Error with a retry button for failed loads. CODE-004. */
-function LoadError({ error, onRetry }: { error: string; onRetry: () => void }) {
-  return error ? (
-    <div className="error" role="alert">
-      {error}{" "}
-      <button type="button" className="text-button" onClick={onRetry}>
-        Try again
-      </button>
-    </div>
-  ) : null;
-}
 /** Destructive confirmation on the shared ConfirmDialog primitive (focus trap, Escape, scrim). */
 function Confirm({
   title,
@@ -261,113 +245,6 @@ function ToNotifications() {
     <p role="status" className="dt-muted">
       Opening your notifications…
     </p>
-  );
-}
-function Plans() {
-  const { data, error, reload } = useLoad("/subscriptions");
-  return (
-    <>
-      <Heading
-        art="party"
-        title="Membership"
-        sub="Every paid plan is free while we launch. We'll tell you before any charge."
-      />
-      <LoadError error={error} onRetry={reload} />
-      <div className="plans">
-        {PLANS.map((plan, i) => (
-          <div
-            data-tone={i}
-            className={"plan " + (plan.recommended ? "featured" : "")}
-            key={plan.id}
-          >
-            <Star size={25} />
-            <h2>
-              {plan.name}
-              {plan.recommended && <span className="pill">Recommended</span>}
-            </h2>
-            <p>{plan.tagline}</p>
-            <div className="plan-price">
-              {plan.contactOnly
-                ? "Contact us"
-                : plan.monthlyCents === 0
-                  ? "Free"
-                  : "Included"}
-              <small>
-                {plan.contactOnly
-                  ? "Custom plan · Free during launch"
-                  : plan.monthlyCents === 0
-                    ? "Free forever"
-                    : "Free during launch"}
-              </small>
-            </div>
-            <ul>
-              {plan.highlights.map((f) => (
-                <li key={f}>
-                  <Check size={16} />
-                  {f}
-                </li>
-              ))}
-            </ul>
-            {data?.plan && getPlan(data.plan).id === plan.id ? (
-              <span className="plan-current">
-                <Check size={17} aria-hidden="true" /> Your current plan
-              </span>
-            ) : plan.contactOnly ? (
-              <a
-                className="button"
-                href={`mailto:${PRICING_CONTACT_EMAIL}?subject=${encodeURIComponent("Meet-Date-Party Business plan")}`}
-              >
-                Contact us <ArrowRight size={17} />
-              </a>
-            ) : (
-              <a className="button" href="/pricing">
-                Compare plans <ArrowRight size={17} />
-              </a>
-            )}
-          </div>
-        ))}
-      </div>
-      <p className="muted">
-        Paid plans are free while we launch. Nobody is charged.{" "}
-        <a href="/pricing">See full comparison and FAQ</a>.
-      </p>
-      <div className="form-panel">
-        <h2>Your membership history</h2>
-        {data?.history.length ? (
-          data.history.map((s: any) => (
-            <p key={s.id}>
-              {planReference(s.plan, s.catalogue_version).name} · {s.status} ·{" "}
-              {new Date(s.created_at).toLocaleDateString("en-GB", { timeZone: "UTC" })}
-            </p>
-          ))
-        ) : (
-          <p className="muted">No paid membership yet.</p>
-        )}
-      </div>
-    </>
-  );
-}
-function Checkout() {
-  const { data, error, loading, reload } = useLoad("/subscriptions");
-  return (
-    <>
-      <Heading title="Your membership" />
-      <LoadError error={error} onRetry={reload} />
-      {loading && !error && <ListSkeleton rows={2} />}
-      <div className="form-panel">
-        <h2>
-          {data?.plan && data.plan !== "free"
-            ? "Your membership is active"
-            : data
-              ? "You are on the Free plan"
-              : "Checking your plan"}
-        </h2>
-        <p>
-          Every paid plan is free while we launch, so there is nothing to pay.
-        </p>
-        <Link to="/plans">View membership status</Link>
-      </div>
-    </>
   );
 }
 function Safety() {

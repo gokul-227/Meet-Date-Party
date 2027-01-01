@@ -169,8 +169,9 @@ async function plan(user: string) {
   );
 }
 /** Paid limits are off during launch, as the pricing page says; PLAN_LIMITS_ENFORCED=true turns them on. */
+const planLimitsOn = () => sandboxAllowed() && process.env.PLAN_LIMITS_ENFORCED === "true";
 async function canInterest(user: string) {
-  return !sandboxAllowed() || process.env.PLAN_LIMITS_ENFORCED !== "true" || (await plan(user)) !== "free";
+  return !planLimitsOn() || (await plan(user)) !== "free";
 }
 /** How long after an unmatch or block a member can still find and report the person from Matches. */
 export const REPORT_AFTER_END_DAYS = 30;
@@ -952,7 +953,7 @@ export async function buildApp(
       "/likes/" + direction,
       async (r: FastifyRequest, _p: any, u: any) => {
         const [limit, offset] = page(r);
-        if (direction === "received" && sandboxAllowed() && process.env.PLAN_LIMITS_ENFORCED === "true" && (await plan(u.id)) !== "premium") {
+        if (direction === "received" && planLimitsOn() && (await plan(u.id)) !== "premium") {
           return {
             gated: true,
             count: (
@@ -1469,6 +1470,8 @@ export async function buildApp(
   });
   route("GET", "/subscriptions", async (_r: any, _p: any, u: any) => ({
     plan: await plan(u.id),
+    // False during launch: every member has what the paid plans include, whatever their plan.
+    limitsOn: planLimitsOn(),
     entitlements: (await query("SELECT * FROM entitlements")).rows,
     history: (
       await query(
