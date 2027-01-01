@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { recordEvent } from "@/lib/analytics/server";
 import { assert, hash, token } from "@/lib/security";
 import { visiblePeer } from "../chat-access";
 import { buildCalendar } from "../events-ics";
@@ -51,5 +52,6 @@ export const calendarFeed: Handler = async ctx => {
   const raw = token();
   const tokenHash = hash(raw);
   await db.calendarFeed.upsert({ where: { userId }, create: { userId, tokenHash }, update: { tokenHash } });
+  await recordEvent("integration_used", { userId, props: { integration: "calendar_feed", action: "created" }, req: ctx.req });
   return Response.json({ path: "/api/calendar-feed/events.ics?token=" + raw }, { headers: { "Cache-Control": "no-store" } });
 };

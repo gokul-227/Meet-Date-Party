@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { api } from "@/lib/client";
+import type { Growth } from "@/lib/analytics/growth";
 import { Can, CompactEmpty, Donut, Empty, Failure, Filter, Head, Kpi, Loading, Table, shortDay, useAdmin, when, usePerms, words } from "./kit";
 
 type Analytics = {
@@ -100,6 +101,61 @@ function GateFunnel({ days }: { days: string }) {
   );
 }
 
+const share = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "No data yet");
+const kept = (v: number | null, size: number) => (v === null ? "Not yet" : size ? `${v} (${share(v, size)})` : "–");
+/** Founder Growth view (src/lib/analytics/growth.ts): real counts from this database, staff excluded. */
+function GrowthCard() {
+  const { data, error, loading, reload } = useAdmin<Growth>("analytics/growth");
+  return (
+    <div className="mdp-card">
+      <h2>Growth</h2>
+      <p className="mdp-muted">Counted from this platform&apos;s own records; nothing is estimated. Staff accounts are left out. Days and weeks are UTC.</p>
+      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
+        <>
+          <div className="adm-kpi-grid">
+            <Kpi accent="blue" label="Sign-ups, 30 days" value={data.signupsDaily.reduce((n, d) => n + d.count, 0).toLocaleString("en-GB")} />
+            <Kpi accent="green" label={`Activation (first RSVP or outing), sign-ups of ${data.activation.windowDays} days`} value={share(data.activation.activated, data.activation.signups)} hint={`${data.activation.activated} of ${data.activation.signups}`} />
+            <Kpi accent="purple" label="Visits, 30 days" value={data.funnel.visits.toLocaleString("en-GB")} />
+            <Kpi accent="orange" label="Support requests, 30 days" value={data.support.requests.toLocaleString("en-GB")} />
+            <Kpi accent="teal" label="Paid conversions, 90 days" value={data.subscriptions.converted.toLocaleString("en-GB")} hint="Billing is off in production" />
+          </div>
+          <h3>Funnel, last 30 days</h3>
+          <Table caption="Funnel, last 30 days" head={["Step", "Count", "Of previous step"]} search={false} details={false}>
+            {([["Visits (one per browser tab)", data.funnel.visits, null], ["Sign-ups (18+ confirmed)", data.funnel.signups, data.funnel.visits], ["Activated", data.funnel.activated, data.funnel.signups], ["Returning (members with return counts on)", data.funnel.returning, data.funnel.signups]] as const).map(([k, v, of]) => (
+              <tr key={k}><td>{k}</td><td>{v}</td><td>{of === null ? "–" : share(v, of)}</td></tr>
+            ))}
+          </Table>
+          <div className="adm-two">
+            <div><h3>Sign-ups per day</h3><Bars label="Sign-ups per day" rows={data.signupsDaily.filter((d) => d.count).map((d) => ({ key: shortDay(d.day), value: d.count }))} /></div>
+            <div><h3>Sign-ups per week</h3><Bars label="Sign-ups per week" rows={data.signupsWeekly.filter((w) => w.count).map((w) => ({ key: w.week, value: w.count }))} /></div>
+          </div>
+          <h3>Retention by sign-up week</h3>
+          <p className="mdp-muted">Only members who turned on return counts in Settings are counted, because only their returns are recorded. Back after N days = a Home visit at least N days after signing up.</p>
+          {data.cohorts.some((c) => c.size) ? (
+            <Table caption="Retention by sign-up week" head={["Week starting", "Members", "After 1 day", "After 7 days", "After 30 days"]} search={false} details={false}>
+              {data.cohorts.filter((c) => c.size).map((c) => (
+                <tr key={c.week}><td>{c.week}</td><td>{c.size}</td><td>{kept(c.d1, c.size)}</td><td>{kept(c.d7, c.size)}</td><td>{kept(c.d30, c.size)}</td></tr>
+              ))}
+            </Table>
+          ) : <Empty>No opted-in sign-ups in the last 12 weeks.</Empty>}
+          <div className="adm-two">
+            <div><h3>Features used, 30 days</h3>{data.features.length ? <Bars label="Feature use (people)" rows={data.features.map((f) => ({ key: words(f.feature), value: f.people }))} /> : <CompactEmpty>No feature use recorded yet.</CompactEmpty>}</div>
+            <div><h3>Sign-up sources, 90 days</h3>{data.sources.length ? <Bars label="Sign-ups by source" rows={data.sources.map((r) => ({ key: r.source, value: r.signups }))} /> : <CompactEmpty>No sign-ups recorded yet.</CompactEmpty>}</div>
+            <div><h3>Visits by referrer, 30 days</h3>{data.referrers.length ? <Bars label="Visits by referrer" rows={data.referrers.map((r) => ({ key: words(r.referrer), value: r.visits }))} /> : <CompactEmpty>No visits recorded yet.</CompactEmpty>}</div>
+            <div><h3>Searches, 30 days</h3>{data.searches.length ? <Bars label="Searches by area" rows={data.searches.map((r) => ({ key: `${words(r.area)} (${r.empty} with no results)`, value: r.searches }))} /> : <CompactEmpty>No searches recorded yet.</CompactEmpty>}</div>
+          </div>
+          {data.campaigns.length > 0 && (
+            <Table caption="Campaigns, 90 days" head={["Campaign", "Medium", "Sign-ups"]} search={false} details={false}>
+              {data.campaigns.map((c) => <tr key={`${c.campaign}-${c.medium}`}><td>{c.campaign}</td><td>{c.medium ?? "–"}</td><td>{c.signups}</td></tr>)}
+            </Table>
+          )}
+          <p className="mdp-muted">Integrations (90 days): {data.integrations.length ? data.integrations.map((i) => `${words(i.integration)} ${i.events}`).join(", ") : "none recorded"}. Subscriptions (90 days): {data.subscriptions.started} started, {data.subscriptions.converted} converted, {data.subscriptions.cancelled} cancelled.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AdminAnalytics() {
   const [days, setDays] = useState<"7" | "30" | "90">("30");
   const { data, error, loading, reload } = useAdmin<Analytics>(`admin-v2/analytics?days=${days}`);
@@ -120,6 +176,7 @@ export function AdminAnalytics() {
             <Donut accent="purple" title={`RSVPs (${data.days} days)`} items={Object.entries(data.rsvpsByStatus).map(([label, value]) => ({ label: words(label), value }))} />
             <Donut accent="orange" title={`Go Together outings (${data.days} days)`} items={Object.entries(data.outingsByStatus).map(([label, value]) => ({ label: words(label), value }))} />
           </div>
+          <GrowthCard />
           <GateFunnel days={days} />
           <div className="mdp-card adm-overview-card adm-accent-pink"><h2>Dating matches</h2><p>{data.matches.note} <a href={data.matches.href}>Open dating safety</a></p></div>
         </>

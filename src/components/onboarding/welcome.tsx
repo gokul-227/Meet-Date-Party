@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Heart, Handshake, MapPin, Search, CalendarDays, UsersRound, Sparkles } from "lucide-react";
 import { api } from "@/lib/client";
+import { trackOnce } from "@/lib/analytics/client";
 import { TOPICS } from "@/lib/things-to-do";
 import { readCity, writeCity, type CityChoice } from "@/components/discovery/shell-widgets";
 import { Button } from "@/components/ui";
@@ -15,6 +16,7 @@ type LiveCity = CityChoice & { week?: number };
 const STEPS = ["Your city", "Your interests", "How you want to meet"];
 
 export function Welcome({ name, next, saved }: { name: string; next: string; saved: SavedPreferences | null }) {
+  useEffect(() => trackOnce("onboarding", "onboarding_started", { step: "welcome" }, true), []);
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(0);

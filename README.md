@@ -117,6 +117,11 @@ Set POSTHOG_KEY (production Compose also accepts POSTHOG_KEY_MDP) for optional s
 EU reporting of completed RSVP, going and interested gates. Delivery is best effort.
 Verify receipt separately in the EU project before relying on counts.
 
+Product events (sign-up, activation, searches, returns; list in docs/analytics/EVENTS.md) are
+stored in this database and shown in Admin → Analytics → Growth. They go to PostHog EU only
+when POSTHOG_PRODUCT_EVENTS=on is set as well as the key; ANALYTICS_ID_SALT (a random secret)
+adds a one-way person id, otherwise each event gets a random id.
+
 ### Report appeals
 
 Settings lists recent decisions on reports you filed. Submit one reason per closed

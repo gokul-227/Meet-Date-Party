@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, CircleCheck, Compass, Heart, MailCheck, MailWarning, PartyPopper, Ticket, Users } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { api as request } from "@/lib/client";
+import { attributionHeaders, clearAttribution } from "@/lib/analytics/client";
 import { profileDestination } from "@/lib/login-redirect";
 import { oauthNext } from "@/lib/auth-messages";
 import { LEGAL_NOTICE_TITLE } from "@/lib/legal";
@@ -162,7 +163,9 @@ function CompleteProfileForm({
           };
           if (editUsername && username.trim()) payload.username = username.trim().toLowerCase();
           if (ref && inviter && useInvite) payload.ref = ref;
-          await request("auth/oauth/complete", payload);
+          // First-touch campaign labels go with the request that completes sign-up, then are forgotten.
+          await request("auth/oauth/complete", payload, attributionHeaders());
+          clearAttribution();
           forgetRef();
           onDone(profileDestination(next));
         } catch (err) {

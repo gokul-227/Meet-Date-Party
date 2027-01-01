@@ -1,4 +1,5 @@
 import { paymentMode, sandboxAllowed } from "../../modules/dating/src/server/launch";
+import { recordSubscription } from "@/lib/analytics/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "./db";
@@ -54,7 +55,8 @@ export async function processPaymentEvent(
 ) {
   const provider = paymentProvider();
   const event = provider.verify(raw, signature);
-  return db.$transaction(
+  let convertedFor: string | null = null;
+  const out = await db.$transaction(
     async (tx) => {
       const old = await tx.paymentEvent.findUnique({ where: { id: event.id } });
       if (old) {
@@ -120,6 +122,7 @@ export async function processPaymentEvent(
             currentPeriodEnd: new Date(start + 30 * 86400000),
           },
         });
+        convertedFor = sub.subscriberId;
         await tx.notification.createMany({
           data: [
             {
@@ -194,6 +197,8 @@ export async function processPaymentEvent(
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   );
+  if (!out.duplicate && convertedFor) await recordSubscription("subscription_converted", convertedFor, "creator");
+  return out;
 }
 /**
  * CODE-001/SEC-005: a signed-in user may only self-confirm or self-refund a payment in the local/dev sandbox.

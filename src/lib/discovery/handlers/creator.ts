@@ -1,6 +1,7 @@
 // Creator monetization API (phase 12, ADR-009: sandbox only). Owned by the creator-admin agent.
 // Prefixes: tiers, tips, ppv, and only creator/tiers*, creator/earnings-v2*, creator/analytics-v2 (everything else
 // under creator/* returns null so the legacy dispatcher keeps serving it).
+import { recordSubscription } from "@/lib/analytics/server";
 import { z } from "zod";
 import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -156,6 +157,7 @@ async function tiersRoutes(ctx: Ctx) {
       },
       { isolationLevel: "Serializable" },
     );
+    await recordSubscription("subscription_started", u.id, "tier");
     return ok({ transactionId: result.id, amountCents: result.amountCents, status: result.status, mode: "sandbox" });
   }
   return null;

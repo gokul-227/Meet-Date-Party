@@ -14,7 +14,7 @@ How the free tools that bring new visitors work, and the rules they follow. No a
 
 - `/invite` (members): personal link, sharing buttons, the list of people who joined. `/join?ref=CODE` (public, `noindex`): first name of the inviter and the sign-up form.
 - Tables `InviteCode` (one code per member) and `Referral` (one row per new member, written at the end of sign-up). Migration `20261220090000_invites` only adds tables.
-- The code travels in the page address and page memory. No cookie and no browser storage, so it is lost when someone opens the site again without the link.
+- The code travels in the page address and page memory. No cookie and no browser storage, so it is lost when someone opens the site again without the link. (Campaign `utm_*` labels are separate: they are kept in session storage until sign-up, see docs/analytics/EVENTS.md.)
 - The new member sees who invited them and can untick "Tell X that I joined". Then nothing is recorded.
 - Self-invites, existing accounts, unknown codes and suspended inviters are ignored and never block a sign-up. The list hides blocked and suspended people.
 - A member can make a new link at any time; the old one stops working.

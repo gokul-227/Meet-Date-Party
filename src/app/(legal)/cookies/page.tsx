@@ -62,7 +62,9 @@ export default function CookiesPage() {
 
       <h2 id="analytics">Visitor statistics and error reports</h2>
       <p>
-        We count visits with a statistics service that sets no cookies and stores nothing on your device. When a
+        We count visits with a statistics service that sets no cookies and stores nothing on your device. Our own
+        product statistics use no cookies either: only the two session storage entries above, and nothing at all when
+        your browser sends Do Not Track or Global Privacy Control. When a
         page crashes, an error report without cookies, passwords or email addresses is sent to us so we can fix it; this
         also stores nothing on your device.
       </p>

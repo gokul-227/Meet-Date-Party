@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { optedOut as analyticsOptedOut } from "@/lib/analytics/server";
 
 function monday(date: Date) {
   const d = new Date(date);
@@ -36,7 +37,8 @@ export async function cohorts(since: Date) {
 
 export async function captureConversion(type: string, action: string) {
   const key = process.env.POSTHOG_KEY?.trim();
-  if (!key || type !== "completed" || !["rsvp", "going", "interested"].includes(action)) return;
+  // Under Do Not Track / Global Privacy Control (see the API route's analytics scope) nothing is sent.
+  if (!key || analyticsOptedOut() || type !== "completed" || !["rsvp", "going", "interested"].includes(action)) return;
   await fetch("https://eu.i.posthog.com/capture/", {
     method: "POST", redirect: "error", credentials: "omit", signal: AbortSignal.timeout(1500),
     headers: { "Content-Type": "application/json" },

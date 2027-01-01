@@ -18,6 +18,7 @@ function fallbackMessage(status: number): string {
 export async function api<T = unknown>(
   path: string,
   data?: unknown,
+  extraHeaders?: Record<string, string>,
 ): Promise<T> {
   let r: Response;
   try {
@@ -26,7 +27,7 @@ export async function api<T = unknown>(
       data !== undefined
         ? {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { ...extraHeaders, "Content-Type": "application/json" },
             body: JSON.stringify(data),
           }
         : {},

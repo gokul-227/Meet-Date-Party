@@ -62,16 +62,29 @@ export default function PrivacyPage() {
       </p>
 
       <p>
-        If you enable return counts in Settings, we save your first Home visit week and whether you
-        return the following week. Turning this off clears both fields. Staff see weekly totals.
-        Separately, when configured, our server sends a statistics service in the EU a count event for completed event
-        sign-ups with a fresh random identifier each time. This uses no browser cookies or session recording.
+        To see which steps people reach, we record product events such as &ldquo;sign-up completed&rdquo;,
+        &ldquo;first RSVP&rdquo;, &ldquo;screen opened&rdquo; or &ldquo;search made&rdquo; with your account ID and a few
+        fixed labels (for example the sign-in method, the kind of screen, or how many search results there were). We
+        never record names, email addresses, messages, profile text, photos, what you search for, which events or
+        people you look at, anything about dating, or any place more precise than a city. Signed out, a visit is
+        counted once per browser tab as the kind of page and the kind of referrer (search engine, social site,
+        direct), without the address, an ID or a cookie. If you arrive from a campaign link, its utm_source,
+        utm_medium, utm_campaign and utm_content labels are kept in your browser tab (session storage, not a cookie)
+        and attached once to your sign-up. If you enable return counts in Settings, we save your first Home visit
+        week and whether you return, and count a returning visit at most once a day; turning this off clears the
+        week fields. Separately, when configured, our server sends a statistics service in the EU a count event for completed event
+        sign-ups with a fresh random identifier each time. Only if we switch it on, our server also sends these
+        product events to that service under a one-way keyed hash of your account ID (never the ID itself), without
+        cookies, session recording or location lookup. When your
+        browser sends Do Not Track or Global Privacy Control, your browser sends nothing and our server forwards
+        nothing about your requests to it. When you delete your account, your events are kept only as
+        anonymous counts. Staff see totals only.
       </p>
 
       <h2>4. Who receives data</h2>
       <p>These kinds of service providers process data for us and only on our instructions:</p>
       <ul>
-        <li>Hosting, database and file storage providers (the application and its databases run in Germany).</li>
+        <li>Hosting, database and file storage providers.</li>
         <li>Providers for network delivery, protection against attacks and cookie-less visitor statistics.</li>
         <li>Email delivery providers (account emails such as sign-in codes).</li>
         <li>Sign-in providers, including Google or Microsoft only if you choose to sign in with them.</li>

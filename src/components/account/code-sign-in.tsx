@@ -1,6 +1,7 @@
 "use client";
 // Passwordless "Log in or sign up": Google/Microsoft, or a one-time 6-digit email code.
 // Used by /login, /register and the landing page card.
+import { track } from "@/lib/analytics/client";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -102,6 +103,7 @@ export function CodeSignIn({
     setStatusMsg("");
     try {
       const r = await api<RequestResult>("auth/code/request", { email: address });
+      track("signup_started", { method: "email_code" });
       setEmail(address);
       setResendAt(Date.now() + r.resendIn * 1000);
       setNow(Date.now());
