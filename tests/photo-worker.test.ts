@@ -7,6 +7,8 @@ import { checkPhotos } from "../scripts/photo/worker";
 import { score } from "../scripts/photo/check";
 const setting = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/platform-settings", () => ({ setting }));
+const notify = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/discovery/events-data", () => ({ notify }));
 vi.mock("../scripts/photo/check", async (original) => ({
   ...(await original<typeof import("../scripts/photo/check")>()),
   score: vi.fn(),
@@ -24,7 +26,7 @@ it.runIf(process.env.DATING_DATABASE_URL)(
     try {
       vi.stubEnv("DATING_DATABASE_URL", url.href);
       await client.query("CREATE SCHEMA " + schema);
-      for (const migration of ["001_initial", "010_photo_checks"]) {
+      for (const migration of ["001_initial", "002_unified_identity", "010_photo_checks"]) {
         await client.query(
           await readFile(
             "modules/dating/migrations/" + migration + ".sql",
@@ -46,6 +48,9 @@ it.runIf(process.env.DATING_DATABASE_URL)(
           "INSERT INTO users(email,password_hash,dob) VALUES('fixture@example.invalid','unused','1990-01-01') RETURNING id",
         )
       ).rows[0].id;
+      const member = randomUUID();
+      await client.query("INSERT INTO profiles(user_id,name) VALUES($1,'Fixture')", [user]);
+      await client.query("INSERT INTO identity_links(dating_user_id,fo_user_id) VALUES($1,$2)", [user, member]);
       const add = async (status: string) =>
         (
           await client.query(
@@ -75,6 +80,7 @@ it.runIf(process.env.DATING_DATABASE_URL)(
           )
         ).rows[0].moderation_status;
       expect(await status()).toBe("approved");
+      expect(notify).toHaveBeenCalledExactlyOnceWith([member], "dating_photo", expect.stringContaining("photo is live"), "/dating/profile");
       await client.query(
         "UPDATE profile_photos SET moderation_status='rejected' WHERE id=$1",
         [id],

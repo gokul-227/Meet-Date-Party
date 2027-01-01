@@ -1,5 +1,6 @@
 import pg from "pg";
 import { open } from "node:fs/promises";
+import { notify } from "@/lib/discovery/events-data";
 import { setting } from "@/lib/platform-settings";
 import { classify, score } from "./check";
 const model = "MobileNetV2-8e7dddbb";
@@ -11,6 +12,14 @@ async function image(key: string) {
   } finally {
     await file.close();
   }
+}
+/** A profile can only be published with an approved photo, so the member hears when theirs is through. */
+async function tellMember(client: pg.Client, datingUserId: string) {
+  const open = await client.query(
+    "SELECT i.fo_user_id FROM identity_links i JOIN profiles p ON p.user_id=i.dating_user_id WHERE i.dating_user_id=$1 AND NOT p.complete",
+    [datingUserId],
+  );
+  if (open.rows[0]) await notify([open.rows[0].fo_user_id], "dating_photo", "Dating: Your photo is live. Finish your dating profile.", "/dating/profile");
 }
 export async function checkPhotos() {
   if (
@@ -78,6 +87,7 @@ export async function checkPhotos() {
           [row.id],
         );
       await client.query("COMMIT");
+      if (result === "safe") await tellMember(client, row.user_id).catch(() => undefined);
     }
   } finally {
     await client.end();

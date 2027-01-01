@@ -577,6 +577,17 @@ export async function buildApp(
             [u.id],
           )
         ).rowCount;
+      if (
+        d.complete &&
+        !ready &&
+        (
+          await q(
+            "SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='pending' AND NOT EXISTS(SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='approved')",
+            [u.id],
+          )
+        ).rowCount
+      )
+        fail(400, "Your photo is still being checked. We'll notify you when it's live, then you can publish your profile.");
       if (d.complete && !ready)
         fail(
           400,
@@ -1662,6 +1673,7 @@ export async function buildApp(
           "account",
           "Your photo review has been updated",
         );
+        if (d.status === "approved") void mirrorToBell(photo.user_id, "photo");
       });
       await staffLog(u, "photo." + d.status, id(r), d.reason);
       return { ok: true };

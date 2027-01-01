@@ -395,7 +395,7 @@ const plural = (n: number) => (n === 1 ? "1 new message" : `${n} new messages`);
  * current tick so the dating transaction commits first.
  */
 export function mirrorToBell(datingUserId: string, kind: string, ctx: BellContext = {}) {
-  if (!unifiedEnabled() || !["like", "match", "message"].includes(kind)) return Promise.resolve();
+  if (!unifiedEnabled() || !["like", "match", "message", "photo"].includes(kind)) return Promise.resolve();
   return new Promise<void>((resolve) =>
     setImmediate(async () => {
       try {
@@ -409,6 +409,7 @@ export function mirrorToBell(datingUserId: string, kind: string, ctx: BellContex
             ["dnot_" + randomUUID().replaceAll("-", ""), link.fo_user_id, type, text, href],
           );
         if (kind === "like") await insert("dating_like", "Dating: Someone liked you", "/dating/likes");
+        else if (kind === "photo") await insert("dating_photo", "Dating: Your photo is live. Finish your dating profile.", "/dating/profile");
         else if (kind === "match") await insert("dating_match", `Dating: You matched with ${name}`, "/dating/matches");
         else {
           const href = ctx.conversationId ? "/dating/messages/" + ctx.conversationId : "/dating/messages";
