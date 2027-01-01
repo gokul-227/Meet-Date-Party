@@ -681,7 +681,7 @@ function VenueSubmit({ me }: ModuleProps) {
   const set = (p: Partial<typeof v>) => setV((x) => ({ ...x, ...p }));
   return (
     <section className="mdp-card venue-submit-card">
-      <header className="venue-submit-head"><div><span className="mdp-kicker">Share a local favourite</span><h1>Add a place</h1><p className="mdp-muted">Help people discover a venue that brings your city to life.</p></div></header>
+      <header className="venue-submit-head"><div><span className="mdp-kicker">Share a local favourite</span><h1>Add a place</h1><p className="mdp-muted">Help people discover a venue that brings your city to life.</p></div><HeadArt name="places" priority /></header>
       {!city ? (
         <CityPrompt path="/venues/new">Pick the city this place is in.</CityPrompt>
       ) : (

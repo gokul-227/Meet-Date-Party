@@ -309,7 +309,9 @@
 
 /* Organizer / artist profile: cover + avatar overlap, like a profile page */
 .ev-profile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); align-items: end; background: var(--surface); padding: 96px var(--space-6) var(--space-5); border-radius: var(--radius-card); box-shadow: var(--shadow-card); position: relative; overflow: hidden; }
-.ev-profile::before { content: ""; position: absolute; inset: 0 0 auto; height: 120px; background: var(--brand-soft); }
+/* Cover band for organiser/artist pages without a cover: the party gradient with confetti; ends above the text. */
+.ev-profile::before { content: ""; position: absolute; inset: 0 0 auto; height: 84px; background: url("/art/confetti.svg") right 24px center / auto 76px no-repeat, var(--hero-gradient-vivid); }
+.ev-profile-av { background: var(--hero-gradient); }
 .ev-profile > :not(.ev-profile-art) { position: relative; z-index: 1; }
 .ev-profile h1 { margin: 0; font-size: var(--fs-h1); line-height: 1.15; }
 .ev-profile p { margin: 2px 0 0; }

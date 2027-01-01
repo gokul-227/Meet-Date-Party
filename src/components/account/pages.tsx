@@ -1,5 +1,6 @@
 "use client";
 // Settings, subscriptions and creator studio pages. Data and actions come from experience.tsx (`act`).
+import { HeadArt, type HeadArtName } from "@/components/artwork/head-art";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -47,7 +48,9 @@ export function PageHead({
   sub,
   actions,
   children,
+  art = "party",
 }: {
+  art?: HeadArtName;
   icon: ReactNode;
   title: string;
   sub?: ReactNode;
@@ -56,16 +59,19 @@ export function PageHead({
 }) {
   return (
     <Card>
-      <div className="acc-head">
-        <span className="acc-head__icon" aria-hidden="true">
-          {icon}
-        </span>
-        <div className="acc-head__text">
-          <h1>{title}</h1>
-          {sub && <p>{sub}</p>}
+      <header className="acc-head">
+        <div className="acc-head__title">
+          <span className="acc-head__icon" aria-hidden="true">
+            {icon}
+          </span>
+          <div className="acc-head__text">
+            <h1>{title}</h1>
+            {sub && <p>{sub}</p>}
+          </div>
         </div>
         {actions && <div className="acc-head__actions">{actions}</div>}
-      </div>
+        <HeadArt name={art} priority />
+      </header>
       {children}
     </Card>
   );

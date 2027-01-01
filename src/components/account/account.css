@@ -17,6 +17,22 @@
   background: var(--brand-soft);
   color: var(--brand-soft-text);
 }
+.acc-head__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+/* The tinted head fills its card (artwork.css gives the tint and picture). */
+:root:root .acc-head:has(> .head-art) {
+  border: 0;
+  box-shadow: none;
+  border-radius: inherit;
+  grid-template-columns: minmax(0, 1fr) clamp(120px, 20%, 200px);
+}
+@media (max-width: 760px) {
+  :root:root .acc-head:has(> .head-art) { grid-template-columns: minmax(0, 1fr) 72px; }
+}
 .acc-head__text {
   flex: 1;
   min-width: 0;
