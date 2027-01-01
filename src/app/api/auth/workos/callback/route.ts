@@ -1,9 +1,10 @@
+import { clientLimit } from "@/lib/client-limit";
 // WorkOS AuthKit OAuth callback: exchange the code, link the WorkOS user to MDP's User by verified email,
 // then issue MDP's own session cookie. New accounts finish at /complete-profile (username, 18+, terms).
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { audit, createSession, HttpError, rateLimit } from "@/lib/security";
+import { audit, createSession, HttpError } from "@/lib/security";
 import { OAuthError } from "@/lib/oauth";
 import { callbackOrigin, checkState, exchangeCode, STATE_COOKIE, workosActive, WorkOSError } from "@/lib/workos";
 import { linkWorkOSUser } from "@/lib/workos-link";
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
   if (params.get("error")) return fail("cancelled");
   if (!workosActive()) return fail("unavailable");
   try {
-    await rateLimit("workos-callback", 600, 900);
+    await clientLimit(req, "workos-callback", 600, 900);
     const s = checkState(cookie, params.get("state"));
     const code = params.get("code");
     if (!code || code.length > 512 || !/^[A-Za-z0-9_\-]+$/.test(code)) throw new WorkOSError(400, "code_missing");

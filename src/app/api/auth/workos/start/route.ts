@@ -1,7 +1,8 @@
+import { clientLimit } from "@/lib/client-limit";
 // Starts "Continue with Google / Microsoft" through WorkOS AuthKit (AUTH_PROVIDER=workos).
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { HttpError, rateLimit } from "@/lib/security";
+import { HttpError } from "@/lib/security";
 import { safeNext } from "@/lib/oauth";
 import {
   authorizationUrl,
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
   if (!isWorkOSProvider(provider)) return new NextResponse("Not found", { status: 404 });
   if (!workosActive()) return NextResponse.redirect(`${origin}/login?error=oauth_unavailable`, 303);
   try {
-    await rateLimit("workos-start", 600, 900);
+    await clientLimit(req, "workos-start", 600, 900);
   } catch (e) {
     if (e instanceof HttpError && e.status === 429)
       return NextResponse.redirect(`${origin}/login?error=oauth_rate_limited`, 303);
