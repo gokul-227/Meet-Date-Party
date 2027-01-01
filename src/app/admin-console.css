@@ -1972,3 +1972,6 @@ html[data-scheme="dark"] .adm-login {
 [id^="dating-"] { scroll-margin-top: 80px; }
 .adm-block { display: block; }
 .mdp-data-actions small { flex-basis: 100%; }
+/* Report cards with several parts: give each sub-heading room from the block above. */
+.adm-report h3 { margin: var(--space-5) 0 var(--space-2); }
+.adm-report .adm-two { margin-top: var(--space-2); }

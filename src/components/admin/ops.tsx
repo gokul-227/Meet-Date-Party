@@ -444,12 +444,12 @@ export function AdminUsage() {
   const { data, error, reload } = useAdmin<{ rows: { name: string; used: number; limit: number; unit: string; pct: number }[] }>("console/usage");
   return (
     <section>
-      <Head title="Usage & limits" sub="Free-tier headroom. Alerts post to #costs at 70% and 90%." />
-      <Table caption="Usage and limits" head={["Service","Used","Limit","Usage"]}>
+      <Head title="Usage and limits" sub="How much of each monthly or storage limit is used. Staff are alerted in the costs channel at 70% and again at 90%." />
+      <Table caption="Usage and limits" head={["What is measured","Used","Limit","Share used"]}>
         {error || !data?.rows.length ? <tr><td colSpan={4} className="adm-empty-cell">
           {error ? <Failure error={error} retry={reload}/> : !data ? <Loading/> : <Empty title="No limits reported"><button className="adm-link" onClick={reload}>Refresh</button></Empty>}
         </td></tr> : data.rows.map(u=><tr key={u.name}>
-          <td><span className="adm-identity"><Monogram label={u.name} shape="square" /><strong>{u.name}</strong></span></td><td>{u.used} {u.unit}</td><td>{u.limit} {u.unit}</td>
+          <td><span className="adm-identity"><Monogram label={u.name} shape="square" /><strong>{u.name}</strong></span></td><td>{u.used.toLocaleString("en-GB")} {u.unit}</td><td>{u.limit.toLocaleString("en-GB")} {u.unit}</td>
           <td data-text={`${u.pct}%`}><Meter label={u.name} used={u.used} limit={u.limit} unit={u.unit}/></td>
         </tr>)}
       </Table>

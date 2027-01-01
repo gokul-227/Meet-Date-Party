@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 // Analytics, SEO, categories, platform configuration and audit log (creator-admin agent).
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -39,8 +40,8 @@ const cohortLabels = {
   description: "Grouped by first opted-in Home visit, Monday UTC. Only current participants count.",
   partial: "Still collecting",
   empty: "No opted-in visits in this period.",
-  setup: "PostHog EU needs setup",
-  pending: "PostHog EU configured · delivery unverified",
+  setup: "Product analytics is not set up yet.",
+  pending: "Product analytics is set up · delivery not confirmed yet",
 };
 type GateStats = {
   configured: boolean;
@@ -55,7 +56,7 @@ function GateFunnel({ days }: { days: string }) {
   const { data, error, loading, reload } = useAdmin<GateStats>(`gate-events/stats?days=${days}`);
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "–");
   return (
-    <div className="mdp-card">
+    <div className="mdp-card adm-report">
       <h2>Sign-up gate</h2>
       <p className="mdp-muted">Signed-out visitors who tried an action. Completed = signed in and the action was finished on return.</p>
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
@@ -107,7 +108,7 @@ const kept = (v: number | null, size: number) => (v === null ? "Not yet" : size 
 function GrowthCard() {
   const { data, error, loading, reload } = useAdmin<Growth>("analytics/growth");
   return (
-    <div className="mdp-card">
+    <div className="mdp-card adm-report">
       <h2>Growth</h2>
       <p className="mdp-muted">Counted from this platform&apos;s own records; nothing is estimated. Staff accounts are left out. Days and weeks are UTC.</p>
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
@@ -127,14 +128,14 @@ function GrowthCard() {
           </Table>
           <div className="adm-two">
             <div><h3>Sign-ups per day</h3><Bars label="Sign-ups per day" rows={data.signupsDaily.filter((d) => d.count).map((d) => ({ key: shortDay(d.day), value: d.count }))} /></div>
-            <div><h3>Sign-ups per week</h3><Bars label="Sign-ups per week" rows={data.signupsWeekly.filter((w) => w.count).map((w) => ({ key: w.week, value: w.count }))} /></div>
+            <div><h3>Sign-ups per week</h3><Bars label="Sign-ups per week" rows={data.signupsWeekly.filter((w) => w.count).map((w) => ({ key: `Week of ${shortDay(w.week)}`, value: w.count }))} /></div>
           </div>
           <h3>Retention by sign-up week</h3>
           <p className="mdp-muted">Only members who turned on return counts in Settings are counted, because only their returns are recorded. Back after N days = a Home visit at least N days after signing up.</p>
           {data.cohorts.some((c) => c.size) ? (
             <Table caption="Retention by sign-up week" head={["Week starting", "Members", "After 1 day", "After 7 days", "After 30 days"]} search={false} details={false}>
               {data.cohorts.filter((c) => c.size).map((c) => (
-                <tr key={c.week}><td>{c.week}</td><td>{c.size}</td><td>{kept(c.d1, c.size)}</td><td>{kept(c.d7, c.size)}</td><td>{kept(c.d30, c.size)}</td></tr>
+                <tr key={c.week}><td>{shortDay(c.week)}</td><td>{c.size}</td><td>{kept(c.d1, c.size)}</td><td>{kept(c.d7, c.size)}</td><td>{kept(c.d30, c.size)}</td></tr>
               ))}
             </Table>
           ) : <Empty>No opted-in sign-ups in the last 12 weeks.</Empty>}
@@ -161,7 +162,7 @@ export function AdminAnalytics() {
   const { data, error, loading, reload } = useAdmin<Analytics>(`admin-v2/analytics?days=${days}`);
   return (
     <section>
-      <Head title="Analytics" sub="Social platform metrics. Dating metrics live in the separate dating database." />
+      <Head title="Analytics" sub="Social platform figures from this site's own records. Dating figures are in Dating safety." />
       <Filter label="Period" value={days} options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const} onChange={setDays} />
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
         <>
@@ -178,7 +179,7 @@ export function AdminAnalytics() {
           </div>
           <GrowthCard />
           <GateFunnel days={days} />
-          <div className="mdp-card adm-overview-card adm-accent-pink"><h2>Dating matches</h2><p>{data.matches.note} <a href={data.matches.href}>Open dating safety</a></p></div>
+          <div className="mdp-card adm-overview-card adm-accent-pink"><h2>Dating matches</h2><p>Dating matches are counted in Dating safety. <Link className="adm-link" href={data.matches.href}>Open Dating safety</Link></p></div>
         </>
       )}
     </section>
