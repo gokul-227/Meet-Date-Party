@@ -45,3 +45,13 @@ The public Overpass API is for development only (fair use: well under 10,000 que
 4. Daily diffs: `osm2pgsql-replication init -d $OSM_DB --osm-file region.osm.pbf`, then a cron `osm2pgsql-replication update -d $OSM_DB -- --output=flex --style=mdp-venues.lua`.
 5. Add an `osm-pg` connector whose `fetch` pages through the staging table (`ORDER BY osm_type, osm_id`), and reuse `normalizeOsmElement`/`mapOsmTags`, so externalIds (`node/123`, `way/456`) stay identical to the Overpass dev imports and SourceRecords carry over.
 6. Attribution "© OpenStreetMap contributors, ODbL" on every venue page and map. ODbL share-alike: never mix OSM-derived rows into a dataset redistributed under other terms.
+
+## Worldwide tech conferences
+
+The [confs.tech dataset](https://github.com/tech-conferences/conference-data) collects submissions from organizers and the community. Its [MIT permission notice](https://github.com/tech-conferences/conference-data/blob/main/LICENSE.md) allows commercial use, changes and publication. Checked 2027-01-01. Keep the full notice in public/confs-tech-license.txt with copies or substantial extracts. Credit “confs.tech contributors (MIT) — /confs-tech-license.txt”. Recorded test rows come from conferences/2027/general.json with unrelated fields removed.
+
+Seed countries, regions and cities with GeoNames, then seed the registry as above. In /admin/sources enable **Worldwide tech conferences (confs.tech)** for daily updates. Disable it there to stop future runs. No key or account is needed. Check /admin/imports for failures and /admin/duplicates for possible matches with other sources.
+
+The importer checks this year's and next year's topic files. It requests one file at a time, at least 1.2 seconds apart per host. A warm worker can reuse small pages by ETag. The limits are 100 topic files, 1 MiB per file, 5,000 candidate rows and 100 events per batch. The first 500 unique events are taken by default. Raise maxEvents up to 2,000 if the daily run reaches the limit. Each run starts with the current year.
+
+Only listings explicitly marked offline with an unambiguous city are eligible. The importer checks US state codes. Local midnight through 23:59 on the last day represents a date range. Check the organizer link for actual hours, venue and prices. No social accounts, images or contact fields are copied. City, title and start date identify repeats across topics. Changes to those fields can leave an older listing for staff to review. Removal upstream does not cancel a listing automatically.

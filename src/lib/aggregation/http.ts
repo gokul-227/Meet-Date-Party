@@ -21,6 +21,7 @@ export type FetchOpts = {
   body?: string;
   timeoutMs?: number;
   retries?: number;
+  acceptNotModified?: boolean;
   /** Minimum milliseconds between calls to the same host (e.g. 500 = 2 req/s). */
   minIntervalMs?: number;
   signal?: AbortSignal;
@@ -118,7 +119,7 @@ export async function politeFetch(url: string, opts: FetchOpts = {}): Promise<Re
     } finally {
       clearTimeout(timer);
     }
-    if (res && res.ok) return res;
+    if (res && (res.ok || (opts.acceptNotModified && res.status === 304))) return res;
     const retryable = !res || res.status === 429 || res.status >= 500;
     if (!retryable || attempt >= retries || opts.signal?.aborted) {
       throw new SourceFetchError(res ? `${label}: HTTP ${res.status}` : `${label}: ${transport}`);

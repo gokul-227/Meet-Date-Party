@@ -1,3 +1,4 @@
+import { conferences } from "./connectors/conferences";
 // Connector registry and the default DataSource rows (all disabled except geonames-cities, ADR-007).
 import { db } from "@/lib/db";
 import type { Connector } from "./types";
@@ -26,7 +27,7 @@ import { OPEN_FEED_PRESETS, openFeed } from "./connectors/open-feed";
 
 export const CONNECTORS: Record<string, Connector> = Object.fromEntries(
   [
-    geonamesCities, osmOverpass, wikidataCities, ticketmaster, icalFeed, parisQueFaire, nycParksEvents,
+    conferences, geonamesCities, osmOverpass, wikidataCities, ticketmaster, icalFeed, parisQueFaire, nycParksEvents,
     opendatasoftEvents, linkedEvents, barcelonaAgenda, datatourisme, seatgeek, openDataHubEvents,
     kulturdatenBerlin, madridAgenda, lisbonAgenda, serpapiGoogleEvents, footballData, thesportsdb,
     wikidataVenues, wikidataEvents, openFeed, hongKongEvents, taiwanEvents, torontoEvents, montrealEvents, wikidataWorldEvents,
@@ -46,6 +47,7 @@ type LicenceOverride = { license: string; licenseUrl: string; attribution: strin
 
 /** Default registry rows. commercialUse/licence values follow docs/data-sources/DATA_LICENSE_MATRIX.md. */
 export const SEED_SOURCES: { key: string; connector: string; enabled: boolean; syncIntervalMinutes: number; config?: Record<string, unknown>; name?: string; licence?: LicenceOverride }[] = [
+  { key: conferences.id, connector: conferences.id, enabled: false, syncIntervalMinutes: 1440 },
   { key: "geonames-cities", connector: "geonames-cities", enabled: true, syncIntervalMinutes: 7 * 24 * 60 },
   { key: "wikidata-cities", connector: "wikidata-cities", enabled: false, syncIntervalMinutes: 30 * 24 * 60 },
   { key: "osm-overpass", connector: "osm-overpass", enabled: false, syncIntervalMinutes: 30 * 24 * 60 },
