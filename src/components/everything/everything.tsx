@@ -1,6 +1,6 @@
 "use client";
 // "Explore everything": every feature on one page, grouped by the job it does (data: src/lib/feature-map.ts).
-import { HeadArt } from "@/components/artwork/head-art";
+import { HeadArt, type HeadArtName } from "@/components/artwork/head-art";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -23,6 +23,9 @@ const ICONS: Record<string, LucideIcon> = {
 
 /** Each group keeps one category colour on every visit (tokens --cat-*). */
 const TONES: Record<string, string> = { find: "pink", people: "violet", plans: "orange", talk: "blue", create: "amber", account: "green" };
+
+/** The photo on top of each group. */
+const PHOTOS: Record<string, HeadArtName> = { find: "events", people: "people", plans: "plans", talk: "party", create: "night", account: "city" };
 
 export function EverythingPage({ signedIn }: { signedIn: boolean }) {
   const [q, setQ] = useState("");
@@ -84,11 +87,14 @@ export function EverythingPage({ signedIn }: { signedIn: boolean }) {
       )}
       {groups.map((g) => (
         <Card key={g.id} pad className="evr-group" data-tone={TONES[g.id] ?? "pink"} aria-labelledby={`evr-${g.id}`}>
-          <h2 id={`evr-${g.id}`}>
-            <span id={g.id} className="evr-anchor" />
-            {g.title}
-          </h2>
-          <p className="evr-intro">{g.intro}</p>
+          <header className="evr-group__head">
+            <h2 id={`evr-${g.id}`}>
+              <span id={g.id} className="evr-anchor" />
+              {g.title}
+            </h2>
+            <p className="evr-intro">{g.intro}</p>
+            <HeadArt name={PHOTOS[g.id] ?? "party"} />
+          </header>
           <ul className="evr-grid">
             {g.items.map((f) => {
               const Icon = ICONS[f.icon] ?? Compass;
@@ -96,7 +102,7 @@ export function EverythingPage({ signedIn }: { signedIn: boolean }) {
                 <li key={f.href}>
                   <Link className="evr-item" href={f.href}>
                     <span className="evr-item__ico" aria-hidden="true">
-                      <Icon size={20} />
+                      <Icon size={24} />
                     </span>
                     <span className="evr-item__text">
                       <strong>{f.label}</strong>

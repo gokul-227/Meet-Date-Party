@@ -12,6 +12,8 @@ import { isActiveCommunity, showOfficialBadge } from "@/lib/official";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { categoryStyle } from "@/lib/category-palette";
 import { TopicArt } from "@/components/artwork/scenes";
+import { RemoteImg } from "@/components/remote-img";
+import { communityCoverCategory, photoCoverPath } from "@/lib/media/covers";
 
 import { nextQuery } from "@/components/public/kit";
 import type { CityChoice } from "@/components/discovery/shell-widgets";
@@ -28,6 +30,7 @@ import {
 function CommunityHubCard({ c }: { c: HubCommunity }) {
   const cs = categoryStyle(c.category);
   const Icon = CATEGORY_ICONS[c.category.toUpperCase()] ?? Sparkles;
+  const photo = photoCoverPath(communityCoverCategory(c.category), c.slug);
   return (
     <Link
       className="hub-comm-card"
@@ -35,9 +38,9 @@ function CommunityHubCard({ c }: { c: HubCommunity }) {
       style={{ "--cat": cs.color, "--cat-grad": cs.gradient } as React.CSSProperties}
     >
       <div className="hub-comm-banner" aria-hidden="true">
-        {/* No cover of its own: the category's drawing on its colour, never an empty white band. */}
+        {/* No cover of its own: a mood photo, else the category's drawing on its colour; never an empty band. */}
         <span className="hub-comm-banner__cover">
-          <TopicArt topic={c.category.toUpperCase()} />
+          {photo ? <RemoteImg src={photo} fill sizes="(max-width: 600px) 100vw, 420px" /> : <TopicArt topic={c.category.toUpperCase()} />}
         </span>
         <span className="hub-comm-banner__pill">
           <Icon size={13} /> {hubLabel(c.category)}

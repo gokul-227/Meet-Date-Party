@@ -9,7 +9,7 @@ export function countFrame(target: number, t: number): number {
   return Math.round(target * eased);
 }
 
-export function CountUp({ value, format = (n) => n.toLocaleString("en"), ms = 900 }: { value: number; format?: (n: number) => string; ms?: number }) {
+export function CountUp({ value, format = (n) => n.toLocaleString("en-GB"), ms = 900 }: { value: number; format?: (n: number) => string; ms?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [shown, setShown] = useState(value);
   useEffect(() => {

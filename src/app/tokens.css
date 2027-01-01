@@ -15,10 +15,10 @@
   color-scheme: light;
 
   /* ---- Colour: surfaces ---- */
-  --canvas: #f0f2f5;
+  --canvas: #fdf2f7;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --surface-2: #f0f2f5; /* inputs and search */
+  --surface-2: #f9eaf1; /* inputs and search */
   --surface-3: #e2e5e9; /* secondary buttons, round icon buttons, soft divider */
   --surface-3-hover: #d8dadf;
   --surface-hover: #f2f2f2;
@@ -50,11 +50,25 @@
   /* Hero and cover areas only (no small text on it). */
   --brand-gradient: linear-gradient(120deg, #ff2d7a 0%, #e4004f 52%, #ff5a1f 100%);
   /* The create button: every stop keeps white text at 4.5:1 or more. */
-  --brand-gradient-strong: linear-gradient(120deg, #d1006b 0%, #e4004f 55%, #c93a0a 100%);
+  --brand-gradient-strong: linear-gradient(120deg, #a8128f 0%, #d1006b 50%, #e0004a 100%);
   /* Hero heads (home, sign-in, dating): 3 stops, white text 4.5:1 or more at each (see brand-colors test). */
   --hero-gradient: linear-gradient(125deg, #d1006b 0%, #e4004f 48%, #c93a0a 100%);
   /* Decorative only (artwork, glows), never under text. */
   --hero-gradient-vivid: linear-gradient(125deg, #ff2d7a 0%, #e4004f 50%, #ff5a1f 100%);
+  /* Design standard 108 palette: night field, hot pink, deep violet, party yellow. */
+  --night: #12060f;
+  --night-2: #1f0b1a; /* raised cards on the night field */
+  --night-3: #2d1227;
+  --night-text: #ffffff;
+  --night-muted: #e6c9d9; /* 12.4:1 on --night */
+  --pink-hot: #ff3d81; /* large areas and tiles; dark text on it (#12060f, 6.0:1) */
+  --violet-deep: #5b21d9; /* large areas; white text 7.6:1 */
+  --party-yellow: #ffd23f; /* chips and bubbles; dark text */
+  --on-yellow: #2b0d1f;
+  /* Scrims under text on photos: every point behind the text stays at or below 30% luminance. */
+  --photo-scrim: linear-gradient(180deg, rgb(13 3 11 / 0) 30%, rgb(13 3 11 / 0.86) 72%, #0d030b 100%);
+  --photo-scrim-side: linear-gradient(100deg, rgb(26 6 20 / 0.92) 0%, rgb(26 6 20 / 0.5) 62%, rgb(26 6 20 / 0.2) 100%);
+  --hero-wash: linear-gradient(180deg, rgb(18 6 15 / 0.7) 0%, rgb(18 6 15 / 0.2) 24%, rgb(18 6 15 / 0.35) 50%, #12060f 100%), linear-gradient(100deg, rgb(228 0 79 / 0.78) 0%, rgb(194 0 106 / 0.5) 38%, rgb(91 18 201 / 0.25) 75%);
   --night-violet: #7c3aed;
   --night-blue: #2563eb;
   --night-gradient: linear-gradient(125deg, #4c1d95 0%, #6d28d9 45%, #1d4ed8 100%);
@@ -116,16 +130,26 @@
   --tint-toward: #000;
 
   /* ---- Typography ---- */
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* Outfit (self-hosted in app/layout.tsx, --font-outfit) with a metric-matched Arial fallback. */
+  --font: var(--font-outfit, system-ui), system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: var(--font);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --fs-xs: 12px;
-  --fs-small: 13px;
-  --fs-meta: 13px;
-  --fs-body: 15px;
-  --fs-h3: 17px;
-  --fs-h2: 20px;
-  --fs-h1: 24px;
-  --fs-display: 24px;
+  /* Design standard 108: body 16, smallest 14 (13 only for badges and dense admin tables),
+     page titles 28-40 signed in, section titles 24-52, public display 44-116. */
+  --fs-xs: 13px;
+  --fs-small: 14px;
+  --fs-meta: 14px;
+  --fs-body: 16px;
+  --fs-h3: 19px;
+  --fs-h2: 24px;
+  --fs-h1: 32px;
+  --fs-display: 44px;
+  --fs-page: clamp(28px, 3.2vw, 40px); /* signed-in page titles */
+  --fs-section: clamp(24px, 3.6vw, 44px); /* section titles */
+  --fs-hero: clamp(48px, 8.4vw, 116px); /* public hero headline */
+  --tracking-display: -0.035em;
+  --tracking-title: -0.02em;
+  --lh-display: 0.96;
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
@@ -148,11 +172,14 @@
   --space-10: 64px;
 
   /* ---- Shape ---- */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-card: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  /* Design standard 108: cards 22-30, controls 14-16. */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-control: 14px;
+  --radius-card: 22px;
+  --radius-lg: 16px;
+  --radius-xl: 26px;
+  --radius-hero: 30px;
   --radius-pill: 999px;
 
   /* ---- Elevation ---- */
@@ -251,27 +278,27 @@
     color-scheme: dark;
     --tint-ink: 45%;
     --tint-toward: #fff;
-    --canvas: #1c1c1d;
-    --surface: #252728;
-    --surface-raised: #2e3031;
-    --surface-2: #333334;
-    --surface-3: #333334;
-    --surface-3-hover: #3a3b3c;
-    --surface-hover: #3a3b3c;
+    --canvas: #12060f;
+    --surface: #221019;
+    --surface-raised: #2d1723;
+    --surface-2: #341a29;
+    --surface-3: #3d2031;
+    --surface-3-hover: #4a283c;
+    --surface-hover: #331a28;
     --overlay: rgba(0, 0, 0, 0.7);
-    --text-1: #e2e5e9;
-    --text-2: #b0b3b8;
-    --text-3: #a3a6ab;
+    --text-1: #fff5fa;
+    --text-2: #d6b9c9;
+    --text-3: #c9a9bb;
     --text-inverse: #080809;
-    --divider: #3a3b3c;
-    --divider-soft: #3a3b3c;
-    --border-strong: #7c7f84;
+    --divider: #452638;
+    --divider-soft: #3a1f2f;
+    --border-strong: #97748a;
     --brand-hover: #d6004a;
-    --brand-text: #ff6b98;
+    --brand-text: #ff7aa8;
     --brand-soft: rgba(228, 0, 79, 0.24);
     --brand-soft-text: #ff8fb1;
-    --focus-ring: #ff6b98;
-    --event-date: #ff6b98;
+    --focus-ring: #ff9dc0;
+    --event-date: #ff8fb5;
     --success: #4ade80;
     --success-soft: rgba(34, 197, 94, 0.18);
     --warning: #fbbf24;
@@ -300,27 +327,27 @@
   color-scheme: dark;
   --tint-ink: 45%;
   --tint-toward: #fff;
-  --canvas: #1c1c1d;
-  --surface: #252728;
-  --surface-raised: #2e3031;
-  --surface-2: #333334;
-  --surface-3: #333334;
-  --surface-3-hover: #3a3b3c;
-  --surface-hover: #3a3b3c;
+  --canvas: #12060f;
+  --surface: #221019;
+  --surface-raised: #2d1723;
+  --surface-2: #341a29;
+  --surface-3: #3d2031;
+  --surface-3-hover: #4a283c;
+  --surface-hover: #331a28;
   --overlay: rgba(0, 0, 0, 0.7);
-  --text-1: #e2e5e9;
-  --text-2: #b0b3b8;
-  --text-3: #a3a6ab;
+  --text-1: #fff5fa;
+  --text-2: #d6b9c9;
+  --text-3: #c9a9bb;
   --text-inverse: #080809;
-  --divider: #3a3b3c;
-  --divider-soft: #3a3b3c;
-  --border-strong: #7c7f84;
+  --divider: #452638;
+  --divider-soft: #3a1f2f;
+  --border-strong: #97748a;
   --brand-hover: #d6004a;
-  --brand-text: #ff6b98;
+  --brand-text: #ff7aa8;
   --brand-soft: rgba(228, 0, 79, 0.24);
   --brand-soft-text: #ff8fb1;
-  --focus-ring: #ff6b98;
-  --event-date: #ff6b98;
+  --focus-ring: #ff9dc0;
+  --event-date: #ff8fb5;
   --success: #4ade80;
   --success-soft: rgba(34, 197, 94, 0.18);
   --warning: #fbbf24;

@@ -10,8 +10,8 @@ function apply(t: ThemeChoice) {
   if (t === "system") el.removeAttribute("data-theme");
   else el.setAttribute("data-theme", t);
   try {
-    if (t === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, t);
+    // "system" is stored too: without a stored choice the night look is the default (theme-script.ts).
+    localStorage.setItem(KEY, t);
   } catch {
     /* storage blocked: theme still applies for this page view */
   }

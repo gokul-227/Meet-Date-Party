@@ -12,7 +12,7 @@ export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   "about", "terms", "privacy", "safety", "contact", "impressum", "pricing", "help", "support",
   "community-guidelines", "cookies", "accessibility",
   // Technical paths
-  "admin", "api", "og", "covers", "media", "health", "robots", "sitemap", "sitemaps", "manifest", "icon", "favicon", "static", "assets",
+  "admin", "api", "og", "covers", "photos", "fonts", "media", "health", "robots", "sitemap", "sitemaps", "manifest", "icon", "favicon", "static", "assets",
   // Names that would look like the site itself speaking
   "administrator", "moderator", "official", "staff", "system", "security", "meetdateparty", "meet_date_party",
 ]);

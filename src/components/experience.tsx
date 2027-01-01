@@ -4,6 +4,7 @@ import { routeHeading } from "@/lib/route-heading";
 import { FooterUpdates } from "@/components/footer-updates";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { HomeForYou } from "@/components/onboarding/home-for-you";
+import { HomeHero } from "@/components/onboarding/home-hero";
 import { FirstSteps } from "@/components/everything/first-steps";
 import "@/components/everything/everything.css";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -666,6 +667,7 @@ export default function Experience({
       {["/home", "/feed"].includes(route) && me && (
         <>
           <h1 className="sr-only">{route === "/home" ? "Home" : "Feed"}</h1>
+          {route === "/home" && <HomeHero />}
           <PostPrompt
             id="composer"
             user={me}
@@ -684,7 +686,7 @@ export default function Experience({
               { label: "Go together", icon: <Handshake size={24} />, color: "var(--brand-text)", href: "/go-together/new" },
             ]}
           />
-          {/* Home order as agreed: composer, then the stories row, then what is on. */}
+          {/* Home order as agreed: what matters now, composer, first steps, the stories row, then what is on. */}
           {route === "/home" && <FirstSteps />}
           {route === "/home" && <HomeStories />}
           {route === "/home" && <HomeForYou />}

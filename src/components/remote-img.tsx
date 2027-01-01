@@ -31,7 +31,10 @@ type Props = { src: string; sizes: string; className?: string; preload?: boolean
 
 export function RemoteImg({ src, sizes, className, preload, alt, ...dims }: Props) {
   const tiny = !dims.fill && (dims.width ?? 0) < 48;
-  return (
+  // A stand-in photo must never pass for the real event or place: cards say so here, detail pages (which pass an alt
+  // text) through CoverCredit. Thumbnails under 100px have no room; the page they open carries the label.
+  const label = src.startsWith("/photos/") && !alt && (dims.fill || (dims.width ?? 0) >= 100);
+  const img = (
     <Image
       src={src}
       alt={alt ?? ""}
@@ -49,5 +52,14 @@ export function RemoteImg({ src, sizes, className, preload, alt, ...dims }: Prop
         ev.currentTarget.style.visibility = "hidden";
       }}
     />
+  );
+  if (!label) return img;
+  return (
+    <>
+      {img}
+      <span className="cover-credit cover-credit--card" aria-hidden="true">
+        Symbol picture
+      </span>
+    </>
   );
 }

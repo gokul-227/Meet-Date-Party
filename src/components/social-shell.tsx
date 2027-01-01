@@ -302,6 +302,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                   <Icon size={24} strokeWidth={on ? 2.4 : 2} fill={on ? "currentColor" : "none"} fillOpacity={on ? 0.16 : 0} />
                   <Badge n={countFor(d.href)} />
                 </span>
+                <span className="mdp-tab__word" aria-hidden="true">{d.label}</span>
               </Link>
             );
           })}

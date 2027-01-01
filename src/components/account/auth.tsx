@@ -373,7 +373,7 @@ export function AuthPanel({
         </Link>
         {compact ? (
           <p className="acc-entry__value">
-            {isSignIn ? "Find local events and meet people who want to go too." : "Choose how people will see your name when you join an event or community."}
+            {isSignIn ? "Go out. Meet someone." : "Choose how people will see your name when you join an event or community."}
           </p>
         ) : (
           <>
@@ -414,13 +414,6 @@ export function AuthPanel({
             </span>
           </li>
         </ul>
-        {compact && (
-          <figure className="acc-auth__shot">
-            {/* eslint-disable-next-line @next/next/no-img-element -- 4 KB static SVG drawing */}
-            <img src="/art/hero-home.svg" width={440} height={340} alt="Example: an event card with a date, an I'm going button and people who want company" loading="lazy" />
-            <figcaption>Example</figcaption>
-          </figure>
-        )}
       </div>
       <div className="acc-auth__side">
         <Card className="acc-auth__card" aria-labelledby="acc-auth-title">

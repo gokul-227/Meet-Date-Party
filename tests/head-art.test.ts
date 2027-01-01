@@ -47,9 +47,9 @@ it("dating for visitors opens on a vivid hero, not a blank white box", () => {
   expect(src).toContain('<HeadArt name="dating"');
 });
 
-it("community cards without a cover show the category drawing on its colour", () => {
+it("community cards without a cover show a photo, or the category drawing on its colour", () => {
   const src = readFileSync("src/components/hubs/communities-hub.tsx", "utf8");
-  expect(src).toMatch(/hub-comm-banner__cover">\s*<TopicArt topic=/);
+  expect(src).toMatch(/photo \? <RemoteImg src=\{photo\}.*: <TopicArt topic=/);
   const css = readFileSync("src/components/hubs/hubs.css", "utf8");
   expect(css).toMatch(/\.hub-comm-banner__cover \{[^}]*background: var\(--cat-grad/);
 });
