@@ -116,7 +116,7 @@ export async function notify(
     [user, kind, text],
   );
   // Same preference gate: only notifications the person gets in dating are copied to the main bell.
-  if (r.rowCount) void mirrorToBell(user, kind, bell);
+  if (r.rowCount) void mirrorToBell(user, kind, kind === "account" ? { ...bell, text } : bell);
 }
 async function audit(
   q: typeof query,
@@ -1424,6 +1424,7 @@ export async function buildApp(
           d.status === "verified"
             ? "Your photo verification was approved"
             : "Your photo verification was not approved. You can try again.",
+          { href: "/dating/safety" },
         );
       });
       await staffLog(u, "verification." + d.status, logged, d.reason);
@@ -1576,6 +1577,7 @@ export async function buildApp(
             user,
             "account",
             "Your subscription status was updated",
+            { href: "/dating/plans" },
           );
         }
       });
@@ -1703,21 +1705,20 @@ export async function buildApp(
           [u.id, photo.user_id, "photo." + d.status, d.reason],
         );
         await audit(q, u.id, "photo." + d.status, id(r));
-        await notify(
-          q,
-          photo.user_id,
-          "account",
-          "Your photo review has been updated",
-        );
+        // One notice per decision, saying what it means for this member and where to go next.
         if (d.status === "approved") {
-          void mirrorToBell(photo.user_id, "photo");
+          const state = (await q("SELECT complete, onboarding_step>=13 AS asked FROM profiles WHERE user_id=$1", [photo.user_id])).rows[0];
           // The member already asked to publish and only this check was missing: the profile goes live now.
-          const asked = (await q("SELECT onboarding_step>=13 AND NOT complete AS go FROM profiles WHERE user_id=$1", [photo.user_id])).rows[0]?.go;
-          if (asked && (await readyToPublish(q, photo.user_id))) {
+          if (state && !state.complete && state.asked && (await readyToPublish(q, photo.user_id))) {
             await q("UPDATE profiles SET complete=true,updated_at=now() WHERE user_id=$1", [photo.user_id]);
-            await notify(q, photo.user_id, "account", "Your dating profile is live. People can now find you in Discover.");
-          }
-        }
+            await notify(q, photo.user_id, "account", "Your dating profile is live. People can now find you in Discover.", { href: "/dating/discover" });
+          } else if (state && !state.complete)
+            await notify(q, photo.user_id, "account", "Your photo is approved. Finish your dating profile.", { href: "/dating/onboarding" });
+          else await notify(q, photo.user_id, "account", "Your new photo is approved and shows on your profile.", { href: "/dating/profile" });
+        } else
+          await notify(q, photo.user_id, "account", "A photo wasn't approved, so it isn't shown. You can add another.", {
+            href: "/dating/profile/edit#dps-photos",
+          });
       });
       await staffLog(u, "photo." + d.status, id(r), d.reason);
       return { ok: true };

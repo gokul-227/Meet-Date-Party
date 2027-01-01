@@ -12,7 +12,6 @@ import {
 } from "react-router-dom";
 import {
   Heart,
-  Bell,
   Shield,
   Star,
   LogOut,
@@ -181,7 +180,7 @@ function Shell() {
           path="settings"
           element={old(<SettingsPage onLogout={logout} />)}
         />
-        <Route path="notifications" element={old(<Notifications />)} />
+        <Route path="notifications" element={<ToNotifications />} />
         <Route path="plans" element={old(<Plans />)} />
         <Route path="checkout" element={old(<Checkout />)} />
         <Route path="safety" element={old(<Safety />)} />
@@ -235,35 +234,6 @@ function LoadError({ error, onRetry }: { error: string; onRetry: () => void }) {
       </button>
     </div>
   ) : null;
-}
-function Pager({
-  offset,
-  setOffset,
-  more,
-}: {
-  offset: number;
-  setOffset: (n: number) => void;
-  more: boolean;
-}) {
-  if (!offset && !more) return null;
-  return (
-    <div className="pager">
-      <button
-        className="outline"
-        disabled={!offset}
-        onClick={() => setOffset(Math.max(0, offset - 20))}
-      >
-        Previous
-      </button>
-      <button
-        className="outline"
-        disabled={!more}
-        onClick={() => setOffset(offset + 20)}
-      >
-        Next
-      </button>
-    </div>
-  );
 }
 /** Destructive confirmation on the shared ConfirmDialog primitive (focus trap, Escape, scrim). */
 function Confirm({
@@ -384,69 +354,14 @@ function SettingsPage({ onLogout }: { onLogout: () => Promise<void> }) {
   );
 }
 /** Where each kind of dating notification leads. */
-const NOTIFICATION_LINKS: Record<string, string> = {
-  match: "/matches",
-  message: "/messages",
-  like: "/likes",
-};
-function Notifications() {
-  const [offset, setOffset] = useState(0);
-  const { data, error, loading, reload } = useLoad(
-    "/notifications?offset=" + offset,
-  );
+/** Dating news is in the one notifications list; old links open it on the Dating filter. */
+function ToNotifications() {
+  const router = useNextRouter();
+  useEffect(() => router.replace("/notifications?filter=dating"), [router]);
   return (
-    <>
-      <Heading title="Dating notifications" sub="Likes, matches and messages." />
-      <LoadError error={error} onRetry={reload} />
-      {loading && !error ? (
-        <div className="notification-list">
-          <ListSkeleton rows={4} />
-        </div>
-      ) : error && !data ? null : data?.items.length ? (
-        <div className="notification-list">
-          {data.items.map((n: any) => (
-            <div
-              key={n.id}
-              className={"notification " + (!n.read_at ? "unread" : "")}
-            >
-              <Bell size={20} />
-              <div>
-                <strong>
-                  {NOTIFICATION_LINKS[n.kind] ? (
-                    <Link to={NOTIFICATION_LINKS[n.kind]}>{n.body}</Link>
-                  ) : (
-                    n.body
-                  )}
-                </strong>
-                <p>{new Date(n.created_at).toLocaleString("en-GB")}</p>
-              </div>
-              {!n.read_at && (
-                <button
-                  className="text-button"
-                  onClick={async () => {
-                    await patch("/notifications/" + n.id + "/read", {});
-                    await reload();
-                  }}
-                >
-                  Mark read
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <Empty
-          art="bell"
-          title="No dating updates yet"
-          text="New likes, matches and messages show up here."
-        />
-      )}
-      <Pager
-        offset={offset}
-        setOffset={setOffset}
-        more={data?.items.length === 20}
-      />
-    </>
+    <p role="status" className="dt-muted">
+      Opening your notifications…
+    </p>
   );
 }
 function Plans() {

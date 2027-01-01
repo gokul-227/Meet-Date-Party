@@ -21,6 +21,8 @@ const EXACT: Record<string, Look> = {
   dating_like: { area: "dating", action: "See who" },
   dating_match: { area: "dating", action: "Say hi" },
   dating_message: { area: "dating", action: "Reply" },
+  dating_account: { area: "dating", action: "Open" },
+  dating_photo: { area: "dating", action: "Open" },
   report: { area: "other", action: "" },
 };
 const FAMILY: Record<string, Look> = {

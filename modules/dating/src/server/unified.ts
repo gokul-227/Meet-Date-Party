@@ -385,7 +385,8 @@ export async function backfillSharedBlocks() {
 }
 
 // ---- Dating notifications in the main bell ---------------------------------------------------------------------
-export type BellContext = { peer?: string; conversationId?: string };
+/** `text` and `href`: an account update about the member themself (photo check, verification, membership). */
+export type BellContext = { peer?: string; conversationId?: string; text?: string; href?: string };
 const plural = (n: number) => (n === 1 ? "1 new message" : `${n} new messages`);
 /**
  * Copy a dating like, match or message into the main "Notification" table so it shows in the shared bell
@@ -395,7 +396,7 @@ const plural = (n: number) => (n === 1 ? "1 new message" : `${n} new messages`);
  * current tick so the dating transaction commits first.
  */
 export function mirrorToBell(datingUserId: string, kind: string, ctx: BellContext = {}) {
-  if (!unifiedEnabled() || !["like", "match", "message", "photo"].includes(kind)) return Promise.resolve();
+  if (!unifiedEnabled() || !["like", "match", "message", "account"].includes(kind)) return Promise.resolve();
   return new Promise<void>((resolve) =>
     setImmediate(async () => {
       try {
@@ -409,7 +410,9 @@ export function mirrorToBell(datingUserId: string, kind: string, ctx: BellContex
             ["dnot_" + randomUUID().replaceAll("-", ""), link.fo_user_id, type, text, href],
           );
         if (kind === "like") await insert("dating_like", "Dating: Someone liked you", "/dating/likes");
-        else if (kind === "photo") await insert("dating_photo", "Dating: Your photo is live. Finish your dating profile.", "/dating/profile");
+        else if (kind === "account") {
+          if (ctx.text) await insert("dating_account", "Dating: " + ctx.text, ctx.href || "/dating/profile");
+        }
         else if (kind === "match") await insert("dating_match", `Dating: You matched with ${name}`, "/dating/matches");
         else {
           const href = ctx.conversationId ? "/dating/messages/" + ctx.conversationId : "/dating/messages";

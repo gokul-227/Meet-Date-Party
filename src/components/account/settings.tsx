@@ -143,6 +143,10 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
             onChange={(e) => set("emailNotifications", e.target.checked)}
           />
         </div>
+        <p className="set-safety-link">
+          <Heart size={18} aria-hidden="true" /> Dating likes, matches, messages and account updates can be turned off one by one.{" "}
+          <Link href="/dating/settings">Choose in dating settings</Link>
+        </p>
       </Section>
       <Section id="privacy" title="Privacy & safety" hint="Control who can reach you and who sees your profile.">
         <div className="set-switches">

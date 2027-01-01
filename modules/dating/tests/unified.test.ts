@@ -449,16 +449,18 @@ test("backfill copies existing blocks in both directions and never drops pre-mig
   assert.equal((await social.query('SELECT count(*)::int n FROM "UserBlock" WHERE "blockerId"=$1', [p.a.id])).rows[0].n, 1);
 });
 
-test("shared bell: anonymous likes, named matches, one grouped item per dating conversation", async () => {
+test("shared bell: anonymous likes, named matches, one grouped item per dating conversation, account updates with their link", async () => {
   const p = await matchedPair();
   await query("UPDATE profiles SET name='Alex' WHERE user_id=$1", [p.ub]);
   await mirrorToBell(p.ua, "like", { peer: p.ub });
   await mirrorToBell(p.ua, "match", { peer: p.ub });
   for (let i = 0; i < 3; i++) await mirrorToBell(p.ua, "message", { peer: p.ub, conversationId: p.cid });
-  await mirrorToBell(p.ua, "account");
+  await mirrorToBell(p.ua, "account"); // nothing to say: no item
+  await mirrorToBell(p.ua, "account", { text: "Your new photo is approved and shows on your profile.", href: "/dating/profile" });
   const rows = async () =>
     (await social.query('SELECT type,href,text FROM "Notification" WHERE "userId"=$1 ORDER BY type', [p.a.id])).rows;
   assert.deepEqual(await rows(), [
+    { type: "dating_account", href: "/dating/profile", text: "Dating: Your new photo is approved and shows on your profile." },
     { type: "dating_like", href: "/dating/likes", text: "Dating: Someone liked you" },
     { type: "dating_match", href: "/dating/matches", text: "Dating: You matched with Alex" },
     { type: "dating_message", href: "/dating/messages/" + p.cid, text: "Dating: 3 new messages from Alex" },
