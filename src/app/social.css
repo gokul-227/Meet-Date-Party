@@ -679,8 +679,8 @@ body.mdp-noscroll {
   object-fit: cover;
 }
 .mdp-rail-event__text small {
-  color: var(--brand-text);
-  font-size: var(--fs-small);
+  color: var(--event-date);
+  font-size: 13px;
   font-weight: 600;
 }
 .mdp-rail-event__text strong {
@@ -1134,7 +1134,8 @@ body.mdp-noscroll {
   }
   /* Text that is not inside a card keeps a 12 px margin from the screen edge. */
   .mdp-layout--feed .mdp-main > .feed-heading,
-  .mdp-main :is(.ev-subbar, .ev-count, .soc-row, .soc-section > h2),
+  .mdp-main :is(.ev-subbar, .ev-count, .soc-row, .dsc-head),
+  .mdp-main .soc-section > h2,
   .mdp-main footer.legal {
     padding-inline: var(--space-3);
   }

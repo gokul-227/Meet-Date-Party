@@ -970,12 +970,26 @@ html:has(.pub-bar) {
     padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
 }
-@media (max-width: 640px) {
+/* Phones: guide cards run edge to edge with square corners and an 8 px gap. */
+@media (max-width: 680px) {
   .ttd-body {
-    padding: 10px;
+    padding-inline: 0;
   }
   .ttd-main {
-    gap: 12px;
+    gap: 8px;
+  }
+  :is(.ttd-head, .ttd-archive, .ttd-directory, .ttd-overview, .ttd-body .ui-card) {
+    border-radius: 0;
+  }
+  /* Text outside the cards keeps a 12 px margin from the screen edge. */
+  .ttd-main :is(.ttd-crumbs, .ttd-pills, .ttd-count, .ttd-more),
+  .ttd-main > .ttd-section > h2 {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .ttd-body {
+    padding-block: 10px;
   }
   .ttd-overview {
     grid-template-columns: minmax(0, 1fr);

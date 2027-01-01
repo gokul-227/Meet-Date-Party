@@ -157,6 +157,13 @@
   .pub-step { grid-template-columns: 44px minmax(0, 1fr); gap: 2px 14px; padding: 14px; }
   .pub-step__num { grid-row: span 2; }
 }
+/* Phones: panels run edge to edge with square corners. */
+@media (max-width: 680px) {
+  .pub-home .pub-panel {
+    margin-inline: -12px;
+    border-radius: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   :is(.pub-events a, .pub-quick-card, .pub-local a, .pub-cat-tile, .pub-promo) { transition: none; }
 
