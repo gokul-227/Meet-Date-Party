@@ -3,6 +3,7 @@
 // src/lib/sitemap.ts only wires it in.
 import { landingPages } from "@/lib/things-to-do-server";
 import { ARCHIVE_PAGE_SIZE, archiveCities, archiveHref } from "@/lib/event-archive";
+import { LANGS, TEXT, cityLang, localHref } from "@/lib/things-to-do-local";
 import { INDEX_MIN_ITEMS } from "@/lib/things-to-do";
 import { ideaSitemapEntries } from "@/lib/ideas-server";
 
@@ -19,6 +20,12 @@ async function entries(): Promise<Entry[]> {
   return [
     ...(pages.some(p => p.topic === null) ? [{ loc: "/things-to-do", changefreq: "daily", priority: 0.8 }] : []),
     ...pages.map((p) => ({ loc: p.path, lastmod: p.lastmod, changefreq: "daily", priority: p.topic ? 0.6 : 0.7 })),
+    // The same pages in the language of the city (topic x timeframe hubs exist in English only).
+    ...LANGS.filter((lang) => pages.some((p) => p.topic === null && cityLang({ slug: p.city, countryCode: p.country }) === lang)).map((lang) => ({ loc: TEXT[lang].base, changefreq: "daily", priority: 0.7 })),
+    ...pages.flatMap((p) => {
+      const lang = p.hub ? null : cityLang({ slug: p.city, countryCode: p.country });
+      return lang ? [{ loc: localHref(lang, p.city, p.topic), lastmod: p.lastmod, changefreq: "daily", priority: p.topic ? 0.6 : 0.7 }] : [];
+    }),
     ...archives,
     ...ideas,
   ];

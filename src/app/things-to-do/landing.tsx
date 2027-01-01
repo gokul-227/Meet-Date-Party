@@ -11,6 +11,7 @@ import { cityCoverPath, readCredit } from "@/lib/media/covers";
 import { Card, CardTitle } from "@/components/ui/card";
 import { JoinCard } from "@/components/auth-gate";
 import { absUrl, breadcrumbJsonLd, clip, fitTitle, monthYear, jsonLd, siteUrl, SITE_NAME } from "@/lib/seo";
+import { TEXT, cityLang, guideLanguages, localHref } from "@/lib/things-to-do-local";
 import { tidyName } from "@/lib/seo-descriptions";
 import { archiveHref } from "@/lib/event-archive";
 import { ideasHref } from "@/lib/ideas";
@@ -152,7 +153,7 @@ export async function landingMetadata(p: LandingParams): Promise<Metadata> {
   return {
     title: titleObj,
     description,
-    alternates: { canonical: r.path },
+    alternates: { canonical: r.path, languages: (!r.when && guideLanguages(r.city, r.topic, r.path)) || undefined },
     // Thin pages stay out of the index but still pass link equity.
     ...(n < r.min ? { robots: { index: false, follow: true } } : {}),
     openGraph: { title, description, url: r.path, type: "website", siteName: SITE_NAME, images: [image] },
@@ -161,7 +162,7 @@ export async function landingMetadata(p: LandingParams): Promise<Metadata> {
 }
 
 type Section = { id: string; title: string; events: LandingEvent[] };
-function sections(r: Resolved): Section[] {
+export function sections(r: Resolved): Section[] {
   const { w } = r;
   // Long-running events (over 14 days) and events that began before today go last, under "Ongoing".
   const ongoing = r.events.filter(e => longRunning(e) || e.startsAt < w.todayStart);
@@ -234,6 +235,7 @@ const Ld = ({ data }: { data: unknown }) => <script type="application/ld+json" d
 export async function LandingPage({ params }: { params: LandingParams }) {
   const r = await resolveLanding(params);
   const { city, topic } = r;
+  const local = cityLang(city);
   const secs = sections(r).filter((section) => section.events.length);
   const t = topic && !isPseudoTopic(topic) ? topicBySlug(topic) : null;
   const counts = (await landingCounts().catch(() => null))?.get(city.slug);
@@ -321,6 +323,7 @@ export async function LandingPage({ params }: { params: LandingParams }) {
           </p>
           <h1>{r.heading}</h1>
           <p className="ttd-intro">{intro(r, secs, counts?.topics)}</p>
+          {local && !when ? <p><Link href={localHref(local, city.slug, topic)} hrefLang={local} lang={local}>{TEXT[local].language}</Link></p> : null}
           <Link className="ttd-primary" href={archiveHref(city.slug, t?.slug)}>All upcoming {t?.noun ?? "events"}</Link>
         </header>
       </div>
