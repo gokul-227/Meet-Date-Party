@@ -135,7 +135,7 @@ export async function LocalGuide({ lang, params }: { lang: Lang; params: LocalPa
     ],
   };
   return (
-    <div lang={lang}>
+    <div className="ttd-local" lang={lang}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <nav className="ttd-crumbs" aria-label={text.breadcrumb}>
         <ol>
@@ -164,7 +164,7 @@ export async function LocalGuide({ lang, params }: { lang: Lang; params: LocalPa
           </Link>
         ))}
       </nav>
-      <JoinCard />
+      <JoinCard text={text.join} />
       {groups.map((s) => (
         <section key={s.id} className="ttd-section" aria-labelledby={`ttd-${s.id}`}>
           <h2 id={`ttd-${s.id}`}>{sectionTitle(s)} <span className="ttd-count">{s.events.length}</span></h2>
@@ -232,7 +232,7 @@ export async function LocalHub({ lang }: { lang: Lang }) {
   const text = TEXT[lang];
   const cities = await hubCities(lang);
   return (
-    <div lang={lang}>
+    <div className="ttd-local" lang={lang}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", ...breadcrumbJsonLd([[text.hub, text.base]]) }) }} />
       <header className="ttd-head ttd-banner">
         <div className="ttd-banner__copy">
@@ -241,7 +241,7 @@ export async function LocalHub({ lang }: { lang: Lang }) {
           <p><Link href="/things-to-do" hrefLang="en">{text.english}</Link></p>
         </div>
       </header>
-      <JoinCard />
+      <JoinCard text={text.join} />
       <ul className="ttd-cities">
         {cities.slice(0, 24).map((c) => (
           <li key={c.slug}>

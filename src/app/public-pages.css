@@ -771,6 +771,10 @@ html:has(.pub-bar) {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
+/* The language wrapper of the French, German and Spanish guides: its parts keep the spacing of the column. */
+.ttd-local {
+  display: contents;
+}
 .ttd-head,
 .ttd-archive,
 .ttd-directory,
@@ -983,7 +987,7 @@ html:has(.pub-bar) {
   }
   /* Text outside the cards keeps a 12 px margin from the screen edge. */
   .ttd-main :is(.ttd-crumbs, .ttd-pills, .ttd-count, .ttd-more),
-  .ttd-main > .ttd-section > h2 {
+  .ttd-main .ttd-section > h2 {
     padding-inline: 12px;
   }
 }

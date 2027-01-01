@@ -58,6 +58,7 @@ type Text = {
   busiest: string;
   sections: Record<"today" | "weekend" | "next-7-days" | "later" | "ongoing", string>;
   empty: string;
+  join: { title: string; body: string; join: string; login: string };
   all: (at: string) => string;
   more: (at: string) => string;
   nearby: string;
@@ -75,6 +76,7 @@ type Text = {
 
 export const TEXT: Record<Lang, Text> = {
   fr: {
+    join: { title: "Rejoignez Meet-Date-Party, c'est gratuit", body: "Voyez qui y va, recevez des rappels et rencontrez des personnes qui vont aux mêmes sorties.", join: "S'inscrire", login: "Se connecter" },
     locale: "fr-FR",
     base: "/fr/sortir",
     language: "Français",
@@ -87,11 +89,11 @@ export const TEXT: Record<Lang, Text> = {
     week: "Cette semaine",
     todayShort: "Aujourd'hui",
     weekendShort: "Ce week-end",
-    heading: (at) => ({ week: `Que faire ${at} cette semaine ?`, today: `Que faire ${at} aujourd'hui ?`, weekend: `Que faire ${at} ce week-end ?` }),
+    heading: (at) => ({ week: `Que faire ${at} cette semaine\u00a0?`, today: `Que faire ${at} aujourd'hui\u00a0?`, weekend: `Que faire ${at} ce week-end\u00a0?` }),
     title: (at, name, d) => ({
-      week: [`Que faire ${at} cette semaine ? (${d})`, `Que faire ${at} cette semaine ?`, `Sortir ${at}`],
-      today: [`Que faire ${at} aujourd'hui et ce soir ?`, `Que faire ${at} aujourd'hui ?`, `Aujourd'hui ${at}`],
-      weekend: [`Que faire ${at} ce week-end ? (${d})`, `Que faire ${at} ce week-end ?`, `Ce week-end ${at}`],
+      week: [`Que faire ${at} cette semaine\u00a0? (${d})`, `Que faire ${at} cette semaine\u00a0?`, `Sortir ${at}`],
+      today: [`Que faire ${at} aujourd'hui et ce soir\u00a0?`, `Que faire ${at} aujourd'hui\u00a0?`, `Aujourd'hui ${at}`],
+      weekend: [`Que faire ${at} ce week-end\u00a0? (${d})`, `Que faire ${at} ce week-end\u00a0?`, `Ce week-end ${at}`],
     }),
     events: ["événement", "événements"],
     intro: ({ n, noun, at, dates, venues }) => `${n} ${noun} ${at}, ${dates}${venues > 1 ? `, dans ${venues} lieux` : ""}.`,
@@ -105,7 +107,7 @@ export const TEXT: Record<Lang, Text> = {
     nearby: "Dans les villes voisines",
     english: "Voir cette page en anglais",
     addEvent: "Annoncer un événement",
-    addEventText: "Vous organisez quelque chose ? L'annonce est gratuite.",
+    addEventText: "Vous organisez quelque chose\u00a0? L'annonce est gratuite.",
     home: "Accueil",
     allDay: "Toute la journée",
     noTime: "Heure non précisée",
@@ -132,6 +134,7 @@ export const TEXT: Record<Lang, Text> = {
     },
   },
   de: {
+    join: { title: "Mach mit bei Meet-Date-Party, kostenlos", body: "Sieh, wer hingeht, lass dich erinnern und triff Leute, die zu denselben Veranstaltungen gehen.", join: "Kostenlos mitmachen", login: "Anmelden" },
     locale: "de-DE",
     base: "/de/veranstaltungen",
     language: "Deutsch",
@@ -189,6 +192,7 @@ export const TEXT: Record<Lang, Text> = {
     },
   },
   es: {
+    join: { title: "Únete a Meet-Date-Party, es gratis", body: "Mira quién va, recibe recordatorios y conoce a gente que va a los mismos planes.", join: "Crear cuenta", login: "Iniciar sesión" },
     locale: "es-ES",
     base: "/es/que-hacer",
     language: "Español",

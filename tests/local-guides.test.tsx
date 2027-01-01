@@ -63,8 +63,8 @@ describe("the page", () => {
     });
     expect(meta.robots).toBeUndefined();
     const html = renderToStaticMarkup(await LocalGuide({ lang: "fr", params: { city: "nantes-fr" } }));
-    expect(html).toContain('<div lang="fr">');
-    expect(html).toContain("Que faire à Nantes cette semaine ?");
+    expect(html).toContain('lang="fr"');
+    expect(html).toContain("Que faire à Nantes cette semaine\u00a0?");
     expect(html).toContain("Une sortie est gratuite.");
     expect(html).toContain('href="/fr/sortir/nantes-fr/concerts"');
     expect(html).not.toMatch(/This week|Today|Nearby/);
