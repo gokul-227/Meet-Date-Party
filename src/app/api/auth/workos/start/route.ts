@@ -3,6 +3,7 @@ import { clientLimit } from "@/lib/client-limit";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { HttpError } from "@/lib/security";
+import { leaveSite } from "@/lib/leave-site";
 import { safeNext } from "@/lib/oauth";
 import {
   authorizationUrl,
@@ -41,5 +42,5 @@ export async function POST(req: Request) {
     path: "/api/auth/workos",
     maxAge: STATE_TTL_SECONDS,
   });
-  return NextResponse.redirect(authorizationUrl(provider, origin + CALLBACK_PATH, s.state), 303);
+  return leaveSite(authorizationUrl(provider, origin + CALLBACK_PATH, s.state));
 }
