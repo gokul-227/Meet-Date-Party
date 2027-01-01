@@ -27,7 +27,7 @@ export function score(
 }
 export function classify(
   p: number[] | null,
-  cleared: boolean,
+  goodStanding: boolean,
   safe: number,
   priority: number,
 ) {
@@ -39,5 +39,8 @@ export function classify(
   )
     return "doubtful";
   if (Math.max(p[1], p[3]) * 100 >= priority) return "forbidden";
-  return cleared && p[2] * 100 >= safe ? "safe" : "doubtful";
+  // Scores are drawing, hentai, neutral, porn, sexy.
+  return goodStanding && (p[0] + p[2]) * 100 >= safe && (p[1] + p[3]) * 100 <= 5
+    ? "safe"
+    : "doubtful";
 }

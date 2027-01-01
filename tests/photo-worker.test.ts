@@ -53,11 +53,6 @@ it.runIf(process.env.DATING_DATABASE_URL)(
             [user, file, status],
           )
         ).rows[0].id;
-      const prior = await add("approved");
-      await client.query(
-        "INSERT INTO audit_events(actor_id,target_id,action) VALUES($1,$2,'photo.approved')",
-        [user, prior],
-      );
       const id = await add("pending");
       setting.mockResolvedValue(false);
       await checkPhotos();
@@ -69,7 +64,8 @@ it.runIf(process.env.DATING_DATABASE_URL)(
       );
       vi.mocked(score)
         .mockResolvedValueOnce([0, 0, 1, 0, 0])
-        .mockResolvedValueOnce([0, 0, 0, 1, 0]);
+        .mockResolvedValueOnce([0, 0, 0, 1, 0])
+        .mockResolvedValueOnce([0, 0, 1, 0, 0]);
       await checkPhotos();
       const status = async () =>
         (
@@ -86,17 +82,23 @@ it.runIf(process.env.DATING_DATABASE_URL)(
       await add("pending");
       await checkPhotos();
       expect(await status()).toBe("rejected");
+      // A member with a rejected photo waits for staff even when the next photo looks harmless.
+      const next = await add("pending");
+      await checkPhotos();
+      expect(
+        (await client.query("SELECT moderation_status FROM profile_photos WHERE id=$1", [next])).rows[0].moderation_status,
+      ).toBe("pending");
       expect(
         (await client.query("SELECT result FROM photo_checks ORDER BY result"))
           .rows,
-      ).toEqual([{ result: "forbidden" }, { result: "safe" }]);
+      ).toEqual([{ result: "doubtful" }, { result: "forbidden" }, { result: "safe" }]);
       expect(
         (
           await client.query(
             "SELECT * FROM audit_events WHERE action LIKE 'photo.check.%'",
           )
         ).rowCount,
-      ).toBe(2);
+      ).toBe(3);
     } finally {
       vi.unstubAllEnvs();
       await unlink(dir + file).catch(() => {});

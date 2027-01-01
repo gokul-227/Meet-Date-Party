@@ -115,7 +115,7 @@ export function AdminDatingSafety() {
                       <img src={photo(p.id)} alt={`Photo added by ${p.name}`} loading="lazy" />
                       <strong>{p.name}</strong>
                       <small>{p.moderation_status} · {p.result ?? "Unchecked"} {p.model}
-                        {p.scores && <> · Neutral {Math.round(p.scores[2]*100)}% · Explicit {Math.round(Math.max(p.scores[1],p.scores[3])*100)}%</>}
+                        {p.scores && <> · Harmless {Math.round((p.scores[0]+p.scores[2])*100)}% · Explicit {Math.round(Math.max(p.scores[1],p.scores[3])*100)}%</>}
                       </small>
                       {canAct && (
                         <span className="adm-actions">

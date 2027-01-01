@@ -45,30 +45,19 @@ export async function checkPhotos() {
         await client.query("ROLLBACK");
         continue;
       }
-      let cleared = false;
-      if (bytes && scores) {
-        const prior = await client.query(
-          `SELECT f.storage_key FROM profile_photos f JOIN users u ON u.id=f.user_id
- WHERE f.user_id=$1 AND u.status='active' AND u.dob<=CURRENT_DATE-interval '18 years'
- AND f.moderation_status='approved'
- AND EXISTS(SELECT FROM audit_events WHERE target_id=f.id AND action='photo.approved' AND actor_id IS NOT NULL)
+      // Only an adult, active account nobody has reported or blocked, without an earlier rejected photo.
+      const standing = await client.query(
+        `SELECT 1 FROM users u WHERE u.id=$1 AND u.status='active' AND u.dob<=CURRENT_DATE-interval '18 years'
  AND NOT EXISTS(SELECT FROM reports WHERE target_id=u.id)
- AND NOT EXISTS(SELECT FROM blocks WHERE target_id=u.id OR actor_id=u.id)
- FOR SHARE OF f,u`,
-          [row.user_id],
-        );
-        for (const copy of prior.rows) {
-          const other = await image(copy.storage_key).catch(() => null);
-          if (other?.equals(bytes)) {
-            cleared = true;
-            break;
-          }
-        }
-      }
+ AND NOT EXISTS(SELECT FROM blocks WHERE target_id=u.id)
+ AND NOT EXISTS(SELECT FROM profile_photos WHERE user_id=u.id AND moderation_status='rejected')
+ FOR SHARE OF u`,
+        [row.user_id],
+      );
       const result = classify(
         scores,
-        cleared,
-        await setting("photos.safe", 99),
+        Boolean(standing.rowCount),
+        await setting("photos.safe", 90),
         await setting("photos.priority", 98),
       );
       if (!(await setting("photos.enabled", false))) {

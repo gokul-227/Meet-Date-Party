@@ -219,7 +219,7 @@ const FIELDS: Record<string, Field> = {
   "moderation.blockedTerms": { label: "Blocked words and phrases", input: "lines", fallback: "" },
   "moderation.autoHideReportThreshold": { label: "Reports before priority review", input: "number", unit: "reports", fallback: "0" },
   "photos.enabled": { label: "Local dating photo checks", input: "switch", fallback: "" },
-  "photos.safe": { label: "Safe photo threshold", input: "number", unit: "%", fallback: "99" },
+  "photos.safe": { label: "Safe photo threshold", input: "number", unit: "%", fallback: "90" },
   "photos.priority": { label: "Priority review threshold", input: "number", unit: "%", fallback: "98" },
   "events.requireReview": { label: "Review new events first", input: "switch", fallback: "" },
   "venues.requireReview": { label: "Review new venues first", input: "switch", fallback: "on" },
