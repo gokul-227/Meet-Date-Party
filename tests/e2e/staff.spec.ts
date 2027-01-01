@@ -86,9 +86,13 @@ for (const width of [1440, 390]) {
 
     test("creates a feature flag, turns it on and deletes it", async () => {
       await page.goto(`${admin}/admin/flags`);
-      await content.getByLabel(/^Key/).fill(`${P}-flag`);
-      await content.getByLabel(/^Description/).fill("Made up for a test");
-      await content.getByRole("button", { name: "Add flag" }).click();
+      // Text typed before the page is interactive is reset, so fill and press until the dialog opens.
+      await expect(async () => {
+        await content.getByLabel(/^Key/).fill(`${P}-flag`);
+        await content.getByLabel(/^Description/).fill("Made up for a test");
+        await content.getByRole("button", { name: "Add flag" }).click();
+        await expect(dialog()).toBeVisible({ timeout: 2_000 });
+      }).toPass({ timeout: 30_000 });
       await dialog().getByRole("button", { name: "Create" }).click();
       const row = content.getByRole("row").filter({ hasText: `${P}-flag` });
       await row.getByRole("button", { name: "Turn on" }).click();
