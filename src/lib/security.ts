@@ -111,7 +111,10 @@ export function checkOrigin(req: Request) {
   const expected = new URL(process.env.APP_URL ?? req.url).origin;
   // The admin console is also served from ADMIN_HOST (admin.meet-date-party.com, src/proxy.ts).
   const adminHost = process.env.ADMIN_HOST || "admin.meet-date-party.com";
-  const adminOrigin = `${new URL(expected).protocol}//${adminHost}`;
+  // Same rule as the dating service: the staff host takes the app's scheme and port (none in production).
+  const staff = new URL(expected);
+  if (!adminHost.includes(":")) staff.hostname = adminHost;
+  const adminOrigin = adminHost.includes(":") ? `${staff.protocol}//${adminHost}` : staff.origin;
   const origin = req.headers.get("origin");
   assert(
     origin === expected || origin === adminOrigin,

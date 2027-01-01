@@ -1,5 +1,4 @@
 "use client";
-import { Appeals } from "../appeals";
 // /settings: profile, notifications, privacy, blocked people, appearance, sign-in & email, billing, data & account.
 // Same API calls as before: POST settings (one payload for profile + toggles), GET/POST blocks, auth/resend,
 // account export/delete (AccountSection). Nothing here changes what the server does.
@@ -14,6 +13,7 @@ import { api } from "@/lib/client";
 import type { Account, Act, Identity } from "@/lib/types";
 import { upload } from "@/components/workspace-forms";
 import { AccountSection } from "./account-deletion";
+import { YourReports } from "./your-reports";
 import { PageHead } from "./pages";
 import "./account.css";
 import "./settings.css";
@@ -277,6 +277,11 @@ function BlockedPeople() {
 
 export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m: string) => void }) {
   const [resent, setResent] = useState(false);
+  // Links such as /settings#appeals (from a notification) arrive before the page has drawn; go to the section now.
+  useEffect(() => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+  }, []);
   return (
     <>
       <PageHead icon={<Settings size={24} />} art={null} title="Settings" sub={"Signed in as " + me.email} />
@@ -332,8 +337,8 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
             </p>
           )}
         </Section>
-        <Section id="appeals" title="Report decisions" hint="Your 50 most recent report decisions. A person looks at every appeal, and a second moderator where there is one.">
-          <Appeals key={me.id} />
+        <Section id="appeals" title="Your reports" hint="What you reported and what was decided (the 50 most recent). A person looks at every appeal, and a second moderator where there is one.">
+          <YourReports key={me.id} />
         </Section>
         <Section id="billing" title="Subscriptions" hint="Manage each subscription on its page.">
           <ul className="set-links">

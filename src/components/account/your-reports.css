@@ -1,0 +1,13 @@
+/* Settings › Your reports (components/account/your-reports.tsx). */
+.yr-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.yr-row { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--radius-card); background: var(--surface-2); }
+.yr-row__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.yr-row__head small { color: var(--text-2); }
+.yr-row__reason { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
+.yr-row__stand { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 700; }
+.yr-row__stand--wait { color: var(--text-1); }
+.yr-row__stand--done { color: var(--brand-text); }
+.yr-row__note { margin: 0; font-size: 14px; }
+.yr-appeal { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.yr-appeal > :first-child { flex: 1 1 200px; }
+.yr-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--text-2); }

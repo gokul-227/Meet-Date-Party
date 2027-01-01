@@ -23,7 +23,7 @@ const EXACT: Record<string, Look> = {
   dating_message: { area: "dating", action: "Reply" },
   dating_account: { area: "dating", action: "Open" },
   dating_photo: { area: "dating", action: "Open" },
-  report: { area: "other", action: "" },
+  report: { area: "other", action: "See decision" },
 };
 const FAMILY: Record<string, Look> = {
   event: { area: "events", action: "See event" },
