@@ -1,5 +1,6 @@
 "use client";
 // Event create/edit form (/events/new and the Edit tab on /events/:slug/manage).
+import { celebrate } from "@/lib/celebrate";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/client";
@@ -484,6 +485,7 @@ export function EventCreate({ me }: ModuleProps) {
         submitLabel="Publish event"
         onSubmit={async (v) => {
           setDone(await api("events", toPayload(v)));
+          celebrate();
           window.scrollTo(0, 0); // The button is at the bottom of a long form; the result starts at the top.
         }}
       />

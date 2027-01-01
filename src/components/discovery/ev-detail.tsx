@@ -1,4 +1,5 @@
 "use client";
+import { celebrate } from "@/lib/celebrate";
 import "@/app/detail-pages.css";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -178,6 +179,7 @@ export function EventDetail({ slug, me }: ModuleProps & { slug: string }) {
     try {
       const r = await api<{ status: string | null }>(`events/${e.id}/rsvp`, { status, ...flags, ...(invite ? { invite } : {}) });
       setMsg({ ok: r.status ? `Saved: ${rsvpLabel(r.status)}.` : "Your RSVP was removed." });
+      if (r.status === "GOING") celebrate(document.activeElement);
       setTick((t) => t + 1);
     } catch (x) {
       setMsg({ err: (x as Error).message });

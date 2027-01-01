@@ -178,3 +178,32 @@
 @media (max-width: 420px) {
   :root:root :is(header, section):has(> .head-art) { grid-template-columns: minmax(0, 1fr) 72px; }
 }
+
+/* Cards lift a little on hover (pointer devices only; no movement with reduced motion). */
+@media (hover: hover) {
+  :is(.ev-card, .mdp-tile, .hub-comm-card, .pub-events a, .pk-card, .evr-item, .pub-quick-card) {
+    transition: box-shadow var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  }
+  :root :is(.ev-card, .mdp-tile, .hub-comm-card, .pub-events a, .pk-card, .evr-item, .pub-quick-card):hover {
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root :is(.ev-card, .mdp-tile, .hub-comm-card, .pub-events a, .pk-card, .evr-item, .pub-quick-card):hover { transform: none; }
+  .head-art, :is(header, section):hover > .head-art { transform: none; transition: none; }
+}
+
+/* Confetti burst (src/lib/celebrate.ts). */
+.mdp-confetti { position: fixed; inset: 0; pointer-events: none; z-index: var(--z-toast); overflow: hidden; }
+.mdp-confetti span {
+  position: absolute; width: 8px; height: 12px; margin: -6px 0 0 -4px; border-radius: 2px;
+  animation: mdp-confetti 950ms cubic-bezier(.2, .7, .3, 1) forwards;
+}
+.mdp-confetti span:nth-child(3n) { width: 9px; height: 9px; border-radius: 50%; }
+@keyframes mdp-confetti {
+  0% { transform: translate(0, 0) rotate(0deg) scale(.6); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 70px)) rotate(var(--rot)) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .mdp-confetti { display: none; } }

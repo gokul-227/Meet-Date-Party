@@ -1,6 +1,7 @@
 "use client";
 // App shell (see docs/design/REDESIGN.md): fixed 56px top bar, left shortcut sidebar, centre column, right rail,
 // and a bottom tab bar on phones. Layout patterns only; brand colours and icons are our own.
+import { consumePendingCelebration } from "@/lib/celebrate";
 import { FooterUpdates } from "@/components/footer-updates";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { SearchBox } from "./ui/search-box";
@@ -215,6 +216,10 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
   }, [searchOpen]);
+  // A job that finished on the previous page (e.g. a new community) gets its burst here, once.
+  useEffect(() => {
+    consumePendingCelebration();
+  }, []);
   useEffect(() => {
     document.body.classList.toggle("mdp-noscroll", drawer);
     return () => document.body.classList.remove("mdp-noscroll");
