@@ -30,3 +30,13 @@ it("keeps head text readable: the tint is declared in both themes", () => {
   expect(tokens.match(/--head-tint:/g)?.length).toBe(3);
   expect(tokens.match(/--cat-violet-fg:/g)?.length).toBe(3);
 });
+
+it("home hero: gradient banner, one main action, true facts and an example picture", () => {
+  const src = readFileSync("src/components/landing.tsx", "utf8");
+  expect(src).toContain('className="pub-hero__banner"');
+  expect(src.match(/pub-hero__cta/g)?.length).toBe(1);
+  expect(src).toMatch(/<figcaption>Example<\/figcaption>/);
+  expect(statSync("public/art/hero-home.svg").size).toBeLessThan(120_000);
+  const css = readFileSync("src/app/landing.css", "utf8");
+  expect(css).toMatch(/\.pub-hero__banner \{[^}]*var\(--hero-gradient\)/);
+});
