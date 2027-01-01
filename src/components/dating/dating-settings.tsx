@@ -2,7 +2,7 @@
 // /dating/settings (and /dating/account, which opens it at "Your dating profile"): who sees you, what we tell you,
 // the other dating pages, and deleting the dating profile. Each switch saves when tapped.
 import { useEffect, useState } from "react";
-import { ChevronRight, Heart, ShieldCheck, SlidersHorizontal, Star, Trash2 } from "lucide-react";
+import { ChevronRight, ShieldCheck, SlidersHorizontal, Star, Trash2 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import HostLink from "next/link";
 import { useRouter } from "next/navigation";
@@ -134,7 +134,7 @@ export function DatingSettings({ at }: { at?: string }) {
           Only want a break? Turn off <b>Show me in Discover</b> above. Deleting hides your dating profile at once and erases it after 30 days; your
           Meet-Date-Party account stays.
         </p>
-        <Button className="ui-btn--danger" icon={<Heart size={18} />} onClick={() => setOpen(true)}>
+        <Button className="ui-btn--danger" icon={<Trash2 size={18} />} onClick={() => setOpen(true)}>
           Delete dating profile
         </Button>
       </Card>
