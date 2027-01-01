@@ -266,7 +266,7 @@ export function CommunitiesHub({
                     My groups
                   </Link>
                 )}
-                <Link className="hub-btn hub-btn--primary" href="/communities/new">
+                <Link className="hub-btn hub-btn--primary hub-create" href="/communities/new">
                   <Plus size={18} aria-hidden="true" /> Create community
                 </Link>
               </div>
