@@ -1416,11 +1416,14 @@ view EventText {
   descriptionLength Int
 }
 
-view EventSchedule {
-  id String @unique
-  event Event @relation(fields: [id], references: [id])
+// When an event is over. Written only by the trigger event_schedule_sync on "Event", never by the app.
+model EventSchedule {
+  id           String   @id
+  event        Event    @relation(fields: [id], references: [id], onDelete: Cascade)
   effectiveEnd DateTime
-  longRunning Boolean
+  longRunning  Boolean
+
+  @@index([effectiveEnd])
 }
 
 // Product analytics (docs/analytics/EVENTS.md): event name, allow-listed token properties, time. No content.

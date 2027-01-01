@@ -538,7 +538,8 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
       </div>
       <nav className="mdp-bottom-nav mobile-nav" aria-label="Mobile navigation">
         {[
-          TABS[0],
+          // Visitors have a Discover tab of their own here, so Home does not light up with it.
+          user || authPending ? TABS[0] : { ...TABS[0], match: "/home|/feed" },
           TABS[1],
           TABS[2],
           TABS[3],

@@ -1,6 +1,7 @@
 "use client";
 // Trust & content: creator approvals, blocks, posts, comments, outings, communities, event delete.
 import { Button } from "@/components/ui";
+import Link from "next/link";
 import { Can, Head, ListBody, Monogram, Search, Select, Status, Toolbar, useConfirm, useList, when, UserIdentity, type UserCard } from "./kit";
 
 type Creator = { id: string; verification: string; verificationNote: string; category: string; bio: string; updatedAt: string; user: { id: string; username: string; name: string; email: string } };
@@ -9,16 +10,16 @@ export function AdminCreators() {
   const { ask, dialog } = useConfirm(list.reload);
   return (
     <section>
-      <Head title="Creator verification" sub="Creators are auto-approved after the 18+ check unless “Require manual creator approval” is on in Config. Rejecting a creator blocks posting." />
+      <Head title="Creator approvals" sub={<>Creators are approved automatically after the 18+ check unless “Approve creators by hand” is on in <Link className="adm-link" href="/admin/config">Configuration</Link>. Rejecting a creator stops them posting.</>} />
       <Toolbar>
         <Search label="Search creators" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
         <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["PENDING", "Pending"], ["APPROVED", "Approved"], ["REJECTED", "Rejected"], ["NOT_SUBMITTED", "Not submitted"], ["", "All"]]} />
       </Toolbar>
-      <ListBody state={list} caption="Creators" cols={["Creator", "Category", "Bio", "Status", "Updated", "Actions"]} empty="No creators in this state."
+      <ListBody state={list} caption="Creators" cols={["Creator", "Category", "Bio", "Status", "Updated", "Actions"]} empty={list.params.status === "PENDING" ? "No creators are waiting for approval." : "No creators with this status."}
         row={(c) => (
           <tr key={c.id}>
             <td><span className="adm-identity"><Monogram label={c.user.name || c.user.username} /><span><strong>{c.user.name}</strong><br /><span className="mdp-muted">@{c.user.username} · {c.user.email}</span></span></span></td>
-            <td>{c.category}</td><td className="adm-clip">{c.bio || "—"}</td><td><Status value={c.verification} />{c.verificationNote && <div className="mdp-muted">{c.verificationNote}</div>}</td><td data-sort={c.updatedAt ?? ""}>{when(c.updatedAt)}</td>
+            <td>{c.category}</td><td><div className="adm-clip">{c.bio || "—"}</div></td><td><Status value={c.verification} />{c.verificationNote && <div className="mdp-muted">{c.verificationNote}</div>}</td><td data-sort={c.updatedAt ?? ""}>{when(c.updatedAt)}</td>
             <td className="adm-actions">
               {c.verification !== "APPROVED" && <Can p="content.moderate"><Button size="sm" variant="primary" onClick={() => ask({ title: `Approve @${c.user.username}?`, text: "They can post right away and are notified.", path: `console/creators/${c.user.id}/approve`, label: "Approve" })}>Approve</Button></Can>}
               {c.verification !== "REJECTED" && <Can p="content.moderate"><Button size="sm" onClick={() => ask({ title: `Reject @${c.user.username}?`, text: "The reason is sent to the creator.", path: `console/creators/${c.user.id}/reject`, danger: true, reason: "required", label: "Reject" })}>Reject</Button></Can>}
@@ -62,7 +63,7 @@ export function AdminPosts({ query = "" }: { query?: string }) {
       <ListBody state={list} caption="Posts" cols={["Post", "Author", "Where", "Engagement", "Posted", "State", "Actions"]} empty="No posts."
         row={(p) => (
           <tr key={p.id}>
-            <td className="adm-clip">{p.body || <span className="mdp-muted">(media only)</span>}</td><td><UserIdentity user={p.author} /></td><td>{p.community?.name ?? p.visibility.toLowerCase()}</td>
+            <td><div className="adm-clip">{p.body || <span className="mdp-muted">(media only)</span>}</div></td><td><UserIdentity user={p.author} /></td><td>{p.community?.name ?? p.visibility.toLowerCase()}</td>
             <td>{p._count.likes} likes · {p._count.comments} comments{p._count.reports ? ` · ${p._count.reports} report${p._count.reports === 1 ? "" : "s"}` : ""}</td><td data-sort={p.createdAt ?? ""}>{when(p.createdAt)}</td>
             <td><Status value={p.removed ? "REMOVED" : "LIVE"} /></td>
             <td>{p.removed
@@ -75,17 +76,17 @@ export function AdminPosts({ query = "" }: { query?: string }) {
   );
 }
 
-type Comment = { id: string; body: string; postId: string; createdAt: string; author: UserCard };
+type Comment = { id: string; body: string; postId: string; createdAt: string; author: UserCard; post?: { body: string; author: { username: string } | null } | null };
 export function AdminComments() {
   const list = useList<Comment>("console/comments");
   const { ask, dialog } = useConfirm(list.reload);
   return (
     <section>
-      <Head title="Comments" />
+      <Head title="Comments" sub="Newest first. Deleting a comment cannot be undone." />
       <Toolbar><Search label="Search comments" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} /></Toolbar>
       <ListBody state={list} caption="Comments" cols={["Comment", "Author", "Post", "Posted", "Actions"]} empty="No comments."
         row={(c) => (
-          <tr key={c.id}><td className="adm-clip">{c.body}</td><td><UserIdentity user={c.author} /></td><td><code>{c.postId.slice(0, 10)}</code></td><td data-sort={c.createdAt ?? ""}>{when(c.createdAt)}</td>
+          <tr key={c.id}><td><div className="adm-clip">{c.body}</div></td><td><UserIdentity user={c.author} /></td><td><div className="adm-clip">{c.post ? <>{c.post.body || "(media only)"}{c.post.author && <span className="mdp-muted"> · by @{c.post.author.username}</span>}</> : "Post no longer available"}</div></td><td data-sort={c.createdAt ?? ""}>{when(c.createdAt)}</td>
             <td><Can p="content.moderate"><Button size="sm" onClick={() => ask({ title: "Delete this comment?", text: "Comments are deleted permanently.", path: `console/comments/${c.id}/delete`, danger: true, reason: "required", label: "Delete" })}>Delete</Button></Can></td></tr>
         )} />
       {dialog}

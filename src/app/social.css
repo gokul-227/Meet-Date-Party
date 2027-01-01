@@ -1042,7 +1042,7 @@ body.mdp-noscroll {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 14px;
   }
   .mdp-bottom-nav .is-active {

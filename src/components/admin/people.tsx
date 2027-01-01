@@ -3,9 +3,10 @@
 // Emails arrive masked from the API; "Show" calls the audited reveal endpoint. Buttons are hidden by permission,
 // and every action is re-checked server-side (src/lib/admin/permissions.ts).
 import { useState } from "react";
+import Link from "next/link";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui";
-import { adminPost, download, Drawer, Failure, Head, Kpi, ListBody, Loading, Masked, Monogram, Search, Select, Status, Table, Toolbar, useAdmin, useConfirm, useList, usePerms, when, money } from "./kit";
+import { adminPost, download, Drawer, Failure, Head, Kpi, ListBody, Loading, Masked, Monogram, Search, Select, Status, Table, Toolbar, useAdmin, useConfirm, useList, usePerms, when, money, actionWords } from "./kit";
 
 type U = { id: string; username: string; name: string; email: string; role: string; staffRole: string | null; suspended: boolean; emailVerifiedAt: string | null; createdAt: string; _count?: { sessions: number; posts: number } };
 type Detail = {
@@ -99,7 +100,7 @@ function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
       </Table>
       <h3>Audit trail</h3>
       <ul className="adm-timeline">
-        {data.audits.length ? data.audits.map((a) => <li key={a.id}><time>{when(a.createdAt)}</time> <code>{a.action}</code> by {a.actor ? `@${a.actor.username}` : "system"} <span className="mdp-muted">{a.detail}</span></li>) : <li className="mdp-muted">No admin actions on this account.</li>}
+        {data.audits.length ? data.audits.map((a) => <li key={a.id}><time>{when(a.createdAt)}</time> <strong title={a.action}>{actionWords(a.action)}</strong> by {a.actor ? `@${a.actor.username}` : "system"} <span className="mdp-muted">{a.detail}</span></li>) : <li className="mdp-muted">No admin actions on this account.</li>}
       </ul>
       {dialog}
     </Drawer>
@@ -149,7 +150,7 @@ export function AdminUsers({ query = "" }: { query?: string }) {
   }
   return (
     <section>
-      <Head title="User directory" sub="Search by name, username, email or ID. We log each time you reveal an email." accent="green">
+      <Head title="People" sub="Every member account. Search by name, username, email or ID. Each time you reveal an email, it is logged." accent="green">
         {perms.can("users.export") && <Button size="sm" icon={<Download size={16} />} onClick={exportCsv}>Export CSV</Button>}
       </Head>
       {list.data && !list.error && (
@@ -165,9 +166,16 @@ export function AdminUsers({ query = "" }: { query?: string }) {
         <Select label="Sort" value={list.params.sort ?? ""} onChange={(v) => list.set("sort", v)} options={[["", "Newest first"], ["oldest", "Oldest first"], ["username", "Username A–Z"], ["name", "Name A–Z"]]} />
       </Toolbar>
       {msg && <p className="mdp-muted" role="status">{msg}</p>}
+      {perms.can("users.suspend") && rows.length > 0 && sel.size === 0 && (
+        <p className="adm-selectall">
+          <label><input type="checkbox" checked={allOn} onChange={() => setSel(allOn ? new Set() : new Set(rows.map((r) => r.id)))} /> Select all on this page</label>
+          <span className="mdp-muted">Tick people to sign out, suspend or unsuspend several at once.</span>
+        </p>
+      )}
       {perms.can("users.suspend") && sel.size > 0 && (
         <div className="adm-bulkbar" role="region" aria-label="Bulk actions">
           <strong>{sel.size} selected</strong>
+          {!allOn && <Button size="sm" variant="ghost" onClick={() => setSel(new Set(rows.map((r) => r.id)))}>Select all on this page</Button>}
           <Button size="sm" onClick={() => bulk("signout")}>Sign out</Button>
           <Button size="sm" onClick={() => bulk("unsuspend")}>Unsuspend</Button>
           <Button size="sm" className="ui-btn--danger" onClick={() => bulk("suspend")}>Suspend</Button>
@@ -186,9 +194,6 @@ export function AdminUsers({ query = "" }: { query?: string }) {
             <td><Button size="sm" onClick={() => setOpen(u.id)}>View</Button></td>
           </tr>
         )} />
-      {perms.can("users.suspend") && rows.length > 0 && (
-        <label className="adm-selectall"><input type="checkbox" checked={allOn} onChange={() => setSel(allOn ? new Set() : new Set(rows.map((r) => r.id)))} /> Select all on this page</label>
-      )}
       {open && <UserDrawer id={open} onClose={() => setOpen(null)} onChanged={list.reload} />}
       {dialog}
     </section>
@@ -202,7 +207,12 @@ export function AdminStaff() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section>
-      <Head title="Staff & roles" sub={`Staff tiers: Support < Moderator < Admin < Owner. Only owners grant or change staff access.${perms.tier ? ` Your role is ${TIERS.find(([t]) => t === perms.tier)?.[1].split(" (")[0] ?? perms.tier}.` : ""}`} />
+      <Head title="Staff and roles" sub={`Staff tiers: Support < Moderator < Admin < Owner. Only owners grant or change staff access.${perms.tier ? ` Your role is ${TIERS.find(([t]) => t === perms.tier)?.[1].split(" (")[0] ?? perms.tier}.` : ""}`} />
+      <p className="adm-note">
+        {perms.can("staff.manage")
+          ? <>To add staff, find the person in <Link className="adm-link" href="/admin/users">People</Link>, choose View, then pick a staff tier under Change role. To remove access, change their role back to Subscriber.</>
+          : "Only an owner can add staff or change a staff tier."}
+      </p>
       <dl className="adm-tiers">
         {TIERS.map(([t, l]) => <div key={t}><dt><Status value={t} /></dt><dd>{l.replace(/^[^(]+\(|\)$/g, "")}</dd></div>)}
       </dl>

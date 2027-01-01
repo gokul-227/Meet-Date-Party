@@ -12,12 +12,15 @@ export const SESSION_COOKIES = ["fo_session", "sid", "mdp_city"] as const;
 const PUBLIC_HEADS = new Set([
   "events", "venues", "nightlife", "communities", "organizers", "artists", "cities", "discover", "things-to-do", "ideas",
 ]);
+const LOCAL_GUIDES = new Set(["fr/sortir", "de/veranstaltungen", "es/que-hacer"]);
 const STATIC_PUBLIC = new Set(["/", "/about", "/safety", "/terms", "/privacy", "/impressum", "/contact", "/help", "/support", "/community-guidelines", "/cookies", "/accessibility"]);
 const PRIVATE_LEAVES = new Set(["new", "import", "manage", "edit", "check-in", "dashboard", "tickets", "calendar", "favorites"]);
 
 export function isPublicCacheablePath(pathname: string): boolean {
   if (STATIC_PUBLIC.has(pathname)) return true;
-  const segs = pathname.split("/").filter(Boolean);
+  let segs = pathname.split("/").filter(Boolean);
+  // City guides in the language of the city: /fr/sortir/<city>/<topic> follows the same rule as /things-to-do.
+  if (LOCAL_GUIDES.has(segs.slice(0, 2).join("/"))) segs = ["things-to-do", ...segs.slice(2)];
   if (!segs.length || segs.length > 3 || !PUBLIC_HEADS.has(segs[0])) return false;
   return !segs.some((s) => PRIVATE_LEAVES.has(s));
 }

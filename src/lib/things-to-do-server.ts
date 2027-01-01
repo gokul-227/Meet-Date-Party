@@ -272,17 +272,17 @@ export function cityHubs(c: CityCounts | undefined) {
  */
 export async function landingPages() {
   const counts = await landingCounts();
-  const pages: { path: string; city: string; topic: string | null; count: number; lastmod: Date }[] = [];
+  const pages: { path: string; city: string; country: string; hub?: boolean; topic: string | null; count: number; lastmod: Date }[] = [];
   for (const c of [...counts.values()].sort((a, b) => b.week - a.week)) {
-    if (c.week >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}`, city: c.slug, topic: null, count: c.week, lastmod: c.updatedAt });
-    if (c.today >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${TONIGHT}`, city: c.slug, topic: TONIGHT, count: c.today, lastmod: c.updatedAt });
-    if (c.weekend >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${WEEKEND}`, city: c.slug, topic: WEEKEND, count: c.weekend, lastmod: c.updatedAt });
+    if (c.week >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}`, city: c.slug, country: c.countryCode, topic: null, count: c.week, lastmod: c.updatedAt });
+    if (c.today >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${TONIGHT}`, city: c.slug, country: c.countryCode, topic: TONIGHT, count: c.today, lastmod: c.updatedAt });
+    if (c.weekend >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${WEEKEND}`, city: c.slug, country: c.countryCode, topic: WEEKEND, count: c.weekend, lastmod: c.updatedAt });
     for (const t of TOPICS) {
       const n = c.topics[t.slug] ?? 0;
-      if (n >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${t.slug}`, city: c.slug, topic: t.slug, count: n, lastmod: c.updatedAt });
+      if (n >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${t.slug}`, city: c.slug, country: c.countryCode, topic: t.slug, count: n, lastmod: c.updatedAt });
     }
     for (const h of cityHubs(c))
-      pages.push({ path: `/things-to-do/${c.slug}/${h.topic.slug}/${h.when}`, city: c.slug, topic: h.topic.slug, count: h.count, lastmod: c.updatedAt });
+      pages.push({ path: `/things-to-do/${c.slug}/${h.topic.slug}/${h.when}`, city: c.slug, country: c.countryCode, hub: true, topic: h.topic.slug, count: h.count, lastmod: c.updatedAt });
   }
   return pages;
 }

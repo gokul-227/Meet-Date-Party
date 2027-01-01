@@ -9,13 +9,18 @@ type EventRow = {
 };
 const EVENT_STATUS = [["PENDING_REVIEW", "Review queue"], ["PUBLISHED", "Published"], ["CANCELED", "Canceled"], ["REJECTED", "Rejected"], ["DRAFT", "Drafts"], ["", "All"]] as const;
 
-function eventActions(e: EventRow): Action[] {
+/** Decisions that fit the event's state: a submission is published or rejected first; hiding and featuring
+ *  only matter once it is live. Undo actions (Unhide, Unfeature) always stay available. */
+export function eventActions(e: Pick<EventRow, "status" | "visibility" | "tags">): Action[] {
   const a: Action[] = [];
-  if (e.status !== "PUBLISHED") a.push({ key: "publish", label: "Publish", tone: "primary" });
+  const live = e.status === "PUBLISHED";
+  if (!live) a.push({ key: "publish", label: "Publish", tone: "primary" });
   if (e.status === "PENDING_REVIEW") a.push({ key: "reject", label: "Reject", tone: "danger" });
-  if (e.status === "PUBLISHED") a.push({ key: "cancel", label: "Cancel", tone: "danger" });
-  a.push(e.visibility === "UNLISTED" ? { key: "unhide", label: "Unhide" } : { key: "hide", label: "Hide" });
-  a.push(e.tags.includes("featured") ? { key: "unfeature", label: "Unfeature" } : { key: "feature", label: "Feature" });
+  if (live) a.push({ key: "cancel", label: "Cancel", tone: "danger" });
+  if (e.visibility === "UNLISTED") a.push({ key: "unhide", label: "Unhide" });
+  else if (live) a.push({ key: "hide", label: "Hide" });
+  if (e.tags.includes("featured")) a.push({ key: "unfeature", label: "Unfeature" });
+  else if (live) a.push({ key: "feature", label: "Feature" });
   return a;
 }
 
@@ -128,7 +133,7 @@ export function AdminVenues({ nightlife = false, query = "" }: { nightlife?: boo
               <td>
                 <span className="adm-identity"><Monogram label={v.name} shape="square" /><a href={`/venues/${v.slug}`}>{v.name}</a></span>
                 <div className="adm-meta">
-                  {v.category.replace(/_/g, " ").toLowerCase()} {v.adultOnly && <span className="mdp-badge mdp-adult">18+</span>} {v.address}
+                  {v.category.replace(/_/g, " ").toLowerCase()} {v.adultOnly && <span className="mdp-badge mdp-adult">18+</span>}{v.address && ` · ${v.address}`}
                 </div>
               </td>
               <td>{v.city.name}</td>

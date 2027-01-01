@@ -31,17 +31,22 @@ export function EventCard({
   rsvp,
   onRsvp,
   busy,
+  locale = "en-GB",
+  dayOnly,
 }: {
   event: EventCardData;
   rsvp?: string | null;
   onRsvp?: (status: "INTERESTED" | "GOING" | "NONE") => void;
   busy?: boolean;
+  /** Date language, and the words for an event without a start time, on pages that are not in English. */
+  locale?: string;
+  dayOnly?: string;
 }) {
   const d = new Date(event.startsAt);
   const tz = event.timezone;
-  const month = d.toLocaleDateString("en-GB", { month: "short", timeZone: tz });
-  const day = d.toLocaleDateString("en-GB", { day: "numeric", timeZone: tz });
-  const when = event.allDay ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: tz }) + " · " + dayOnlyLabel(event) : d.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
+  const month = d.toLocaleDateString(locale, { month: "short", timeZone: tz });
+  const day = d.toLocaleDateString(locale, { day: "numeric", timeZone: tz });
+  const when = event.allDay ? d.toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: tz }) + " · " + (dayOnly ?? dayOnlyLabel(event)) : d.toLocaleString(locale, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz });
   const where = [event.venue, event.city].filter(Boolean).join(" · ");
   const counts = [
     event.interested ? `${event.interested} interested` : "",

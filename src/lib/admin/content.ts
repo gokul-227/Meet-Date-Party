@@ -38,7 +38,7 @@ export async function listComments(f: F) {
   const p = paging(f);
   const where: Prisma.CommentWhereInput = { OR: f.q ? [{ id: f.q }, { body: ci(f.q) }, { author: { username: ci(f.q) } }] : undefined };
   const [rows, total] = await Promise.all([
-    db.comment.findMany({ where, orderBy: { createdAt: "desc" }, take: p.take, skip: p.skip, select: { id: true, body: true, postId: true, createdAt: true, author: by } }),
+    db.comment.findMany({ where, orderBy: { createdAt: "desc" }, take: p.take, skip: p.skip, select: { id: true, body: true, postId: true, createdAt: true, author: by, post: { select: { body: true, author: { select: { username: true } } } } } }),
     db.comment.count({ where }),
   ]);
   return paged(rows, total, p);

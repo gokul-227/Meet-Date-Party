@@ -113,19 +113,18 @@ export const geoHandler: Handler = async (ctx) => {
         imageCredit: true,
         country: { select: { name: true, code: true } },
         neighborhoods: { select: { id: true, name: true }, orderBy: { name: "asc" }, take: 200 },
-        // Only what the page can show: no drafts, past events, closed places or removed communities.
-        _count: {
-          select: {
-            venues: { where: { status: "ACTIVE" } },
-            events: { where: { status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: new Date() } } } },
-            communities: { where: { removed: false, visibility: "PUBLIC" } },
-          },
-        },
       },
     });
     if (!city) throw new HttpError(404, "City not found.");
+    // Only what the page can show: no drafts, past events, closed places or removed communities. Counted for this city
+    // alone (a relation `_count` would group every event in the database).
+    const [venues, events, communities] = await Promise.all([
+      db.venue.count({ where: { cityId: city.id, status: "ACTIVE" } }),
+      db.event.count({ where: { cityId: city.id, status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: new Date() } } } }),
+      db.community.count({ where: { cityId: city.id, removed: false, visibility: "PUBLIC" } }),
+    ]);
     // `redirectTo` tells the UI to replace /cities/<alias> with the canonical URL.
-    return ok({ ...city, imageCredit: readCredit(city.imageCredit), redirectTo: slug !== a ? `/cities/${slug}` : null });
+    return ok({ ...city, _count: { venues, events, communities }, imageCredit: readCredit(city.imageCredit), redirectTo: slug !== a ? `/cities/${slug}` : null });
   }
   if (head === "geo" && a === "countries" && ctx.method === "GET")
     return ok(await db.country.findMany({ orderBy: { name: "asc" }, select: { code: true, name: true, continent: true, _count: { select: { cities: true } } } }));

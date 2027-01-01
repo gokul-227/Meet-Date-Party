@@ -89,7 +89,7 @@ export function AdminQueue() {
               ))}
             </section>
           )}
-          <Table caption="Reports from all stores" head={["Received", "Source", "Target", "Reason", "Reporter", "Status", "Actions"]}>
+          <Table caption="Reports" head={["Received", "Source", "Target", "Reason", "Reporter", "Status", "Actions"]}>
             {!data.rows.length ? (
               <tr>
                 <td colSpan={7} className="adm-empty-cell">
