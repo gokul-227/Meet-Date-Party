@@ -32,3 +32,11 @@ it("the opening-hours example shown on the place form is understood, past midnig
   expect(isOpenAt("Tu-Sa 18:00-02:00", new Date("2026-12-09T01:00:00Z"), "UTC")).toBe(true);
   expect(isOpenAt("Tu-Sa 18:00-02:00", new Date("2026-12-07T20:00:00Z"), "UTC")).toBe(false);
 });
+
+it("the place form suggests addresses from places we already list, with no outside service (B8)", () => {
+  const src = readFileSync("src/components/discovery/venues.tsx", "utf8");
+  expect(src).toContain("function AddressSuggestions(");
+  expect(src).toMatch(/api<ListResp>\(`venues\?\$\{new URLSearchParams\(\{ city, q, limit: "6" \}\)\}`\)/);
+  expect(src).toContain("setPin({ lat: s.lat, lng: s.lng })");
+  expect(src).not.toMatch(/nominatim|geocod|mapbox|googleapis/i);
+});

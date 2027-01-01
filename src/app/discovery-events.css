@@ -39,7 +39,7 @@
 .venue-submit-head { display: flex; align-items: center; gap: 16px; margin: -4px 0 18px; padding: 18px; border-radius: var(--radius-card); background: var(--surface); }
 .venue-submit-head svg { width: 130px; flex: none; }
 .venue-submit-head h1, .venue-submit-head p { margin: 2px 0; }
-.venue-submit-card { border-radius: var(--radius-card); }
+.venue-submit-card { border-radius: var(--radius-card); width: 100%; max-width: 760px; margin-inline: auto; }
 @media (max-width: 600px) { .venue-submit-head { align-items: flex-start; flex-direction: column; } .venue-submit-head svg { width: 110px; } }
 @media (max-width: 700px) { .ev-profile-art { width: 110px; height: 72px; inset-inline-end: 8px; } }
 /* Phones: the three figures stay in one row, icon above the text. */
@@ -605,3 +605,10 @@
 .ev-card__round:hover { background: var(--surface-3-hover); }
 @media (pointer: coarse) { .ev-card__btn, .ev-card__round { min-height: 44px; } .ev-card__round { width: 44px; height: 44px; } }
 .ev-rail .ev-card { box-shadow: none; border: 1px solid var(--divider); }
+/* Place form: address suggestions from places already listed in the city. */
+.venue-addr { display: grid; gap: 4px; }
+.venue-addr ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.venue-addr__pick { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+.venue-addr__pick:hover { background: var(--surface-hover); }
+.venue-addr__pick:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 0; }
+.venue-addr__pick small { margin-left: auto; }

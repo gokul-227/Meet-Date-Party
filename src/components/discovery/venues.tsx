@@ -619,6 +619,44 @@ function VenueFavorites({ me }: ModuleProps) {
   );
 }
 
+// B8: suggest addresses from places we already list in this city (no outside service). Picking one fills the
+// address and drops the pin there; the member can still move it on the map.
+function AddressSuggestions({ city, text, onPick }: { city: string; text: string; onPick: (s: VenueItemT) => void }) {
+  const [items, setItems] = useState<VenueItemT[]>([]);
+  const q = text.trim();
+  useEffect(() => {
+    if (q.length < 3) return;
+    let live = true;
+    const t = setTimeout(() => {
+      api<ListResp>(`venues?${new URLSearchParams({ city, q, limit: "6" })}`)
+        .then((r) => live && setItems(r.items.filter((i) => i.address)))
+        .catch(() => live && setItems([]));
+    }, 300);
+    return () => { live = false; clearTimeout(t); };
+  }, [city, q]);
+  const shown = q.length < 3 ? [] : items.filter((i) => i.address !== q);
+  return (
+    <div className="venue-addr" id="venue-address-hint">
+      {shown.length ? (
+        <>
+          <small className="mdp-muted" role="status">Addresses we already know in this city. Pick one to place the pin there.</small>
+          <ul>
+            {shown.map((i) => (
+              <li key={i.id}>
+                <button type="button" className="venue-addr__pick" onClick={() => onPick(i)}>
+                  <MapPin size={16} aria-hidden /> <span>{i.address}</span> <small className="mdp-muted">{i.name}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <small className="mdp-muted">Type the street: we suggest addresses of places already listed here. Otherwise click the map.</small>
+      )}
+    </div>
+  );
+}
+
 function VenueSubmit({ me }: ModuleProps) {
   const city = useCity();
   const [v, setV] = useState({ name: "", category: "BAR", address: "", website: "", phone: "", openingHours: "", priceLevel: "", description: "", imageUrl: "", tags: "" });
@@ -690,8 +728,9 @@ function VenueSubmit({ me }: ModuleProps) {
           </div>
           <label>
             Address
-            <input name="address" maxLength={300} value={v.address} onChange={(e) => set({ address: e.target.value })} />
+            <input name="address" maxLength={300} autoComplete="off" aria-describedby="venue-address-hint" value={v.address} onChange={(e) => set({ address: e.target.value })} />
           </label>
+          <AddressSuggestions city={city.slug} text={v.address} onPick={(s) => { set({ address: s.address }); setPin({ lat: s.lat, lng: s.lng }); }} />
           <label>
             Opening hours (optional)
             <input name="openingHours" maxLength={500} placeholder="Mo-Fr 09:00-17:00; Sa 10:00-14:00" aria-describedby="venue-hours-hint" value={v.openingHours} onChange={(e) => set({ openingHours: e.target.value })} />
