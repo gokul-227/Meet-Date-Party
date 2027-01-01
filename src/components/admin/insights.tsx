@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 // Analytics, SEO, categories, platform configuration and audit log (creator-admin agent).
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -39,8 +40,8 @@ const cohortLabels = {
   description: "Grouped by first opted-in Home visit, Monday UTC. Only current participants count.",
   partial: "Still collecting",
   empty: "No opted-in visits in this period.",
-  setup: "PostHog EU needs setup",
-  pending: "PostHog EU configured · delivery unverified",
+  setup: "Product analytics is not set up yet.",
+  pending: "Product analytics is set up · delivery not confirmed yet",
 };
 type GateStats = {
   configured: boolean;
@@ -55,7 +56,7 @@ function GateFunnel({ days }: { days: string }) {
   const { data, error, loading, reload } = useAdmin<GateStats>(`gate-events/stats?days=${days}`);
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "–");
   return (
-    <div className="mdp-card">
+    <div className="mdp-card adm-report">
       <h2>Sign-up gate</h2>
       <p className="mdp-muted">Signed-out visitors who tried an action. Completed = signed in and the action was finished on return.</p>
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
@@ -107,7 +108,7 @@ const kept = (v: number | null, size: number) => (v === null ? "Not yet" : size 
 function GrowthCard() {
   const { data, error, loading, reload } = useAdmin<Growth>("analytics/growth");
   return (
-    <div className="mdp-card">
+    <div className="mdp-card adm-report">
       <h2>Growth</h2>
       <p className="mdp-muted">Counted from this platform&apos;s own records; nothing is estimated. Staff accounts are left out. Days and weeks are UTC.</p>
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
@@ -127,14 +128,14 @@ function GrowthCard() {
           </Table>
           <div className="adm-two">
             <div><h3>Sign-ups per day</h3><Bars label="Sign-ups per day" rows={data.signupsDaily.filter((d) => d.count).map((d) => ({ key: shortDay(d.day), value: d.count }))} /></div>
-            <div><h3>Sign-ups per week</h3><Bars label="Sign-ups per week" rows={data.signupsWeekly.filter((w) => w.count).map((w) => ({ key: w.week, value: w.count }))} /></div>
+            <div><h3>Sign-ups per week</h3><Bars label="Sign-ups per week" rows={data.signupsWeekly.filter((w) => w.count).map((w) => ({ key: `Week of ${shortDay(w.week)}`, value: w.count }))} /></div>
           </div>
           <h3>Retention by sign-up week</h3>
           <p className="mdp-muted">Only members who turned on return counts in Settings are counted, because only their returns are recorded. Back after N days = a Home visit at least N days after signing up.</p>
           {data.cohorts.some((c) => c.size) ? (
             <Table caption="Retention by sign-up week" head={["Week starting", "Members", "After 1 day", "After 7 days", "After 30 days"]} search={false} details={false}>
               {data.cohorts.filter((c) => c.size).map((c) => (
-                <tr key={c.week}><td>{c.week}</td><td>{c.size}</td><td>{kept(c.d1, c.size)}</td><td>{kept(c.d7, c.size)}</td><td>{kept(c.d30, c.size)}</td></tr>
+                <tr key={c.week}><td>{shortDay(c.week)}</td><td>{c.size}</td><td>{kept(c.d1, c.size)}</td><td>{kept(c.d7, c.size)}</td><td>{kept(c.d30, c.size)}</td></tr>
               ))}
             </Table>
           ) : <Empty>No opted-in sign-ups in the last 12 weeks.</Empty>}
@@ -161,7 +162,7 @@ export function AdminAnalytics() {
   const { data, error, loading, reload } = useAdmin<Analytics>(`admin-v2/analytics?days=${days}`);
   return (
     <section>
-      <Head title="Analytics" sub="Social platform metrics. Dating metrics live in the separate dating database." />
+      <Head title="Analytics" sub="Social platform figures from this site's own records. Dating figures are in Dating safety." />
       <Filter label="Period" value={days} options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const} onChange={setDays} />
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
         <>
@@ -178,7 +179,7 @@ export function AdminAnalytics() {
           </div>
           <GrowthCard />
           <GateFunnel days={days} />
-          <div className="mdp-card adm-overview-card adm-accent-pink"><h2>Dating matches</h2><p>{data.matches.note} <a href={data.matches.href}>Open dating safety</a></p></div>
+          <div className="mdp-card adm-overview-card adm-accent-pink"><h2>Dating matches</h2><p>Dating matches are counted in Dating safety. <Link className="adm-link" href={data.matches.href}>Open Dating safety</Link></p></div>
         </>
       )}
     </section>
@@ -211,8 +212,8 @@ export function AdminCategories() {
   }
   return (
     <section>
-      <Head title="Categories" sub="Enable, disable and relabel taxonomy entries. Defaults come from the built-in taxonomy.">
-        <Can p="platform.manage"><button className="mdp-btn mdp-primary" disabled={busy} onClick={() => act("admin-v2/categories/seed", {}, "Defaults seeded (existing entries kept).")}>Seed defaults</button></Can>
+      <Head title="Categories" sub="Staff list of categories, with names, order and on/off. Members still see the built-in categories; changes here do not yet reach member screens.">
+        <Can p="platform.manage"><button className="mdp-btn mdp-primary" disabled={busy} onClick={() => act("admin-v2/categories/seed", {}, "Built-in categories added. Existing entries were kept.")}>Add built-in categories</button></Can>
       </Head>
       <Filter label="Kind" value={kind} options={[["EVENT", "Events"], ["VENUE", "Venues"], ["COMMUNITY", "Communities"], ["GENRE", "Music genres"]] as const} onChange={setKind} />
       {msg && <p role="status" className="adm-note">{msg}</p>}
@@ -223,14 +224,14 @@ export function AdminCategories() {
           act("admin-v2/categories", { kind, slug: form.slug, label: form.label, position: data?.rows.length ?? 0 }, "Category added.").then(saved => saved && setForm({ slug: "", label: "" }));
         }}
       >
-        <label>Slug<input required pattern="[A-Za-z0-9_-]+" maxLength={40} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} /></label>
-        <label>Label<input required maxLength={80} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
+        <label>Short code (letters, digits, - or _)<input required pattern="[A-Za-z0-9_-]+" maxLength={40} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} /></label>
+        <label>Name<input required maxLength={80} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} /></label>
         <button className="mdp-btn mdp-primary" disabled={busy}>Add {kind.toLowerCase()} category</button>
       </form>}
-      <Table caption="Categories" filterBy="Enabled" head={["Slug", "Label", "Order", "Enabled"]}>
+      <Table caption="Categories" filterBy="Enabled" head={["Short code", "Name", "Order", "Enabled"]}>
         {loading || error || !data?.rows.length ? <tr><td colSpan={4}>
           {loading ? <Loading/> : error ? <Failure error={error} retry={reload}/> :
-            <Empty>No {kind.toLowerCase()} categories yet.{edit && " Add one above or choose Seed defaults."}</Empty>}
+            <Empty title={`No ${kind === "GENRE" ? "music genre" : kind.toLowerCase()} categories yet`}>{edit && "Add one above, or choose Add built-in categories to start from the standard list."}</Empty>}
         </td></tr> : data.rows.map(c=>(
             <tr key={c.id}>
               <td><code>{c.slug}</code></td>
@@ -262,10 +263,35 @@ export function AdminConfig() {
     <section>
       <Head title="Platform configuration" sub="Rules that apply to the whole site. Each change is checked, saved at once and recorded in the audit log." />
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
-        <div className="adm-settings">{!data?.keys.length && <Empty>No settings available. <button className="adm-link" onClick={reload}>Refresh</button></Empty>}{data?.keys.map((s) => <SettingEditor key={s.key} s={s} onSaved={reload} />)}</div>
+        !data?.keys.length ? <Empty>No settings available. <button className="adm-link" onClick={reload}>Refresh</button></Empty> : (
+          <>
+            <nav className="adm-jump" aria-label="Setting groups">
+              {settingGroups(data.keys).map(([g]) => <a key={g.id} href={`#cfg-group-${g.id}`}>{g.title}</a>)}
+            </nav>
+            {settingGroups(data.keys).map(([g, keys]) => (
+              <section key={g.id} aria-labelledby={`cfg-group-${g.id}`}>
+                <h2 className="adm-h2" id={`cfg-group-${g.id}`}>{g.title}</h2>
+                <div className="adm-settings">{keys.map((s) => <SettingEditor key={s.key} s={s} onSaved={reload} />)}</div>
+              </section>
+            ))}
+          </>
+        )
       )}
     </section>
   );
+}
+const GROUPS = [
+  { id: "creators", title: "Creators and money", match: /^creator\./ },
+  { id: "moderation", title: "Moderation and dating photos", match: /^(moderation|photos)\./ },
+  { id: "listings", title: "Listings and search", match: /^(events|venues|seo)\./ },
+  { id: "site", title: "Site banner", match: /^site\./ },
+  { id: "alerts", title: "Staff alerts", match: /^slack\./ },
+] as const;
+/** Settings grouped by the job they belong to, in a fixed order; anything new lands in Other. */
+export function settingGroups<T extends { key: string }>(keys: T[]): [{ id: string; title: string }, T[]][] {
+  const out: [{ id: string; title: string }, T[]][] = GROUPS.map((g) => [g, keys.filter((k) => g.match.test(k.key))]);
+  out.push([{ id: "other", title: "Other" }, keys.filter((k) => !GROUPS.some((g) => g.match.test(k.key)))]);
+  return out.filter(([, list]) => list.length > 0);
 }
 type Field = { label: string; input: "switch" | "number" | "euros" | "lines" | "text"; unit?: string; fallback: string };
 /** How each setting is named and entered. Its type and limits are enforced by src/lib/discovery/admin-config.ts. */
@@ -280,7 +306,7 @@ const FIELDS: Record<string, Field> = {
   "photos.priority": { label: "Priority review threshold", input: "number", unit: "%", fallback: "98" },
   "events.requireReview": { label: "Review new events first", input: "switch", fallback: "" },
   "venues.requireReview": { label: "Review new venues first", input: "switch", fallback: "on" },
-  "seo.indexMinEvents": { label: "Events a city page needs for Google", input: "number", unit: "events", fallback: "" },
+  "seo.indexMinEvents": { label: "Events a city page needs for search engines", input: "number", unit: "events", fallback: "" },
   "site.maintenanceBanner": { label: "Site banner", input: "text", fallback: "" },
   "slack.eventsOff": { label: "Slack alerts switched off", input: "lines", fallback: "" },
   "slack.authFailureBurst": { label: "Slack: failed sign-ins before an alert", input: "number", unit: "in 10 min", fallback: "20" },
@@ -289,7 +315,7 @@ const FIELDS: Record<string, Field> = {
   "slack.errorBurst": { label: "Slack: server errors before paging", input: "number", unit: "in 10 min", fallback: "25" },
   "slack.aiFailureBurst": { label: "Slack: failed AI covers before an alert", input: "number", unit: "per fill", fallback: "5" },
   "slack.queueBacklog": { label: "Slack: waiting jobs before an alert", input: "number", unit: "jobs", fallback: "5" },
-  "slack.costWarnPercent": { label: "Slack: free-tier warning level", input: "number", unit: "%", fallback: "70" },
+  "slack.costWarnPercent": { label: "Slack: usage warning level", input: "number", unit: "%", fallback: "70" },
   "slack.reportBacklog": { label: "Slack: open reports before an alert", input: "number", unit: "reports", fallback: "25" },
 };
 function SettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
@@ -320,11 +346,14 @@ function SettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
     if (f.input === "text") return void save(text.trim());
     void save(f.input === "euros" ? Math.round(Number(text) * 100) : Number(text));
   }
+  const [short, list] = (s.help ?? "").split(/\s*Events:\s*/);
+  const help = { short: list ? short.trim() : s.help, list: list ? list.replace(/\.$/, "") : "" };
   const status = msg && <span role="status" className={msg.ok ? "adm-saved" : "mdp-error"}>{msg.text}</span>;
   const about = (
-    <p className="mdp-muted adm-sub" id={id + "-help"}>
-      {s.help} {s.updatedAt ? `Last changed ${when(s.updatedAt)}.` : "Not changed yet, so the default applies."}
-    </p>
+    <div className="mdp-muted adm-sub" id={id + "-help"}>
+      {help.short} {s.updatedAt ? `Last changed ${when(s.updatedAt)}.` : "Not changed yet, so the default applies."}
+      {help.list && <details className="adm-more"><summary>Show the event names</summary>{help.list}</details>}
+    </div>
   );
   if (f.input === "switch")
     return (

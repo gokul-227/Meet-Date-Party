@@ -139,11 +139,11 @@ function moduleMeta(title: string): { Icon: typeof Activity; accent: Accent } {
   const n = title.toLowerCase();
   if (/overview|dashboard/.test(n)) return { Icon: LayoutDashboard, accent: "blue" };
   if (/queue|moderation/.test(n)) return { Icon: Shield, accent: "red" };
-  if (/report|trust|safety|age|dating/.test(n)) return { Icon: Shield, accent: "purple" };
+  if (/report|trust|safety|\bage\b|dating/.test(n)) return { Icon: Shield, accent: "purple" };
   if (/people|user|directory/.test(n)) return { Icon: Users, accent: "green" };
   if (/staff|role/.test(n)) return { Icon: Users, accent: "teal" };
   if (/creator/.test(n)) return { Icon: Users, accent: "purple" };
-  if (/event|venue|listing|outing|nightlife|community|organizer|categor/.test(n)) return { Icon: CalendarDays, accent: "teal" };
+  if (/\b(event|venue|listing|outing|nightlife|communit|organizer|categor)/.test(n)) return { Icon: CalendarDays, accent: "teal" };
   if (/source|import|data|geo|duplicate|job|background/.test(n)) return { Icon: Database, accent: "pink" };
   if (/insight|analytics|usage|search|seo/.test(n)) return { Icon: BarChart3, accent: "blue" };
   if (/billing|revenue|payment|purchase|subscription|payout|refund|plan/.test(n)) return { Icon: CircleDollarSign, accent: "purple" };

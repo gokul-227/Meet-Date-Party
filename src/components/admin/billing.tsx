@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 // Billing: plans and prices, subscriptions, purchases, refunds (Stripe test mode, confirmed), revenue.
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
@@ -120,7 +121,12 @@ export function AdminRefunds() {
   return (
     <section>
       <Head title="Refunds" sub="Test refunds require a reason and confirmation." />
-      {data.error && <Failure error="Test charges are unavailable. Refunds cannot be issued from this view." retry={reload} />}
+      {data.error && (
+        <Empty title="Test charges are unavailable">
+          Billing is switched off, so there are no charges to refund here. Past purchases are listed in{" "}
+          <Link className="adm-link" href="/admin/purchases">Purchases</Link>.
+        </Empty>
+      )}
       {done && <p role="status" className="adm-note">{done}</p>}
       {!data.error && <Table caption="Test charges" filterBy="Status" head={["When", "Charge", "Customer", "Amount", "Refunded", "Status", "Actions"]}>
         {data.rows.length ? data.rows.map((c) => (
@@ -164,7 +170,7 @@ export function AdminRevenue() {
   const tipTotal = data.months.reduce((s, m) => s + m.tip, 0);
   return (
     <section>
-      <Head title="Revenue" sub="Succeeded payments recorded by MDP, last 6 months." accent="purple" />
+      <Head title="Revenue" sub="Successful payments recorded on this site over the last 6 months." accent="purple" />
       <div className="adm-kpi-grid">
         <Kpi accent="purple" label="6-month total" value={money(total, data.currency)} />
         <Kpi accent="blue" label="Payments" value={data.months.reduce((s, m) => s + m.count, 0)} />

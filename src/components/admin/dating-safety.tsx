@@ -15,6 +15,8 @@ type Overview = {
   stats: { users: number; matches: number; messages: number; reports: number };
 };
 const API = "dating/v1/admin/";
+/** Photos shown before "Show more", so the page stays short enough to reach the member list. */
+const PHOTOS_SHOWN = 24;
 const photo = (id: string) => `/api/dating/v1/media/${id}`;
 /** Accounts linked to a main account carry a generated address that tells staff nothing. */
 const realEmail = (email: string) => (email.endsWith("@identity.meet-date-party.local") ? null : email);
@@ -22,7 +24,9 @@ const realEmail = (email: string) => (email.endsWith("@identity.meet-date-party.
 export function AdminDatingSafety() {
   const [search, setSearch] = useState("");
   const [result, filter] = useState("pending");
-  const [offset, page] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [showAll, setShowAll] = useState(false);
+  const page = (n: number) => { setOffset(n); setShowAll(false); };
   const { data, error, loading, reload } = useAdmin<Overview>(`${API}overview?result=${result}&offset=${offset}&search=${encodeURIComponent(search)}`);
   const { ask, dialog } = useConfirm(reload);
   const perms = usePerms();
@@ -142,8 +146,9 @@ export function AdminDatingSafety() {
                   {offset>0 && <Button onClick={()=>page(offset-50)}>Previous</Button>}
                   {data.hasMorePhotos && <Button onClick={()=>page(offset+50)}>Next</Button>}
                   {data.pendingPhotos.length ? (
+                    <>
                     <ul className="adm-photos">
-                      {data.pendingPhotos.map((p) => (
+                      {data.pendingPhotos.slice(0, showAll ? undefined : PHOTOS_SHOWN).map((p) => (
                         <li key={p.id}>
                           {/* eslint-disable-next-line @next/next/no-img-element -- private photo behind the staff session */}
                           <img src={photo(p.id)} alt={`Photo added by ${p.name}`} loading="lazy" />
@@ -160,6 +165,10 @@ export function AdminDatingSafety() {
                         </li>
                       ))}
                     </ul>
+                  {!showAll && data.pendingPhotos.length > PHOTOS_SHOWN && (
+                    <Button onClick={() => setShowAll(true)}>Show the other {data.pendingPhotos.length - PHOTOS_SHOWN} photos on this page</Button>
+                  )}
+                    </>
                   ) : <p className="mdp-muted" role="status">
                     {offset > 0 ? "No more photos. Choose Previous to go back."
                       : result === "pending" ? "No photos are waiting."

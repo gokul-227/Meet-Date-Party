@@ -7,10 +7,11 @@ const rows = [{ id: "u1", username: "sam", name: "Sam Rivera", email: "s***@exam
 vi.mock("@/components/admin/kit", async (orig) => ({
   ...(await orig<typeof import("@/components/admin/kit")>()),
   useList: () => ({ data: { rows, total: 1, page: 1, take: 25, pages: 1 }, error: "", loading: false, reload: vi.fn(), params: { page: "1" }, set: vi.fn(), reset: vi.fn(), filtered: false }),
-  usePerms: () => ({ can: () => true, me: "staff" }),
+  useAdmin: () => ({ data: { rows: [] }, error: "", loading: false, reload: vi.fn() }),
+  usePerms: () => ({ can: () => true, me: "staff", tier: "OWNER" }),
   useConfirm: () => ({ ask: vi.fn(), dialog: null }),
 }));
-import { AdminUsers } from "@/components/admin/people";
+import { AdminStaff, AdminUsers } from "@/components/admin/people";
 
 describe("People screen", () => {
   it("is titled People and offers Select all before the rows", () => {
@@ -21,5 +22,14 @@ describe("People screen", () => {
     expect(select).toBeGreaterThan(-1);
     expect(select).toBeLessThan(html.indexOf("Sam Rivera"));
     expect(html).toContain("suspend or unsuspend several at once");
+  });
+});
+
+describe("Staff screen", () => {
+  it("tells an owner how to add staff and links to People", () => {
+    const html = renderToStaticMarkup(element(AdminStaff));
+    expect(html).toContain("Staff and roles");
+    expect(html).toContain("To add staff");
+    expect(html).toContain('href="/admin/users"');
   });
 });

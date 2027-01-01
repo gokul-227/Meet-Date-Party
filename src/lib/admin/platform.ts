@@ -123,7 +123,7 @@ export async function usageReport() {
   const month = new Date().toISOString().slice(0, 7);
   // Every sign-in code is one email; it is the bulk of Resend traffic.
   const sent = await db.loginCode.count({ where: { createdAt: { gte: new Date(`${month}-01T00:00:00Z`) } } }).catch(() => 0);
-  const resend = { name: "Resend emails (sign-in codes)", used: sent, limit: Number(process.env.RESEND_MONTHLY_LIMIT) || 3000, unit: "emails" };
+  const resend = { name: "Sign-in code e-mails this month", used: sent, limit: Number(process.env.RESEND_MONTHLY_LIMIT) || 3000, unit: "emails" };
   return [...items, resend].map((u) => ({ ...u, pct: pct(u) }));
 }
 
