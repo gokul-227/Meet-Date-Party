@@ -5,7 +5,7 @@ import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { resolveCitySlug } from "@/lib/discovery/handlers/geo";
-import { HUB_MIN_ITEMS, MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, topicBySlug, type Topic } from "@/lib/things-to-do";
+import { HUB_MIN_ITEMS, INDEX_MIN_ITEMS, MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, topicBySlug, type Topic } from "@/lib/things-to-do";
 
 const DAY = 86_400_000;
 /** City pages cover the next 7 days; topic pages the next 30 (topics are thinner). */
@@ -258,19 +258,19 @@ export function cityHubs(c: CityCounts | undefined) {
 }
 
 /**
- * Every indexable landing page: city pages, "tonight"/"this weekend" and topic pages with at least MIN_ITEMS items,
+ * Every indexable landing page: city pages, "tonight"/"this weekend" and topic pages with at least INDEX_MIN_ITEMS items,
  * and topic × timeframe hubs with at least HUB_MIN_ITEMS.
  */
 export async function landingPages() {
   const counts = await landingCounts();
   const pages: { path: string; city: string; topic: string | null; count: number; lastmod: Date }[] = [];
   for (const c of [...counts.values()].sort((a, b) => b.week - a.week)) {
-    if (c.week >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}`, city: c.slug, topic: null, count: c.week, lastmod: c.updatedAt });
-    if (c.today >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${TONIGHT}`, city: c.slug, topic: TONIGHT, count: c.today, lastmod: c.updatedAt });
-    if (c.weekend >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${WEEKEND}`, city: c.slug, topic: WEEKEND, count: c.weekend, lastmod: c.updatedAt });
+    if (c.week >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}`, city: c.slug, topic: null, count: c.week, lastmod: c.updatedAt });
+    if (c.today >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${TONIGHT}`, city: c.slug, topic: TONIGHT, count: c.today, lastmod: c.updatedAt });
+    if (c.weekend >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${WEEKEND}`, city: c.slug, topic: WEEKEND, count: c.weekend, lastmod: c.updatedAt });
     for (const t of TOPICS) {
       const n = c.topics[t.slug] ?? 0;
-      if (n >= MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${t.slug}`, city: c.slug, topic: t.slug, count: n, lastmod: c.updatedAt });
+      if (n >= INDEX_MIN_ITEMS) pages.push({ path: `/things-to-do/${c.slug}/${t.slug}`, city: c.slug, topic: t.slug, count: n, lastmod: c.updatedAt });
     }
     for (const h of cityHubs(c))
       pages.push({ path: `/things-to-do/${c.slug}/${h.topic.slug}/${h.when}`, city: c.slug, topic: h.topic.slug, count: h.count, lastmod: c.updatedAt });

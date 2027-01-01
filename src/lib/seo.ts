@@ -12,7 +12,7 @@ import { memoPublic } from "@/lib/ttl-cache";
 import { resolveCitySlug } from "@/lib/discovery/handlers/geo";
 import { eventAutoDescription, tidyName, venueAutoDescription } from "@/lib/seo-descriptions";
 import { landingCounts } from "@/lib/things-to-do-server";
-import { MIN_ITEMS, topicForCategory } from "@/lib/things-to-do";
+import { INDEX_MIN_ITEMS, topicForCategory } from "@/lib/things-to-do";
 
 export const SITE_NAME = "Meet-Date-Party";
 export const SITE_DESCRIPTION =
@@ -263,9 +263,9 @@ export const loadVenue = cache(memoPublic(async (slug: string) =>
   120_000,
 ));
 
-export const isThinHub = (count: number, least = MIN_ITEMS) => count < least;
+export const isThinHub = (count: number, least = INDEX_MIN_ITEMS) => count < least;
 /** Upcoming events a city page needs to be indexed (Configuration in the staff console). */
-export const cityMinEvents = () => setting("seo.indexMinEvents", MIN_ITEMS);
+export const cityMinEvents = () => setting("seo.indexMinEvents", INDEX_MIN_ITEMS);
 
 export const cityEventFilter = (now: Date) => ({
   visibility: "PUBLIC" as const,

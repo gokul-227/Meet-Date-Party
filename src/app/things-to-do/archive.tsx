@@ -6,7 +6,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { absUrl, breadcrumbJsonLd, clip, fitTitle, jsonLd, NOINDEX_FOLLOW, siteUrl, SITE_NAME } from "@/lib/seo";
 import { JoinCard } from "@/components/auth-gate";
 import { tidyName } from "@/lib/seo-descriptions";
-import { MIN_ITEMS, thingsToDoHref, topicBySlug } from "@/lib/things-to-do";
+import { INDEX_MIN_ITEMS, thingsToDoHref, topicBySlug } from "@/lib/things-to-do";
 import { loadLandingCity } from "@/lib/things-to-do-server";
 import { ARCHIVE_PAGE_SIZE, archiveCount, archiveEvents, archiveHref, archiveTopics } from "@/lib/event-archive";
 
@@ -49,7 +49,7 @@ export async function archiveMetadata(p: ArchiveParams): Promise<Metadata> {
     description,
     // Every page is its own canonical (Google: do not point page 2+ at page 1).
     alternates: { canonical: r.path },
-    ...(r.total < MIN_ITEMS ? NOINDEX_FOLLOW : {}),
+    ...(r.total < INDEX_MIN_ITEMS ? NOINDEX_FOLLOW : {}),
     openGraph: { title: plain, description, url: r.path, type: "website", siteName: SITE_NAME, images: [{ url: "/og/landing", width: 1200, height: 630 }] },
     twitter: { card: "summary_large_image", title: plain, description, images: ["/og/landing"] },
   };

@@ -15,7 +15,7 @@ import { tidyName } from "@/lib/seo-descriptions";
 import { archiveHref } from "@/lib/event-archive";
 import { ideasHref } from "@/lib/ideas";
 import { ideaCityMap } from "@/lib/ideas-server";
-import { HUB_MIN_ITEMS, MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, thingsToDoHref, topicBySlug, whenPhrase } from "@/lib/things-to-do";
+import { HUB_MIN_ITEMS, INDEX_MIN_ITEMS, MIN_ITEMS, TONIGHT, TOPICS, WEEKEND, isPseudoTopic, thingsToDoHref, topicBySlug, whenPhrase } from "@/lib/things-to-do";
 import {
   cityHubs,
   landingCount,
@@ -99,7 +99,7 @@ export async function resolveLanding(p: LandingParams): Promise<Resolved> {
     topic,
     when,
     span,
-    min: when ? HUB_MIN_ITEMS : MIN_ITEMS,
+    min: when ? HUB_MIN_ITEMS : INDEX_MIN_ITEMS,
     events,
     w,
     heading,
