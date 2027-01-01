@@ -98,3 +98,9 @@ export const FIRST_STEPS: { id: string; label: string; what: string; href: strin
   { id: "together", label: "Go with someone", what: "Join an outing or start your own.", href: "/go-together" },
   { id: "profile", label: "Add a photo and bio", what: "Help people recognise you.", href: "/settings#profile" },
 ];
+
+export type FirstStepId = "city" | "event" | "group" | "together" | "profile";
+/** Which first steps a member has already done, from plain counts (profile/me/first-steps). */
+export function firstStepsDone(c: { homeCity: boolean; rsvps: number; communities: number; outings: number; avatar: boolean; bio: boolean }): Record<FirstStepId, boolean> {
+  return { city: c.homeCity, event: c.rsvps > 0, group: c.communities > 0, together: c.outings > 0, profile: c.avatar && c.bio };
+}

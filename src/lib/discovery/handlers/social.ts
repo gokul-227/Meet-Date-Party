@@ -6,6 +6,7 @@ import { assertAllowedText, limitFor } from "../admin-moderation";
 // Legacy routes (profile/<username>, posts/*, conversations/*) stay in the legacy dispatcher: return null for them.
 import { notifyBlock } from "@/lib/slack";
 import { z } from "zod";
+import { firstStepsDone } from "@/lib/feature-map";
 import type { Prisma, User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { HttpError, assert, canRead, canViewProfile, rateLimit, requirePeopleRead } from "@/lib/security";
@@ -81,6 +82,7 @@ export const socialHandler: Handler = async (ctx) => {
 const homeCitySelect = { slug: true, name: true, countryCode: true, lat: true, lng: true, timezone: true } as const;
 async function profile(ctx: Ctx) {
   if (ctx.path[1] !== "me") return null; // legacy profile/<username>
+  if (ctx.path[2] === "first-steps" && ctx.path.length === 3 && ctx.method === "GET") return ok(await firstSteps(signedIn(ctx)));
   if (ctx.path.length > 2) throw new HttpError(404, "Not found.");
   const user = signedIn(ctx);
   if (ctx.method === "POST") {
@@ -113,6 +115,18 @@ async function profile(ctx: Ctx) {
     showAttendance: p?.showAttendance ?? false,
     openToNetworking: p?.openToNetworking ?? false,
   });
+}
+
+/** Home's first-steps card: which of the five steps this member has already done (own data only). */
+async function firstSteps(user: User) {
+  const [p, rsvps, communities, hosted, joined] = await Promise.all([
+    db.userProfile.findUnique({ where: { userId: user.id }, select: { homeCityId: true, bio: true } }),
+    db.eventRsvp.count({ where: { userId: user.id } }),
+    db.communityMember.count({ where: { userId: user.id, status: "ACTIVE" } }),
+    db.outing.count({ where: { hostId: user.id } }),
+    db.outingMember.count({ where: { userId: user.id, status: { in: ["REQUESTED", "ACCEPTED"] } } }),
+  ]);
+  return firstStepsDone({ homeCity: !!p?.homeCityId, rsvps, communities, outings: hosted + joined, avatar: !!user.avatarId, bio: !!p?.bio?.trim() });
 }
 
 // ── stories ──

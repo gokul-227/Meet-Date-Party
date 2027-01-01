@@ -55,6 +55,22 @@
 }
 .fst__step:hover { background: var(--surface-3); }
 .fst__step strong::before { content: counter(fst) ". "; color: var(--brand-text); }
+/* Each step carries its category colour; a done step shows a tick instead of its number. */
+.fst__step.cat-blue { --fst-soft: var(--cat-blue-soft); --fst-fg: var(--cat-blue-fg); }
+.fst__step.cat-pink { --fst-soft: var(--cat-pink-soft); --fst-fg: var(--cat-pink-fg); }
+.fst__step.cat-violet { --fst-soft: var(--cat-violet-soft); --fst-fg: var(--cat-violet-fg); }
+.fst__step.cat-orange { --fst-soft: var(--cat-orange-soft); --fst-fg: var(--cat-orange-fg); }
+.fst__step.cat-green { --fst-soft: var(--cat-green-soft); --fst-fg: var(--cat-green-fg); }
+.fst__step[class*="cat-"] { background: var(--fst-soft); }
+.fst__step[class*="cat-"] strong::before { color: var(--fst-fg); }
+.fst__step[class*="cat-"]:hover { filter: brightness(0.97); }
+.fst__step.is-done strong::before { content: none; }
+.fst__step.is-done strong { display: flex; align-items: center; gap: 4px; }
+.fst__tick { flex: none; padding: 2px; border-radius: 50%; background: var(--fst-fg, var(--brand-text)); color: var(--surface); }
+.fst__step.is-done > span { text-decoration: line-through; }
+.fst__bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.fst__bar > span { display: block; height: 100%; background: var(--hero-gradient); transform-origin: left; transition: transform var(--motion-4) var(--ease-glide); }
+@media (prefers-reduced-motion: reduce) { .fst__bar > span { transition: none; } }
 .fst__step span { color: var(--text-2); font-size: var(--fs-meta); }
 .fst__all { justify-self: start; color: var(--brand-text); font-weight: var(--fw-semibold); font-size: var(--fs-meta); }
 

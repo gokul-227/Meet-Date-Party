@@ -4,7 +4,7 @@ import { FIRST_STEPS_KEY, FirstSteps, FirstStepsCard, firstStepsHidden, hideFirs
 
 it("shows five first steps, a way to hide them and a link to everything", () => {
   const html = renderToStaticMarkup(<FirstStepsCard onHide={() => {}} />);
-  expect(html.match(/class="fst__step"/g)).toHaveLength(5);
+  expect(html.match(/class="fst__step /g)).toHaveLength(5);
   expect(html).toContain('aria-label="Hide first steps"');
   expect(html).toContain('href="/everything"');
 });
@@ -25,4 +25,17 @@ it("remembers the dismissal, and still hides it when storage is refused", () => 
   hideFirstSteps();
   expect(store.get(FIRST_STEPS_KEY)).toBe("1");
   vi.unstubAllGlobals();
+});
+
+it("ticks the steps a member has done and counts them", () => {
+  const html = renderToStaticMarkup(<FirstStepsCard onHide={() => {}} done={{ city: true, group: true }} />);
+  expect(html).toContain("2 of 5 done");
+  expect(html.match(/is-done/g)).toHaveLength(2);
+  expect(html.match(/\(done\)/g)).toHaveLength(2);
+  expect(html).toContain('aria-valuenow="2"');
+});
+
+it("says when everything is done", () => {
+  const all = { city: true, event: true, group: true, together: true, profile: true };
+  expect(renderToStaticMarkup(<FirstStepsCard onHide={() => {}} done={all} />)).toContain("You&#x27;re all set");
 });
