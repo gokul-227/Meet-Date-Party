@@ -90,6 +90,7 @@ export default function PrivacyPage() {
         <li>Sign-in providers, including Google or Microsoft only if you choose to sign in with them.</li>
         <li>Payment providers (only if you pay for something; they are also responsible themselves for some payment data).</li>
       </ul>
+      <p>You can ask for the current list of these companies, with what each one does, at {mail}.</p>
       <p>
         Event and venue listings are partly imported from public sources such as OpenStreetMap and municipal open-data
         services; map tiles may be loaded from OpenStreetMap servers, which then receive your IP address. Event images

@@ -1,5 +1,6 @@
 "use client";
 // Videos (vertical snap feed), saved items, and group chats.
+import { HeadArt } from "@/components/artwork/head-art";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
@@ -101,6 +102,7 @@ function Videos() {
           <p>Short videos from creators you follow or subscribe to.</p>
         </div>
       </div>
+      <HeadArt name="party" priority />
     </Card>
   );
   if (!items.length)
@@ -322,6 +324,7 @@ function Saved() {
             })}
           </PillRow>
         )}
+        <HeadArt name="plans" priority />
       </Card>
       {loading && !data ? (
         <Card pad className="mdp-grow" aria-busy="true">
@@ -401,6 +404,7 @@ function Chats() {
             </Chip>
           </PillRow>
         )}
+        <HeadArt name="people" priority />
       </Card>
       {loading && !data ? (
         <Card pad className="mdp-grow" aria-busy="true">

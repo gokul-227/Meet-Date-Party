@@ -22,6 +22,8 @@ export default async function NotFound() {
       <PublicBar signedIn={!!viewer} />
       <main className="recovery" id="main-content">
         <section className="recovery-panel" aria-labelledby="state-title">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 2 KB static SVG drawing */}
+          <img className="recovery-art" src="/art/head-places.svg" width={320} height={200} alt="" aria-hidden="true" />
           <span className="recovery-icon" aria-hidden="true">
             <Compass size={26} />
           </span>

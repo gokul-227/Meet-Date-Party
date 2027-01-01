@@ -896,14 +896,14 @@
   min-height: 48px;
   padding: 0 16px;
   border-radius: 6px;
-  background: var(--green-cta-solid);
+  background: var(--brand-gradient-strong);
   color: #fff;
   font-size: 17px;
   font-weight: 700;
   text-decoration: none;
 }
 .acc-auth__create:hover {
-  background: #246817;
+  background: var(--brand-pressed);
   text-decoration: none;
 }
 .acc-auth__create:focus-visible,
@@ -1061,3 +1061,23 @@
 }
 
 .acc-standalone__top { display: contents; }
+
+/* Sign-in side panel: a party gradient with white text (each stop 4.5:1) and an example picture of the product. */
+.acc-entry .acc-auth__intro {
+  padding: 32px;
+  border-radius: var(--radius-xl);
+  background: radial-gradient(50% 70% at 90% 10%, rgb(255 255 255 / .16), transparent 70%), var(--hero-gradient);
+  box-shadow: 0 14px 34px rgb(228 0 79 / .25);
+  color: #fff;
+}
+.acc-entry .acc-auth__intro :is(.acc-auth__name, .acc-entry__value, .acc-auth__perks b, .acc-auth__perks small) { color: #fff; }
+.acc-entry .acc-auth__intro :focus-visible { outline-color: #fff; }
+.acc-entry .acc-auth__perk-icon { background: rgb(255 255 255 / .2); color: #fff; }
+.acc-entry .acc-auth__name { font-size: 34px; }
+.acc-auth__shot { position: relative; margin: 4px 0 0; max-width: 360px; }
+.acc-auth__shot img { display: block; width: 100%; height: auto; }
+.acc-auth__shot figcaption { position: absolute; top: 4px; right: 4px; padding: 2px 8px; border-radius: var(--radius-pill); background: rgb(0 0 0 / .45); color: #fff; font-size: 12px; font-weight: 700; }
+@media (max-width: 900px) {
+  .acc-entry .acc-auth__intro { padding: 20px; }
+  .acc-auth__shot { max-width: 240px; justify-self: center; }
+}

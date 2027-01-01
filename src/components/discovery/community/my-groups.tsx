@@ -1,4 +1,5 @@
 "use client";
+import { HeadArt } from "@/components/artwork/head-art";
 import { Briefcase, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -33,6 +34,7 @@ export function MyGroups({ me }: { me: ModuleProps["me"] }) {
             Create
           </Link>
         </div>
+        <HeadArt name="people" priority />
       </header>
       {loading ? (
         <Skeleton />
@@ -117,6 +119,7 @@ export function Networking({ me }: { me: ModuleProps["me"] }) {
         <Link className="mdp-btn" href="/go-together/settings">
           My professional profile
         </Link>
+        <HeadArt name="people" priority />
       </header>
       <section aria-labelledby="dir-h">
         <h2 id="dir-h">Directory</h2>

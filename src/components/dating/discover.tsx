@@ -125,7 +125,7 @@ function DeckEmpty({
   if (!me!.complete)
     return (
       <Empty
-        art="post"
+        art="heart"
         title="Finish your profile to meet people"
         text={
           todo.length

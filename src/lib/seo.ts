@@ -1,4 +1,5 @@
 import { effectiveEnd, isAllDay, calendarDates } from "@/lib/all-day";
+import { LINKEDIN_URL } from "@/lib/legal";
 import { setting } from "@/lib/platform-settings";
 import { plainEventText } from "@/lib/plain-event-text";
 // Server-only SEO helpers: canonical URLs, per-route metadata, JSON-LD and loaders for the server-rendered
@@ -201,9 +202,13 @@ export async function removedEventTarget(slug: string): Promise<string | null> {
   return t ? `/cities/${t.citySlug}` : null;
 }
 
-export const loadVenue = cache(memoPublic(async (slug: string) =>
-  withSource(
-    await db.venue.findUnique({
+// Counts are separate queries on purpose: a filtered relation `_count` makes Prisma group EVERY event by venue (or city)
+// for a single page, and search robots open tens of thousands of these pages.
+const venueEventFilter = (now: Date) => ({ visibility: "PUBLIC" as const, status: "PUBLISHED" as const, isAdult: false, schedule: { effectiveEnd: { gt: now } } });
+export const loadVenue = cache(memoPublic(async (slug: string) => {
+  const now = new Date();
+  const [row, events] = await Promise.all([
+    db.venue.findUnique({
       where: { slug },
       select: {
         slug: true,
@@ -226,18 +231,6 @@ export const loadVenue = cache(memoPublic(async (slug: string) =>
         ratingCount: true,
         updatedAt: true,
         neighborhood: { select: { name: true } },
-        _count: {
-          select: {
-            events: {
-              where: {
-                visibility: "PUBLIC",
-                status: "PUBLISHED",
-                isAdult: false,
-                schedule: { effectiveEnd: { gt: new Date() } },
-              },
-            },
-          },
-        },
         city: {
           select: {
             slug: true,
@@ -247,21 +240,17 @@ export const loadVenue = cache(memoPublic(async (slug: string) =>
           },
         },
         events: {
-          where: {
-            visibility: "PUBLIC",
-            status: "PUBLISHED",
-            isAdult: false,
-            schedule: { effectiveEnd: { gt: new Date() } },
-          },
+          where: venueEventFilter(now),
           orderBy: { startsAt: "asc" },
           take: 10,
           select: { slug: true, title: true, startsAt: true, timezone: true },
         },
       },
     }),
-  ),
-  120_000,
-));
+    db.event.count({ where: { venue: { slug }, ...venueEventFilter(now) } }),
+  ]);
+  return withSource(row && { ...row, _count: { events } });
+}, 120_000));
 
 export const isThinHub = (count: number, least = INDEX_MIN_ITEMS) => count < least;
 /** Upcoming events a city page needs to be indexed (Configuration in the staff console). */
@@ -279,9 +268,10 @@ export const loadCity = cache(memoPublic(async (input: string) => {
   const slug = await resolveCitySlug(input);
   if (!slug) return null;
   const now = new Date();
-  return db.city.findUnique({
+  const row = await db.city.findUnique({
     where: { slug },
     select: {
+      id: true,
       slug: true,
       name: true,
       countryCode: true,
@@ -307,16 +297,15 @@ export const loadCity = cache(memoPublic(async (input: string) => {
         take: 20,
         select: { slug: true, name: true, category: true },
       },
-      _count: {
-        select: {
-          events: {
-            where: cityEventFilter(now),
-          },
-          venues: { where: { status: "ACTIVE", adultOnly: false } },
-        },
-      },
     },
   });
+  if (!row) return null;
+  const { id, ...city } = row;
+  const [events, venues] = await Promise.all([
+    db.event.count({ where: { cityId: id, ...cityEventFilter(now) } }),
+    db.venue.count({ where: { cityId: id, status: "ACTIVE", adultOnly: false } }),
+  ]);
+  return { ...city, _count: { events, venues } };
 }, 120_000));
 
 export const loadCommunity = cache(memoPublic(async (slug: string) =>
@@ -512,6 +501,7 @@ export function pageMeta(
 }
 
 export const LISTINGS: Record<string, [string, string]> = {
+  everything: ["Explore everything", "Every part of Meet-Date-Party in one place: events, nightlife, places, communities, outings, dating, messages, tickets and help."],
   videos: ["Event videos", "Watch short videos from concerts, club nights, festivals and meetups, then find the next event and the people to go with in your city."],
   discover: [
     "Discover events, places and people nearby",
@@ -810,6 +800,7 @@ export function organizationJsonLd() {
       description: SITE_DESCRIPTION,
       areaServed: "Worldwide",
       email: CONTACT_EMAIL,
+      sameAs: [LINKEDIN_URL],
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer support",

@@ -1,4 +1,5 @@
 "use client";
+import { HeadArt } from "@/components/artwork/head-art";
 import Link from "next/link";
 import { useState } from "react";
 import type { ModuleProps } from "../router";
@@ -82,6 +83,7 @@ export function EventCompanions({
             </Link>
           )}
         </div>
+        <HeadArt name="plans" priority />
       </header>
       {me &&
         data.me &&

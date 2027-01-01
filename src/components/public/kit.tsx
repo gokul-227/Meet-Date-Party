@@ -1,5 +1,6 @@
 // Shared building blocks of the signed-out pages: the closing sign-up band and the site footer.
 // Server- and client-safe. Copy stays factual: no user counts, ratings or testimonials.
+import { LINKEDIN_URL } from "@/lib/legal";
 import { FooterUpdates } from "@/components/footer-updates";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -81,7 +82,7 @@ export function PublicFooter() {
           </nav>
         ))}
       </div>
-      <p className="pk-foot__legal">© {new Date().getFullYear()} Meet-Date-Party</p>
+      <p className="pk-foot__legal">© {new Date().getFullYear()} Meet-Date-Party · <a href={LINKEDIN_URL} target="_blank" rel="noopener">LinkedIn<span className="sr-only"> (opens in a new tab)</span></a></p>
     </footer>
   );
 }

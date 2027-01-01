@@ -1,3 +1,4 @@
+import { conferences } from "./connectors/conferences";
 // Connector registry and the default DataSource rows (all disabled except geonames-cities, ADR-007).
 import { db } from "@/lib/db";
 import type { Connector } from "./types";
@@ -23,13 +24,15 @@ import { thesportsdb } from "./connectors/thesportsdb";
 import { wikidataEvents, wikidataVenues, wikidataWorldEvents } from "./connectors/wikidata-places";
 import { hongKongEvents, montrealEvents, taiwanEvents, torontoEvents } from "./connectors/world-agendas";
 import { OPEN_FEED_PRESETS, openFeed } from "./connectors/open-feed";
+import { seoulCulture, tokyoBigSight } from "./connectors/asia-agendas";
 
 export const CONNECTORS: Record<string, Connector> = Object.fromEntries(
   [
-    geonamesCities, osmOverpass, wikidataCities, ticketmaster, icalFeed, parisQueFaire, nycParksEvents,
+    conferences, geonamesCities, osmOverpass, wikidataCities, ticketmaster, icalFeed, parisQueFaire, nycParksEvents,
     opendatasoftEvents, linkedEvents, barcelonaAgenda, datatourisme, seatgeek, openDataHubEvents,
     kulturdatenBerlin, madridAgenda, lisbonAgenda, serpapiGoogleEvents, footballData, thesportsdb,
     wikidataVenues, wikidataEvents, openFeed, hongKongEvents, taiwanEvents, torontoEvents, montrealEvents, wikidataWorldEvents,
+    seoulCulture, tokyoBigSight,
   ].map((c) => [c.id, c]),
 );
 export const getConnector = (id: string) => CONNECTORS[id] ?? null;
@@ -46,6 +49,7 @@ type LicenceOverride = { license: string; licenseUrl: string; attribution: strin
 
 /** Default registry rows. commercialUse/licence values follow docs/data-sources/DATA_LICENSE_MATRIX.md. */
 export const SEED_SOURCES: { key: string; connector: string; enabled: boolean; syncIntervalMinutes: number; config?: Record<string, unknown>; name?: string; licence?: LicenceOverride }[] = [
+  { key: conferences.id, connector: conferences.id, enabled: false, syncIntervalMinutes: 1440 },
   { key: "geonames-cities", connector: "geonames-cities", enabled: true, syncIntervalMinutes: 7 * 24 * 60 },
   { key: "wikidata-cities", connector: "wikidata-cities", enabled: false, syncIntervalMinutes: 30 * 24 * 60 },
   { key: "osm-overpass", connector: "osm-overpass", enabled: false, syncIntervalMinutes: 30 * 24 * 60 },
@@ -67,9 +71,12 @@ export const SEED_SOURCES: { key: string; connector: string; enabled: boolean; s
   { key: "taiwan-culture", connector: "taiwan-culture", enabled: false, syncIntervalMinutes: 24 * 60 },
   { key: "toronto-festivals", connector: "toronto-festivals", enabled: false, syncIntervalMinutes: 7 * 24 * 60 },
   { key: "montreal-events", connector: "montreal-events", enabled: false, syncIntervalMinutes: 24 * 60 },
+  { key: "tokyo-big-sight", connector: "tokyo-big-sight", enabled: false, syncIntervalMinutes: 7 * 24 * 60 },
   // Key-based: stay disabled until the owner stores a key (and, for DATAtourisme, a flux id).
   { key: "datatourisme", connector: "datatourisme", enabled: false, syncIntervalMinutes: 24 * 60 },
   { key: "seatgeek", connector: "seatgeek", enabled: false, syncIntervalMinutes: 12 * 60 },
+  // Free key from data.seoul.go.kr (account needed): stays off until staff store it.
+  { key: "seoul-culture", connector: "seoul-culture", enabled: false, syncIntervalMinutes: 24 * 60 },
   // SerpApi free plan: 250 searches/month; connector enforces maxSearches per run and a monthly cap (config._usage).
   { key: "serpapi-google-events", connector: "serpapi-google-events", enabled: false, syncIntervalMinutes: 7 * 24 * 60 },
   { key: "football-data", connector: "football-data", enabled: false, syncIntervalMinutes: 24 * 60 },

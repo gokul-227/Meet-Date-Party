@@ -187,16 +187,18 @@ async function searchAll(ctx: Ctx) {
         const ids = await trgmIds({ table: "City", col: "asciiName" }, query, limit, Prisma.sql`TRUE`);
         const rows = await db.city.findMany({
           where: { id: { in: ids } },
-          select: { id: true, slug: true, name: true, countryCode: true, population: true, _count: {
-              select: {
-                events: { where: { status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: new Date() } } } },
-                venues: { where: { status: "ACTIVE" } },
-              },
-            } },
+          select: { id: true, slug: true, name: true, countryCode: true, population: true },
         });
+        // Counted for the found cities only: a relation `_count` would group every event and venue in the database.
+        const [ev, ve] = await Promise.all([
+          db.event.groupBy({ by: ["cityId"], where: { cityId: { in: ids }, status: "PUBLISHED", visibility: "PUBLIC", schedule: { effectiveEnd: { gt: new Date() } } }, _count: { _all: true } }),
+          db.venue.groupBy({ by: ["cityId"], where: { cityId: { in: ids }, status: "ACTIVE" }, _count: { _all: true } }),
+        ]);
+        const events = new Map(ev.map((x) => [x.cityId, x._count._all]));
+        const venues = new Map(ve.map((x) => [x.cityId, x._count._all]));
         results.cities = inOrder(ids, rows)
           .sort((a, b) => b.population - a.population)
-          .map(({ _count, ...c }) => ({ id: c.id, slug: c.slug, name: c.name, countryCode: c.countryCode, eventCount: _count.events, venueCount: _count.venues, href: `/cities/${c.slug}` }));
+          .map((c) => ({ id: c.id, slug: c.slug, name: c.name, countryCode: c.countryCode, eventCount: events.get(c.id) ?? 0, venueCount: venues.get(c.id) ?? 0, href: `/cities/${c.slug}` }));
       } else if (t === "people") {
         results.people = ctx.user && (await peopleReadAllowed(ctx.user.id)) ? await searchPeople(ctx.user, query, limit, blocked) : [];
       }

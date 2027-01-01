@@ -11,7 +11,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 
 type Story = { id: string; text: string; background: string; hasMedia: boolean; mime: string | null; expiresAt: string; createdAt: string; seen: boolean };
 type Group = { author: UserCard; stories: Story[]; unseen: number; isMe: boolean };
-const BACKGROUNDS = ["#1877f2", "#e4405f", "#9b51e0", "#0f0f17", "#16a34a", "#f59e0b"];
+const BACKGROUNDS = ["#e4004f", "#2563eb", "#9b51e0", "#0f0f17", "#16a34a", "#c2410c"];
 const DURATION = 5000;
 
 export function StoriesBar({ me }: { me: UserCard | { id: string; name: string; avatarId?: string | null } | null }) {
@@ -22,7 +22,7 @@ export function StoriesBar({ me }: { me: UserCard | { id: string; name: string; 
   const groups = data?.items ?? [];
   const mine = groups.find((g) => g.isMe);
   return (
-    <section className="soc-stories" aria-label="Stories">
+    <section className="soc-stories" id="stories" aria-label="Stories">
       <button type="button" className="soc-story-tile soc-story-new" onClick={() => setComposing(true)}>
         <span className="soc-story-plus" aria-hidden="true">
           <Plus size={22} />

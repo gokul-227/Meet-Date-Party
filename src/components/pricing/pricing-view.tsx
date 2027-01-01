@@ -1,4 +1,5 @@
 "use client";
+import { HeadArt } from "@/components/artwork/head-art";
 import { useState } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, Mail } from "lucide-react";
@@ -91,6 +92,7 @@ export function PricingView({ signedIn }: { signedIn: boolean }) {
           </button>
         </div>}
         </div>
+        <HeadArt name="party" priority />
       </header>
 
       <section aria-label="Plans" className="prc-grid">

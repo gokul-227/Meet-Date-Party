@@ -1,0 +1,69 @@
+{
+ "total_count": 274,
+ "results": [
+  {
+   "titulo": "Colorín colorado: Jugamos con colores",
+   "descripcion": "<p><strong>El sábado 2 de enero, a las 11:30 horas, los bebés (de 9 meses a 3 años) disfrutarán con el cuentacuentos 'Colorín colorado: Jugamos con colores' a cargo de Trastadas en nuestra Sala Infantil. </strong></p>\n<p><strong>Patricia de Trastadas</strong> nos transportará a un mundo lleno de amarillos saltarines, azules tranquilos y rojos traviesos para contar y cantar.</p>\n<p></p>\n<p><strong>Día: </strong> 2<br />\n<strong>Hora:</strong> 11:30<br />\n<strong>Lugar: </strong>Sala infantil<br />\n<strong>Edad: </strong>bebés<br />\n<strong>Inscripciones: </strong>a partir de las 9:00 h. del<strong> miércoles 23 de diciembre </strong>a través de la aplicación RPLA<strong>: </strong> <a href='https://servicios.jcyl.es/rpla/loginpublico.jsp' title='' >RPLA: inscripción a actividades</a>",
+   "tematica": "Cuentacuentos",
+   "categoria": "Libros y Lectura",
+   "fecha_inicio": "2027-01-02",
+   "fecha_fin": null,
+   "hora_inicio": "11:30 h.",
+   "hora_fin": null,
+   "precio": null,
+   "colectivo_destinatario": null,
+   "destinatarios": "Público infantil",
+   "imagen_evento": "",
+   "imagen_evento_ampliada": "",
+   "lugar_celebracion": "Biblioteca Pública de Soria",
+   "latitud": 41.76215711684424,
+   "longitud": -2.4744129180908203,
+   "id_localidad": 1179469197687,
+   "nombre_localidad": "Soria",
+   "codigo_provincia": 42,
+   "nombre_provincia": "Soria",
+   "calle": "C/ Nicolás Rabal, 25",
+   "cp": "42003",
+   "codigo_biblioteca": "BPSOR",
+   "evento_biblioteca": "SI",
+   "id_evento": 1285700634939,
+   "enlace_contenido": "https://bibliotecas.jcyl.es/web/jcyl/BibliotecaSoria/es/Plantilla100Detalle/1284347458759/Evento/1285700634939/Comunicacion",
+   "posicion": {
+    "lon": -2.4744129180908203,
+    "lat": 41.76215711684424
+   }
+  },
+  {
+   "titulo": "Cuentos fantabulosos",
+   "descripcion": "<p><strong>El sábado 2 de enero, a las 12:30 horas, los niños a partir de 4 años disfrutarán con estos 'Cuentos fantabulosos' a cargo de Trastadas en nuestra Sala Infantil. </strong></p>\n<p>Abre bien las orejas porque llegan los cuentos fantabulosos con duendes traviesos, personajes chiflados e historias del revés. &iquest;Preparado para reír con <strong>Patricia de Trastadas?</strong></p>\n<p><strong>Día: </strong> 2<br />\n<strong>Hora:</strong> 12:30<br />\n<strong>Lugar: </strong>Sala infantil<br />\n<strong>Edad: </strong>mayores de 4<br />\n<strong>Inscripciones: </strong>a partir de las 9:00 h. del<strong> miércoles 23 de diciembre </strong>a través de la aplicación RPLA<strong>: </strong> <a href='https://servicios.jcyl.es/rpla/loginpublico.jsp' title='' >RPLA: inscripción a actividades</a>",
+   "tematica": "Cuentacuentos",
+   "categoria": "Libros y Lectura",
+   "fecha_inicio": "2027-01-02",
+   "fecha_fin": null,
+   "hora_inicio": "12:30 h.",
+   "hora_fin": null,
+   "precio": null,
+   "colectivo_destinatario": null,
+   "destinatarios": "Público infantil",
+   "imagen_evento": "",
+   "imagen_evento_ampliada": "",
+   "lugar_celebracion": "Biblioteca Pública de Soria",
+   "latitud": 41.76215711684424,
+   "longitud": -2.4744129180908203,
+   "id_localidad": 1179469197687,
+   "nombre_localidad": "Soria",
+   "codigo_provincia": 42,
+   "nombre_provincia": "Soria",
+   "calle": "C/ Nicolás Rabal, 25",
+   "cp": "42003",
+   "codigo_biblioteca": "BPSOR",
+   "evento_biblioteca": "SI",
+   "id_evento": 1285700650416,
+   "enlace_contenido": "https://bibliotecas.jcyl.es/web/jcyl/BibliotecaSoria/es/Plantilla100Detalle/1284347458759/Evento/1285700650416/Comunicacion",
+   "posicion": {
+    "lon": -2.4744129180908203,
+    "lat": 41.76215711684424
+   }
+  }
+ ]
+}

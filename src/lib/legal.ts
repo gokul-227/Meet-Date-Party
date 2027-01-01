@@ -17,3 +17,6 @@ export const LEGAL_LINKS = [
   { href: "/contact", label: "Contact" },
   { href: "/impressum", label: LEGAL_NOTICE_TITLE },
 ] as const;
+
+/** Our public page on LinkedIn: in the footer and in the structured data. */
+export const LINKEDIN_URL = "https://www.linkedin.com/company/meet-date-party/";

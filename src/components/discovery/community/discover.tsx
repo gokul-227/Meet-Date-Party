@@ -1,4 +1,5 @@
 "use client";
+import { HeadArt } from "@/components/artwork/head-art";
 import { RemoteImg } from "@/components/remote-img";
 import { communityCover } from "@/lib/media/covers";
 import Link from "next/link";
@@ -94,6 +95,7 @@ export function Discover({ me }: { me: ModuleProps["me"] }) {
             Create community
           </Link>
         </div>
+        <HeadArt name="people" priority />
       </header>
       <form
         className="soc-row soc-search"

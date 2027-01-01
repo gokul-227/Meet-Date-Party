@@ -266,9 +266,13 @@ async function nightlifeGuide(ctx: Ctx) {
     }),
     db.venue.findMany({
       where: { cityId: city.id, status: "ACTIVE", category: { in: [...NIGHTLIFE_VENUE_CATEGORIES] }, ...(adult ? {} : { adultOnly: false }) },
-      select: { id: true, slug: true, name: true, category: true, address: true, imageUrl: true, ratingAvg: true, ratingCount: true, openingHours: true, _count: { select: { events: { where: { schedule: { effectiveEnd: { gt: new Date() } }, status: "PUBLISHED", visibility: "PUBLIC" } } } } },
+      select: { id: true, slug: true, name: true, category: true, address: true, imageUrl: true, ratingAvg: true, ratingCount: true, openingHours: true },
       orderBy: [{ ratingCount: "desc" }, { name: "asc" }],
       take: 24,
+    }).then(async (rows) => {
+      const n = await db.event.groupBy({ by: ["venueId"], where: { venueId: { in: rows.map((v) => v.id) }, schedule: { effectiveEnd: { gt: new Date() } }, status: "PUBLISHED", visibility: "PUBLIC" }, _count: { _all: true } });
+      const byVenue = new Map(n.map((x) => [x.venueId, x._count._all]));
+      return rows.map((v) => ({ ...v, _count: { events: byVenue.get(v.id) ?? 0 } }));
     }),
   ]);
   const lateConcertOrFestival = (e: (typeof rawEvents)[number]) => qualifiesForNightlife(e.category, e.startsAt, city.timezone, e.venue?.category);

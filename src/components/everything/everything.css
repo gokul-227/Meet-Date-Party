@@ -1,0 +1,67 @@
+/* "Explore everything" (/everything) and the first-steps card on Home. Tokens only. */
+.evr { display: grid; gap: var(--space-3); }
+.evr-note { margin: 0; color: var(--text-2); font-size: var(--fs-meta); }
+.evr-note a, .evr-empty a { color: var(--brand-text); font-weight: var(--fw-semibold); }
+.evr-jump { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.evr-jump a {
+  display: inline-flex; align-items: center; min-height: var(--control-h-sm); padding: 0 var(--space-3);
+  border-radius: var(--radius-pill); background: var(--surface-3); color: var(--text-1);
+  font-size: var(--fs-meta); font-weight: var(--fw-semibold); text-decoration: none;
+}
+.evr-jump a:hover { background: var(--surface-3-hover); }
+.evr-count:empty { display: none; }
+.evr-count { margin: 0; color: var(--text-2); font-size: var(--fs-meta); }
+.evr-group h2 { position: relative; margin: 0; font-size: var(--fs-h2); color: var(--text-1); }
+.evr-anchor { position: absolute; top: calc(-1 * (var(--topbar-h) + var(--space-5))); }
+.evr-intro { margin: 2px 0 var(--space-3); color: var(--text-2); font-size: var(--fs-meta); }
+.evr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.evr-item {
+  display: flex; align-items: flex-start; gap: var(--space-3); min-height: var(--tap-min); height: 100%;
+  padding: var(--space-3); border-radius: var(--radius-card); color: var(--text-1); text-decoration: none;
+  background: var(--surface-2);
+}
+.evr-item:hover { background: var(--surface-3); }
+.evr-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.evr-item__ico {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--brand-soft); color: var(--brand-text);
+}
+.evr-item__text { display: grid; gap: 2px; min-width: 0; }
+.evr-item__text strong { font-size: var(--fs-body); font-weight: var(--fw-semibold); }
+.evr-item__text > span { color: var(--text-2); font-size: var(--fs-meta); line-height: var(--lh-body); }
+.evr-item__tag {
+  justify-self: start; margin-top: 2px; padding: 1px 8px; border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--text-2); font-size: var(--fs-xs); font-weight: var(--fw-semibold);
+}
+.evr-empty h2 { margin: 0 0 var(--space-1); font-size: var(--fs-h3); }
+.evr-empty p { margin: 0 0 var(--space-3); color: var(--text-2); }
+
+/* First steps on Home */
+.fst { display: grid; gap: var(--space-2); }
+.fst__head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.fst__head h2 { margin: 0; font-size: var(--fs-h3); color: var(--text-1); }
+.fst__head p { margin: 2px 0 0; color: var(--text-2); font-size: var(--fs-meta); }
+.fst__head > div { flex: 1; min-width: 0; }
+.fst__close {
+  flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); margin: -8px -8px 0 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--text-2); cursor: pointer;
+}
+.fst__close:hover { background: var(--surface-hover); }
+.fst__close:focus-visible { outline: 2px solid var(--focus-ring); }
+.fst__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; counter-reset: fst; }
+.fst__step {
+  display: grid; gap: 2px; min-height: var(--tap-min); height: 100%; padding: var(--space-3); border-radius: var(--radius-card);
+  background: var(--surface-2); color: var(--text-1); text-decoration: none; counter-increment: fst;
+}
+.fst__step:hover { background: var(--surface-3); }
+.fst__step strong::before { content: counter(fst) ". "; color: var(--brand-text); }
+.fst__step span { color: var(--text-2); font-size: var(--fs-meta); }
+.fst__all { justify-self: start; color: var(--brand-text); font-weight: var(--fw-semibold); font-size: var(--fs-meta); }
+
+/* Group colours: soft tile + strong icon from the six category tokens (icon 3:1+, both themes). */
+.evr-group[data-tone="pink"] .evr-item__ico { background: var(--cat-pink-soft); color: var(--cat-pink-fg); }
+.evr-group[data-tone="orange"] .evr-item__ico { background: var(--cat-orange-soft); color: var(--cat-orange-fg); }
+.evr-group[data-tone="violet"] .evr-item__ico { background: var(--cat-violet-soft); color: var(--cat-violet-fg); }
+.evr-group[data-tone="blue"] .evr-item__ico { background: var(--cat-blue-soft); color: var(--cat-blue-fg); }
+.evr-group[data-tone="green"] .evr-item__ico { background: var(--cat-green-soft); color: var(--cat-green-fg); }
+.evr-group[data-tone="amber"] .evr-item__ico { background: var(--cat-amber-soft); color: var(--cat-amber-fg); }

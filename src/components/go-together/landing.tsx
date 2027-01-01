@@ -1,5 +1,6 @@
 // /go-together for visitors: what an outing is, and real events this week to go to. Outings themselves show only to
 // members (they involve people), so nothing here names a person or counts members.
+import { HeadArt } from "@/components/artwork/head-art";
 import Link from "next/link";
 import { ChevronDown, Handshake, ShieldCheck, UsersRound } from "lucide-react";
 import { PublicBar } from "@/components/public-bar";
@@ -58,6 +59,7 @@ export async function GoTogetherLanding() {
               <Link href="/ideas">outing ideas</Link> without an account.
             </p>
           </div>
+          <HeadArt name="plans" priority />
         </section>
 
         <ul className="pk-cols pk-cols--3">

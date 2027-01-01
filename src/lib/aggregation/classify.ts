@@ -14,8 +14,9 @@ export type Classification = { category: EventCategory; tags: string[]; isAdult:
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-// Adult content: explicit terms only (word-bounded so "Sussex", "Essex" or "sextet" never match).
-const ADULT = /\b(erotic\w*|erotique|erotico|erotica|eroottinen|fetish\w*|fetisch\w*|bdsm|kinky (party|night)|swinger\w*|libertin\w*|sex ?party|sexparty|strip ?club|striptease|stripper\w*|xxx|porn\w*|nsfw|adults? only|nur fur erwachsene|reserve aux adultes|solo adultos|playparty|play party)\b/;
+// Adult content: explicit terms only (word-bounded so "Sussex", "Essex" or "sextet" never match). "XXX" before
+// season/edition words is a Roman numeral (the 30th season), not adult content.
+const ADULT = /\b(erotic\w*|erotique|erotico|erotica|eroottinen|fetish\w*|fetisch\w*|bdsm|kinky (party|night)|swinger\w*|libertin\w*|sex ?party|sexparty|strip ?club|striptease|stripper\w*|xxx(?! (stagione|edizione|edicion|edicio|edition|season|saison|temporada|ausgabe|festival|rassegna|anniversar\w*|anniversaire|aniversario))|porn\w*|nsfw|adults? only|nur fur erwachsene|reserve aux adultes|solo adultos|playparty|play party)\b/;
 /** "18+" / K18 age limits (alcohol licences, gigs) are tagged but are not adult content. */
 const AGE18 = /(^|[\s(])(18\s?\+|k-?18|ab 18|des 18 ans|\+18)(?=$|[\s),.])/;
 const LGBTQ = /\b(lgbt\w*|lgtb\w*|lgbtiq\w*|queer\w*|pride|gay|lesbi\w*|bisexual\w*|trans(gender)?|drag ?(queen|king|show|brunch)|sateenkaari\w*|csd|christopher street day)\b/;

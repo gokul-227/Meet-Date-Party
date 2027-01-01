@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import {
   CalendarDays,
+  Check,
   ChevronRight,
   MapPin,
   Handshake,
@@ -65,9 +66,24 @@ export default function Landing({
       <main id="main-content">
         <div className="pub-top">
           <section className="pub-hero" aria-label="Welcome to Meet-Date-Party">
-            <span className="pub-hero__kicker">Meet-Date-Party · 18+</span>
-            <h1>Make plans in your city</h1>
-            <p>Find an event, join a group or meet someone to go with. Dating is optional.</p>
+            <div className="pub-hero__banner">
+              <div className="pub-hero__copy">
+                <span className="pub-hero__kicker">Meet-Date-Party · 18+</span>
+                <h1>Make plans in your city</h1>
+                <p>Find an event, join a group or meet someone to go with. Dating is optional.</p>
+                <a className="pub-hero__cta" href="#join">Join free</a>
+                <ul className="pub-hero__facts" aria-label="Good to know">
+                  <li><Check size={14} aria-hidden /> Free to join</li>
+                  <li><Check size={14} aria-hidden /> No password: we e-mail you a code</li>
+                  <li><Check size={14} aria-hidden /> Report and block on every profile</li>
+                </ul>
+              </div>
+              <figure className="pub-hero__shot">
+                {/* eslint-disable-next-line @next/next/no-img-element -- 4 KB static SVG drawing */}
+                <img src="/art/hero-home.svg" width={440} height={340} alt="Example: an event card with a date, an I'm going button and people who want company" fetchPriority="high" />
+                <figcaption>Example</figcaption>
+              </figure>
+            </div>
             <nav className="pub-quick-grid" aria-label="Ways to meet people">
               {plans.map(([Icon, href, label, detail]) => (
                 <Link className="pub-quick-card" href={href} key={href}>
@@ -79,7 +95,6 @@ export default function Landing({
               ))}
             </nav>
             <div className="pub-more">
-              <a className="pub-hero__join" href="#join">Join free</a>
               <Link href="/nightlife">Nightlife</Link>
               <Link href="/discover">Discover all</Link>
             </div>

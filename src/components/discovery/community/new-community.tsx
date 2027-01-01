@@ -1,4 +1,5 @@
 "use client";
+import { celebrateAfterNavigation } from "@/lib/celebrate";
 import { useState } from "react";
 import { Globe2, LockKeyhole, MapPin } from "lucide-react";
 import { communityCoverCategory } from "@/lib/media/covers";
@@ -27,7 +28,10 @@ export function NewCommunity({ me }: { me: ModuleProps["me"] }) {
       ...rest,
       citySlug: local && city ? city.slug : null,
     });
-    if (r) window.location.href = `/communities/${r.slug}`;
+    if (r) {
+      celebrateAfterNavigation();
+      window.location.href = `/communities/${r.slug}`;
+    }
   }
   const place = f.local && city ? city.name : "Everywhere";
   return (

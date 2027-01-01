@@ -68,7 +68,7 @@ export function AccountSection() {
             <Button onClick={() => setOpen(false)} disabled={busy}>
               Keep my account
             </Button>
-            <Button variant="primary" className="ui-btn--danger acc-danger-btn" loading={busy} disabled={typed !== "DELETE"} onClick={confirmDelete}>
+            <Button variant="primary" className="ui-btn--danger acc-danger-btn" icon={<Trash2 size={18} />} loading={busy} disabled={typed !== "DELETE"} onClick={confirmDelete}>
               Delete account
             </Button>
           </>

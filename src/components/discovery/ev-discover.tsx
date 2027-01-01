@@ -1,4 +1,5 @@
 "use client";
+import { HeadArt } from "@/components/artwork/head-art";
 import { Modal } from "@/components/ui/modal";
 // /events: city listing. City header, sticky control bar (feed tabs + filter pills with counts), result count,
 // popular rail, day-grouped rows with "Load more" (layout per UI_UX_REFERENCE_LIBRARY_B S1-S3, original design).
@@ -131,6 +132,9 @@ export function EventsDiscover({ me }: ModuleProps) {
   };
   const set = (patch: Partial<F>) => setF((x) => ({ ...x, ...patch }));
   const tab = f.sort === "popularity" ? "popular" : f.sort === "distance" ? "near" : f.free ? "free" : "all";
+  const cityPicker = useRef<HTMLSpanElement>(null);
+  // "Near centre" needs a city: without one the tab opens the city picker instead of sitting there disabled.
+  const chooseCityFirst = () => cityPicker.current?.querySelector<HTMLButtonElement>("button")?.click();
   const selectTab = (t: string) => set({ sort: t === "popular" ? "popularity" : t === "near" ? "distance" : "date", free: t === "free" });
   const reset = () => setF({ q: "", preset: "upcoming", category: [], genre: [], free: false, priceMax: "", sort: "date", radiusKm: "", from: "", to: "" });
   const dateLabel = PRESETS.find(([k]) => k === f.preset)?.[1] ?? "Date";
@@ -162,8 +166,13 @@ export function EventsDiscover({ me }: ModuleProps) {
               </Link>
             </>
           )}
-          {!city && <CitySelector />}
+          {!city && (
+            <span ref={cityPicker} className="ev-citypick">
+              <CitySelector />
+            </span>
+          )}
         </nav>
+        <HeadArt name="events" priority />
       </header>
       <div className="ev-columns">
       <div className="ev-main-col">
@@ -171,7 +180,7 @@ export function EventsDiscover({ me }: ModuleProps) {
       <div className="ev-bar" role="toolbar" aria-label="Listing controls">
         <div className="ev-tabs" role="tablist" aria-label="Feeds">
           {TABS.map(([k, l]) => (
-            <button key={k} role="tab" aria-selected={tab === k} disabled={k === "near" && !city} title={k === "near" && !city ? "Choose a city first" : undefined} onClick={() => selectTab(k)}>
+            <button key={k} role="tab" aria-selected={tab === k} aria-haspopup={k === "near" && !city ? "dialog" : undefined} title={k === "near" && !city ? "Choose a city to sort by distance" : undefined} onClick={() => (k === "near" && !city ? chooseCityFirst() : selectTab(k))}>
               {l}
             </button>
           ))}

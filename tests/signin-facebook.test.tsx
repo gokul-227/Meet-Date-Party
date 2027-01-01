@@ -38,7 +38,7 @@ it("keeps one set of sign-in styles: the old competing layers are gone", () => {
   expect(css).not.toMatch(/\.acc-auth(:has\([^)]*\))?\s+\.acc-auth__/);
   expect(css).not.toContain(".acc-entry");
   const acc = readFileSync("src/components/account/account.css", "utf8");
-  expect(acc).toMatch(/\.acc-auth__create \{[^}]*background: var\(--green-cta-solid\)/);
+  expect(acc).toMatch(/\.acc-auth__create \{[^}]*background: var\(--brand-gradient-strong\)/);
   expect(acc).toMatch(/grid-template-columns: minmax\(0, 1fr\) 396px/);
 });
 

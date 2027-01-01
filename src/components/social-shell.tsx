@@ -1,6 +1,7 @@
 "use client";
 // App shell (see docs/design/REDESIGN.md): fixed 56px top bar, left shortcut sidebar, centre column, right rail,
 // and a bottom tab bar on phones. Layout patterns only; brand colours and icons are our own.
+import { consumePendingCelebration } from "@/lib/celebrate";
 import { FooterUpdates } from "@/components/footer-updates";
 import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import { SearchBox } from "./ui/search-box";
@@ -38,6 +39,7 @@ import {
   CircleHelp,
   type LucideIcon,
   UserPlus,
+  LayoutGrid,
 } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { api } from "@/lib/client";
@@ -117,6 +119,8 @@ export type SocialShellProps = {
 };
 
 type Dest = { label: string; href: string; icon: LucideIcon; match?: string };
+// Names shown under the phone tab icons, where a tab is about 65 px wide; the full name stays the accessible name.
+const SHORT_LABEL: Record<string, string> = { Communities: "Groups", Notifications: "Alerts" };
 /** Centre tabs in the top bar (flows.md section 4): Home is "what's on" (places, nightlife and cities live under it),
  *  Events holds plans and going together, Inbox holds messages, group chats and notifications. */
 const TABS: Dest[] = [
@@ -127,6 +131,7 @@ const TABS: Dest[] = [
   { label: "Inbox", href: "/messages", icon: Inbox, match: "/messages|/chats|/notifications|/creator/messages" },
 ];
 const MORE: Dest[] = [
+  { label: "Explore everything", href: "/everything", icon: LayoutGrid },
   { label: "What's on", href: "/discover", icon: Compass },
   { label: "Go together", href: "/go-together", icon: Handshake },
   { label: "Nightlife", href: "/nightlife", icon: Music2 },
@@ -211,6 +216,10 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
   }, [searchOpen]);
+  // A job that finished on the previous page (e.g. a new community) gets its burst here, once.
+  useEffect(() => {
+    consumePendingCelebration();
+  }, []);
   useEffect(() => {
     document.body.classList.toggle("mdp-noscroll", drawer);
     return () => document.body.classList.remove("mdp-noscroll");
@@ -529,7 +538,8 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
       </div>
       <nav className="mdp-bottom-nav mobile-nav" aria-label="Mobile navigation">
         {[
-          TABS[0],
+          // Visitors have a Discover tab of their own here, so Home does not light up with it.
+          user || authPending ? TABS[0] : { ...TABS[0], match: "/home|/feed" },
           TABS[1],
           TABS[2],
           TABS[3],
@@ -551,7 +561,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
             >
               <Icon size={24} strokeWidth={on ? 2.4 : 2} />
               <Badge n={c} />
-              <span aria-hidden="true">{d.label}</span>
+              <span aria-hidden="true">{SHORT_LABEL[d.label] ?? d.label}</span>
             </Link>
           );
         })}

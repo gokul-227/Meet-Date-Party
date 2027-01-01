@@ -26,18 +26,40 @@
 .pub-hero__kicker { font-weight: 700; color: var(--brand-text); }
 .pub-hero h1 { margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -.02em; }
 .pub-hero p { color: var(--text-secondary); }
+/* Hero banner: white text on --hero-gradient (every stop 4.5:1 or more), the example picture on the right. */
+.pub-hero__banner {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46%); align-items: center; gap: 12px;
+  padding: 28px 24px 24px 28px; border-radius: var(--radius-xl); color: #fff; overflow: hidden; position: relative;
+  background: radial-gradient(50% 80% at 85% 20%, rgb(255 255 255 / .16), transparent 70%), var(--hero-gradient);
+  box-shadow: 0 14px 34px rgb(228 0 79 / .25);
+}
+.pub-hero__copy { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.pub-hero__banner .pub-hero__kicker { color: #fff; opacity: 1; font-size: 13px; letter-spacing: .02em; padding: 3px 10px; border-radius: var(--radius-pill); background: rgb(0 0 0 / .18); }
+.pub-hero__banner h1 { font-size: clamp(28px, 3.2vw, 40px); color: #fff; }
+.pub-hero__banner p { color: #fff; font-size: 16px; max-width: 34ch; }
+.pub-hero__cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: var(--radius-sm); background: #fff; color: var(--pink-700); font-weight: 700; box-shadow: 0 4px 12px rgb(0 0 0 / .18); }
+.pub-hero__cta:hover { background: var(--pink-50); }
+.pub-hero__banner :focus-visible { outline-color: #fff; }
+.pub-hero__facts { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.pub-hero__facts li { display: flex; align-items: center; gap: 6px; }
+.pub-hero__facts svg { flex: none; padding: 2px; border-radius: 50%; background: rgb(255 255 255 / .22); box-sizing: content-box; }
+.pub-hero__shot { position: relative; margin: 0; min-width: 0; }
+.pub-hero__shot img { display: block; width: 100%; height: auto; }
+.pub-hero__shot figcaption { position: absolute; top: 4px; right: 4px; padding: 2px 8px; border-radius: var(--radius-pill); background: rgb(0 0 0 / .45); color: #fff; font-size: 12px; font-weight: 700; }
+@media (max-width: 600px) {
+  .pub-hero__banner { grid-template-columns: minmax(0, 1fr); padding: 22px 18px; }
+  .pub-hero__shot { max-width: 270px; justify-self: center; margin-top: 4px; }
+}
 .pub-more { display: flex; gap: 16px; }
 .pub-more a, .pub-faq a { color: var(--brand-text); font-weight: 600; }
 .pub-more a, .pub-faq summary { display: flex; align-items: center; min-height: 44px; }
-.pub-faq summary { display: list-item; padding: 12px 0; cursor: pointer; font-weight: 600; }
+.pub-faq summary { display: flex; justify-content: space-between; padding: 12px 0; cursor: pointer; font-weight: 600; }
 .pub-faq details + details { border-top: 1px solid var(--divider); }
 .pub-faq details p { padding-bottom: 12px; }
-.pub-more .pub-hero__join { display: none; }
 .pub-cat-tile { display: flex; align-items: center; gap: 8px; padding: 12px; background: var(--bg-app); border-radius: var(--radius-sm); }
 .pub-cat-tile svg { flex: none; color: var(--brand-text); }
 .pub-cat-tile:hover, .pub-quick-card:hover { background: var(--brand-tint); }
 @media (max-width: 900px) {
-  .pub-more .pub-hero__join { display: flex; background: var(--brand); color: var(--on-brand); border-radius: var(--radius-sm); padding: 0 12px; }
   #join { scroll-margin-top: 64px; }
 }
 .pub-top { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; }

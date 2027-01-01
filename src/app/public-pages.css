@@ -258,6 +258,10 @@ html:has(.pub-bar) {
 }
 .legal-page article { border-radius: var(--radius-card); }
 .legal-page article > h1 { padding: 18px 20px; margin: -20px -20px 18px; border-radius: 8px 8px 0 0; color: var(--text-1); background: var(--surface); }
+/* Title head: party tint + small drawing (artwork.css); reading text below stays on plain white. */
+:root:root .legal-page article > .legal-head { margin: -20px -20px 18px; padding: 18px 20px; border-radius: var(--radius-card) var(--radius-card) 0 0; border-width: 0 0 1px; box-shadow: none; grid-template-columns: minmax(0, 1fr) 150px; }
+.legal-page article > .legal-head h1 { margin: 0; }
+@media (max-width: 760px) { :root:root .legal-page article > .legal-head { grid-template-columns: minmax(0, 1fr) 80px; padding: 14px 16px; } }
 .legal-index { border-radius: var(--radius-card); }
 .legal-index a { transition: background .16s ease, color .16s ease; }
 .legal-index a:hover { background: var(--brand-soft); color: var(--brand); }
@@ -771,6 +775,10 @@ html:has(.pub-bar) {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
+/* The language wrapper of the French, German and Spanish guides: its parts keep the spacing of the column. */
+.ttd-local {
+  display: contents;
+}
 .ttd-head,
 .ttd-archive,
 .ttd-directory,
@@ -983,7 +991,7 @@ html:has(.pub-bar) {
   }
   /* Text outside the cards keeps a 12 px margin from the screen edge. */
   .ttd-main :is(.ttd-crumbs, .ttd-pills, .ttd-count, .ttd-more),
-  .ttd-main > .ttd-section > h2 {
+  .ttd-main .ttd-section > h2 {
     padding-inline: 12px;
   }
 }
@@ -1521,3 +1529,6 @@ body .gate-bar.gate-bar--invite {
   font-size: var(--fs-body, 15px);
   font-weight: 600;
 }
+
+/* 404: a map drawing says "this way is lost" before the words do. */
+.recovery-art { display: block; width: min(100%, 280px); height: auto; margin: 0 0 14px; border-radius: var(--radius-lg); box-shadow: 0 10px 24px rgb(228 0 79 / 0.16); transform: rotate(-1.5deg); }

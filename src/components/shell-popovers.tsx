@@ -188,6 +188,13 @@ export function MenuPopover({ isCreator }: { isCreator: boolean }) {
             <h2 className="mdp-pop__title">Menu</h2>
             <CitySelector />
           </div>
+          <Link className="mdp-pop__everything" href="/everything">
+            <LayoutGrid size={18} aria-hidden="true" />
+            <span>
+              <strong>Explore everything</strong>
+              <small>Every feature in one place, with a short note on what it does</small>
+            </span>
+          </Link>
           <div className="mdp-pop__grid">
             <div className="mdp-pop__card">
               {MENU_GROUPS.map((g) => (

@@ -1,5 +1,6 @@
 // /ideas: hub of the free "date and outing ideas" tool. Lists the cities with enough real listings and the evergreen
 // catalogue. Thresholds and matching: src/lib/ideas.ts.
+import { HeadArt } from "@/components/artwork/head-art";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarCheck, Filter, MapPin, UsersRound } from "lucide-react";
@@ -59,6 +60,7 @@ export default async function IdeasHub() {
             </div>
           ) : null}
         </div>
+        <HeadArt name="ideas" priority />
       </section>
 
       <section className="pk-section" id="cities" aria-labelledby="ideas-cities">
