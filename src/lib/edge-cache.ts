@@ -46,7 +46,8 @@ export type CacheInput = {
 
 /** API answers, images and files set their own Cache-Control (e.g. /covers is immutable); the proxy leaves them be. */
 function isAssetPath(pathname: string): boolean {
-  return /^\/(api|covers|og|_next|indexnow-key|sitemaps)(\/|$)/.test(pathname) || /\.[a-z0-9]+$/i.test(pathname);
+  // embed: the city widget sets its own cache and frame policy (app/embed/[city]/route.ts).
+  return /^\/(api|covers|og|_next|indexnow-key|sitemaps|embed)(\/|$)/.test(pathname) || /\.[a-z0-9]+$/i.test(pathname);
 }
 
 /**

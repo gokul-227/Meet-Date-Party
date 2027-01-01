@@ -224,3 +224,11 @@
   .pk-foot { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
   body:has(.gate-bar) .pk-foot { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
 }
+
+/* /go-together: safety rules and open outings (components/go-together/landing.tsx). */
+.gt-rules { display: grid; gap: 8px; margin: 8px 0 12px; padding: 0; list-style: none; }
+.gt-rules li { display: flex; align-items: flex-start; gap: 8px; color: var(--text-1); }
+.gt-rules svg { flex: none; margin-top: 3px; color: var(--success, var(--brand-text)); }
+.pk-card p svg { vertical-align: -2px; margin-right: 4px; }
+.pk-card__title a { color: var(--text-1); text-decoration: none; }
+.pk-card__title a:hover { text-decoration: underline; }

@@ -65,6 +65,9 @@ const loadSource = cache(async (key: string | null) =>
           license: true,
           licenseUrl: true,
           attribution: true,
+          // Whether the listing may be copied into search results (lib/reuse.ts).
+          commercialUse: true,
+          ownerId: true,
         },
       })
     : null,

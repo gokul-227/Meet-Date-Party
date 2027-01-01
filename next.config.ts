@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
-import { sharedPagePolicy } from "./src/lib/csp";
+import { EMBED_POLICY, sharedPagePolicy } from "./src/lib/csp";
 // Sentry release = git SHA: GIT_SHA (Dockerfile build arg, exported as ENV in the build stage), else Render's
 // RENDER_GIT_COMMIT. Inlined for the browser SDK as NEXT_PUBLIC_SENTRY_RELEASE; server/edge/dating/workers read it too.
 const release = process.env.GIT_SHA || process.env.RENDER_GIT_COMMIT || process.env.SOURCE_COMMIT || "";
@@ -63,6 +63,17 @@ const config: NextConfig = {
             // default for everything the proxy leaves alone.
             value: sharedPagePolicy(process.env.NODE_ENV !== "production"),
           },
+        ],
+      },
+      {
+        // The "This week in <city>" widget (app/embed/[city]/route.ts) is made to be framed by other websites. Its
+        // policy replaces the one above for this path only (the last matching rule wins): frame-ancestors * makes
+        // browsers ignore X-Frame-Options, which is set to the same meaning for clarity.
+        source: "/embed/:city",
+        headers: [
+          { key: "Content-Security-Policy", value: EMBED_POLICY },
+          { key: "X-Frame-Options", value: "ALLOWALL" },
+          { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
       {

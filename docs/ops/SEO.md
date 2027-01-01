@@ -59,6 +59,24 @@ Only submit URLs that actually changed; resubmitting unchanged URLs repeatedly c
 - JSON-LD is the only structured data. Do not add microdata (`itemScope`/`itemProp`) to the event or venue
   components: Google merged it into a second, incomplete Event item.
 - Remaining non-critical warnings: `organizer` and `performer` (optional; we do not invent them).
+- The `Event` node is emitted only for a real, public, physical event (`eligibleEvent`) whose licence allows the copy
+  (`reuseAllowed` in `src/lib/reuse.ts`): created on the site, from a member's own connected calendar, or from a
+  source staff marked `commercialUse = ALLOWED` in /admin/sources. UNVERIFIED and RESTRICTED sources (for example
+  Ticketmaster until its terms are read) keep their page, breadcrumb and credit line, but no `Event` rich result.
+
+## Public feeds outside our pages
+
+Same licence rule (`src/lib/reuse.ts`), physical public events only, long-running listings left out, credit line in
+every entry. Both are `noindex` and cached (1 h browser, 6 h Cloudflare, ETag with 304), plus 30 min in memory.
+
+- City calendars: `/calendar/<city>.ics` and `/calendar/<city>/<topic>.ics` (topics from `src/lib/things-to-do.ts`),
+  next 60 days, at most 250 events (`src/lib/city-feed.ts`, `src/app/calendar/[...parts]/route.ts`). Share-alike
+  sources (ODbL, CC BY-SA) are left out: a calendar file is a copy of the data (licence matrix rule 2). City pages
+  link to it as webcal://, Google Calendar and a plain download (`src/components/city-feeds`).
+- Widget: `/embed/<city>` is a small HTML page for an iframe: next 7 days, at most 8 events, no script, no cookie,
+  no outside requests, links open our pages in a new tab. It is the only path any site may frame
+  (`next.config.ts` rule `/embed/:city`, `EMBED_POLICY` in `src/lib/csp.ts`; the proxy leaves it alone via
+  `src/lib/edge-cache.ts`). City pages have a copy-the-code box.
 
 ## Page rules (src/lib/seo.ts)
 
