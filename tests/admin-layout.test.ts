@@ -75,3 +75,16 @@ it("tailors first steps to staff access", () => {
   expect(render(["dashboard.read"])).not.toContain("Start in the moderation queue");
   expect(render(["dashboard.read", "reports.read"])).toContain("Start in the moderation queue");
 });
+
+it("offers only searchable records and queue shortcuts the staff member can open", () => {
+  const render = (permissions: string[]) => renderToStaticMarkup(element(AdminConsole, {
+    route: "/admin", staff: { id: "staff", name: "", avatarId: null, tier: null, permissions },
+  }));
+  const limited = render(["dashboard.read"]);
+  expect(limited).not.toContain("Search admin");
+  expect(limited).toContain("Choose Explore everything to find a screen by name.");
+  expect(limited.split("</header>")[0]).not.toContain('href="/admin/queue"');
+  expect(render(["users.read"])).toContain('aria-label="Search admin: People"');
+  expect(render(["content.read"])).toContain('aria-label="Search admin: Posts, Events, Venues"');
+  expect(render(["reports.read"])).toContain('href="/admin/queue"');
+});

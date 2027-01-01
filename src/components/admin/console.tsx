@@ -277,6 +277,13 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
   const showContextRail = mod === "" || SIDE_MODULES.has(mod);
   const [badges, setBadges] = useState<Partial<Badges>>({});
   const [panel, setPanel] = useState<"More" | "Search" | "Account" | null>(null);
+  const searchable = ([
+    ["users", "People", AdminUsers],
+    ["posts", "Posts", AdminPosts],
+    ["events", "Events", AdminEvents],
+    ["venues", "Venues", AdminVenues],
+  ] as const).filter(([slug]) => canOpen(staff.permissions, slug));
+  const searchLabel = searchable.map(([, label]) => label).join(", ");
   const [scope, setScope] = useState("all");
   const [query, setQuery] = useState("");
   useEffect(() => {
@@ -325,10 +332,10 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
           <Link className="adm-brand" href="/admin">
             <BrandLogo /> Admin
           </Link>
-          <button className="adm-round adm-find" aria-label="Search admin: people, posts, events and venues" onClick={() => setPanel("Search")}>
+          {searchable.length > 0 && <button className="adm-round adm-find" aria-label={`Search admin: ${searchLabel}`} onClick={() => setPanel("Search")}>
             <Search size={20} />
             <span>Search admin</span>
-          </button>
+          </button>}
         </div>
         <nav className="adm-tabs" aria-label="Shortcuts">
           {tabs.map((s) => (
@@ -346,7 +353,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
           <span className="adm-theme-btn">
             <ThemeToggle />
           </span>
-          <Link
+          {canOpen(staff.permissions, "queue") && <Link
             className="adm-round"
             href="/admin/queue"
             title="Open social and legacy reports"
@@ -354,7 +361,7 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
           >
             <Bell size={20} />
             {badges.openReports != null && badges.openReports > 0 && <b className="adm-count">{badges.openReports}</b>}
-          </Link>
+          </Link>}
           <button className="adm-round" onClick={() => setPanel("Account")} aria-label="Staff account">
             <Avatar user={staff} />
           </button>
@@ -424,9 +431,11 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
                 <input
                   data-autofocus=""
                   name="q"
+                  pattern=".*\S.*"
+                  title="Enter a search term with at least one non-space character."
                   maxLength={100}
-                  aria-label="People, posts, events and venues"
-                  placeholder="People, posts, events and venues"
+                  aria-label={searchLabel}
+                  placeholder={searchLabel}
                   type="search"
                   defaultValue={query}
                   required
@@ -437,30 +446,17 @@ export default function AdminConsole({ route, staff }: { route: string; staff: S
               </form>
               {query && (
                 <div key={query}>
-                  <Filter
+                  {searchable.length > 1 && <Filter
                     label="Show results"
                     value={scope}
                     onChange={setScope}
-                    options={[
-                      ["all", "All"],
-                      ["users", "People"],
-                      ["posts", "Posts"],
-                      ["events", "Events"],
-                      ["venues", "Venues"],
-                    ]}
-                  />
-                  <div hidden={scope !== "all" && scope !== "users"}>
-                    <AdminUsers query={query} />
-                  </div>
-                  <div hidden={scope !== "all" && scope !== "posts"}>
-                    <AdminPosts query={query} />
-                  </div>
-                  <div hidden={scope !== "all" && scope !== "events"}>
-                    <AdminEvents query={query} />
-                  </div>
-                  <div hidden={scope !== "all" && scope !== "venues"}>
-                    <AdminVenues query={query} />
-                  </div>
+                    options={[["all", "All"], ...searchable.map(([slug, label]) => [slug, label] as const)]}
+                  />}
+                  {searchable.map(([slug, , Results]) => (
+                    <div key={slug} hidden={scope !== "all" && scope !== slug}>
+                      <Results query={query} />
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -532,7 +528,7 @@ function FirstSteps({ staff, explore }: { staff: StaffMember; explore: () => voi
         {canOpen(staff.permissions, "queue")
           ? "Start in the moderation queue. Open a report and review the evidence before taking action."
           : "Start with the overview. Choose a section to see the work available to your role."}
-        {" "}Use More to find any screen by name.
+        {" "}Choose Explore everything to find a screen by name.
       </p>
       <div className="adm-actions">
         <Button onClick={explore}>Explore everything</Button>
