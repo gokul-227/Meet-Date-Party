@@ -131,7 +131,7 @@ services:
 
   backup:
     <<: *caps
-    image: mdp-backup:${MDP_BACKUP_TAG:-1}
+    image: mdp-backup:${MDP_BACKUP_TAG:-2}
     env_file: [/opt/mdp/backup.env]
     environment:
       PGHOST: db
