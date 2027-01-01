@@ -17,6 +17,7 @@ import { THEME_SCRIPT } from "@/components/ui/theme-script";
 import { SiteBanner } from "@/components/site-banner";
 import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 import { ToastProvider } from "@/components/ui/toast";
+import { FocusClear } from "@/components/ui/focus-clear";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "Meet-Date-Party: events, nightlife and people to go out with", template: `%s | ${SITE_NAME}` },
@@ -45,6 +46,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <SiteBanner />
+        <FocusClear />
         {/* App-wide in-app confirm dialog (useConfirm) and toasts (useToast); see docs/design/INTERACTION_PATTERNS.md. */}
         <ToastProvider>
           <ConfirmProvider>{children}</ConfirmProvider>

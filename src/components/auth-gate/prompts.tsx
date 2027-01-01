@@ -1,6 +1,7 @@
 "use client";
 // Soft sign-up prompts for signed-out visitors. Never block content:
-//  - a join bar (sticky above the tab bar on phones, a slim banner under the top bar on desktop), dismissible 24 h;
+//  - a join bar (a slim banner under the top bar on desktop; left out on phones, where the top bar shows Join free),
+//    dismissible 24 h;
 //  (The "Enjoying the tour?" slide-in card was removed by owner decision; action-triggered prompts stay.)
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -23,6 +24,7 @@ export function SignupPrompts({ onSignup }: { onSignup: () => void }) {
   const pathname = usePathname() ?? "/";
   const [bar, setBar] = useState(true);
   const counted = useRef(false);
+  const barRef = useRef<HTMLElement>(null);
   const [inviter, setInviter] = useState<string | null>(null);
 
   // Arrived through a member's link (?ref=): say who invited them and what that member will see.
@@ -46,7 +48,8 @@ export function SignupPrompts({ onSignup }: { onSignup: () => void }) {
     const showBar = !dismissedRecently(BAR_DISMISS_KEY, local());
     const t = setTimeout(() => {
       if (!showBar) setBar(false);
-      else if (!counted.current) {
+      // Counted only where it is on screen (phones leave it out, see .gate-bar in public-pages.css).
+      else if (!counted.current && barRef.current?.getClientRects().length) {
         counted.current = true;
         trackGate("prompt_shown", "prompt", { method: "bar" });
       }
@@ -91,7 +94,7 @@ export function SignupPrompts({ onSignup }: { onSignup: () => void }) {
   return (
     <>
       {bar && (
-        <aside className="gate-bar" aria-label="Join free">
+        <aside className="gate-bar" aria-label="Join free" ref={barRef}>
           <span className="gate-bar__text">
             <Sparkles size={16} aria-hidden="true" />
             <span>

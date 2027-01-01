@@ -1179,20 +1179,11 @@ html[data-join-bar="off"] .gate-bar:not(.gate-bar--invite) { display: none; }
 .gate-x:hover {
   background: var(--surface-3);
 }
+/* F092: phones and tablets show one main action. The top bar's "Join free" is always on screen there, so the join
+   bar would only repeat it and cover the page above the tab bar; it is left out (the invite banner below stays). */
 @media (max-width: 900px) {
-  .gate-bar {
-    position: fixed;
-    top: auto;
-    left: 0;
-    right: 0;
-    bottom: var(--mdp-bottom-bar-h, 0px);
-    z-index: 45;
-    justify-content: space-between;
-    padding: 8px 8px 8px 16px;
-    background: var(--surface-raised);
-
-    border-bottom: 0;
-    box-shadow: var(--shadow-bar);
+  .gate-bar:not(.gate-bar--invite) {
+    display: none;
   }
   .gate-bar__more {
     display: none;
@@ -1201,8 +1192,10 @@ html[data-join-bar="off"] .gate-bar:not(.gate-bar--invite) { display: none; }
     width: 44px;
     height: 44px;
   }
-  body:has(.gate-bar) .mdp-main {
-    padding-bottom: calc(72px + var(--mdp-bottom-bar-h, 0px));
+  /* Keyboard focus never lands under the fixed top bar or the bottom tab bar. */
+  html {
+    scroll-padding-top: calc(var(--topbar-h, 56px) + 16px);
+    scroll-padding-bottom: calc(var(--mdp-bottom-bar-h, 0px) + 16px);
   }
 }
 /* Event pages on phones already have their own sticky RSVP bar: keep only that one. */
