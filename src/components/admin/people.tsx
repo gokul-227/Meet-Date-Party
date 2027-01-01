@@ -3,6 +3,7 @@
 // Emails arrive masked from the API; "Show" calls the audited reveal endpoint. Buttons are hidden by permission,
 // and every action is re-checked server-side (src/lib/admin/permissions.ts).
 import { useState } from "react";
+import Link from "next/link";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui";
 import { adminPost, download, Drawer, Failure, Head, Kpi, ListBody, Loading, Masked, Monogram, Search, Select, Status, Table, Toolbar, useAdmin, useConfirm, useList, usePerms, when, money, actionWords } from "./kit";
@@ -206,7 +207,12 @@ export function AdminStaff() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section>
-      <Head title="Staff & roles" sub={`Staff tiers: Support < Moderator < Admin < Owner. Only owners grant or change staff access.${perms.tier ? ` Your role is ${TIERS.find(([t]) => t === perms.tier)?.[1].split(" (")[0] ?? perms.tier}.` : ""}`} />
+      <Head title="Staff and roles" sub={`Staff tiers: Support < Moderator < Admin < Owner. Only owners grant or change staff access.${perms.tier ? ` Your role is ${TIERS.find(([t]) => t === perms.tier)?.[1].split(" (")[0] ?? perms.tier}.` : ""}`} />
+      <p className="adm-note">
+        {perms.can("staff.manage")
+          ? <>To add staff, find the person in <Link className="adm-link" href="/admin/users">People</Link>, choose View, then pick a staff tier under Change role. To remove access, change their role back to Subscriber.</>
+          : "Only an owner can add staff or change a staff tier."}
+      </p>
       <dl className="adm-tiers">
         {TIERS.map(([t, l]) => <div key={t}><dt><Status value={t} /></dt><dd>{l.replace(/^[^(]+\(|\)$/g, "")}</dd></div>)}
       </dl>
