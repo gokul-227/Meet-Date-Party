@@ -12,6 +12,7 @@ import {
   newFlow,
   providerCredentials,
 } from "@/lib/oauth";
+import { leaveSite } from "@/lib/leave-site";
 import { callbackOrigin, workosActive } from "@/lib/workos";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,8 +59,5 @@ export async function POST(
     path: "/api/auth/oauth",
     maxAge: FLOW_TTL_SECONDS,
   });
-  return NextResponse.redirect(
-    authorizationUrl(provider, creds.id, origin, flow),
-    303,
-  );
+  return leaveSite(authorizationUrl(provider, creds.id, origin, flow));
 }
