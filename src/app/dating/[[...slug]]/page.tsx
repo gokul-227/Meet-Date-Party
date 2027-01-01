@@ -49,7 +49,7 @@ function DatingPreview({ next }: { next: string }) {
   const q = nextQuery(next);
   return (
     <div className="pk">
-      <PublicBar returnTo={next} />
+      <PublicBar active="dating" returnTo={next} />
       <main id="main-content" className="pk-main">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", ...breadcrumbJsonLd([["Dating", "/dating"]]) }) }} />
         <section className="pk-hero">

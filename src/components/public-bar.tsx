@@ -1,9 +1,10 @@
 import Link from "next/link";
 import {
   CalendarDays,
-  CircleHelp,
   Compass,
+  Heart,
   House,
+  Menu,
   Search,
   UsersRound,
 } from "lucide-react";
@@ -11,12 +12,15 @@ import { PublicBarAccount } from "./public-bar-account";
 import "@/app/public-pages.css";
 import { BrandLogo } from "@/components/ui/brand-logo";
 
+// Same sections, order and names as the app's own tab bar (social-shell.tsx), so the navigation does not change
+// when a visitor moves between a public page and the app. "Menu" opens the list of every feature, help included.
 const tabs = [
   ["home", "/", "Home", House],
-  ["discover", "/discover", "Discover", Compass],
   ["events", "/events", "Events", CalendarDays],
+  ["dating", "/dating/discover", "Dating", Heart],
   ["groups", "/communities", "Communities", UsersRound],
-  ["legal", "/about", "About and help", CircleHelp],
+  ["discover", "/discover", "Discover", Compass],
+  ["menu", "/everything", "Menu", Menu],
 ] as const;
 
 export function PublicBar({
@@ -24,7 +28,7 @@ export function PublicBar({
   signedIn,
   returnTo,
 }: {
-  active?: "home" | "events" | "legal";
+  active?: "home" | "events" | "dating" | "legal";
   /** Leave out when the page cannot know; the bar then asks the browser. */
   signedIn?: boolean;
   /** Optional same-origin path to return to after joining or logging in. */
@@ -73,12 +77,12 @@ export function PublicBar({
               key={id}
               href={href}
               title={name}
-              aria-label={id === "groups" ? "Groups and communities" : id === "legal" ? "Help and about" : name}
+              aria-label={id === "groups" ? "Groups and communities" : id === "menu" ? "Menu: explore everything, help and about" : name}
               aria-current={active === id ? "location" : undefined}
             >
               <Icon aria-hidden size={25} />
               <span>
-                {id === "groups" ? "Groups" : id === "legal" ? "Help" : name}
+                {id === "groups" ? "Groups" : name}
               </span>
             </Link>
           ))}
