@@ -442,11 +442,20 @@ td.adm-check {
   accent-color: var(--brand);
 }
 .adm-selectall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  margin: 0 0 var(--space-2);
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+}
+.adm-selectall label {
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
-  color: var(--text-2);
-  font-size: var(--fs-meta);
+  min-height: 44px;
+  color: var(--text-1);
 }
 .adm-table tr[aria-selected="true"] td {
   background: var(--surface-hover);
