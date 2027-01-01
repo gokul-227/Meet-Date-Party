@@ -43,8 +43,8 @@ describe("conversion fixes and legal hygiene", () => {
 
   it("renders non-blocking join card copy without user counts", () => {
     const card = readFileSync("src/components/auth-gate/join-card.tsx", "utf8");
-    expect(card).toContain("Join Meet-Date-Party — it&apos;s free");
-    expect(card).toContain("See who&apos;s going, get reminders and meet people going to the same");
+    expect(card).toContain("Join Meet-Date-Party — it's free");
+    expect(card).toContain("See who's going, get reminders and meet people going to the same events.");
   });
 
   it("emits EUR currency JSON-LD on /pricing", () => {
