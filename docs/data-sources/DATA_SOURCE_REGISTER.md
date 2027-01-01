@@ -36,6 +36,12 @@ Legend for Status: GO = usable now at zero cost; GO-KEY = free self-serve key; G
 | 26 | London Datastore | London | Unverified | CKAN | OGL v3 typical. No dedicated events feed confirmed | https://data.london.gov.uk |
 | 27 | data.gouv.fr / DATAtourisme (France) | France events & POIs | GO (unverified) | API / dumps | DATAtourisme publishes under Licence Ouverte (Etalab), unverified this pass | https://www.datatourisme.fr |
 | 28 | Organizer / venue submissions | All | GO | First-party forms + organizer OAuth (Eventbrite, Luma, DICE where authorised) | Our own terms. Organizer grants licence on submission | — |
+| 29 | Hong Kong LCSD programmes (data.gov.hk) | Hong Kong culture | GO (checked 2027-01-01) | XML, daily, no key | DATA.GOV.HK Terms of Use: free commercial reuse with source and ownership named. English texts | https://data.gov.hk/en/terms-and-conditions |
+| 30 | Taiwan Ministry of Culture events (data.gov.tw) | Taiwan culture | GO (checked 2027-01-01) | JSON, daily, no key | Open Government Data License v1.0: commercial reuse with attribution. Contact persons' e-mails and phones are removed on import | https://data.gov.tw/dataset/6012 |
+| 31 | City of Toronto festivals & events | Toronto | GO (checked 2027-01-01) | JSON (270 MB, streamed), weekly, no key | Open Government Licence – Toronto: commercial reuse with attribution | https://open.toronto.ca/dataset/festivals-events/ |
+| 32 | Ville de Montréal événements publics | Montréal | GO (checked 2027-01-01) | CSV, daily, no key | CC BY 4.0. Dates without times | https://donnees.montreal.ca/dataset/evenements-publics |
+| 33 | Brisbane City Council events | Brisbane | GO (checked 2027-01-01) | Opendatasoft API, no key | CC BY 4.0 | https://data.brisbane.qld.gov.au/explore/dataset/brisbane-city-council-events/ |
+| 34 | OpenAgenda public export, all other places | France, Switzerland, Belgium | GO | Opendatasoft API, no key | Licence Ouverte v1.0; same dataset as the city sources | https://public.opendatasoft.com/explore/dataset/evenements-publics-openagenda/ |
 
 ## Per-provider detail (spec 6.2 fields)
 

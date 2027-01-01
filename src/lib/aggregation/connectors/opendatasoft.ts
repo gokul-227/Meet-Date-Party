@@ -44,10 +44,11 @@ const configSchema = z.object({
   baseUrl: z.string().regex(/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i),
   dataset: z.string().regex(/^[A-Za-z0-9_-]+$/).max(200),
   /** ODSQL where clause selecting upcoming rows, e.g. "date >= now()". */
-  where: z.string().max(500).default(""),
+  where: z.string().max(1000).default(""),
   orderBy: z.string().regex(/^[A-Za-z0-9_ ,.-]*$/).max(200).default(""),
   timezone: z.string().max(64).default("Europe/Paris"),
-  citySlug: z.string().min(1).max(120).optional(),
+  /** null = no fixed city: every event goes to the nearest city by its coordinates. */
+  citySlug: z.string().min(1).max(120).nullish(),
   maxRecords: z.number().int().min(100).max(9900).default(2000),
   /** Images are often third-party credited; only store them when the dataset licence clearly covers them. */
   includeImages: z.boolean().default(false),
@@ -122,7 +123,7 @@ export function normalizeOdsRecord(r: Record<string, unknown>, cfg: Pick<OdsConf
     tags: [...new Set([...cls.tags, ...categories.map((c) => c.toLowerCase())])].slice(0, 30),
     startsAt: start,
     endsAt: end && end > start ? end : null,
-    timezone: cfg.timezone,
+    timezone: cfg.citySlug ? cfg.timezone : undefined, // without a fixed city the nearest city's zone applies
     venueName: cleanText(getPath(r, m.venueName), 300),
     address: cleanText([...new Set(m.address.map((f) => cleanText(getPath(r, f), 200)).filter(Boolean))].join(", "), 400),
     lat: validGeo ? lat : null,
@@ -136,7 +137,7 @@ export function normalizeOdsRecord(r: Record<string, unknown>, cfg: Pick<OdsConf
     imageUrl: cfg.includeImages ? url(getPath(r, m.image)) : "",
     recurrence: "",
     isAdult: cls.isAdult,
-    citySlug: cfg.citySlug,
+    citySlug: cfg.citySlug ?? undefined,
   };
 }
 
@@ -191,6 +192,21 @@ export const ODS_PRESETS: Record<string, { config: OdsConfig; license: string; l
   },
 };
 
+ODS_PRESETS["ods-brisbane"] = {
+  name: "Brisbane City Council events (Opendatasoft)",
+  license: "CC BY 4.0",
+  licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+  attribution: "Brisbane City Council – Council events (data.brisbane.qld.gov.au), CC BY 4.0",
+  config: configSchema.parse({
+    baseUrl: "https://data.brisbane.qld.gov.au", dataset: "brisbane-city-council-events", where: "end_datetime >= now()", orderBy: "start_datetime asc",
+    timezone: "Australia/Brisbane", citySlug: "brisbane-au", maxRecords: 4000,
+    mapping: {
+      id: "web_link", title: "subject", description: ["description"], start: "start_datetime", end: "end_datetime", geo: "geolocation",
+      venueName: "venue", address: ["venueaddress"], url: "web_link", categories: ["primaryeventtype", "event_type"], free: "cost", freeValues: ["free"],
+    },
+  }),
+};
+
 /** Public OpenAgenda export on public.opendatasoft.com (all agendas, ~20k upcoming rows), one city per source. */
 const OA_PUBLIC_MAPPING: OdsMapping = { ...OPENAGENDA_MAPPING, url: "canonicalurl" };
 const OA_CITIES: [key: string, city: string, slug: string, label: string, tz?: string][] = [
@@ -210,11 +226,22 @@ for (const [key, city, slug, label, tz] of OA_CITIES) {
     attribution: "OpenAgenda – Événements publics (public.opendatasoft.com/explore/dataset/evenements-publics-openagenda), Licence Ouverte",
     config: configSchema.parse({
       baseUrl: "https://public.opendatasoft.com", dataset: "evenements-publics-openagenda",
-      where: `location_city = "${city}" and lastdate_end >= now()`, orderBy: "firstdate_begin asc",
-      timezone: tz ?? "Europe/Paris", citySlug: slug, maxRecords: 3000, mapping: OA_PUBLIC_MAPPING,
+      where: `location_city in ("${city}", "${city.toUpperCase()}") and lastdate_end >= now()`, orderBy: "firstdate_begin asc",
+      timezone: tz ?? "Europe/Paris", citySlug: slug, maxRecords: 6000, mapping: OA_PUBLIC_MAPPING,
     }),
   };
 }
+
+// Everywhere else in the same export (smaller French cities, Switzerland, Belgium, overseas): placed by coordinates.
+const ELSEWHERE = [...OA_CITIES.map(([, c]) => c), "Bordeaux", "Nantes", "Toulouse"].flatMap((c) => [`"${c}"`, `"${c.toUpperCase()}"`]).join(", ");
+ODS_PRESETS["ods-openagenda-elsewhere"] = {
+  ...ODS_PRESETS["ods-openagenda-paris"]!,
+  name: "OpenAgenda public events – all other places (Opendatasoft)",
+  config: configSchema.parse({
+    baseUrl: "https://public.opendatasoft.com", dataset: "evenements-publics-openagenda",
+    where: `not (location_city in (${ELSEWHERE})) and firstdate_begin >= now()`, orderBy: "firstdate_begin asc", maxRecords: 9900, citySlug: null, mapping: OA_PUBLIC_MAPPING,
+  }),
+};
 
 export const opendatasoftEvents: Connector = {
   id: "opendatasoft-events",

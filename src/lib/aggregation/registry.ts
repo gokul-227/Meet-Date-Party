@@ -21,6 +21,7 @@ import { serpapiGoogleEvents } from "./connectors/serpapi-google-events";
 import { footballData } from "./connectors/football-data";
 import { thesportsdb } from "./connectors/thesportsdb";
 import { wikidataEvents, wikidataVenues } from "./connectors/wikidata-places";
+import { hongKongEvents, montrealEvents, taiwanEvents, torontoEvents } from "./connectors/world-agendas";
 import { OPEN_FEED_PRESETS, openFeed } from "./connectors/open-feed";
 
 export const CONNECTORS: Record<string, Connector> = Object.fromEntries(
@@ -28,7 +29,7 @@ export const CONNECTORS: Record<string, Connector> = Object.fromEntries(
     geonamesCities, osmOverpass, wikidataCities, ticketmaster, icalFeed, parisQueFaire, nycParksEvents,
     opendatasoftEvents, linkedEvents, barcelonaAgenda, datatourisme, seatgeek, openDataHubEvents,
     kulturdatenBerlin, madridAgenda, lisbonAgenda, serpapiGoogleEvents, footballData, thesportsdb,
-    wikidataVenues, wikidataEvents, openFeed,
+    wikidataVenues, wikidataEvents, openFeed, hongKongEvents, taiwanEvents, torontoEvents, montrealEvents,
   ].map((c) => [c.id, c]),
 );
 export const getConnector = (id: string) => CONNECTORS[id] ?? null;
@@ -61,6 +62,10 @@ export const SEED_SOURCES: { key: string; connector: string; enabled: boolean; s
   { key: "kulturdaten-berlin", connector: "kulturdaten-berlin", enabled: false, syncIntervalMinutes: 24 * 60 },
   { key: "madrid-agenda", connector: "madrid-agenda", enabled: false, syncIntervalMinutes: 24 * 60 },
   { key: "lisbon-agenda", connector: "lisbon-agenda", enabled: false, syncIntervalMinutes: 24 * 60 },
+  { key: "hongkong-lcsd", connector: "hongkong-lcsd", enabled: false, syncIntervalMinutes: 24 * 60 },
+  { key: "taiwan-culture", connector: "taiwan-culture", enabled: false, syncIntervalMinutes: 24 * 60 },
+  { key: "toronto-festivals", connector: "toronto-festivals", enabled: false, syncIntervalMinutes: 7 * 24 * 60 },
+  { key: "montreal-events", connector: "montreal-events", enabled: false, syncIntervalMinutes: 24 * 60 },
   // Key-based: stay disabled until the owner stores a key (and, for DATAtourisme, a flux id).
   { key: "datatourisme", connector: "datatourisme", enabled: false, syncIntervalMinutes: 24 * 60 },
   { key: "seatgeek", connector: "seatgeek", enabled: false, syncIntervalMinutes: 12 * 60 },

@@ -121,7 +121,7 @@ describe("Opendatasoft generic", () => {
     for (const key of Object.keys(ODS_PRESETS)) {
       const seed = SEED_SOURCES.find((s) => s.key === key)!;
       expect(seed.enabled).toBe(false);
-      expect(seed.licence?.license).toMatch(/Licence Ouverte/);
+      expect(seed.licence?.license).toMatch(/Licence Ouverte|CC BY 4\.0/);
       expect(CONNECTORS[seed.connector]!.configSchema.safeParse(seed.config).success).toBe(true);
     }
   });
