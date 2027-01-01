@@ -4,13 +4,10 @@ import { POPULAR_CITIES, thingsToDoHref } from "@/lib/things-to-do";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import {
-  CalendarDays,
   Check,
   ChevronRight,
   MapPin,
-  Handshake,
   Heart,
-  UsersRound,
   Lightbulb,
 } from "lucide-react";
 import { oauthErrorMessage, oauthNext } from "@/lib/auth-messages";
@@ -34,88 +31,77 @@ export default function Landing({
     setError(oauthErrorMessage());
     setNext(oauthNext());
   }, []);
-  const plans = [
-    [
-      CalendarDays,
-      "/events",
-      "Events",
-      "Find a concert, workshop or night out.",
-    ],
-    [
-      UsersRound,
-      "/communities",
-      "Communities",
-      "Join a group that shares your interests.",
-    ],
-    [
-      Handshake,
-      "/go-together",
-      "Outings",
-      "Find someone to go with or make a plan.",
-    ],
-    [
-      Heart,
-      "/dating/discover",
-      "Dating",
-      "Meet someone who likes the same things.",
-    ],
-  ] as const;
   return (
     <div className="pub-home">
       <PublicBar active="home" />
       <main id="main-content">
-        <div className="pub-top">
-          <section className="pub-hero" aria-label="Welcome to Meet-Date-Party">
-            <div className="pub-hero__banner">
-              <div className="pub-hero__copy">
-                <span className="pub-hero__kicker">Meet-Date-Party · 18+</span>
-                <h1>Make plans in your city</h1>
-                <p>Find an event, join a group or meet someone to go with. Dating is optional.</p>
-                <a className="pub-hero__cta" href="#join">Join free</a>
-                <ul className="pub-hero__facts" aria-label="Good to know">
-                  <li><Check size={14} aria-hidden /> Free to join</li>
-                  <li><Check size={14} aria-hidden /> No password: we e-mail you a code</li>
-                  <li><Check size={14} aria-hidden /> Report and block on every profile</li>
-                </ul>
-              </div>
-              <figure className="pub-hero__shot">
-                {/* eslint-disable-next-line @next/next/no-img-element -- 4 KB static SVG drawing */}
-                <img src="/art/hero-home.svg" width={440} height={340} alt="Example: an event card with a date, an I'm going button and people who want company" fetchPriority="high" />
-                <figcaption>Example</figcaption>
-              </figure>
+        <section className="pub-hero" aria-label="Welcome to Meet-Date-Party">
+          {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized AVIF, the largest paint of the page */}
+          <img className="pub-hero__photo" src="/photos/hero-hands-1600.avif" srcSet="/photos/hero-hands-800.avif 800w, /photos/hero-hands-1600.avif 1600w" sizes="100vw" alt="" fetchPriority="high" />
+          <div className="pub-hero__copy">
+            <h1>Go out. Meet someone.</h1>
+            <p>Find what&apos;s on in your city, and the people who want to go too.</p>
+            <form className="pub-find" action="/events" method="get" role="search" aria-label="Find events">
+              <label>
+                <span>What</span>
+                <input name="q" type="search" placeholder="Concerts, parties, food" maxLength={80} />
+              </label>
+              <label>
+                <span>Where</span>
+                <select name="city" defaultValue="">
+                  <option value="">Near me</option>
+                  {POPULAR_CITIES.map(([slug, name]) => <option key={slug} value={slug}>{name}</option>)}
+                </select>
+              </label>
+              <label>
+                <span>When</span>
+                <select name="preset" defaultValue="weekend">
+                  <option value="tonight">Tonight</option>
+                  <option value="weekend">This weekend</option>
+                  <option value="this-week">This week</option>
+                  <option value="upcoming">Any time</option>
+                </select>
+              </label>
+              <button type="submit">Find plans</button>
+            </form>
+            <div className="pub-hero__row">
+              <a className="pub-hero__cta" href="#join">Join free</a>
+              <ul className="pub-hero__facts" aria-label="Good to know">
+                <li><Check size={16} aria-hidden /> No password needed</li>
+                <li><Check size={16} aria-hidden /> Dating is optional, 18+</li>
+              </ul>
             </div>
-            <nav className="pub-quick-grid" aria-label="Ways to meet people">
-              {plans.map(([Icon, href, label, detail]) => (
-                <Link className="pub-quick-card" href={href} key={href}>
-                  <span><Icon size={20} aria-hidden /></span>
-                  <b>{label}</b>
-                  <small>{detail}</small>
-                  <ChevronRight size={16} aria-hidden />
-                </Link>
-              ))}
-            </nav>
-            <div className="pub-more">
-              <Link href="/nightlife">Nightlife</Link>
-              <Link href="/discover">Discover all</Link>
-            </div>
-          </section>
-          <section className="pub-side" aria-label="Log in">
-            <div className="pub-panel" id="join" tabIndex={-1}>
-              <h2>Join free or log in</h2>
-              <p>
-                Save events and join plans with one account. No password needed.
-              </p>
-              <CodeSignIn
-                next={next}
-                oauthProviders={oauthProviders}
-                initialError={error}
-              />
-            </div>
-            <Link className="pub-browse" href="/events">
-              Browse events without an account
+          </div>
+        </section>
+
+        <section className="pub-ways" aria-labelledby="pub-ways-h">
+          <h2 id="pub-ways-h">Four ways to have a better night</h2>
+          <nav className="pub-bento" aria-label="Ways to meet people">
+            <Link className="pub-way pub-way--events" href="/events">
+              <b>Events</b>
+              <small>Concerts, parties, workshops and nights out.</small>
             </Link>
-          </section>
-        </div>
+            <Link className="pub-way pub-way--dating" href="/dating/discover">
+              <b>Dating</b>
+              <small>Match over places you both want to go.</small>
+              <span className="pub-way__stack" aria-hidden="true"><i /><i /><Heart size={38} fill="currentColor" /></span>
+            </Link>
+            <Link className="pub-way pub-way--groups" href="/communities">
+              <b>Communities</b>
+              <small>Your scene, your group chat.</small>
+              <span className="pub-way__chat" aria-hidden="true"><i>Who&apos;s in for Friday?</i><i>Me! Two tickets left</i><i>See you at 9</i></span>
+            </Link>
+            <Link className="pub-way pub-way--outings" href="/go-together">
+              <b>Go together</b>
+              <small>Nobody free? Join a plan or start your own.</small>
+            </Link>
+          </nav>
+          <div className="pub-more">
+            <Link href="/nightlife">Nightlife</Link>
+            <Link href="/discover">Discover all</Link>
+          </div>
+        </section>
+
           <Suspense
             fallback={
               <div className="pub-panel pub-skel" role="status">
@@ -131,6 +117,17 @@ export default function Landing({
           >
             {children}
           </Suspense>
+        <section className="pub-join" aria-label="Log in">
+          <div className="pub-join__copy">
+            <h2>Your next night out starts here</h2>
+            <Link className="pub-browse" href="/events">Browse events without an account</Link>
+          </div>
+          <div className="pub-panel" id="join" tabIndex={-1}>
+            <h2>Join free or log in</h2>
+            <p>Save events and join plans with one account.</p>
+            <CodeSignIn next={next} oauthProviders={oauthProviders} initialError={error} />
+          </div>
+        </section>
         <Link className="pub-ideas" href="/ideas">
           <span className="pub-ideas__ico" aria-hidden="true"><Lightbulb size={24} /></span>
           <span>

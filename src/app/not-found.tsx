@@ -3,6 +3,7 @@ import { Compass } from "lucide-react";
 import type { Metadata } from "next";
 import { PublicBar } from "@/components/public-bar";
 import { pendingViewer } from "@/lib/security";
+import { HeadArt } from "@/components/artwork/head-art";
 import { RecoveryLinks } from "./recovery-links";
 import "./public-pages.css";
 
@@ -22,8 +23,7 @@ export default async function NotFound() {
       <PublicBar signedIn={!!viewer} />
       <main className="recovery" id="main-content">
         <section className="recovery-panel" aria-labelledby="state-title">
-          {/* eslint-disable-next-line @next/next/no-img-element -- 2 KB static SVG drawing */}
-          <img className="recovery-art" src="/art/head-places.svg" width={320} height={200} alt="" aria-hidden="true" />
+          <HeadArt name="places" />
           <span className="recovery-icon" aria-hidden="true">
             <Compass size={26} />
           </span>

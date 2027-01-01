@@ -31,14 +31,12 @@ it("keeps head text readable: the tint is declared in both themes", () => {
   expect(tokens.match(/--cat-violet-fg:/g)?.length).toBe(3);
 });
 
-it("home hero: gradient banner, one main action, true facts and an example picture", () => {
+it("home hero: one photo, one search, one join action", () => {
   const src = readFileSync("src/components/landing.tsx", "utf8");
-  expect(src).toContain('className="pub-hero__banner"');
+  expect(src).toContain("/photos/hero-hands-1600.avif 1600w");
+  expect(src).toMatch(/<form className="pub-find" action="\/events" method="get" role="search"/);
   expect(src.match(/pub-hero__cta/g)?.length).toBe(1);
-  expect(src).toMatch(/<figcaption>Example<\/figcaption>/);
-  expect(statSync("public/art/hero-home.svg").size).toBeLessThan(120_000);
-  const css = readFileSync("src/app/landing.css", "utf8");
-  expect(css).toMatch(/\.pub-hero__banner \{[^}]*var\(--hero-gradient\)/);
+  expect(statSync("public/photos/hero-hands-1600.avif").size).toBeLessThan(200_000);
 });
 
 it("dating for visitors opens on a vivid hero, not a blank white box", () => {
@@ -79,7 +77,7 @@ it("Explore everything: each group has its own category colour; 404 shows a draw
   expect(src).toContain("data-tone={TONES[g.id]");
   const css = readFileSync("src/components/everything/everything.css", "utf8");
   for (const t of ["pink", "orange", "violet", "blue", "green", "amber"]) expect(css).toContain(`[data-tone="${t}"] .evr-item__ico`);
-  expect(readFileSync("src/app/not-found.tsx", "utf8")).toContain('className="recovery-art"');
+  expect(readFileSync("src/app/not-found.tsx", "utf8")).toContain("<HeadArt name=");
 });
 
 it("form controls are the product's own: checkbox, radio, select and file chooser", () => {
