@@ -7,7 +7,7 @@ export type StorageRow = [name: string, purpose: string, lifetime: string];
 export const COOKIES: StorageRow[] = [
   ["fo_session", "Keeps you signed in. HTTP-only, so page scripts cannot read it.", "7 days, or until you sign out"],
   ["mdp_oauth_google, mdp_oauth_microsoft", "Protects sign-in with Google or Microsoft against forgery. Set only when you choose that button.", "10 minutes, deleted when sign-in finishes"],
-  ["mdp_workos_state", "The same protection when that sign-in goes through our identity provider, WorkOS.", "10 minutes, deleted when sign-in finishes"],
+  ["mdp_workos_state", "The same protection when that sign-in goes through our sign-in provider.", "10 minutes, deleted when sign-in finishes"],
   ["mdp_city", "Remembers the city you picked so pages show nearby listings.", "1 year, or until you pick another city"],
 ];
 

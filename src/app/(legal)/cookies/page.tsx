@@ -62,7 +62,7 @@ export default function CookiesPage() {
 
       <h2 id="analytics">Visitor statistics and error reports</h2>
       <p>
-        We count visits with Cloudflare Web Analytics, which sets no cookies and stores nothing on your device. When a
+        We count visits with a statistics service that sets no cookies and stores nothing on your device. When a
         page crashes, an error report without cookies, passwords or email addresses is sent to us so we can fix it; this
         also stores nothing on your device.
       </p>

@@ -6,7 +6,8 @@
 //   - staff audit log (admin console and Slack staff actions, "admin.*" and "slack.*"): 3 years;
 //   - security and sign-in log ("account.login.*", "account.register.*", OAuth and WorkOS sign-in outcomes,
 //     "auth.*") and used or expired one-time sign-in codes: 1 year;
-//   - notifications: 6 months.
+//   - notifications: 6 months;
+//   - support requests: 1 year after they were closed; open requests stay.
 // Messages are kept until the member or the account deletes them; deleted accounts are purged after their grace
 // period by src/lib/account/deletion.ts. Other audit entries (member actions, payments, account deletion records)
 // are not covered by this policy and are left alone.
@@ -14,7 +15,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 
 const DAY = 86_400_000;
-export const RETENTION_DAYS = { reports: 730, staffAudit: 1095, securityLog: 365, notifications: 183 } as const;
+export const RETENTION_DAYS = { reports: 730, staffAudit: 1095, securityLog: 365, notifications: 183, supportTickets: 365 } as const;
 
 /** Audit actions that are staff actions (admin console, dating moderation mirror, Slack staff commands). */
 export const STAFF_AUDIT_PREFIXES = ["admin.", "slack."];
@@ -23,7 +24,7 @@ export const SECURITY_AUDIT_PREFIXES = ["account.login.", "account.register.", "
 
 const anyPrefix = (prefixes: string[]): Prisma.AuditLogWhereInput => ({ OR: prefixes.map((p) => ({ action: { startsWith: p } })) });
 
-export type RetentionResult = { reports: number; staffAudit: number; securityLog: number; loginCodes: number; notifications: number };
+export type RetentionResult = { reports: number; staffAudit: number; securityLog: number; loginCodes: number; notifications: number; supportTickets: number };
 
 type Rule = { key: keyof RetentionResult; ids: (before: Date, take: number) => Promise<string[]>; remove: (ids: string[]) => Promise<{ count: number }>; days: number };
 
@@ -61,6 +62,13 @@ const rules: Rule[] = [
     ids: async (before, take) => (await db.notification.findMany({ where: { createdAt: { lt: before } }, select: { id: true }, take })).map((r) => r.id),
     remove: (ids) => db.notification.deleteMany({ where: { id: { in: ids } } }),
   },
+  {
+    key: "supportTickets",
+    days: RETENTION_DAYS.supportTickets,
+    ids: async (before, take) =>
+      (await db.supportTicket.findMany({ where: { status: "CLOSED", updatedAt: { lt: before } }, select: { id: true }, take })).map((r) => r.id),
+    remove: (ids) => db.supportTicket.deleteMany({ where: { id: { in: ids }, status: "CLOSED" } }),
+  },
 ];
 
 /** Deletes everything past its retention period, `batch` rows at a time, at most `maxBatches` batches per rule. */
@@ -68,7 +76,7 @@ export async function applyRetention(opts: { now?: Date; batch?: number; maxBatc
   const now = (opts.now ?? new Date()).getTime();
   const batch = opts.batch ?? 500;
   const maxBatches = opts.maxBatches ?? 200;
-  const out: RetentionResult = { reports: 0, staffAudit: 0, securityLog: 0, loginCodes: 0, notifications: 0 };
+  const out: RetentionResult = { reports: 0, staffAudit: 0, securityLog: 0, loginCodes: 0, notifications: 0, supportTickets: 0 };
   for (const rule of rules) {
     const before = new Date(now - rule.days * DAY);
     for (let i = 0; i < maxBatches; i++) {

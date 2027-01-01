@@ -5,7 +5,7 @@ import { CONTACT_EMAIL } from "@/lib/legal";
 
 export const metadata = pageMeta(
   "Privacy Policy",
-  "How Meet-Date-Party collects, uses and protects personal data, which processors we use, and how to exercise your GDPR rights.",
+  "How Meet-Date-Party collects, uses and protects personal data, who receives it, and how to exercise your GDPR rights.",
   "/privacy", undefined, "article", "/og/site",
 );
 
@@ -57,26 +57,25 @@ export default function PrivacyPage() {
         <li><strong>Theme and 18+ listing preference</strong> (local storage on your device, never sent to us automatically).</li>
       </ul>
       <p>
-        We measure visits with Cloudflare Web Analytics, which sets no cookies, stores nothing on your device and does
+        We count visits with a statistics service that sets no cookies, stores nothing on your device and does
         not build profiles or track you across sites. We do not use advertising or third-party tracking cookies.
       </p>
 
       <p>
         If you enable return counts in Settings, we save your first Home visit week and whether you
         return the following week. Turning this off clears both fields. Staff see weekly totals.
-        Separately, when configured, our server sends PostHog EU a count event for completed event
+        Separately, when configured, our server sends a statistics service in the EU a count event for completed event
         sign-ups with a fresh random identifier each time. This uses no browser cookies or session recording.
       </p>
 
-      <h2>4. Processors and recipients</h2>
-      <p>We use these service providers, bound by data processing agreements:</p>
+      <h2>4. Who receives data</h2>
+      <p>These kinds of service providers process data for us and only on our instructions:</p>
       <ul>
-        <li><strong>Oracle Cloud Infrastructure</strong> (hosting of the application and its databases, region Frankfurt, Germany).</li>
-        <li><strong>Cloudflare R2</strong> (storage of uploaded photos and media).</li>
-        <li><strong>Resend</strong> (sending account emails such as sign-in codes, EU region, Ireland).</li>
-        <li><strong>Stripe</strong> (payment processing; Stripe is also an independent controller for some payment data, see stripe.com/privacy).</li>
-        <li><strong>Cloudflare</strong> (network delivery, protection against attacks and cookie-less visitor statistics).</li>
-        <li><strong>Google</strong> and <strong>Microsoft</strong> (only if you choose to sign in with them).</li>
+        <li>Hosting, database and file storage providers (the application and its databases run in Germany).</li>
+        <li>Providers for network delivery, protection against attacks and cookie-less visitor statistics.</li>
+        <li>Email delivery providers (account emails such as sign-in codes).</li>
+        <li>Sign-in providers, including Google or Microsoft only if you choose to sign in with them.</li>
+        <li>Payment providers (only if you pay for something; they are also responsible themselves for some payment data).</li>
       </ul>
       <p>
         Event and venue listings are partly imported from public sources such as OpenStreetMap and municipal open-data
@@ -100,6 +99,7 @@ export default function PrivacyPage() {
         <li>Messages and content: kept until you or the other party delete them, or your account is deleted (when you delete your account, the text of messages you sent is erased and the other person sees &quot;Message deleted&quot;).</li>
         <li>Invite links and who joined through them: until one of the two accounts is deleted. You can replace your link at any time under Invite friends.</li>
         <li>Sign-in codes: expire after 10 minutes. Email verification links: after 24 hours.</li>
+        <li>Support requests: 12 months after they are closed.</li>
         <li>Server request logs: up to 30 days, longer only to investigate a specific incident.</li>
         <li>Sign-in and security records (sign-in events and expired sign-in codes): 1 year.</li>
         <li>Notifications in the app: 6 months.</li>

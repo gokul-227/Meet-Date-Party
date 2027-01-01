@@ -11,6 +11,7 @@ section 5). Change the code, this page and the policy together.
 | Staff audit log (`AuditLog` actions `admin.*` and `slack.*`; dating `audit_events` staff decisions: `moderation.*`, `photo.*`, `report.*`, `verification.*` except `verification.request`) | 3 years | both retention modules |
 | Security and sign-in log (`AuditLog` actions `account.login.*`, `account.register.*`, `account.oauth_*`, `account.workos_*`, `auth.*`) and one-time sign-in codes (`LoginCode`) | 1 year | `src/lib/retention.ts` |
 | Notifications (`Notification`, dating `notifications`) | 6 months | both retention modules |
+| Support requests, once closed | 1 year after they were closed (owner decision 2027-01-01) | |
 | Messages | until the member or the account deletes them | not swept |
 
 ## How it runs
@@ -29,4 +30,4 @@ section 5). Change the code, this page and the policy together.
 
 Member action entries in the audit logs (for example `post.save`, `tier.create`, dating `block`, `identity.enroll`),
 account deletion records (`account.delete.*`, `account.purge`), payment and payout records (tax and commercial law,
-up to 10 years), support tickets, incidents and import history. No other table is touched by the retention jobs.
+up to 10 years), open support tickets, incidents and import history. No other table is touched by the retention jobs.

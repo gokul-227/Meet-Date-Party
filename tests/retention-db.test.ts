@@ -15,6 +15,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await db.report.deleteMany({ where: { reporterId: u.id } });
+  await db.supportTicket.deleteMany({ where: { subject: TAG } });
   await db.auditLog.deleteMany({ where: { targetId: { startsWith: TAG } } });
   await db.loginCode.deleteMany({ where: { emailHash: { startsWith: TAG } } });
   await db.user.deleteMany({ where: { id: u.id } });
@@ -37,7 +38,11 @@ describe("data retention", () => {
     const code = (days: number) =>
       db.loginCode.create({ data: { emailHash: `${TAG}-${days}`, codeHash: "x", expiresAt: ago(days) } }).then(async (r) => (await age("LoginCode", r.id, ago(days)), r.id));
 
+    const ticket = (status: "OPEN" | "CLOSED", days: number) =>
+      db.supportTicket.create({ data: { email: `${TAG}@example.test`, subject: TAG, message: TAG, status } }).then(async (r) => (await age("SupportTicket", r.id, ago(days)), r.id));
+
     const gone = [
+      await ticket("CLOSED", RETENTION_DAYS.supportTickets + 1),
       await report("RESOLVED", RETENTION_DAYS.reports + 1),
       await report("DISMISSED", RETENTION_DAYS.reports + 30),
       await log("admin.user.suspend", RETENTION_DAYS.staffAudit + 1),
@@ -49,6 +54,8 @@ describe("data retention", () => {
       await code(RETENTION_DAYS.securityLog + 1),
     ];
     const kept = [
+      await ticket("OPEN", RETENTION_DAYS.supportTickets + 400),
+      await ticket("CLOSED", RETENTION_DAYS.supportTickets - 1),
       await report("OPEN", RETENTION_DAYS.reports + 400),
       await report("RESOLVED", RETENTION_DAYS.reports - 1),
       await log("admin.user.suspend", RETENTION_DAYS.staffAudit - 1),
@@ -66,7 +73,8 @@ describe("data retention", () => {
         (await db.report.findUnique({ where: { id } })) ??
           (await db.auditLog.findUnique({ where: { id } })) ??
           (await db.notification.findUnique({ where: { id } })) ??
-          (await db.loginCode.findUnique({ where: { id } })),
+          (await db.loginCode.findUnique({ where: { id } })) ??
+          (await db.supportTicket.findUnique({ where: { id } })),
       );
     for (const id of gone) expect(await exists(id), id).toBe(false);
     for (const id of kept) expect(await exists(id), id).toBe(true);
