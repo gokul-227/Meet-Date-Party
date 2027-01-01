@@ -90,7 +90,7 @@ const creatorRoutes = new Set([
 // Discovery platform routes (ADR-004). Browsing is public (SEO); acting requires sign-in.
 const discoveryPublic = new Set(["discover", "events", "nightlife", "venues", "communities", "organizers", "artists", "cities", "videos"]);
 const discoveryPrivate = new Set(["go-together", "outings", "saved", "groups", "chats", "networking", "invite"]);
-const privateLeaf = new Set(["new", "manage", "edit", "check-in"]);
+const privateLeaf = new Set(["new", "import", "manage", "edit", "check-in"]);
 // New administration modules (PART 9). Existing /admin, /admin/users ... stay on the legacy console.
 const adminModules = new Set([
   "dating", "matches", "subscriptions", "events", "organizers", "venues", "nightlife", "communities", "sources",

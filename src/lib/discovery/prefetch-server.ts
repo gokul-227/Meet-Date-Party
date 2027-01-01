@@ -81,7 +81,7 @@ export async function prefetchDiscovery(segments: string[], search: string): Pro
     const q = buildEventsQuery(parseEventFilters(search), city?.slug ?? null, false);
     jobs.push(get("events?" + q), get("events/facets?" + q));
     if (city) jobs.push(get(`events?city=${city.slug}&sort=popularity&limit=4`));
-  } else if (head === "events" && a && !b && !["new", "tickets", "calendar"].includes(a)) {
+  } else if (head === "events" && a && !b && !["new", "import", "tickets", "calendar"].includes(a)) {
     jobs.push(
       get(`events/${enc(a)}${urlAdult ? "?adult=1" : ""}`).then((d) => {
         const venue = (d as { venue?: { slug: string } | null } | undefined)?.venue;

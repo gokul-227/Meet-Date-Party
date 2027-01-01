@@ -47,7 +47,7 @@ async function skipped(e: { id: string; recurrence: string }) {
   return dates.map(row => row.day.toISOString().slice(0, 10));
 }
 
-const RESERVED = new Set(["facets", "new", "mine", "calendar", "nightlife-guide", "tickets"]);
+const RESERVED = new Set(["facets", "new", "import", "mine", "calendar", "nightlife-guide", "tickets"]);
 
 // ── helpers ──
 async function findEvent(key: string) {

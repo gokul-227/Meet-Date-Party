@@ -13,7 +13,7 @@ const PUBLIC_HEADS = new Set([
   "events", "venues", "nightlife", "communities", "organizers", "artists", "cities", "discover", "things-to-do", "ideas",
 ]);
 const STATIC_PUBLIC = new Set(["/", "/about", "/safety", "/terms", "/privacy", "/impressum", "/contact", "/help", "/support", "/community-guidelines", "/cookies", "/accessibility"]);
-const PRIVATE_LEAVES = new Set(["new", "manage", "edit", "check-in", "dashboard", "tickets", "calendar", "favorites"]);
+const PRIVATE_LEAVES = new Set(["new", "import", "manage", "edit", "check-in", "dashboard", "tickets", "calendar", "favorites"]);
 
 export function isPublicCacheablePath(pathname: string): boolean {
   if (STATIC_PUBLIC.has(pathname)) return true;
