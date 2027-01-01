@@ -173,6 +173,7 @@
   --icon-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
   /* Chevron (lucide "chevron-down") for <summary> rows, replacing the browser's disclosure triangle. */
   --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2365686c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); /* --text-2 grey */
   --control-h: 40px;
   --control-h-sm: 32px;
 
@@ -278,6 +279,7 @@
     --head-tint: linear-gradient(115deg, #3a1830 0%, #35201c 55%, #2a2140 100%);
     --head-glow: radial-gradient(60% 120% at 100% 0%, rgb(255 45 122 / 0.22), transparent 70%), radial-gradient(40% 90% at 0% 100%, rgb(255 90 31 / 0.14), transparent 70%);
     --head-border: rgb(255 107 152 / 0.18);
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b0b3b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     --shadow-hover: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 0 1px rgb(255 107 152 / 0.18);
     --cat-pink-soft: rgb(236 72 153 / 0.2); --cat-pink-fg: #f9a8d4;
     --cat-orange-soft: rgb(249 115 22 / 0.2); --cat-orange-fg: #fdba74;
@@ -326,6 +328,7 @@
   --head-tint: linear-gradient(115deg, #3a1830 0%, #35201c 55%, #2a2140 100%);
   --head-glow: radial-gradient(60% 120% at 100% 0%, rgb(255 45 122 / 0.22), transparent 70%), radial-gradient(40% 90% at 0% 100%, rgb(255 90 31 / 0.14), transparent 70%);
   --head-border: rgb(255 107 152 / 0.18);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b0b3b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --shadow-hover: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 0 1px rgb(255 107 152 / 0.18);
   --cat-pink-soft: rgb(236 72 153 / 0.2); --cat-pink-fg: #f9a8d4;
   --cat-orange-soft: rgb(249 115 22 / 0.2); --cat-orange-fg: #fdba74;

@@ -81,3 +81,11 @@ it("Explore everything: each group has its own category colour; 404 shows a draw
   for (const t of ["pink", "orange", "violet", "blue", "green", "amber"]) expect(css).toContain(`[data-tone="${t}"] .evr-item__ico`);
   expect(readFileSync("src/app/not-found.tsx", "utf8")).toContain('className="recovery-art"');
 });
+
+it("form controls are the product's own: checkbox, radio, select and file chooser", () => {
+  const css = readFileSync("src/app/globals.css", "utf8");
+  expect(css).toMatch(/:where\(input\[type="checkbox"\]:not\(\.adm-switch\), input\[type="radio"\]\) \{[^}]*appearance: none/);
+  expect(css).toMatch(/:where\(select:not\(\[multiple\]\):not\(\[size\]\)\) \{[^}]*background-image: var\(--select-chevron\) !important/);
+  expect(css).toContain('::file-selector-button');
+  expect(readFileSync("src/app/tokens.css", "utf8").match(/--select-chevron:/g)?.length).toBe(3);
+});
