@@ -1134,7 +1134,7 @@ body.mdp-noscroll {
   }
   /* Text that is not inside a card keeps a 12 px margin from the screen edge. */
   .mdp-layout--feed .mdp-main > .feed-heading,
-  .mdp-main :is(.ev-subbar, .ev-count, .soc-row, .dsc-head),
+  .mdp-main :is(.ev-subbar, .ev-count, .soc-row, .dsc-head):not(:is(.mdp-card, .ui-card, .hfy-card) *),
   .mdp-main .soc-section > h2,
   .mdp-main footer.legal {
     padding-inline: var(--space-3);
