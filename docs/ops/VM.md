@@ -10,6 +10,8 @@ Use a reviewed revision with passing checks. Configure VM and VM_SSH_KEY_FILE pr
 
 Use a dedicated restricted key with a forced command, no shell, forwarding or PTY. Configure GHCR_OWNER in the trusted server wrapper. Keep VM_DEPLOY_USER, VM_HOST, VM_KNOWN_HOSTS and VM_DEPLOY_SSH_KEY in the protected production environment. Check the image tag against the approved revision. Keep host credentials separate from registry credentials.
 
+To go back: list the images still on the VM with `docker images meet-date-party`, then run `MDP_TAG=<previous tag> ops/vm/deploy.sh --no-build` (VM and VM_SSH_KEY_FILE set). It restarts app and worker on that image and runs no down migration, so migrations must stay compatible with the release before them. The three newest images are kept.
+
 ## Backups
 
 Encrypt both database dumps before offsite transfer. Store BACKUP_PASSPHRASE separately from the archives. Check freshness, sizes and retention. Test restoration in isolation, verify schema and row counts and investigate every error before declaring recovery successful. Test media recovery separately.
