@@ -1,4 +1,5 @@
 import { effectiveEnd, isAllDay, calendarDates } from "@/lib/all-day";
+import { LINKEDIN_URL } from "@/lib/legal";
 import { setting } from "@/lib/platform-settings";
 import { plainEventText } from "@/lib/plain-event-text";
 // Server-only SEO helpers: canonical URLs, per-route metadata, JSON-LD and loaders for the server-rendered
@@ -799,6 +800,7 @@ export function organizationJsonLd() {
       description: SITE_DESCRIPTION,
       areaServed: "Worldwide",
       email: CONTACT_EMAIL,
+      sameAs: [LINKEDIN_URL],
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer support",
