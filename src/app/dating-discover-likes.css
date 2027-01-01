@@ -1,0 +1,113 @@
+/* Discover, likes and matches (journey 2). Classes added here only; tokens only. */
+
+/* What the last tap did, in words, with Undo after a pass. */
+.dt-lastact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 10px var(--space-4);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  font-weight: 500;
+  animation: dt-lastact-in var(--dur-2, 0.2s) ease both;
+}
+.dt-lastact > svg {
+  flex: none;
+  color: var(--brand-text);
+}
+.dt-lastact > span {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.dt-lastact .dt-link {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dt-lastact__link.ui-btn {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+}
+@keyframes dt-lastact-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Likes: answer in place, or see where your own like stands. */
+.dt-tile__answer {
+  display: grid;
+  gap: var(--space-2);
+}
+.dt-tile__badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #12060f;
+  font-size: 12px;
+  font-weight: 700;
+}
+.dt-likepath {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+.dt-likepath li {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+.dt-likepath li.is-done {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.dt-likepath li.is-now {
+  background: var(--brand-soft);
+  color: var(--brand-soft-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-lastact {
+    animation: none;
+  }
+}
+@media (max-width: 680px) {
+  .dt-group > h2 {
+    padding-inline: var(--space-3);
+  }
+  .dt-lastact {
+    margin-inline: var(--space-2);
+  }
+}
+/* The result line takes one row above the card: the card gives it back, so Like and Pass stay on screen. */
+.dt-discover__deck:has(.dt-lastact) .dt-deck__stack {
+  height: clamp(340px, calc(100dvh - var(--topbar-h) - 204px), 708px);
+}
+@media (max-width: 1100px) {
+  .dt-discover__deck:has(.dt-lastact) .dt-deck__stack {
+    height: clamp(340px, calc(100dvh - var(--topbar-h) - 256px), 708px);
+  }
+}
