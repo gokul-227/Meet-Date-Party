@@ -152,6 +152,8 @@ async function plan(user: string) {
 async function canInterest(user: string) {
   return !sandboxAllowed() || process.env.PLAN_LIMITS_ENFORCED !== "true" || (await plan(user)) !== "free";
 }
+/** How long after an unmatch or block a member can still find and report the person from Matches. */
+export const REPORT_AFTER_END_DAYS = 30;
 export async function profiles(
   q: typeof query,
   ids: string[],
@@ -984,6 +986,22 @@ export async function buildApp(
     };
   }
   route("GET", "/matches", (r: FastifyRequest, _p: unknown, u: { id: string }) => listMatches(r, u));
+  // Matches that ended by unmatch or block in the last REPORT_AFTER_END_DAYS days, so a member can still report the
+  // person. Only the name is shown: photos and the chat stay closed.
+  route("GET", "/matches/ended", async (_r: FastifyRequest, _p: unknown, u: { id: string }) => ({
+    report_days: REPORT_AFTER_END_DAYS,
+    items: (
+      await query(
+        `SELECT m.id,m.status AS ended,m.ended_at,x.peer_id,p.name,m.ended_at + make_interval(days => $2) AS report_until,
+          EXISTS(SELECT 1 FROM reports r WHERE r.reporter_id=$1 AND r.target_id=x.peer_id AND r.created_at>=m.created_at) AS reported
+        FROM matches m CROSS JOIN LATERAL (SELECT CASE WHEN m.user_a=$1 THEN m.user_b ELSE m.user_a END AS peer_id) x
+        JOIN profiles p ON p.user_id=x.peer_id
+        WHERE $1 IN(m.user_a,m.user_b) AND m.status IN('unmatched','blocked') AND m.ended_at > now() - make_interval(days => $2)
+        ORDER BY m.ended_at DESC LIMIT 50`,
+        [u.id, REPORT_AFTER_END_DAYS],
+      )
+    ).rows,
+  }));
   route("GET", "/matches/:id", async (r: FastifyRequest, _p: any, u: any) => {
     const m = (
       await query(

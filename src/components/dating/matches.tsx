@@ -2,11 +2,58 @@
 // Matches page and the pieces it shares with Chats.
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Clock } from "lucide-react";
+import { Clock, Flag } from "lucide-react";
 import { Button } from "@/components/ui";
 import { MATCH_PAGE, useLoad, useMatches, type Match } from "./context";
 import { Card, Empty, LinkButton, LoadError, NameLine, PageHead, Pager, Photo, SafetyCard, TileSkeleton, placeLine, shortDate } from "./parts";
 import { ProfileDialog } from "./profile-view";
+import { ReportDialog, type Person } from "./report";
+
+type EndedMatch = { id: string; peer_id: string; name: string; ended: "unmatched" | "blocked"; ended_at: string; report_until: string; reported: boolean };
+
+/** Matches that ended (unmatch or block) in the last 30 days: the person can still be reported from here. */
+export function EndedMatches() {
+  const { data, error, reload } = useLoad<{ items: EndedMatch[]; report_days: number }>("/matches/ended");
+  const [reporting, setReporting] = useState<Person | null>(null);
+  if (error && !data) return <LoadError error={error} onRetry={reload} />;
+  if (!data?.items.length) return null;
+  return (
+    <section className="dt-group" aria-labelledby="dt-ended-title">
+      <h2 id="dt-ended-title">Ended in the last {data.report_days} days</h2>
+      <div className="dt-card">
+        <p className="dt-muted">You can still report someone for {data.report_days} days after a match ends. We never tell them who reported them.</p>
+        <ul className="dt-ended">
+          {data.items.map((m) => (
+            <li key={m.id}>
+              <span>
+                <strong>{m.name}</strong>
+                <span className="dt-muted">
+                  {m.ended === "blocked" ? "Blocked" : "Unmatched"} {shortDate(m.ended_at)} · report until {shortDate(m.report_until)}
+                </span>
+              </span>
+              {m.reported ? (
+                <span className="dt-muted">Reported</span>
+              ) : (
+                <Button size="sm" icon={<Flag size={16} />} onClick={() => setReporting({ id: m.peer_id, name: m.name })} aria-label={`Report ${m.name}`}>
+                  Report
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {reporting && (
+        <ReportDialog
+          person={reporting}
+          onClose={() => {
+            setReporting(null);
+            void reload();
+          }}
+        />
+      )}
+    </section>
+  );
+}
 
 /** Page 1 is shared with the rail badge; later pages load on their own. */
 export function useMatchPage() {
@@ -103,6 +150,7 @@ export function Matches() {
             </div>
           )}
           {pager}
+          {!offset && <EndedMatches />}
         </div>
         <aside className="dt-aside">
           <Card title="A good first message">

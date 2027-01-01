@@ -775,6 +775,26 @@ try {
       (await req("POST", "/discovery/" + c.id + "/like", {}, peer.cookie))
         .statusCode >= 400,
     );
+    // Either side can still find and report the other from Matches for 30 days after the unmatch.
+    const ended = async (cookie: string) =>
+      (await req("GET", "/matches/ended", undefined, cookie)).json();
+    let list = await ended(peer.cookie);
+    assert.equal(list.report_days, 30);
+    const row = list.items.find((m: any) => m.id === match.matchId);
+    assert.equal(row.peer_id, c.id);
+    assert.equal(row.ended, "unmatched");
+    assert.equal(row.reported, false);
+    assert.equal(row.photos, undefined);
+    assert.ok(new Date(row.report_until).getTime() - new Date(row.ended_at).getTime() === 30 * 86400000);
+    assert.ok((await ended(c.cookie)).items.some((m: any) => m.id === match.matchId && m.peer_id === peer.id));
+    assert.equal(
+      (await req("POST", "/users/" + c.id + "/report", { reason: "Rude messages before unmatching", category: "harassment" }, peer.cookie)).statusCode,
+      201,
+    );
+    list = await ended(peer.cookie);
+    assert.equal(list.items.find((m: any) => m.id === match.matchId).reported, true);
+    await query("UPDATE matches SET ended_at=now()-interval '31 days' WHERE id=$1", [match.matchId]);
+    assert.equal((await ended(peer.cookie)).items.some((m: any) => m.id === match.matchId), false);
   });
   await test("account deletion needs the DELETE confirmation and revokes access without exposing a deleted hash", async () => {
     const client = await create("delete");
