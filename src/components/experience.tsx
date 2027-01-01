@@ -1,5 +1,6 @@
 "use client";
 
+import { routeHeading } from "@/lib/route-heading";
 import { FooterUpdates } from "@/components/footer-updates";
 import { HomeForYou } from "@/components/onboarding/home-for-you";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -650,6 +651,10 @@ export default function Experience({
         <div role="status" aria-label="Loading">
           <PostSkeleton count={2} />
         </div>
+      )}
+      {/* Until the screen (and its own heading) has loaded, the server HTML still names the page. */}
+      {(((route === "/home" || route === "/settings") && !me) || (route === "/subscriptions" && (busy || !data.subscriptions))) && (
+        <h1 className="sr-only">{routeHeading(route)}</h1>
       )}
       {busy && accountPage && !data.dashboard && !data.subscriptions && !(route === "/settings" && me) && !route.startsWith("/creator/posts") && (
         <AccountSkeleton />

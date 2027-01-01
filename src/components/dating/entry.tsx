@@ -6,6 +6,7 @@ const DatingApp = dynamic(() => import("./dating-app"), {
   ssr: false,
   loading: () => (
     <div className="dating-loading">
+      <h1 className="sr-only">Dating</h1>
       <ProfileCardSkeleton label="Loading your connections" />
     </div>
   ),
