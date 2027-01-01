@@ -511,7 +511,7 @@ export function AdminAuditV3({ security = false }: { security?: boolean }) {
         {!security && <Select label="Area" value={list.params.action ?? ""} onChange={(v) => list.set("action", v)} options={[["", "All areas"], ["admin.user", "Users"], ["admin.creator", "Creators"], ["admin.report", "Reports"], ["admin.event", "Events"], ["admin.community", "Communities"], ["admin.post", "Posts"], ["admin.billing", "Billing"], ["admin.flag", "Flags"], ["admin.incident", "Incidents"], ["admin.ticket", "Support"], ["admin.source", "Sources"], ["admin.job", "Jobs"], ["slack.", "Slack"]]} />}
       </Toolbar>
       <ListBody state={list} caption={security ? "Security events" : "Audit log"} cols={["When", "Actor", "Action", "Target", "Detail"]} empty="Nothing recorded."
-        row={(r) => <tr key={r.id}><td data-sort={r.createdAt ?? ""}>{when(r.createdAt)}</td><td><span className="adm-identity"><Monogram label={r.actor?.username ?? "system"} /><span>{r.actor ? `@${r.actor.username}` : "system"}</span></span></td><td><span title={r.action}>{actionWords(r.action)}</span></td><td><code className="adm-clip">{r.targetId}</code></td><td className="adm-clip">{r.detail}</td></tr>} />
+        row={(r) => <tr key={r.id}><td data-sort={r.createdAt ?? ""}>{when(r.createdAt)}</td><td><span className="adm-identity"><Monogram label={r.actor?.username ?? "system"} /><span>{r.actor ? `@${r.actor.username}` : "system"}</span></span></td><td><span title={r.action}>{actionWords(r.action)}</span></td><td><code className="adm-clip">{r.targetId}</code></td><td><div className="adm-clip">{r.detail}</div></td></tr>} />
     </section>
   );
 }
