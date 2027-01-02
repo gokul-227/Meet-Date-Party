@@ -1,0 +1,7 @@
+/* Things to do and Ideas index pages: a compact coloured head, then the city list. */
+:root:root:root :is(header, section).gi-head:has(> .head-art) { min-height: 0; justify-content: center; padding: 22px clamp(20px, 3vw, 32px); gap: 6px; }
+:root:root:root :is(header, section).gi-head:has(> .head-art) h1 { max-width: none; font-size: clamp(28px, 3vw, 40px); }
+:root:root:root :is(header, section).gi-head:has(> .head-art) p { margin: 0; font-size: 16px; }
+.gi-more { margin: -4px 0 0; font-weight: 700; }
+:root:root .pk-cols > .pk-card .pk-chips > a { background: rgb(0 0 0 / .28); border-color: transparent; color: #fff; } /* link chips on a colour card, like list chips */
+@media (max-width: 760px) { .gi-more { padding-inline: 16px; } }

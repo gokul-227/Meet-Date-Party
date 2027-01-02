@@ -1,5 +1,6 @@
 // /ideas/<city>: date and outing ideas matched to the city's real events and places. The page is usable signed out;
 // filtering runs in the browser. Cities without enough data render what they have but stay out of the index.
+import "@/app/guides-index.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
