@@ -7,11 +7,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { BadgeCheck, Search, Users } from "lucide-react";
+import { FollowButton } from "../follow-button";
 import type { Creator } from "@/lib/types";
 import { SuggestedCommunities, SuggestedEvents } from "../suggestions";
 import { Avatar, Card, Chip, EmptyState, ListSkeleton, PillRow } from "../ui";
 import "./pages.css";
 import "@/app/detail-pages.css";
+import "./creators-follow.css";
 
 const BASE_CATEGORIES = ["Art & design", "Photography", "Music", "Wellness", "Food"];
 
@@ -73,26 +75,7 @@ export function CreatorsPage({ creators, loading }: { creators: Creator[]; loadi
         <>
         <div className="pg-creator-grid">
           {rows.map((c) => (
-            <Link className="ui-card pg-creator" href={"/" + c.username} key={c.id}>
-              <div className="pg-creator__cover">
-                <img alt="" loading="lazy" src={c.coverId ? "/api/media/" + c.coverId : wideCover(creatorCoverPath(c))} />
-              </div>
-              <Avatar user={c} size={72} ring className="pg-creator__avatar" />
-              <div className="pg-creator__body">
-                <h2>
-                  {c.name}
-                  {c.verification === "APPROVED" && <BadgeCheck size={16} aria-label="Verified creator" />}
-                </h2>
-                <small>
-                  @{c.username} · {c.category}
-                </small>
-                <p>{c.bio}</p>
-                <div className="pg-creator__foot">
-                  <span>{c.followerCount} {c.followerCount === 1 ? "follower" : "followers"}</span>
-                  <b>{!c.sandboxCheckout ? "Free during launch" : c.monthlyPriceCents ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free"}</b>
-                </div>
-              </div>
-            </Link>
+            <CreatorCard c={c} key={c.id} />
           ))}
         </div>
         {rows.length < 4 && <SuggestedCommunities limit={3} />}
@@ -100,5 +83,38 @@ export function CreatorsPage({ creators, loading }: { creators: Creator[]; loadi
         </>
       )}
     </div>
+  );
+}
+
+/** One creator: the card opens their page; Follow works right here, so following several people takes one tap each. */
+function CreatorCard({ c }: { c: Creator }) {
+  const [count, setCount] = useState(c.followerCount);
+  return (
+            <article className="ui-card pg-creator pg-creator--follow">
+              <div className="pg-creator__cover">
+                <img alt="" loading="lazy" src={c.coverId ? "/api/media/" + c.coverId : wideCover(creatorCoverPath(c))} />
+              </div>
+              <Avatar user={c} size={72} ring className="pg-creator__avatar" />
+              <div className="pg-creator__body">
+                <h2>
+                  <Link className="pg-creator__link" href={"/" + c.username}>
+                    {c.name}
+                  </Link>
+                  {c.verification === "APPROVED" && <BadgeCheck size={16} aria-label="Verified creator" />}
+                </h2>
+                <small>
+                  @{c.username} · {c.category}
+                </small>
+                <p>{c.bio}</p>
+                <div className="pg-creator__foot">
+                  <span>
+                    {count} {count === 1 ? "follower" : "followers"}
+                    <br />
+                    <b>{!c.sandboxCheckout ? "Free during launch" : c.monthlyPriceCents ? "€" + (c.monthlyPriceCents / 100).toFixed(2) + "/mo" : "Free"}</b>
+                  </span>
+                  <FollowButton creator={c} className="pg-creator__follow" onChange={(on) => setCount((n) => n + (on ? 1 : -1))} />
+                </div>
+              </div>
+            </article>
   );
 }

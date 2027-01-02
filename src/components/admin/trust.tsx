@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Empty, Failure, Filter, Head, Kpi, Loading, Monogram, RowActions, Status, Table, money, useAdmin, when, who, words, type Action, type UserCard } from "./kit";
 
-const TYPES = [["", "All"], ["POST", "Posts"], ["EVENT", "Events"], ["VENUE", "Venues"], ["COMMUNITY", "Communities"], ["USER", "Users"], ["OUTING", "Outings"], ["STORY", "Stories"], ["MESSAGE", "Messages"], ["COMMENT", "Comments"]] as const;
+const TYPES = [["", "All"], ["POST", "Posts"], ["EVENT", "Events"], ["VENUE", "Venues"], ["COMMUNITY", "Communities"], ["USER", "Users"], ["OUTING", "Outings"], ["STORY", "Stories"], ["MESSAGE", "Messages"], ["COMMENT", "Comments"], ["WEBPOST", "From the web"]] as const;
 const OUTCOME: Record<string, string> = { REMOVE_CONTENT: "Content removed", SUSPEND_USER: "Owner suspended", NONE: "Resolved, no action", DISMISSED: "Dismissed" };
 function Identity({ user }: { user: UserCard | undefined }) {
   return user ? <span className="adm-identity"><Monogram label={user.name || user.username} /><span>{who(user)}</span></span> : "—";
@@ -165,13 +165,13 @@ export function AdminPayouts() {
   const { data, error, loading, reload } = useAdmin<{ rows: PayoutRow[] }>(`admin-v2/payouts?${status ? "status=" + status : ""}`);
   return (
     <section>
-      <Head title="Payouts" sub="Creators request payouts of their available net earnings. Approval records the decision; sandbox mode sends no funds." />
+      <Head title="Payouts" sub="Creators ask to be paid their earnings. While billing is off, approval records the decision and no money moves." />
       <Filter label="Status" value={status} options={[["PENDING_REVIEW", "Pending review"], ["APPROVED", "Approved"], ["REJECTED", "Rejected"], ["", "All"]] as const} onChange={setStatus} />
       <Table caption="Payouts" head={["Creator", "Amount", "Requested", "Status", "Actions"]}>
         {loading || error || !data?.rows.length ? (
           <tr><td className="adm-empty-cell" colSpan={5}>
             {loading ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
-              <Empty title="No payout requests">Creators request payouts from their earnings panel. <button className="adm-link" onClick={reload}>Refresh</button></Empty>
+              <Empty title={status === "PENDING_REVIEW" ? "No payout requests waiting" : "No payout requests here"}>Creators ask from their earnings page. {status !== "" && <button className="adm-link" onClick={() => setStatus("")}>Show all requests</button>}</Empty>
             )}
           </td></tr>
         ) : data.rows.map((p) => (

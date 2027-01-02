@@ -197,6 +197,11 @@ describe("streamed request limits", () => {
       status: 413,
     });
   });
+  it("a sender that goes away mid-request is their 400, not a server error", async () => {
+    const cut = new ReadableStream({ pull: (c) => c.error(new Error("aborted")) });
+    const req = new Request("http://localhost", { method: "POST", body: cut, duplex: "half" } as RequestInit);
+    await expect(readBoundedBody(req, 50)).rejects.toMatchObject({ status: 400 });
+  });
   it("preserves accepted UTF-8 bytes", async () => {
     const bytes = await readBoundedBody(
       new Request("http://localhost", { method: "POST", body: "héllo" }),

@@ -4,6 +4,7 @@ import { isIndexableEvent, loadCity, loadEvent } from "@/lib/seo";
 import { MIN_ITEMS, TOPICS, WEEKEND, thingsToDoHref, topicForCategory } from "@/lib/things-to-do";
 import { ideasHref } from "@/lib/ideas";
 import { ideaCityMap } from "@/lib/ideas-server";
+import { CityFeeds } from "@/components/city-feeds/city-feeds";
 import { landingCounts, neighbourCities } from "@/lib/things-to-do-server";
 
 export async function RelatedGuides({ segments }: { segments: string[] }) {
@@ -35,6 +36,7 @@ export async function RelatedGuides({ segments }: { segments: string[] }) {
         <strong>Nearby cities</strong>
         {nearby.map(c => <Link key={c.slug} href={thingsToDoHref(c.slug)}>{c.name}</Link>)}
       </nav>}
+      {!event && <CityFeeds city={city} topics={TOPICS.filter(t => (counts?.topics[t.slug] ?? 0) >= MIN_ITEMS)} />}
     </footer>
   );
 }

@@ -1,0 +1,46 @@
+/* /dating/plans (components/dating/membership.tsx): what you have now first, then the plans as one compact list. */
+.dmb { display: grid; gap: var(--space-4); max-width: 760px; }
+.dmb-now { display: grid; gap: var(--space-2); background: linear-gradient(135deg, var(--brand-soft), var(--surface) 70%); }
+.dmb-now h2 { margin: 0; font-size: var(--fs-h2, 22px); line-height: 1.2; }
+.dmb-now p { margin: 0; }
+.dmb-now__plan { display: inline-flex; align-items: center; gap: 6px; color: var(--brand-text); font-weight: 700; }
+.dmb-list { display: grid; gap: 6px; margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.dmb-list li { display: flex; align-items: flex-start; gap: 8px; }
+.dmb-list svg { flex: none; margin-top: 3px; color: var(--brand-text); }
+.dmb-hint { margin: 0 0 var(--space-3); }
+.dmb-hint a { font-weight: 700; }
+.dmb-plans { display: grid; margin: 0; padding: 0; list-style: none; border-radius: var(--radius-card); background: var(--surface-2); overflow: hidden; }
+.dmb-plans > li + li { border-top: 1px solid var(--divider-soft); }
+.dmb-plans > li[data-mine] { box-shadow: inset 4px 0 var(--brand); }
+.dmb-plans details { padding: 0 var(--space-3); }
+.dmb-plans details[open] { padding-bottom: var(--space-3); }
+.dmb-plans summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; min-height: 56px; padding: 10px 0; cursor: pointer; list-style: none; }
+.dmb-plans summary::-webkit-details-marker { display: none; }
+.dmb-plans summary small { grid-column: 1; color: var(--text-2); }
+.dmb-plans__name { display: flex; align-items: center; gap: 8px; }
+.dmb-plans__price { grid-column: 2; grid-row: 1 / span 2; font-weight: 700; color: var(--brand-text); }
+.dmb-plans summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.dmb-plans .ui-btn { margin-top: var(--space-3); }
+.dmb-tag { padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--on-brand); background: var(--brand); }
+.dmb-tag--soft { color: var(--brand-soft-text); background: var(--brand-soft); }
+.dmb-history { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+/* What you have today: large coloured tiles (look pass). */
+.dmb .tband { margin-bottom: 0; }
+.dmb-now { gap: 12px; padding: 28px; border: 0; border-radius: 28px; }
+.dmb-now p { font-size: 17px; }
+.dmb-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 8px 0 0; padding: 0; list-style: none; }
+.dmb-tile { display: grid; align-content: start; gap: 6px; min-height: 132px; padding: 18px; border-radius: 24px; color: #fff; }
+.dmb-tile b { font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+.dmb-tile span { font-size: 16px; font-weight: 600; }
+.dmb-tile--pink { background: var(--cat-pink-grad); }
+.dmb-tile--orange { background: var(--cat-orange-grad); }
+.dmb-tile--violet { background: var(--cat-violet-grad); }
+.dmb-tile--blue { background: var(--cat-blue-grad); }
+.dmb-hint { font-size: 15px; }
+@media (max-width: 900px) { .dmb-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .dmb-now { padding: 20px; }
+  .dmb-tile { min-height: 112px; padding: 14px; }
+  .dmb-tile b { font-size: 24px; }
+  .dmb-tile span { font-size: 15px; }
+}

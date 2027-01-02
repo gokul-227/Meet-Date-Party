@@ -198,7 +198,7 @@ export function CreatorSetup({ me, profile, act }: { me: Account | null; profile
                 pattern={EURO_PATTERN}
                 title="Euros with at most 2 decimals, for example 4.99"
                 placeholder="4.99"
-                defaultValue={centsToEuro(profile?.monthlyPriceCents ?? 1000)}
+                defaultValue={centsToEuro(profile?.monthlyPriceCents ?? 0)}
                 required
               />
             </label>

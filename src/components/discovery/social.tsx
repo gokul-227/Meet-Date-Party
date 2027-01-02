@@ -121,7 +121,11 @@ function Videos() {
             {cursor ? (
               <Button onClick={() => load(cursor)}>Check older posts for videos</Button>
             ) : (
-              <p className="video-empty">Follow creators to see their videos here.</p>
+              <Card className="video-none">
+                <EmptyState art="video" title="No videos yet" action={{ label: "Find creators", href: "/explore" }}>
+                  Follow creators to see their videos here.
+                </EmptyState>
+              </Card>
             )}
             <SuggestedCreators />
           </>

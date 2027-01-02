@@ -19,6 +19,7 @@ import { appealsHandler } from "./handlers/appeals";
 import { calendarFeed } from "./handlers/calendar-feed";
 import { gateHandler } from "./handlers/gate";
 import { invitesHandler } from "./handlers/invites";
+import { webPostsHandler } from "./handlers/web-posts";
 import { analyticsHandler } from "./handlers/analytics";
 import { consoleHandler, contactHandler } from "@/lib/admin/handler";
 
@@ -57,6 +58,7 @@ const owners: Record<string, Handler> = {
   "unread-counts": unreadHandler,
   "gate-events": gateHandler, // sign-up gate funnel telemetry (anonymous POST by design)
   analytics: analyticsHandler, // product analytics: interaction events (visit is anonymous by design) and Growth
+  "web-posts": webPostsHandler, // "From around the web": public list; discuss and share need an account
   invites: invitesHandler, // invite links: own code and who joined; invites/by/<code> is public
   console: consoleHandler, // admin console (src/lib/admin)
   contact: contactHandler, // public /contact form -> support inbox

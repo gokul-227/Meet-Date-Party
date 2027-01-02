@@ -176,7 +176,7 @@
 .soc-viewer-body img, .soc-viewer-body video { max-width: 100%; max-height: 100%; object-fit: contain; }
 .soc-viewer-text { font-size: 24px; font-weight: 700; text-align: center; padding: var(--space-5); margin: 0; text-shadow: 0 1px 4px rgb(0 0 0 / .4); }
 .soc-viewer-body img + .soc-viewer-text, .soc-viewer-body video + .soc-viewer-text { position: absolute; bottom: var(--space-3); }
-.soc-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgb(255 255 255 / .9); color: var(--text-1); border: 0; width: 40px; height: 40px; border-radius: 50%; font-size: 24px; line-height: 1; padding: 0; cursor: pointer; z-index: 2; box-shadow: var(--shadow-pop); }
+.soc-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgb(255 255 255 / .92); color: #1c0a16; border: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font-size: 24px; line-height: 1; padding: 0; cursor: pointer; z-index: 2; box-shadow: var(--shadow-pop); }
 .soc-nav-prev { left: var(--space-2); }
 .soc-nav-next { right: var(--space-2); }
 .soc-viewer-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-2); padding: var(--space-3); background: var(--media-fade); }

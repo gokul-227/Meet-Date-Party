@@ -33,3 +33,9 @@ export function newNonce(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return btoa(String.fromCharCode(...bytes));
 }
+
+/**
+ * The "This week in <city>" widget (app/embed/[city]/route.ts): inline styles only, nothing else loads, no form,
+ * and any website may frame it. Set by next.config.ts for /embed/<city> and by the route itself.
+ */
+export const EMBED_POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; frame-ancestors *; base-uri 'none'; form-action 'none'";

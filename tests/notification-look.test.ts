@@ -25,3 +25,14 @@ describe("notifications", () => {
     expect(mergeNotices([row("2", null), row("1", null)], () => days.shift()!)).toHaveLength(2);
   });
 });
+
+it("dating account updates are filed under Dating and open", async () => {
+  const { noticeLook } = await import("@/lib/notification-look");
+  expect(noticeLook("dating_account")).toEqual({ area: "dating", action: "Open" });
+});
+
+it("never folds two decisions into one row, even with the same link", () => {
+  const pay = (id: string, text: string) => ({ id, type: "payout", text, href: "/creator/earnings", readAt: null, createdAt: "2027-01-02T10:00:00Z" });
+  const out = mergeNotices([pay("b", "€40.00 was not approved"), pay("a", "€12.50 was approved")], () => "Today");
+  expect(out.map((n) => [n.text, n.more])).toEqual([["€40.00 was not approved", 0], ["€12.50 was approved", 0]]);
+});

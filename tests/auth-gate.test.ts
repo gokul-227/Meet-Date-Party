@@ -1,7 +1,7 @@
 // Sign-up gate client logic: contextual copy, intent storage and replay rules, prompt dismissal.
 import { describe, it, expect } from "vitest";
 import {
-  INTENT_KEY, INTENT_TTL_MS, DISMISS_MS, actionForApi, countView, dismiss, dismissedRecently, gateTitle, ignoredApi,
+  INTENT_KEY, INTENT_TTL_MS, DISMISS_MS, actionForApi, confirmCopyFor, countView, dismiss, dismissedRecently, gateTitle, ignoredApi,
   intentParamFor, peekIntent, readIntentParam, replayable, safePath, saveIntent, stripIntentParam, takeIntent,
   toastForReplay, withIntentParam, clearIntent,
 } from "@/lib/auth-gate/intent";
@@ -35,6 +35,24 @@ describe("intent storage and replay", () => {
     expect(s.m.has(INTENT_KEY)).toBe(false); // replayed once
     expect(takeIntent("/events/knock2", s, 4000)).toBeNull();
   });
+  it("offers a venue save once on return, so reloading after undo cannot restore it", () => {
+    const storage = store();
+    const page = "/venues/example-hall";
+    const payload = {
+      kind: "api" as const,
+      path: "saved/toggle",
+      body: { targetType: "VENUE", targetId: "v1", saved: true },
+    };
+    saveIntent({ action: "save", target: "Example Hall", payload }, page, storage);
+    expect(takeIntent("/venues/another-place", storage)).toBeNull();
+    const pending = takeIntent(page, storage);
+    expect(pending?.payload).toEqual(payload);
+    expect(confirmCopyFor(pending!)).toMatchObject({
+      prompt: expect.stringContaining("Example Hall"),
+      confirmLabel: "Save",
+    });
+    expect(takeIntent(page, storage)).toBeNull();
+  });
   it("expires after the TTL", () => {
     const s = store();
     saveIntent(rsvp, "/events/knock2", s, 0);
@@ -64,6 +82,16 @@ describe("intent storage and replay", () => {
   it("only idempotent actions are replayable", () => {
     for (const p of ["events/e1/rsvp", "saved/toggle", "communities/c1/join", "follow", "social/react", "/api/events/e1/rsvp"]) expect(replayable(p)).toBe(true);
     for (const p of ["posts", "tips", "tiers/t1/checkout", "chats/c1/messages", "admin/action", "events", "communities/c1/posts"]) expect(replayable(p)).toBe(false);
+  });
+  it("replays a guest's answer to a shared outing only as a request to join, after a confirm", () => {
+    expect(replayable("outings/o1/request")).toBe(true);
+    for (const p of ["outings", "outings/o1/cancel", "outings/o1/invite", "outings/o1/respond", "outings/o1/update"]) expect(replayable(p)).toBe(false);
+    const intent = { action: "go-together" as const, title: "Sign up to send your answer to Anna", payload: { kind: "api" as const, path: "outings/o1/request", body: { message: "Hi" } } };
+    expect(confirmCopyFor(intent).confirmLabel).toBe("Send request");
+    expect(toastForReplay(intent, { status: "REQUESTED" })).toBe("Request sent. The host will answer soon.");
+    const s = store();
+    saveIntent(intent, "/outings/o1", s);
+    expect(takeIntent("/outings/o1", s)?.payload).toEqual(intent.payload);
   });
   it("maps API paths to gate actions", () => {
     expect(actionForApi("events/e1/rsvp")).toBe("rsvp");

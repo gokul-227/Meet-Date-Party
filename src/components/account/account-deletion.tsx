@@ -9,9 +9,11 @@ import { api } from "@/lib/client";
 import "./account-deletion.css";
 
 export const GRACE_DAYS = 30;
+/** The address of an account just deleted on this device, so the restore page need not ask for it (this tab only). */
+export const RESTORE_EMAIL_KEY = "mdp_restore_email";
 const longDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-export function AccountSection() {
+export function AccountSection({ email, icon }: { email?: string; /** Drawn before the heading (the settings card tile). */ icon?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,6 +25,7 @@ export function AccountSection() {
     setError("");
     try {
       const r = await api<{ scheduledFor: string }>("account/delete", { confirmation: typed });
+      if (email) sessionStorage.setItem(RESTORE_EMAIL_KEY, email);
       location.assign("/account/restore?scheduled=" + encodeURIComponent(r.scheduledFor));
     } catch (e) {
       setError((e as Error).message);
@@ -32,7 +35,7 @@ export function AccountSection() {
 
   return (
     <>
-      <h2 id="acc-account">Account</h2>
+      <h2 id="acc-account" className={icon ? "set-title" : undefined}>{icon}Your data and account</h2>
       <p className="acc-hint">
         Download a copy of your data as a JSON file: profile, posts, comments, messages you sent, events, RSVPs,
         subscriptions and payment records, your dating profile and links to your uploaded media.
@@ -47,6 +50,9 @@ export function AccountSection() {
         <p className="acc-hint">
           Your profile, posts and dating profile are hidden right away and you are signed out everywhere. You have{" "}
           {GRACE_DAYS} days to change your mind; after that your data is erased for good.
+        </p>
+        <p className="acc-hint">
+          Only leaving dating? <Link href="/dating/settings#account">Delete just your dating profile</Link>.
         </p>
         <Button
           className="ui-btn--danger acc-danger-btn"

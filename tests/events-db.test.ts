@@ -130,7 +130,9 @@ describe("events API (database)", () => {
     expect((await ev(null, "GET", `events/${slug}`)).status).toBe(404);
     expect((await ev(carol, "POST", `events/${slug}/rsvp`, { status: "GOING" })).status).toBe(404);
     const list = await ev(null, "GET", `events?city=${P}-city`);
-    expect((list.data as { items: unknown[] }).items).toHaveLength(0);
+    // By slug: other test files publish events at the same place while this one runs.
+    expect(list.status).toBe(200);
+    expect((list.data as { items: { slug: string }[] }).items.map((e) => e.slug)).not.toContain(slug);
     expect((await ev(null, "GET", `events/${slug}?invite=${invite}`)).status).toBe(200);
     expect((await ev(owner, "POST", `events/${slug}/invite`, { usernames: [carol.username] })).status).toBe(200);
     expect((await ev(carol, "GET", `events/${slug}`)).status).toBe(200);

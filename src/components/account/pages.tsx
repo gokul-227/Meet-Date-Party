@@ -1,12 +1,12 @@
 "use client";
 // Settings, subscriptions and creator studio pages. Data and actions come from experience.tsx (`act`).
+import { TitleBand } from "@/components/title-band/title-band";
 import { HeadArt, type HeadArtName } from "@/components/artwork/head-art";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   BarChart3,
   Bookmark,
-  CreditCard,
   DollarSign,
   FileText,
   Heart,
@@ -51,7 +51,8 @@ export function PageHead({
   children,
   art = "party",
 }: {
-  art?: HeadArtName;
+  /** null: a compact head for tool screens, no picture. */
+  art?: HeadArtName | null;
   icon: ReactNode;
   title: string;
   sub?: ReactNode;
@@ -71,7 +72,7 @@ export function PageHead({
           </div>
         </div>
         {actions && <div className="acc-head__actions">{actions}</div>}
-        <HeadArt name={art} priority />
+        {art && <HeadArt name={art} priority />}
       </header>
       {children}
     </Card>
@@ -106,19 +107,15 @@ export function AccountSkeleton() {
 export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act: Act }) {
   return (
     <div className="mdp-fill">
-      <PageHead
-        icon={<CreditCard size={24} />}
-        title="Subscriptions"
-        sub="Creators you support. You can cancel any time."
-      />
+      <TitleBand title="Subscriptions" tone="night" art="plans" sub="Creators you support. You can cancel any time." />
       {!rows ? null : rows.length === 0 ? (
         <Card>
           <EmptyState
             art="heart"
             title="No subscriptions yet"
-            action={{ label: "Discover creators", href: "/explore" }}
+            action={{ label: "Find creators", href: "/explore" }}
           >
-            Your creator subscriptions will appear here.
+            A creator you subscribe to shows here with its renewal date. Following is free and puts their public posts on Home.
           </EmptyState>
         </Card>
       ) : (

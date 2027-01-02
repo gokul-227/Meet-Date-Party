@@ -73,8 +73,14 @@ export async function issueCode(email: string) {
     // Serialize the cooldown check and replacement even for the first code.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${emailHash}, 0))`;
     const now = Date.now();
+    // The cooldown is for a code still on its way or used up by wrong guesses; one that already signed the
+    // person in does not hold back the next sign-in. The rate limits on the route still apply.
     const recent = await tx.loginCode.findFirst({
-      where: { emailHash, createdAt: { gt: new Date(now - RESEND_COOLDOWN_SECONDS * 1000) } },
+      where: {
+        emailHash,
+        createdAt: { gt: new Date(now - RESEND_COOLDOWN_SECONDS * 1000) },
+        OR: [{ usedAt: null }, { attempts: { gte: CODE_MAX_ATTEMPTS } }],
+      },
       orderBy: { createdAt: "desc" },
     });
     if (recent)

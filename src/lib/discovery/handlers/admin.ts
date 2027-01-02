@@ -20,7 +20,9 @@ import { recordSuspension } from "@/lib/suspensions";
 
 /** Shown to the member when staff closed a report with a suspension and wrote no reason. */
 const REPORT_SUSPENSION = "We reviewed a report about your account or something you posted and decided it breaks our community guidelines.";
-export const REPORT_TARGETS = ["POST", "EVENT", "VENUE", "COMMUNITY", "USER", "OUTING", "STORY", "MESSAGE", "COMMENT"] as const;
+export const REPORT_TARGETS = ["POST", "EVENT", "VENUE", "COMMUNITY", "USER", "OUTING", "STORY", "MESSAGE", "COMMENT", "WEBPOST"] as const;
+/** Open reports that hide a "From around the web" post until staff look at it. */
+export const WEBPOST_AUTO_HIDE_REPORTS = 3;
 export type Target = (typeof REPORT_TARGETS)[number];
 const DAY = 86400000;
 const noteSchema = z.object({ note: z.string().trim().max(500).default("") });
@@ -48,8 +50,10 @@ async function events(ctx: Ctx, me: User, id?: string, action?: string) {
         orderBy: status === "PENDING_REVIEW" ? { createdAt: "asc" } : { startsAt: "desc" },
         take: take(ctx),
         select: {
-          id: true, slug: true, title: true, status: true, visibility: true, startsAt: true, category: true, tags: true, isAdult: true,
+          id: true, slug: true, title: true, status: true, visibility: true, startsAt: true, endsAt: true, category: true, tags: true, isAdult: true,
           sourceKey: true, city: { select: { name: true, slug: true } }, createdBy: userCard, _count: { select: { rsvps: true } },
+          // what staff need to decide on a submission without leaving the queue
+          description: true, imageUrl: true, createdAt: true, venue: { select: { name: true, address: true } },
         },
       }),
       db.event.groupBy({ by: ["status"], _count: true }),
@@ -199,11 +203,13 @@ export async function targetOwner(type: Target, id: string): Promise<string | nu
     case "STORY": return (await db.story.findUnique({ where: { id }, select: { authorId: true } }))?.authorId ?? null;
     case "MESSAGE": return (await db.message.findUnique({ where: { id }, select: { senderId: true } }))?.senderId ?? null;
     case "COMMENT": return (await db.comment.findUnique({ where: { id }, select: { authorId: true } }))?.authorId ?? null;
+    case "WEBPOST": return null; // an outside post has no member behind it
   }
 }
 
 export async function removeTarget(type: Target, id: string, suspension: { reason?: string; actorId?: string } = {}) {
   switch (type) {
+    case "WEBPOST": await db.webPost.update({ where: { id }, data: { hidden: true, hiddenReason: "removed after a report" } }); break;
     case "POST": await db.post.update({ where: { id }, data: { removed: true } }); break;
     case "EVENT": await db.event.update({ where: { id }, data: { status: "CANCELED", visibility: "UNLISTED" } }); break;
     case "VENUE": await db.venue.update({ where: { id }, data: { status: "HIDDEN" } }); break;
@@ -263,7 +269,7 @@ async function reports(ctx: Ctx, me: User, id?: string, action?: string) {
   const resolution = `${action === "resolve" ? data.action : "DISMISSED"}${data.note ? ": " + data.note : ""}`;
   await db.report.update({ where: { id }, data: { reviewerId: me.id, status: action === "resolve" ? "RESOLVED" : "DISMISSED", resolution } });
   await audit(me.id, `admin.report.${action}`, id, `${type}:${targetId ?? ""} ${resolution}`);
-  await notify(r.reporterId, "report", `Your report was reviewed: ${action === "resolve" && data.action !== "NONE" ? "action taken" : "no action needed"}.`, "/notifications");
+  await notify(r.reporterId, "report", `Your report was reviewed: ${action === "resolve" && data.action !== "NONE" ? "action taken" : "no action needed"}.`, "/settings#appeals");
   return ok({ ok: true });
 }
 
@@ -316,7 +322,10 @@ async function payouts(ctx: Ctx, me: User, id?: string, action?: string) {
   // Sandbox: approval records the decision only; no money moves (ADR-009).
   await db.payout.update({ where: { id }, data: { status: action === "approve" ? "APPROVED" : "REJECTED" } });
   await audit(me.id, `admin.payout.${action}`, id, note);
-  await notify(p.userId, "payout", `Your payout request was ${action === "approve" ? "approved (sandbox, no funds move)" : "rejected"}.`, "/creator/earnings");
+  const amount = `€${(p.amountCents / 100).toFixed(2)}`;
+  await notify(p.userId, "payout", action === "approve"
+    ? `Your payout request of ${amount} was approved. While billing is off, no money is sent.`
+    : `Your payout request of ${amount} was not approved${note.trim() ? `: ${note.trim().slice(0, 300)}` : "."}`, "/creator/earnings");
   return ok({ ok: true });
 }
 
@@ -433,7 +442,15 @@ async function config(ctx: Ctx, me: User) {
     const rows = await db.platformSetting.findMany({ where: { key: { in: SETTING_KEYS } } });
     return ok({ keys: SETTING_KEYS.map((key) => ({ key, help: SETTING_HELP[key], value: rows.find((r) => r.key === key)?.value ?? null, updatedAt: rows.find((r) => r.key === key)?.updatedAt ?? null })) });
   }
-  const { key, value } = await body(ctx.req, z.object({ key: z.string().max(80), value: z.unknown() }));
+  const { key, value, reset } = await body(ctx.req, z.object({ key: z.string().max(80), value: z.unknown().optional(), reset: z.boolean().optional() }));
+  if (reset) {
+    // Back to the built-in default (used by Undo after a first change): the stored row goes, the audit row stays.
+    assert((SETTING_KEYS as string[]).includes(key), 400, "Unknown setting.");
+    await db.platformSetting.deleteMany({ where: { key } });
+    await audit(me.id, "admin.config.reset", key, "default");
+    if (key.startsWith("slack.")) invalidatePolicies();
+    return ok({ ok: true });
+  }
   const v = validateSetting(key, value);
   assert(v.ok, 400, v.ok ? "" : v.error);
   const json = v.value as Prisma.InputJsonValue;
@@ -520,7 +537,8 @@ export const reportsHandler: Handler = async (ctx) => {
   const data = await body(ctx.req, reportInput);
   const owner = await targetOwner(data.targetType, data.targetId);
   const exists = owner !== null || (data.targetType === "VENUE" && !!(await db.venue.findUnique({ where: { id: data.targetId }, select: { id: true } })))
-    || (data.targetType === "EVENT" && !!(await db.event.findUnique({ where: { id: data.targetId }, select: { id: true } })));
+    || (data.targetType === "EVENT" && !!(await db.event.findUnique({ where: { id: data.targetId }, select: { id: true } })))
+    || (data.targetType === "WEBPOST" && !!(await db.webPost.findUnique({ where: { id: data.targetId }, select: { id: true } })));
   assert(exists, 404, "Reported item not found.");
   assert(!(data.targetType === "USER" && data.targetId === u.id), 400, "You cannot report yourself.");
   const dupe = await db.report.findFirst({ where: { reporterId: u.id, targetType: data.targetType, targetId: data.targetId, status: "OPEN" } });
@@ -531,5 +549,11 @@ export const reportsHandler: Handler = async (ctx) => {
   });
   await audit(u.id, "report.create", r.id, `${data.targetType}:${data.targetId}${flagged ? " (reason contains blocked terms)" : ""}`);
   notifyReport(r.id, data.targetType, flagged);
+  if (data.targetType === "WEBPOST") {
+    // Outside posts have no owner to answer for them: enough open reports hide one until staff decide.
+    const open = await db.report.count({ where: { targetType: "WEBPOST", targetId: data.targetId, status: "OPEN" } });
+    if (open >= WEBPOST_AUTO_HIDE_REPORTS)
+      await db.webPost.updateMany({ where: { id: data.targetId, hidden: false }, data: { hidden: true, hiddenReason: `${open} reports, waiting for staff` } });
+  }
   return ok({ id: r.id, duplicate: false }, 201);
 };

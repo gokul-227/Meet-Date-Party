@@ -2,14 +2,14 @@
 // Dashboard, Data (refresh jobs, SerpApi), Support, Platform (flags, announcements, incidents, integrations,
 // usage) and Compliance (audit log, security events).
 import type { QueueRow } from "@/lib/admin/queue";
-import { useConfirm as usePrompt } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
 import { useState } from "react";
+import "./queue.css";
 import { Button, Card } from "@/components/ui";
 import { api } from "@/lib/client";
-import { Activity, Database, Megaphone, Server, ShieldAlert, Users } from "lucide-react";
+import { Activity, ArrowLeft, CheckCircle2, Database, Mail, Megaphone, Plus, Server, ShieldAlert, Users } from "lucide-react";
 import { AdminIntegrations as SlackLinkPanel } from "./slack-link";
-import { actionWords, Columns, CompactEmpty, Donut, Drawer, Empty, Failure, Head, Kpi, ListBody, Loading, Masked, Meter, Monogram, Search, Select, Status, Table, Toolbar, adminPost, useAdmin, useConfirm, useList, usePerms, when, words, signupHint } from "./kit";
+import { actionWords, CountChips, Filter, Columns, CompactEmpty, Donut, Drawer, Empty, Failure, Head, Kpi, ListBody, Loading, Pager, Meter, Monogram, Search, Select, Status, Table, Toolbar, adminPost, useAdmin, useConfirm, useList, usePerms, when, words, signupHint } from "./kit";
 
 // ───────────── Dashboard ─────────────
 type Kpis = { users: number; signupsToday: number; signups7d: number; dau: number; eventsLive: number; venues: number; communities: number; posts: number; creators: number; datingProfiles: number | null; activeSubscriptions: number; revenue30dCents: number; queues: { openReports: number; pendingCreators: number; openTickets: number; openIncidents: number } };
@@ -39,7 +39,7 @@ export function AdminDashboard() {
   })() : null;
   return (
     <section>
-      <Head title="Overview" sub="Platform activity, queues and system health." accent="blue">
+      <Head banner title="Overview" sub="Platform activity, queues and system health." accent="blue">
         <Button href="/admin/queue" variant="primary">Review reports</Button>
         <Button href="/admin/sources">Manage sources</Button>
         <Button size="sm" onClick={() => { queue.reload(); people.reload(); imports.reload(); k.reload(); c.reload(); h.reload(); fetch("/api/health").then((r) => setApi(`${r.status} ${r.ok ? "OK" : "DOWN"}`)).catch(() => setApi("unreachable")); }}>Refresh</Button>
@@ -234,79 +234,156 @@ export function AdminJobs() {
 }
 
 // ───────────── Support ─────────────
-type Ticket = { id: string; email: string; ip: string | null; name: string; subject: string; message: string; status: string; assigneeId: string | null; notes: { at: string; by: string; text: string }[]; createdAt: string; updatedAt: string };
-/** Masked sender email + IP; "Show contact details" calls the audited reveal endpoint once. */
-function TicketContact({ id, email, ip, subject }: { id: string; email: string; ip?: string | null; subject: string }) {
-  const [full, setFull] = useState<{ email: string; ip: string | null } | null>(null);
-  const [err, setErr] = useState("");
+type Ticket = {
+  id: string; email: string; ip: string | null; name: string; subject: string; message: string; status: string;
+  assigneeId: string | null; assignee: string | null; member: { id: string; name: string; username: string } | null;
+  notes: { at: string; by: string; text: string }[]; createdAt: string; updatedAt: string;
+};
+const TICKET_PATH = [["OPEN", "New"], ["PENDING", "Taken"], ["CLOSED", "Closed"]] as const;
+
+/** Status as a path: every step before the current one is done. */
+export function StepPath({ steps, now, label }: { steps: readonly (readonly [string, string])[]; now: string; label: string }) {
+  const at = steps.findIndex(([k]) => k === now);
   return (
-    <dl className="adm-dl">
-      <dt>Email</dt>
-      <dd>{full ? <a href={`mailto:${full.email}?subject=${encodeURIComponent("Re: " + subject)}`}>{full.email}</a> : <span className="adm-masked__v">{email}</span>}</dd>
-      <dt>IP</dt><dd>{full ? full.ip || "—" : <span className="adm-masked__v">{ip || "—"}</span>}</dd>
-      {!full && <><dt /><dd><Button size="sm" onClick={() => adminPost<{ email: string; ip: string | null }>(`console/support/${id}/reveal`, {}).then(setFull).catch((e: Error) => setErr(e.message))}>Show contact details (audited)</Button>{err && <span className="mdp-error"> {err}</span>}</dd></>}
-    </dl>
+    <ol className="adm-path" aria-label={label}>
+      {steps.map(([k, l], i) => (
+        <li key={k} data-state={i < at ? "done" : i === at ? "now" : "next"} aria-current={i === at ? "step" : undefined}>{l}</li>
+      ))}
+    </ol>
   );
 }
 
-export function AdminSupport() {
-  const confirm=usePrompt();
-  const list = useList<Ticket>("console/support", { status: "OPEN" });
-  const [open, setOpen] = useState<Ticket | null>(null);
+/** One ticket: the message first, then reply, notes and the next step. Nothing here asks to confirm; Close can be undone. */
+function TicketPanel({ t, me, onBack, onSaved, onClosed }: { t: Ticket; me: string; onBack: () => void; onSaved: (t: Ticket) => void; onClosed: (t: Ticket) => void }) {
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
-  const counts = (list.data?.counts ?? {}) as Record<string, number>;
-  async function update(t: Ticket, data: Record<string, unknown>) {
-    const action=data.assignToMe ? "Assign ticket to me" : data.status==="CLOSED" ? "Close ticket" : data.status==="OPEN" ? "Reopen ticket" : "Add note";
-    if (!(await confirm({title:action+"?",message:t.subject,confirmLabel:action}))) return;
-    setErr("");
+  const [busy, setBusy] = useState(false);
+  const [address, setAddress] = useState("");
+  const from = t.member?.name || t.name || "No name given";
+  async function send(data: Record<string, unknown>) {
+    setErr(""); setBusy(true);
     try {
       const r = await api<Ticket>(`console/support/${t.id}/update`, { note, ...data });
       setNote("");
-      setOpen(r);
-      list.reload();
+      if (data.status === "CLOSED") onClosed(r); else onSaved(r);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function reply() {
+    setErr("");
+    try {
+      const full = address || (await adminPost<{ email: string }>(`console/support/${t.id}/reveal`, {})).email;
+      setAddress(full);
+      window.location.href = `mailto:${full}?subject=${encodeURIComponent("Re: " + t.subject)}`;
     } catch (e) {
       setErr((e as Error).message);
     }
   }
   return (
-    <section>
-      <Head title="Support tickets" sub="Messages sent through Help and contact. Reply by e-mail, add a note for other staff, then close the ticket." accent="amber" />
-      <div className="adm-kpi-grid">
-        <Kpi accent="orange" label="Open tickets" value={counts.OPEN ?? 0} tone={counts.OPEN ? "warn" : "ok"} />
-        <Kpi accent="blue" label="Pending tickets" value={counts.PENDING ?? 0} />
-        <Kpi accent="green" label="Closed tickets" value={counts.CLOSED ?? 0} />
+    <article className="adm-q-decide" aria-labelledby={`t-${t.id}`}>
+      <button type="button" className="ui-btn ui-btn--ghost adm-q-back" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> Back to the list</button>
+      <h2 id={`t-${t.id}`} tabIndex={-1}>{t.subject}</h2>
+      <StepPath steps={TICKET_PATH} now={t.status} label="Where this ticket stands" />
+      <dl className="adm-q-facts">
+        <div><dt>From</dt><dd>{t.member ? <Link className="adm-link" href={`/admin/users?open=${t.member.id}`}>{from} (@{t.member.username})</Link> : from}</dd></div>
+        <div><dt>Received</dt><dd>{when(t.createdAt)}</dd></div>
+        <div><dt>Taken by</dt><dd>{t.assignee ? `@${t.assignee}` : "Nobody yet"}</dd></div>
+      </dl>
+      <p className="adm-msg">{t.message}</p>
+      <div className="adm-w-actions">
+        <Button size="sm" variant="primary" icon={<Mail size={16} />} onClick={reply}>Reply by e-mail</Button>
+        {address ? <span className="mdp-muted">{address}</span> : <span className="mdp-muted">Opens your e-mail app. Showing the address is logged.</span>}
       </div>
+      <section className="adm-q-related" aria-label="Notes for staff">
+        <h3>Notes for staff</h3>
+        <ul className="adm-timeline">{t.notes.length ? t.notes.map((n, i) => <li key={i}><time>{when(n.at)}</time> @{n.by}: {n.text}</li>) : <li className="mdp-muted">No notes yet.</li>}</ul>
+      </section>
+      <label className="adm-field">Note for staff<textarea rows={3} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} /></label>
+      <div className="adm-w-actions">
+        <Button size="sm" disabled={!note.trim() || busy} onClick={() => send({})}>Add note</Button>
+        {t.status !== "CLOSED" && t.assigneeId !== me && <Button size="sm" disabled={busy} onClick={() => send({ assignToMe: true, status: "PENDING" })}>Take it</Button>}
+        {t.status !== "CLOSED"
+          ? <Button size="sm" variant="primary" disabled={busy} onClick={() => send({ status: "CLOSED" })}>Close ticket</Button>
+          : <Button size="sm" disabled={busy} onClick={() => send({ status: "OPEN" })}>Reopen</Button>}
+      </div>
+      {err && <p className="mdp-error" role="alert">{err}</p>}
+    </article>
+  );
+}
+
+export function AdminSupport() {
+  const perms = usePerms();
+  const list = useList<Ticket>("console/support", { status: "OPEN" });
+  const [picked, setPicked] = useState<Ticket | null>(null);
+  const [done, setDone] = useState<{ text: string; undo?: Ticket } | null>(null);
+  const counts = (list.data?.counts ?? {}) as Record<string, number>;
+  const rows = list.loading || list.error ? [] : list.data?.rows ?? [];
+  const status = list.params.status ?? "";
+  function closed(t: Ticket) {
+    const at = rows.findIndex((r) => r.id === t.id);
+    const next = [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0))].find((r) => r.id !== t.id && r.status !== "CLOSED") ?? null;
+    setDone({ text: next ? "Ticket closed. The next open ticket is showing." : "Ticket closed. No more open tickets.", undo: t });
+    setPicked(next);
+    list.reload();
+  }
+  async function undo(t: Ticket) {
+    const r = await api<Ticket>(`console/support/${t.id}/update`, { status: "OPEN" });
+    setDone({ text: "Ticket reopened." });
+    setPicked(r);
+    list.reload();
+  }
+  const chips: [string, string, number?][] = [["OPEN", "New", counts.OPEN ?? 0], ["PENDING", "Taken", counts.PENDING ?? 0], ["CLOSED", "Closed", counts.CLOSED ?? 0], ["", "All", undefined]];
+  return (
+    <section className={`adm-q${picked ? " adm-q--picked" : ""}`}>
+      <Head title="Support tickets" sub="Messages sent through Contact." accent="amber" />
       <Toolbar>
-        <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["OPEN", `Open (${counts.OPEN ?? 0})`], ["PENDING", `Pending (${counts.PENDING ?? 0})`], ["CLOSED", `Closed (${counts.CLOSED ?? 0})`], ["", "All"]]} />
+        <CountChips label="Show tickets" value={status} onChange={(v) => { list.set("status", v); setPicked(null); }} options={chips} />
         <Search label="Search tickets" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
       </Toolbar>
-      <ListBody details={false} state={list} caption="Tickets" cols={["Received", "From", "Subject", "Status", "Actions"]} empty="No tickets match these filters."
-        row={(t) => (
-          <tr key={t.id}>
-            <td data-sort={t.createdAt ?? ""}>{when(t.createdAt)}</td>
-            <td><span className="adm-identity"><Monogram label={t.name || t.email || "Anonymous"} /><span><strong>{t.name || "—"}</strong><br /><Masked value={t.email} label="email" /></span></span></td>
-            <td>{t.subject}</td>
-            <td><Status value={t.status} /></td>
-            <td><Button size="sm" onClick={() => { setNote(""); setOpen(t); }} aria-label={`View ticket: ${t.subject}`}>View</Button></td>
-          </tr>
-        )} />
-      {open && (
-        <Drawer title={open.subject} onClose={() => setOpen(null)}>
-          <p><strong>{open.name || "Anonymous"}</strong> · {when(open.createdAt)}</p>
-          <TicketContact id={open.id} email={open.email} ip={open.ip} subject={open.subject} />
-          <p className="mdp-muted">To reply, show the contact details and choose the address: your e-mail app opens with the subject filled in.</p>
-          <pre className="adm-pre">{open.message}</pre>
-          <h3>Notes</h3>
-          <ul className="adm-timeline">{open.notes.length ? open.notes.map((n, i) => <li key={i}><time>{when(n.at)}</time> @{n.by}: {n.text}</li>) : <li className="mdp-muted">No notes yet.</li>}</ul>
-          <label className="adm-field">Internal note<textarea rows={3} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} /></label>
-          <div className="adm-actions adm-wrap">
-            <Button size="sm" disabled={!note.trim()} onClick={() => update(open, {})}>Add note</Button>
-            <Button size="sm" onClick={() => update(open, { assignToMe: true, status: "PENDING" })}>Assign to me</Button>
-            {open.status !== "CLOSED" ? <Button size="sm" variant="primary" onClick={() => update(open, { status: "CLOSED" })}>Close ticket</Button> : <Button size="sm" onClick={() => update(open, { status: "OPEN" })}>Reopen</Button>}
+      {done && (
+        <p className="adm-note adm-q-done" role="status">
+          <CheckCircle2 size={16} aria-hidden="true" /> {done.text}
+          {done.undo && <button type="button" className="adm-link" onClick={() => undo(done.undo!)}>Undo</button>}
+        </p>
+      )}
+      {list.error ? <Failure error={list.error} retry={list.reload} /> : !list.data ? <Loading /> : (
+        <div className="adm-q-split">
+          <div className="adm-q-list">
+            <h2 className="adm-sr">Tickets ({rows.length})</h2>
+            {!rows.length ? (
+              <Empty title={list.params.q ? "No tickets match this search" : status === "OPEN" ? "No new tickets" : "No tickets here"}>
+                {status !== "" && <button type="button" className="ui-btn ui-btn--secondary" onClick={() => list.set("status", "")}>Show all tickets</button>}
+              </Empty>
+            ) : (
+              <ol>
+                {rows.map((t) => (
+                  <li key={t.id}>
+                    <button type="button" className="adm-q-item" aria-current={picked?.id === t.id} onClick={() => { setPicked(t); setDone(null); }}>
+                      <span className="adm-q-item__top"><Status value={t.status === "PENDING" ? "TAKEN" : t.status === "OPEN" ? "NEW" : t.status} /><span className="adm-q-item__when">{when(t.createdAt)}</span></span>
+                      <strong className="adm-q-item__label">{t.subject}</strong>
+                      <span className="adm-q-item__reason">{t.message}</span>
+                      <span className="adm-q-item__meta">{t.member ? `@${t.member.username}` : t.name || "No name given"}{t.assignee ? ` · taken by @${t.assignee}` : ""}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {list.data.pages > 1 && <Pager page={list.data.page} pages={list.data.pages} total={list.data.total} onPage={(p) => list.set("page", String(p))} />}
           </div>
-          {err && <p className="mdp-error" role="alert">{err}</p>}
-        </Drawer>
+          <div className="adm-q-panel">
+            {picked ? (
+              <TicketPanel key={picked.id + picked.updatedAt} t={picked} me={perms.me ?? ""} onBack={() => setPicked(null)} onSaved={(t) => { setPicked(t); list.reload(); }} onClosed={closed} />
+            ) : (
+              <div className="adm-q-hint adm-q-hint--soft">
+                <h2>Pick a ticket</h2>
+                <p className="mdp-muted">The message, a reply by e-mail, notes for staff and Close are on one screen.</p>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </section>
   );
@@ -317,27 +394,55 @@ type Flag = { key: string; enabled: boolean; description: string; updatedAt: str
 export function AdminFlags() {
   const { data, error, reload } = useAdmin<{ rows: Flag[] }>("console/flags");
   const { ask, dialog } = useConfirm(reload);
+  const [adding, setAdding] = useState(false);
   const [key, setKey] = useState("");
   const [desc, setDesc] = useState("");
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const taken = !!data?.rows.some((f) => f.key === key.trim());
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    try {
+      await adminPost("console/flags/set", { key: key.trim(), enabled: false, description: desc });
+      setMsg(`Flag ${key.trim()} added. It is off until you turn it on.`);
+      setKey(""); setDesc(""); setAdding(false);
+      reload();
+    } catch (x) {
+      setErr((x as Error).message);
+    }
+  }
   return (
     <section>
-      <Head title="Feature flags" sub="Turn features on or off for the whole site. New flags start switched off; changes apply on the next page load." />
-      <Card pad>
-        <form className="adm-row-form" onSubmit={(e) => { e.preventDefault(); if (key.trim()) ask({ title: `Create flag ${key.trim()} (off)?`, path: "console/flags/set", body: { key: key.trim(), enabled: false, description: desc }, reason: "none", label: "Create" }); }}>
-          <label>Key <input required pattern="[a-z0-9._-]+" title="Lower-case letters, digits, dots, dashes or underscores" value={key} placeholder="e.g. dating.video-calls" onChange={(e) => setKey(e.target.value.toLowerCase())} /></label>
-          <label>Description <input value={desc} onChange={(e) => setDesc(e.target.value)} /></label>
-          <button className="mdp-btn mdp-primary">Add flag</button>
+      <Head title="Feature flags" sub="Switch features on or off for the whole site.">
+        {!adding && <Button size="sm" icon={<Plus size={16} />} onClick={() => setAdding(true)}>New flag</Button>}
+      </Head>
+      {adding && (
+        <form className="adm-new" onSubmit={create} aria-labelledby="new-flag">
+          <h2 id="new-flag">New flag</h2>
+          <div className="adm-row-form">
+            <label>Key <input required autoFocus pattern="[a-z][a-z0-9._\-]+" title="Start with a letter; then lower-case letters, digits, dots, dashes or underscores" value={key} placeholder="e.g. dating.video-calls" onChange={(e) => setKey(e.target.value.toLowerCase())} /></label>
+            <label>Description <input value={desc} onChange={(e) => setDesc(e.target.value)} /></label>
+          </div>
+          <p className="mdp-muted">A new flag starts off. Changes apply on the next page load.</p>
+          {taken && <p className="mdp-error" role="alert">A flag with this key already exists. Change it in the list instead.</p>}
+          {err && <p className="mdp-error" role="alert">{err}</p>}
+          <div className="adm-actions">
+            <button className="ui-btn ui-btn--primary" disabled={taken}>Add flag</button>
+            <Button variant="ghost" onClick={() => { setAdding(false); setErr(""); }}>Cancel</Button>
+          </div>
         </form>
-      </Card>
+      )}
+      {msg && <p className="adm-note adm-q-done" role="status"><CheckCircle2 size={16} aria-hidden="true" /> {msg}</p>}
       {error ? <Failure error={error} retry={reload} /> : !data ? <Loading /> : (
         <Table caption="Flags" filterBy="State" head={["Flag", "Description", "State", "Updated", "Actions"]}>
           {data.rows.length ? data.rows.map((f) => (
             <tr key={f.key}><td><code>{f.key}</code></td><td>{f.description || "—"}</td><td><Status value={f.enabled ? "ON" : "OFF"} /></td><td data-sort={f.updatedAt ?? ""}>{when(f.updatedAt)}</td>
               <td className="adm-actions">
-                <Button size="sm" variant={f.enabled ? "secondary" : "primary"} onClick={() => ask({ title: `Turn ${f.key} ${f.enabled ? "off" : "on"}?`, text: "Takes effect on the next request.", path: "console/flags/set", body: { key: f.key, enabled: !f.enabled }, reason: "none", danger: f.enabled, label: f.enabled ? "Turn off" : "Turn on" })}>{f.enabled ? "Turn off" : "Turn on"}</Button>
-                <Button size="sm" className="ui-btn--danger" onClick={() => ask({ title: `Delete flag ${f.key}?`, text: "Code reading it falls back to its default.", path: `console/flags/${f.key}/delete`, danger: true, reason: "none", label: "Delete" })}>Delete</Button>
+                <Button size="sm" variant={f.enabled ? "secondary" : "primary"} aria-label={`${f.enabled ? "Turn off" : "Turn on"} ${f.key}`} onClick={() => ask({ title: `Turn ${f.key} ${f.enabled ? "off" : "on"}?`, text: "It changes for every visitor on their next page load.", path: "console/flags/set", body: { key: f.key, enabled: !f.enabled }, reason: "none", danger: f.enabled, label: f.enabled ? "Turn off" : "Turn on" })}>{f.enabled ? "Turn off" : "Turn on"}</Button>
+                <Button size="sm" className="ui-btn--danger" aria-label={`Delete ${f.key}`} onClick={() => ask({ title: `Delete flag ${f.key}?`, text: "Code reading it falls back to its default.", path: `console/flags/${f.key}/delete`, danger: true, reason: "none", label: "Delete" })}>Delete</Button>
               </td></tr>
-          )) : <tr><td colSpan={5} className="adm-empty-cell"><Empty title="No feature flags yet">Add one above. A new flag starts switched off.</Empty></td></tr>}
+          )) : <tr><td colSpan={5} className="adm-empty-cell"><Empty title="No feature flags yet"><Button onClick={() => setAdding(true)}>New flag</Button></Empty></td></tr>}
         </Table>
       )}
       {dialog}
@@ -354,7 +459,7 @@ export function AdminAnnouncements() {
   if (!data) return <Loading />;
   return (
     <section>
-      <Head title="Announcements" sub="A banner shown site-wide to every visitor (cached up to 5 minutes per tab)." accent="orange" />
+      <Head title="Announcements" sub="One banner at the top of every page." accent="orange" />
       <Card pad className="adm-overview-card adm-accent-orange">
         <div className="adm-card-head">
           <div className="adm-card-head__title">
@@ -372,8 +477,8 @@ export function AdminAnnouncements() {
         ) : <CompactEmpty>No announcement is live right now.</CompactEmpty>}
       </Card>
       <Card pad>
-        <label className="adm-field">New announcement (replaces the live one)<textarea rows={2} maxLength={300} value={text} aria-describedby="ann-count" onChange={(e) => setText(e.target.value)} /></label>
-        <small id="ann-count" className="mdp-muted adm-block">{300 - text.length} of 300 characters left</small>
+        <label className="adm-field">New banner text (replaces the live one)<textarea rows={2} maxLength={300} value={text} aria-describedby="ann-count" onChange={(e) => setText(e.target.value)} /></label>
+        <small id="ann-count" className="mdp-muted adm-block">{300 - text.length} of 300 characters left. Visitors see it within 5 minutes.</small>
         <Button variant="primary" size="sm" disabled={text.trim().length < 3} onClick={() => ask({ title: "Publish this banner site-wide?", text: text, path: "console/announcements/create", body: { text }, reason: "none", label: "Publish" })}>Publish</Button>
       </Card>
       <h2 className="adm-h2">History</h2>
@@ -384,53 +489,146 @@ export function AdminAnnouncements() {
 }
 
 const SEVERITY: Record<string, string> = { SEV1: "Critical (SEV1)", SEV2: "Major (SEV2)", SEV3: "Minor (SEV3)" };
+const INCIDENT_PATH = [["INVESTIGATING", "Investigating"], ["IDENTIFIED", "Identified"], ["MONITORING", "Monitoring"], ["RESOLVED", "Resolved"]] as const;
 type Incident = { id: string; title: string; severity: string; status: string; summary: string; updates: { at: string; by: string; status: string; text: string }[]; createdAt: string; resolvedAt: string | null };
+
+function IncidentPanel({ i, onBack, onSaved }: { i: Incident; onBack: () => void; onSaved: (i: Incident, what: string) => void }) {
+  const at = INCIDENT_PATH.findIndex(([k]) => k === i.status);
+  const [upd, setUpd] = useState<{ status: string; text: string }>({ status: INCIDENT_PATH[Math.min(at + 1, 3)][0], text: "" });
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function post() {
+    setErr(""); setBusy(true);
+    try {
+      const r = await adminPost<Incident>(`console/incidents/${i.id}/update`, upd);
+      onSaved(r, upd.status === "RESOLVED" ? "Incident resolved." : "Update posted.");
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <article className="adm-q-decide" aria-labelledby={`i-${i.id}`}>
+      <button type="button" className="ui-btn ui-btn--ghost adm-q-back" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" /> Back to the list</button>
+      <h2 id={`i-${i.id}`} tabIndex={-1}>{i.title}</h2>
+      <StepPath steps={INCIDENT_PATH} now={i.status} label="Where this incident stands" />
+      <dl className="adm-q-facts">
+        <div><dt>Severity</dt><dd><span className={`mdp-badge adm-st adm-st-${i.severity.toLowerCase()}`}>{SEVERITY[i.severity] ?? i.severity}</span></dd></div>
+        <div><dt>Opened</dt><dd>{when(i.createdAt)}</dd></div>
+        {i.resolvedAt && <div><dt>Resolved</dt><dd>{when(i.resolvedAt)}</dd></div>}
+      </dl>
+      {i.summary && <p className="adm-msg">{i.summary}</p>}
+      <section className="adm-q-related" aria-label="Updates">
+        <h3>Updates</h3>
+        <ul className="adm-timeline">{i.updates.map((u, n) => <li key={n}><time>{when(u.at)}</time> <Status value={u.status} /> @{u.by}: {u.text}</li>)}</ul>
+      </section>
+      {i.status !== "RESOLVED" && (
+        <div className="adm-q-form">
+          <Select label="Status now" value={upd.status} onChange={(v) => setUpd({ ...upd, status: v })} options={INCIDENT_PATH.map(([k, l]) => [k, l] as [string, string])} />
+          <label className="adm-field">Update<textarea rows={3} value={upd.text} maxLength={2000} onChange={(e) => setUpd({ ...upd, text: e.target.value })} /></label>
+          <div className="adm-w-actions">
+            <Button size="sm" variant="primary" disabled={upd.text.trim().length < 2 || busy} onClick={post}>{upd.status === "RESOLVED" ? "Resolve incident" : "Post update"}</Button>
+          </div>
+          {err && <p className="mdp-error" role="alert">{err}</p>}
+        </div>
+      )}
+    </article>
+  );
+}
+
 export function AdminIncidents() {
   const list = useList<Incident>("console/incidents", { status: "open" });
-  const { ask, dialog } = useConfirm(list.reload);
-  const [open, setOpen] = useState<Incident | null>(null);
-  const [form, setForm] = useState({ title: "", severity: "SEV3", summary: "" });
-  const [upd, setUpd] = useState({ status: "IDENTIFIED", text: "" });
+  const [adding, setAdding] = useState(false);
+  const [picked, setPicked] = useState<Incident | null>(null);
+  const [done, setDone] = useState("");
+  const [form, setForm] = useState(EMPTY_INC);
+  const [err, setErr] = useState("");
+  const { ask, dialog } = useConfirm((r) => { const row = r as Incident | undefined; setAdding(false); setForm(EMPTY_INC); setDone("Incident opened. The security channel has been told."); if (row?.id) setPicked(row); list.reload(); });
+  const rows = list.loading || list.error ? [] : list.data?.rows ?? [];
+  async function open(e: React.FormEvent) {
+    e.preventDefault();
+    if (form.severity === "SEV1") return ask({ title: "Open a critical (SEV1) incident?", text: form.title, path: "console/incidents/open", body: form, reason: "none", danger: true, label: "Open incident" });
+    setErr("");
+    try {
+      const r = await adminPost<Incident>("console/incidents/open", form);
+      setAdding(false); setForm(EMPTY_INC); setDone("Incident opened. The security channel has been told."); setPicked(r); list.reload();
+    } catch (x) {
+      setErr((x as Error).message);
+    }
+  }
   return (
-    <section>
-      <Head title="Incidents" sub="Record an outage or problem, post updates while it is fixed, and resolve it. Opening one alerts the security channel." />
-      <Card pad>
-        <form className="adm-row-form" onSubmit={(e) => { e.preventDefault(); ask({ title: `Open a ${SEVERITY[form.severity] ?? form.severity} incident?`, text: form.title, path: "console/incidents/open", body: form, reason: "none", danger: form.severity === "SEV1", label: "Open incident" }); }}>
-          <label>Title <input value={form.title} required minLength={3} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
-          <Select label="Severity" value={form.severity} onChange={(v) => setForm({ ...form, severity: v })} options={[["SEV1", SEVERITY.SEV1], ["SEV2", SEVERITY.SEV2], ["SEV3", SEVERITY.SEV3]]} />
-          <label>Summary <input value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></label>
-          <button className="mdp-btn mdp-primary">Open incident</button>
+    <section className={`adm-q${picked ? " adm-q--picked" : ""}`}>
+      <Head title="Incidents" sub="Outages and problems, from first report to resolved.">
+        {!adding && <Button size="sm" icon={<Plus size={16} />} onClick={() => { setAdding(true); setPicked(null); }}>New incident</Button>}
+      </Head>
+      {adding && (
+        <form className="adm-new" onSubmit={open} aria-labelledby="new-inc">
+          <h2 id="new-inc">New incident</h2>
+          <div className="adm-row-form">
+            <label>Title <input autoFocus value={form.title} required minLength={3} maxLength={200} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+            <Select label="Severity" value={form.severity} onChange={(v) => setForm({ ...form, severity: v })} options={[["SEV1", SEVERITY.SEV1], ["SEV2", SEVERITY.SEV2], ["SEV3", SEVERITY.SEV3]]} />
+            <label>Summary <input value={form.summary} maxLength={2000} onChange={(e) => setForm({ ...form, summary: e.target.value })} /></label>
+          </div>
+          <p className="mdp-muted">Opening an incident tells the security channel.</p>
+          {err && <p className="mdp-error" role="alert">{err}</p>}
+          <div className="adm-actions">
+            <button className="ui-btn ui-btn--primary">Open incident</button>
+            <Button variant="ghost" onClick={() => setAdding(false)}>Cancel</Button>
+          </div>
         </form>
-      </Card>
-      <Toolbar><Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["open", "Open"], ["RESOLVED", "Resolved"], ["", "All"]]} /></Toolbar>
-      <ListBody details={false} search state={list} caption="Incidents" cols={["Opened", "Severity", "Title", "Status", "Resolved", "Actions"]} empty="No incidents match these filters."
-        row={(i) => <tr key={i.id}><td data-sort={i.createdAt ?? ""}>{when(i.createdAt)}</td><td><span className={`mdp-badge adm-st adm-st-${i.severity.toLowerCase()}`}>{SEVERITY[i.severity] ?? i.severity}</span></td><td>{i.title}</td><td><Status value={i.status} /></td><td data-sort={i.resolvedAt ?? ""}>{when(i.resolvedAt)}</td><td><Button size="sm" onClick={() => setOpen(i)} aria-label={`View incident: ${i.title}`}>View</Button></td></tr>} />
-      {open && (
-        <Drawer title={`${open.severity}: ${open.title}`} onClose={() => setOpen(null)}>
-          <p><Status value={open.status} /> Opened {when(open.createdAt)}{open.resolvedAt && ` · resolved ${when(open.resolvedAt)}`}</p>
-          {open.summary && <p>{open.summary}</p>}
-          <h3>Updates</h3>
-          <ul className="adm-timeline">{!open.updates.length && <li>No updates yet.</li>}{open.updates.map((u, n) => <li key={n}><time>{when(u.at)}</time> <Status value={u.status} /> @{u.by}: {u.text}</li>)}</ul>
-          {open.status !== "RESOLVED" && (
-            <>
-              <Select label="New status" value={upd.status} onChange={(v) => setUpd({ ...upd, status: v })} options={[["INVESTIGATING", "Investigating"], ["IDENTIFIED", "Identified"], ["MONITORING", "Monitoring"], ["RESOLVED", "Resolved"]]} />
-              <label className="adm-field">Update<textarea rows={3} value={upd.text} onChange={(e) => setUpd({ ...upd, text: e.target.value })} /></label>
-              <Button size="sm" variant="primary" disabled={upd.text.trim().length < 2} onClick={() => { ask({ title: upd.status === "RESOLVED" ? "Resolve this incident?" : "Post this update?", path: `console/incidents/${open.id}/update`, body: upd, reason: "none", label: "Post" }); setOpen(null); }}>Post update</Button>
-            </>
-          )}
-        </Drawer>
+      )}
+      <Toolbar>
+        <Filter label="Show incidents" value={list.params.status ?? ""} onChange={(v) => { list.set("status", v); setPicked(null); }} options={[["open", "Not resolved"], ["RESOLVED", "Resolved"], ["", "All"]]} />
+      </Toolbar>
+      {done && <p className="adm-note adm-q-done" role="status"><CheckCircle2 size={16} aria-hidden="true" /> {done}</p>}
+      {list.error ? <Failure error={list.error} retry={list.reload} /> : !list.data ? <Loading /> : (
+        <div className="adm-q-split">
+          <div className="adm-q-list">
+            <h2 className="adm-sr">Incidents ({rows.length})</h2>
+            {!rows.length ? (
+              <Empty title={list.params.status === "open" ? "Nothing is broken right now" : "No incidents here"}>
+                <Button onClick={() => setAdding(true)}>New incident</Button>
+              </Empty>
+            ) : (
+              <ol>
+                {rows.map((i) => (
+                  <li key={i.id}>
+                    <button type="button" className="adm-q-item" aria-current={picked?.id === i.id} onClick={() => { setPicked(i); setDone(""); }}>
+                      <span className="adm-q-item__top"><span className={`mdp-badge adm-st adm-st-${i.severity.toLowerCase()}`}>{SEVERITY[i.severity] ?? i.severity}</span><Status value={i.status} /><span className="adm-q-item__when">{when(i.createdAt)}</span></span>
+                      <strong className="adm-q-item__label">{i.title}</strong>
+                      {i.updates.length > 0 && <span className="adm-q-item__reason">{i.updates[i.updates.length - 1].text}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {list.data.pages > 1 && <Pager page={list.data.page} pages={list.data.pages} total={list.data.total} onPage={(p) => list.set("page", String(p))} />}
+          </div>
+          <div className="adm-q-panel">
+            {picked ? (
+              <IncidentPanel key={picked.id + picked.status + picked.updates.length} i={picked} onBack={() => setPicked(null)} onSaved={(r, what) => { setPicked(r); setDone(what); list.reload(); }} />
+            ) : (
+              <div className="adm-q-hint adm-q-hint--soft">
+                <h2>Pick an incident</h2>
+                <p className="mdp-muted">Post updates while it is fixed, then resolve it.</p>
+              </div>
+            )}
+          </div>
+        </div>
       )}
       {dialog}
     </section>
   );
 }
+const EMPTY_INC = { title: "", severity: "SEV3", summary: "" };
 
 type Integration = { key: string; name: string; ok: boolean; detail: string };
 export function AdminIntegrationsV3() {
   const { data, error, reload } = useAdmin<{ rows: Integration[] }>("console/integrations");
   return (
     <section>
-      <Head title="Integrations" sub="Connection status only. Secrets stay in Infisical and never reach the browser." />
+      <Head title="Integrations" sub="Connection status only. Secrets never reach the browser." />
       <Table caption="Integrations" filterBy="Status" head={["Service","Status","Connection details"]}>
         {error || !data?.rows.length ? <tr><td colSpan={3} className="adm-empty-cell">
           {error ? <Failure error={error} retry={reload}/> : !data ? <Loading/> : <Empty title="No integrations listed"><button className="adm-link" onClick={reload}>Refresh</button></Empty>}
@@ -450,7 +648,7 @@ export function AdminUsage() {
   const { data, error, reload } = useAdmin<{ rows: { name: string; used: number; limit: number; unit: string; pct: number }[] }>("console/usage");
   return (
     <section>
-      <Head title="Usage and limits" sub="How much of each monthly or storage limit is used. Staff are alerted in the costs channel at 70% and again at 90%." />
+      <Head title="Usage and limits" sub="How much of each limit is used. Staff are alerted at 70% and 90%." />
       <Table caption="Usage and limits" head={["What is measured","Used","Limit","Share used"]}>
         {error || !data?.rows.length ? <tr><td colSpan={4} className="adm-empty-cell">
           {error ? <Failure error={error} retry={reload}/> : !data ? <Loading/> : <Empty title="No limits reported"><button className="adm-link" onClick={reload}>Refresh</button></Empty>}
@@ -467,7 +665,7 @@ export function AdminSeoV3() {
   const { data, error, reload } = useAdmin<{ report: Record<string, string | number>; gsc: string }>("console/seo");
   return (
     <section>
-      <Head title="Search visibility" sub="How search engines find public pages: the sitemap, instant page updates (IndexNow) and the search engine's own console.">
+      <Head title="Search visibility" sub="How search engines find public pages.">
         {data && <a className="mdp-btn adm-sm" href={data.gsc} target="_blank" rel="noreferrer">Open Search Console</a>}
       </Head>
       {error ? <Failure error={error} retry={reload} /> : !data ? <Loading /> : (
@@ -514,7 +712,7 @@ export function AdminAuditV3({ security = false }: { security?: boolean }) {
   const list = useList<AuditRow>(security ? "console/security" : "console/audit");
   return (
     <section>
-      <Head title={security ? "Security events" : "Audit log"} sub={security ? "Role and staff changes, suspensions, sign-outs, flag changes, refunds, Slack links and refusals." : "Every admin action, from the console and from Slack /mdp."} />
+      <Head title={security ? "Security events" : "Audit log"} sub={security ? "Role changes, suspensions, sign-outs, flags, refunds and refusals." : "Every staff action, from the console and from Slack."} />
       <Toolbar>
         <Search label="Search action, target or detail" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
         {!security && <Search label="Actor username" value={list.params.actor ?? ""} onChange={(v) => list.set("actor", v)} />}

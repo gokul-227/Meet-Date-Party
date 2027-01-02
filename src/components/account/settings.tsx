@@ -1,5 +1,4 @@
 "use client";
-import { Appeals } from "../appeals";
 // /settings: profile, notifications, privacy, blocked people, appearance, sign-in & email, billing, data & account.
 // Same API calls as before: POST settings (one payload for profile + toggles), GET/POST blocks, auth/resend,
 // account export/delete (AccountSection). Nothing here changes what the server does.
@@ -7,21 +6,63 @@ import { Appeals } from "../appeals";
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { BadgeCheck, Camera, ChevronRight, CreditCard, Heart, KeyRound, Mail, Settings, ShieldCheck, Sparkles, UserX } from "lucide-react";
+import { BadgeCheck, Bell, Camera, ChevronRight, CreditCard, Database, Flag, Heart, KeyRound, Mail, ShieldCheck, Sparkles, SunMoon, UserRound, UserX, type LucideIcon } from "lucide-react";
 import { Avatar, Button, Card, ErrorState, Input, Skeleton, Switch, useConfirm, useToast } from "@/components/ui";
 import { ThemeToggle } from "@/components/ui/theme";
 import { api } from "@/lib/client";
 import type { Account, Act, Identity } from "@/lib/types";
 import { upload } from "@/components/workspace-forms";
 import { AccountSection } from "./account-deletion";
-import { PageHead } from "./pages";
+import { YourReports } from "./your-reports";
+import { TitleBand } from "@/components/title-band/title-band";
 import "./account.css";
 import "./settings.css";
+import "./settings-look.css";
 
-function Section({ id, title, hint, children }: { id: string; title: string; hint?: ReactNode; children: ReactNode }) {
+type Tone = "pink" | "orange" | "violet" | "blue" | "green" | "amber";
+/** The settings sections, in page order: the tiles at the top and each card's icon come from here (colours as in the shell's section menu). */
+const SECTIONS: { id: string; title: string; icon: LucideIcon; tone: Tone }[] = [
+  { id: "profile", title: "Profile", icon: UserRound, tone: "pink" },
+  { id: "notifications", title: "Notifications", icon: Bell, tone: "violet" },
+  { id: "privacy", title: "Privacy & safety", icon: ShieldCheck, tone: "orange" },
+  { id: "appearance", title: "Appearance", icon: SunMoon, tone: "blue" },
+  { id: "sign-in", title: "Sign-in & email", icon: KeyRound, tone: "green" },
+  { id: "appeals", title: "Your reports", icon: Flag, tone: "pink" },
+  { id: "billing", title: "Subscriptions", icon: CreditCard, tone: "amber" },
+  { id: "account", title: "Your data and account", icon: Database, tone: "pink" },
+];
+const sectionOf = (id: string) => SECTIONS.find((x) => x.id === id)!;
+
+function Tile({ id }: { id: string }) {
+  const { icon: Icon, tone } = sectionOf(id);
+  return (
+    <span className={"set-tile set-tile--" + tone} aria-hidden="true">
+      <Icon size={22} />
+    </span>
+  );
+}
+
+function SectionTiles() {
+  return (
+    <nav className="set-tiles" aria-label="Settings sections">
+      {SECTIONS.map((x) => (
+        <a key={x.id} href={"#" + x.id}>
+          <Tile id={x.id} />
+          <span>{x.title}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+function Section({ id, hint, children }: { id: string; hint?: ReactNode; children: ReactNode }) {
+  const { title } = sectionOf(id);
   return (
     <Card as="section" className="acc-section" id={id} aria-labelledby={"set-" + id}>
-      <h2 id={"set-" + id}>{title}</h2>
+      <h2 id={"set-" + id} className="set-title">
+        <Tile id={id} />
+        {title}
+      </h2>
       {hint && <p className="acc-hint">{hint}</p>}
       {children}
     </Card>
@@ -41,14 +82,26 @@ const prefsOf = (me: Account): Prefs => ({
 
 /** Profile, notification and privacy fields. One `settings` payload as before; a save bar appears when something changed. */
 function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked: ReactNode }) {
-  const saved = prefsOf(me);
+  // What the server has: starts from the account and moves on after each save, so typed text survives a photo save.
+  const [saved, setSaved] = useState<Prefs>(() => prefsOf(me));
   const [v, setV] = useState<Prefs>(saved);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const toast = useToast();
   const dirty = (Object.keys(saved) as (keyof Prefs)[]).some((k) => saved[k] !== v[k]);
   const set = <K extends keyof Prefs>(k: K, x: Prefs[K]) => setV((p) => ({ ...p, [k]: x }));
+  /** The photo is saved the moment it is picked or removed; other unsaved fields stay as typed. */
+  const savePhoto = async (avatarId: string | null) => {
+    setPhotoBusy(true);
+    const r = await act("settings", { ...saved, avatarId });
+    setPhotoBusy(false);
+    if (!r) return setError("Your photo wasn't saved. Try again.");
+    setSaved((p) => ({ ...p, avatarId }));
+    set("avatarId", avatarId);
+    toast(avatarId ? "Photo saved. People see it next to your name." : "Photo removed", "success");
+  };
   return (
     <form
       className="set-form"
@@ -56,13 +109,18 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
         e.preventDefault();
         setBusy(true);
         setError("");
-        const r = await act("settings", { ...v, name: v.name.trim(), username: v.username.trim() });
+        const next = { ...v, name: v.name.trim(), username: v.username.trim() };
+        const r = await act("settings", next);
         setBusy(false);
-        if (r) toast("Settings saved", "success");
+        if (r) {
+          setSaved(next);
+          setV(next);
+          toast("Settings saved", "success");
+        }
         else setError("Your changes weren't saved. See the message at the top of the page, then try again.");
       }}
     >
-      <Section id="profile" title="Profile" hint="How you appear to other people.">
+      <Section id="profile" hint="How you appear to other people.">
         <div className="set-avatar">
           {v.avatarId ? (
             <img className="set-avatar__img" alt="Your profile picture" src={"/api/media/" + v.avatarId} />
@@ -72,12 +130,12 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
           <div className="set-avatar__actions">
             <label className={"ui-btn ui-btn--secondary set-file" + (uploading ? " is-loading" : "")}>
               <Camera size={18} aria-hidden="true" />
-              {uploading ? "Uploading…" : v.avatarId ? "Change photo" : "Add photo"}
+              {uploading || photoBusy ? "Saving photo…" : v.avatarId ? "Change photo" : "Add photo"}
               <input
                 type="file"
                 name="avatar"
                 accept="image/jpeg,image/png,image/webp"
-                disabled={uploading}
+                disabled={uploading || photoBusy}
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
@@ -85,7 +143,7 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
                   setUploading(true);
                   setError("");
                   try {
-                    set("avatarId", await upload(file, "avatar"));
+                    await savePhoto(await upload(file, "avatar"));
                   } catch (err) {
                     setError((err as Error).message || "Upload failed. Try a JPEG, PNG or WebP image.");
                   } finally {
@@ -95,11 +153,11 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
               />
             </label>
             {v.avatarId && (
-              <Button variant="ghost" size="sm" onClick={() => set("avatarId", null)}>
+              <Button variant="ghost" size="sm" loading={photoBusy} onClick={() => savePhoto(null)}>
                 Remove photo
               </Button>
             )}
-            <small className="acc-hint">JPEG, PNG or WebP. Saved when you press Save changes.</small>
+            <small className="acc-hint">JPEG, PNG or WebP. Saved as soon as you pick it.</small>
           </div>
         </div>
         <div className="set-grid">
@@ -116,7 +174,7 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
           />
         </div>
       </Section>
-      <Section id="notifications" title="Notifications" hint="In-app notifications always appear under the bell. Choose what also reaches your inbox.">
+      <Section id="notifications" hint="In-app notifications always appear under the bell. Choose what also reaches your inbox.">
         <div className="set-switches">
           <Switch
             label="Email notifications"
@@ -126,8 +184,12 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
             onChange={(e) => set("emailNotifications", e.target.checked)}
           />
         </div>
+        <p className="set-safety-link">
+          <Heart size={18} aria-hidden="true" /> Dating likes, matches, messages and account updates can be turned off one by one.{" "}
+          <Link href="/dating/settings">Choose in dating settings</Link>
+        </p>
       </Section>
-      <Section id="privacy" title="Privacy & safety" hint="Control who can reach you and who sees your profile.">
+      <Section id="privacy" hint="Control who can reach you and who sees your profile.">
         <div className="set-switches">
           <Switch
             label="Allow direct messages"
@@ -168,7 +230,7 @@ function PreferencesForm({ me, act, blocked }: { me: Account; act: Act; blocked:
             Discard
           </Button>
         )}
-        <Button type="submit" variant="primary" loading={busy} disabled={!dirty || uploading}>
+        <Button type="submit" variant="primary" loading={busy} disabled={!dirty || uploading || photoBusy}>
           Save changes
         </Button>
       </div>
@@ -256,19 +318,25 @@ function BlockedPeople() {
 
 export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m: string) => void }) {
   const [resent, setResent] = useState(false);
+  // Links such as /settings#appeals (from a notification) arrive before the page has drawn; go to the section now.
+  useEffect(() => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+  }, []);
   return (
     <>
-      <PageHead icon={<Settings size={24} />} title="Settings" sub={"Signed in as " + me.email} />
+      <TitleBand title="Settings" sub={"Signed in as " + me.email} tone="dusk" art="people" />
+      <SectionTiles />
       <div className="set-main">
-        <PreferencesForm key={JSON.stringify(prefsOf(me))} me={me} act={act} blocked={<BlockedPeople />} />
+        <PreferencesForm key={me.id} me={me} act={act} blocked={<BlockedPeople />} />
+        <div className="set-side">
         <Section
           id="appearance"
-          title="Appearance"
           hint="Light or Dark, or System to follow your device. Same as Display in the account menu; saved on this device."
         >
           <ThemeToggle />
         </Section>
-        <Section id="sign-in" title="Sign-in & email">
+        <Section id="sign-in">
           <div className="set-rows">
             <div className="set-row">
               <KeyRound size={20} aria-hidden="true" />
@@ -311,10 +379,10 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
             </p>
           )}
         </Section>
-        <Section id="appeals" title="Report decisions" hint="Your 50 most recent report decisions. A person looks at every appeal, and a second moderator where there is one.">
-          <Appeals key={me.id} />
+        <Section id="appeals" hint="What you reported and what was decided (the 50 most recent). A person looks at every appeal, and a second moderator where there is one.">
+          <YourReports key={me.id} />
         </Section>
-        <Section id="billing" title="Subscriptions" hint="Manage each subscription on its page.">
+        <Section id="billing" hint="Manage each subscription on its page.">
           <ul className="set-links">
             <li>
               <Link href="/subscriptions">
@@ -349,8 +417,9 @@ export function SettingsPage({ me, act }: { me: Account; act: Act; setError: (m:
           </ul>
         </Section>
         <Card as="section" className="acc-section" id="account" aria-labelledby="acc-account">
-          <AccountSection />
+          <AccountSection email={me.email} icon={<Tile id="account" />} />
         </Card>
+        </div>
       </div>
     </>
   );

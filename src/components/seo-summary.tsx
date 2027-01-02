@@ -2,6 +2,7 @@
 // client app that fetches after hydration, so this gives crawlers and screen readers the page's main content and
 // JSON-LD in the initial HTML. It is visually hidden: the client UI renders the same facts visibly.
 import Link from "next/link";
+import { reuseAllowed } from "@/lib/reuse";
 import {
   breadcrumbJsonLd,
   cityJsonLd,
@@ -166,7 +167,8 @@ export async function SeoSummary({ segments }: { segments: string[] }) {
       // The visible page (client UI, server-rendered) has the one <h1>; this hidden copy uses <h2>.
       return (
         <>
-          {eligibleEvent(e) && <Ld data={eventJsonLd(e, description)} />}
+          {/* Event rich results copy the listing into Google: only where the source licence allows it (lib/reuse.ts). */}
+          {eligibleEvent(e) && reuseAllowed(e) && <Ld data={eventJsonLd(e, description)} />}
           <article role="region" aria-label="Page summary" className="sr-only">
             <h2>{e.title}</h2>
             <p>

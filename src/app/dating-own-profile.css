@@ -1,0 +1,87 @@
+/* /dating/profile (components/dating/own-profile.tsx): the Discover card beside its details and what is still missing. */
+.dop {
+  display: grid;
+  gap: var(--space-4);
+}
+.dop-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.dop-status a {
+  font-weight: 700;
+}
+.dop-grid {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .dop-grid {
+    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  }
+  .dop-card {
+    position: sticky;
+    top: 80px;
+  }
+}
+.dop-side {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.dop-tips h2 {
+  margin: 0;
+  font-size: var(--fs-h3);
+}
+.dop-tips > p {
+  margin: 4px 0 var(--space-3);
+}
+.dop-tips ul {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+.dop-tips li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.dop-tips li > a,
+.dop-tips li > span:last-child {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: var(--radius-card);
+  color: var(--text-1);
+  text-decoration: none;
+}
+.dop-tips li > a:hover {
+  background: var(--brand-soft);
+}
+.dop-tips li > a b {
+  color: var(--brand-text);
+}
+.dop-tips small {
+  color: var(--text-2);
+}
+.dop-check {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--divider);
+}
+.dop-tips li[data-done] .dop-check {
+  border-color: transparent;
+  background: var(--brand);
+  color: var(--on-brand, #fff);
+}

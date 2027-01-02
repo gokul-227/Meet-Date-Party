@@ -1,39 +1,21 @@
 "use client";
-import { HeadArt, type HeadArtName } from "@/components/artwork/head-art";
+import { TitleBand } from "@/components/title-band/title-band";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 
 import {
   BrowserRouter,
   Routes,
   Route,
-  Link,
-  useNavigate,
   useLocation,
   Navigate,
 } from "react-router-dom";
 import {
   Heart,
-  Bell,
   Shield,
-  Star,
-  LogOut,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  Check,
-  ArrowRight,
   MapPin,
-  Camera,
-  Trash2,
 } from "lucide-react";
-import { api, post, patch, remove, profileLoadFailure, type Profile } from "./api";
+import { api, post, remove, profileLoadFailure, type Profile } from "./api";
 import {
-  IntentionPill,
-  ProfileExtras,
-  IdentityFields,
-  IntentionField,
-  PromptsEditor,
-  MessageFirstSetting,
   VerificationPanel,
   SafetyTips,
   DatePlans,
@@ -41,7 +23,11 @@ import {
 } from "./phase9";
 
 import { SocialShell, type SocialUser } from "../social-shell";
-import { DatingContext, SocialContext, startStep, useApp, useLoad } from "./context";
+import { DatingContext, SocialContext, useApp, useLoad } from "./context";
+import { ProfileSetup } from "./profile-setup";
+import { OwnProfile } from "./own-profile";
+import { DatingSettings } from "./dating-settings";
+import { Membership } from "./membership";
 import { Chats } from "./chat";
 import { Likes } from "./likes";
 import { Matches } from "./matches";
@@ -50,9 +36,7 @@ import { Empty, LoadError as LoadErrorCard } from "./parts";
 import { Preferences } from "./preferences";
 import { DatingShell } from "./shell";
 import { ProfileCardSkeleton } from "./skeleton";
-import { ListSkeleton } from "@/components/ui";
 import { ConfirmDialog, useConfirm } from "@/components/ui/confirm-dialog";
-import { PLANS, PRICING_CONTACT_EMAIL, getPlan, planReference } from "@/lib/plans";
 import { usePathname, useRouter as useNextRouter } from "next/navigation";
 function App() {
   const [me, setMe] = useState<Profile | null>(null),
@@ -160,17 +144,6 @@ const old = (screen: React.ReactNode) => (
   <div className="dating-app">{screen}</div>
 );
 function Shell() {
-  const nextRouter = useNextRouter();
-  const { reload } = useApp();
-  const logout = async () => {
-    await fetch("/api/auth/logout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    });
-    await reload();
-    nextRouter.push("/login");
-  };
   return (
     <DatingShell>
       <Routes>
@@ -180,19 +153,19 @@ function Shell() {
         <Route path="matches" element={<Matches />} />
         <Route path="messages" element={<Chats />} />
         <Route path="messages/:id" element={<Chats />} />
-        <Route path="profile" element={old(<OwnProfile />)} />
-        <Route path="profile/edit" element={old(<ProfileEditor />)} />
-        <Route path="onboarding" element={old(<ProfileEditor onboarding />)} />
+        <Route path="profile" element={<OwnProfile />} />
+        <Route path="profile/edit" element={<ProfileSetup />} />
+        <Route path="onboarding" element={<ProfileSetup onboarding />} />
         <Route path="preferences" element={<Preferences />} />
         <Route
           path="settings"
-          element={old(<SettingsPage onLogout={logout} />)}
+          element={<DatingSettings />}
         />
-        <Route path="notifications" element={old(<Notifications />)} />
-        <Route path="plans" element={old(<Plans />)} />
-        <Route path="checkout" element={old(<Checkout />)} />
+        <Route path="notifications" element={<ToNotifications />} />
+        <Route path="plans" element={<Membership />} />
+        <Route path="checkout" element={<Membership />} />
         <Route path="safety" element={old(<Safety />)} />
-        <Route path="account" element={old(<Account />)} />
+        <Route path="account" element={<DatingSettings at="account" />} />
         <Route
           path="*"
           element={
@@ -208,160 +181,6 @@ function Shell() {
         />
       </Routes>
     </DatingShell>
-  );
-}
-function Heading({
-  title,
-  sub,
-  children,
-  art = "dating",
-}: {
-  title: string;
-  sub?: string;
-  children?: React.ReactNode;
-  art?: HeadArtName;
-}) {
-  return (
-    <header className="page-heading">
-      <div>
-        <h1>{title}</h1>
-        {sub && <p>{sub}</p>}
-      </div>
-      {children}
-      <HeadArt name={art} priority />
-    </header>
-  );
-}
-/** Error with a retry button for failed loads. CODE-004. */
-function LoadError({ error, onRetry }: { error: string; onRetry: () => void }) {
-  return error ? (
-    <div className="error" role="alert">
-      {error}{" "}
-      <button type="button" className="text-button" onClick={onRetry}>
-        Try again
-      </button>
-    </div>
-  ) : null;
-}
-function Photo({ p, index = 0 }: { p: Profile; index?: number }) {
-  return p.photos?.[index] ? (
-    <img
-      src={p.photos[index].url}
-      alt={`${p.name}, profile photo ${index + 1}`}
-    />
-  ) : (
-    <div className={"synthetic-art art-" + (p.name?.charCodeAt(0) % 4 || 0)}>
-      <div className="sun" />
-      <div className="head" />
-      <div className="body" />
-      <span>MEET-DATE-PARTY · {p.name?.toUpperCase()}</span>
-    </div>
-  );
-}
-function ProfileCard({
-  p,
-  detail = false,
-  onReact,
-}: {
-  p: Profile;
-  detail?: boolean;
-  onReact?: (
-    target: { kind: "prompt" | "photo"; ref: string },
-    comment?: string,
-  ) => Promise<void>;
-}) {
-  const [image, setImage] = useState(0);
-  return (
-    <div className="profile-card">
-      <div className="photo-frame">
-        <Photo p={p} index={image} />
-        <div className="photo-bars">
-          {Array.from({ length: Math.max(p.photos.length, 1) }, (_, i) => (
-            <span key={i} className={i === image ? "current" : ""} />
-          ))}
-        </div>
-        {p.photos.length > 1 && (
-          <div className="photo-controls">
-            <button
-              aria-label="Previous photo"
-              onClick={() =>
-                setImage((image - 1 + p.photos.length) % p.photos.length)
-              }
-            >
-              <ChevronLeft />
-            </button>
-            <button
-              aria-label="Next photo"
-              onClick={() => setImage((image + 1) % p.photos.length)}
-            >
-              <ChevronRight />
-            </button>
-          </div>
-        )}
-        <div className="photo-label">
-          <IntentionPill value={p.intention} />
-          <h2>
-            {p.name} <span>{p.age}</span>
-            {p.verified && <Check className="verified" size={23} />}
-          </h2>
-          <p>
-            <MapPin size={15} />
-            {p.city}
-            {p.distance != null ? ` · about ${p.distance} km away` : ""}
-          </p>
-        </div>
-      </div>
-      <div className="card-bio">
-        <p>{p.bio}</p>
-        <div className="chips">
-          {p.interests.map((x) => (
-            <span key={x}>{x}</span>
-          ))}
-        </div>
-        <ProfileExtras p={p} onReact={onReact} />
-        {detail && (
-          <>
-            <div className="attributes">
-              {Object.entries(p.attributes || {}).map(([k, v]) => (
-                <p key={k}>
-                  <strong>{k}</strong>
-                  <span>{v}</span>
-                </p>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-function Pager({
-  offset,
-  setOffset,
-  more,
-}: {
-  offset: number;
-  setOffset: (n: number) => void;
-  more: boolean;
-}) {
-  if (!offset && !more) return null;
-  return (
-    <div className="pager">
-      <button
-        className="outline"
-        disabled={!offset}
-        onClick={() => setOffset(Math.max(0, offset - 20))}
-      >
-        Previous
-      </button>
-      <button
-        className="outline"
-        disabled={!more}
-        onClick={() => setOffset(offset + 20)}
-      >
-        Next
-      </button>
-    </div>
   );
 }
 /** Destructive confirmation on the shared ConfirmDialog primitive (focus trap, Escape, scrim). */
@@ -396,815 +215,14 @@ function Confirm({
     />
   );
 }
-function OwnProfile() {
-  const { me } = useApp();
+/** Dating news is in the one notifications list; old links open it on the Dating filter. */
+function ToNotifications() {
+  const router = useNextRouter();
+  useEffect(() => router.replace("/notifications?filter=dating"), [router]);
   return (
-    <>
-      <Heading
-        title="Your dating profile"
-        sub="This is how people see you in Discover."
-      >
-        <Link className="button outline" to="/profile/edit">
-          Edit profile
-        </Link>
-      </Heading>
-      <div className="own-profile">
-        <div className="narrow">
-          <ProfileCard p={me!} detail />
-        </div>
-        <ProfileChecklist p={me!} />
-      </div>
-    </>
-  );
-}
-/** What makes the profile easier to say hello to, from the profile itself. */
-function ProfileChecklist({ p }: { p: Profile }) {
-  const photos = p.photos?.length ?? 0;
-  const prompts = (p.prompts || []).filter((x: any) =>
-    x?.answer?.trim(),
-  ).length;
-  const items = [
-    {
-      done: photos >= 3,
-      label: "Photos",
-      note: `${photos} added · 3 or more help people say hello`,
-    },
-    {
-      done: p.bio?.trim().length >= 40,
-      label: "About you",
-      note: p.bio?.trim() ? "A few lines about you" : "Not written yet",
-    },
-    {
-      done: (p.interests?.length ?? 0) >= 3,
-      label: "Interests",
-      note: `${p.interests?.length ?? 0} chosen`,
-    },
-    {
-      done: prompts > 0,
-      label: "Prompts",
-      note: prompts
-        ? `${prompts} answered`
-        : "Answer one to start a conversation",
-    },
-    {
-      done: Boolean(p.verified),
-      label: "Photo verification",
-      note: p.verified ? "Verified" : "Ask our team in the Safety center",
-    },
-  ];
-  const done = items.filter((i) => i.done).length;
-  return (
-    <aside className="profile-checklist" aria-label="Profile checklist">
-      <h2>Your profile</h2>
-      <p>
-        {done} of {items.length} done
-      </p>
-      <div className="profile-meter" aria-hidden="true">
-        <span style={{ width: `${(done / items.length) * 100}%` }} />
-      </div>
-      <ul>
-        {items.map((i) => (
-          <li key={i.label} data-done={i.done || undefined}>
-            <span className="profile-check" aria-hidden="true">
-              {i.done ? "✓" : ""}
-            </span>
-            <span>
-              <b>{i.label}</b>
-              <small>{i.note}</small>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <Link className="button" to="/profile/edit">
-        Edit profile
-      </Link>
-      <Link className="button outline" to="/safety">
-        Safety center
-      </Link>
-    </aside>
-  );
-}
-const interestOptions = [
-  "Coffee",
-  "Art",
-  "Hiking",
-  "Music",
-  "Cooking",
-  "Travel",
-  "Books",
-  "Photography",
-  "Design",
-  "Cinema",
-  "Running",
-  "Dogs",
-];
-const steps = [
-  "Welcome",
-  "Your name",
-  "Your birthday",
-  "Your gender",
-  "Your people",
-  "Your location",
-  "Your distance",
-  "Your age range",
-  "Your story",
-  "Your interests",
-  "Your photos",
-  "Profile preview",
-  "Ready to connect",
-];
-function ProfileEditor({ onboarding = false }: { onboarding?: boolean }) {
-  const { me, reload } = useApp(),
-    nav = useNavigate(),
-    wanted = new URLSearchParams(useLocation().search).get("step");
-  const [p, setP] = useState<Profile>({ ...me! }),
-    // The profile checklist links to one step: /onboarding?step=10.
-    [step, setStep] = useState(
-      onboarding ? startStep(wanted, me!.onboarding_step) : 0,
-    ),
-    [error, setError] = useState(""),
-    [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false);
-  const pref = p.preferences;
-  function set(k: string, v: any) {
-    setP({ ...p, [k]: v });
-  }
-  /** Change step and bring its heading back into view; phones stay scrolled down otherwise. */
-  function go(n: number) {
-    setStep(n);
-    window.scrollTo({ top: 0 });
-  }
-  async function save(next = false) {
-    setBusy(true);
-    setError("");
-    try {
-      await patch("/profile/me", {
-        name: p.name || undefined,
-        bio: p.bio,
-        gender: p.gender,
-        gender_identity: p.gender_identity || null,
-        pronouns: p.pronouns || null,
-        orientation: p.orientation || null,
-        orientation_visible: Boolean(p.orientation_visible),
-        intention: p.intention || null,
-        prompts: (p.prompts || []).filter((x: any) => x.answer.trim()),
-        city: p.city,
-        latitude: p.latitude,
-        longitude: p.longitude,
-        location_consent: p.location_consent,
-        interests: p.interests,
-        attributes: p.attributes,
-        onboarding_step: next ? Math.min(13, step + 1) : step,
-        ...(onboarding && step === 12 && next ? { complete: true } : {}),
-      });
-      await patch("/profile/preferences", {
-        min_age: pref.min_age,
-        max_age: pref.max_age,
-        distance_km: pref.distance_km,
-        genders: pref.genders,
-      });
-      await reload();
-      setMessage(next ? "" : "Your changes are saved.");
-      if (next && step < 12) go(step + 1);
-      else if (next || onboarding) nav("/discover");
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  const show = (s: number) => !onboarding || step === s;
-  return (
-    <>
-      <Heading
-        title={onboarding ? steps[step] : "Edit dating profile"}
-        sub={onboarding ? `Step ${step + 1} of ${steps.length}` : "Changes show up in Discover as soon as you save."}
-      />
-      <div className="editor form-panel">
-        {onboarding && (
-          <>
-            <progress value={step + 1} max={13} />
-            <p className="muted">
-              Your progress is saved as you go. Come back whenever you&apos;re
-              ready.
-            </p>
-          </>
-        )}
-        <ErrorNote error={error} />
-        {message && (
-          <div className="success" role="status">
-            {message}
-          </div>
-        )}
-        {show(0) && (
-          <div>
-            <h2>A little you goes a long way.</h2>
-            <p>
-              Show up as yourself. We&apos;ll help you find people who
-              appreciate it.
-            </p>
-          </div>
-        )}
-        {show(1) && (
-          <label>
-            First name
-            <input
-              value={p.name}
-              onChange={(e) => set("name", e.target.value)}
-              maxLength={60}
-            />
-          </label>
-        )}
-        {show(2) && (
-          <div>
-            <h2>Adults only. Always.</h2>
-            <p>
-              Your birth date was checked at registration. Only your age is
-              shown to other members.
-            </p>
-          </div>
-        )}
-        {show(3) && (
-          <label htmlFor="profile-gender">
-            Gender
-            <select
-              id="profile-gender"
-              aria-label="Gender"
-              value={p.gender}
-              onChange={(e) => set("gender", e.target.value)}
-            >
-              <option value="woman">Woman</option>
-              <option value="man">Man</option>
-              <option value="nonbinary">Nonbinary</option>
-            </select>
-          </label>
-        )}
-        {show(3) && <IdentityFields p={p} set={set} />}
-        {show(4) && (
-          <fieldset>
-            <legend>Who would you like to meet?</legend>
-            {["woman", "man", "nonbinary"].map((g) => (
-              <label className="check-row" key={g}>
-                <input
-                  type="checkbox"
-                  checked={pref.genders.includes(g)}
-                  onChange={(e) =>
-                    set("preferences", {
-                      ...pref,
-                      genders: e.target.checked
-                        ? [...pref.genders, g]
-                        : pref.genders.filter((x: string) => x !== g),
-                    })
-                  }
-                />
-                {{ woman: "Women", man: "Men", nonbinary: "Nonbinary people" }[g]}
-              </label>
-            ))}
-          </fieldset>
-        )}
-        {show(5) && (
-          <>
-            <label>
-              City
-              <input
-                value={p.city}
-                onChange={(e) => set("city", e.target.value)}
-              />
-            </label>
-            <p className="muted">
-              Your coordinates stay private. We show only approximate distance.
-              Discovery requires your location consent.
-            </p>
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={p.location_consent}
-                onChange={(e) =>
-                  setP({
-                    ...p,
-                    location_consent: e.target.checked,
-                    ...(!e.target.checked
-                      ? { latitude: null, longitude: null }
-                      : {}),
-                  })
-                }
-              />
-              Allow location-based discovery
-            </label>
-            <button
-              className="outline"
-              disabled={!p.location_consent}
-              onClick={() =>
-                navigator.geolocation.getCurrentPosition(
-                  (pos) =>
-                    setP({
-                      ...p,
-                      latitude: Math.round(pos.coords.latitude * 10) / 10,
-                      longitude: Math.round(pos.coords.longitude * 10) / 10,
-                    }),
-                  () =>
-                    setError(
-                      "Location unavailable. Allow access in your browser and retry.",
-                    ),
-                )
-              }
-            >
-              <MapPin size={17} />
-              Use my current location
-            </button>
-            {p.latitude !== null && (
-              <p className="success">Location saved privately</p>
-            )}
-          </>
-        )}
-        {show(6) && (
-          <label>
-            Maximum distance: {pref.distance_km} km
-            <input
-              type="range"
-              min={1}
-              max={500}
-              value={pref.distance_km}
-              onChange={(e) =>
-                set("preferences", { ...pref, distance_km: +e.target.value })
-              }
-            />
-          </label>
-        )}
-        {show(7) && (
-          <div className="two-col">
-            <label>
-              Minimum age
-              <input
-                type="number"
-                min={18}
-                max={100}
-                value={pref.min_age}
-                onChange={(e) =>
-                  set("preferences", { ...pref, min_age: +e.target.value })
-                }
-              />
-            </label>
-            <label>
-              Maximum age
-              <input
-                type="number"
-                min={18}
-                max={100}
-                value={pref.max_age}
-                onChange={(e) =>
-                  set("preferences", { ...pref, max_age: +e.target.value })
-                }
-              />
-            </label>
-          </div>
-        )}
-        {show(8) && (
-          <>
-            <label>
-              Your story
-              <textarea
-                aria-label="Your story"
-                value={p.bio}
-                maxLength={500}
-                onChange={(e) => set("bio", e.target.value)}
-                placeholder="A few things that make you, you…"
-              />
-              <small>{p.bio.length}/500</small>
-            </label>
-            <IntentionField p={p} set={set} />
-            <PromptsEditor
-              value={p.prompts || []}
-              onChange={(v) => set("prompts", v)}
-            />
-            {[
-              "Looking for",
-              "My ideal Sunday",
-              "Languages",
-              "Lifestyle",
-              "Job",
-              "School",
-            ].map((k) => (
-              <label key={k}>
-                {k}
-                <input
-                  value={p.attributes[k] || ""}
-                  maxLength={150}
-                  onChange={(e) =>
-                    set("attributes", { ...p.attributes, [k]: e.target.value })
-                  }
-                />
-              </label>
-            ))}
-          </>
-        )}
-        {show(9) && (
-          <>
-            <h2>Your kind of things</h2>
-            <div className="chips selectable">
-              {interestOptions.map((x) => (
-                <button
-                  key={x}
-                  aria-pressed={p.interests.includes(x)}
-                  className={p.interests.includes(x) ? "chosen" : ""}
-                  onClick={() =>
-                    set(
-                      "interests",
-                      p.interests.includes(x)
-                        ? p.interests.filter((i) => i !== x)
-                        : [...p.interests, x].slice(0, 12),
-                    )
-                  }
-                >
-                  {x}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        {show(10) && (
-          <>
-            <h2>Show a little personality</h2>
-            <p>JPEG, PNG or WebP, up to 8 MB. First photo is your cover.</p>
-            <div className="photo-grid">
-              {p.photos.map((photo, i) => (
-                <div key={photo.id}>
-                  <img src={photo.url} alt={"Your photo " + (i + 1)} />
-                  {photo.moderation_status === "pending" && (
-                    <small>Staff need to check this photo before others can see it.</small>
-                  )}
-                  {photo.moderation_status === "rejected" && (
-                    <small>Not approved. Please replace this photo.</small>
-                  )}
-                  <button
-                    aria-label={"Remove photo " + (i + 1)}
-                    className="icon-button"
-                    onClick={async () => {
-                      try {
-                        await remove("/profile/photos/" + photo.id);
-                        set(
-                          "photos",
-                          p.photos.filter((x) => x.id !== photo.id),
-                        );
-                        await reload();
-                      } catch (e: any) {
-                        setError(e.message);
-                      }
-                    }}
-                  >
-                    <X size={16} />
-                  </button>
-                  {i > 0 && (
-                    <button
-                      className="text-button"
-                      onClick={async () => {
-                        const photos = [...p.photos];
-                        [photos[i - 1], photos[i]] = [photos[i], photos[i - 1]];
-                        try {
-                          await patch("/profile/photos/order", {
-                            ids: photos.map((x) => x.id),
-                          });
-                          set("photos", photos);
-                        } catch (e: any) {
-                          setError(e.message);
-                        }
-                      }}
-                    >
-                      Move earlier
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-            <label className="upload">
-              <Camera />
-              Add photo
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={busy}
-                onChange={async (e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  setBusy(true);
-                  setError("");
-                  try {
-                    const form = new FormData();
-                    form.append("photo", f);
-                    const result = await api("/profile/photos", {
-                      method: "POST",
-                      body: form,
-                    });
-                    set("photos", [...p.photos, result]);
-                    await reload();
-                  } catch (e: any) {
-                    setError(e.message);
-                  } finally {
-                    setBusy(false);
-                    e.target.value = "";
-                  }
-                }}
-              />
-            </label>
-          </>
-        )}
-        {show(11) && <ProfileCard p={p} detail />}
-        {onboarding && show(12) && (
-          <>
-            <h2>You&apos;re almost there.</h2>
-            <p>
-              We&apos;ll check that your email, photo and profile details are
-              ready. Then it&apos;s time for your next hello.
-            </p>
-          </>
-        )}
-        <div className="form-actions">
-          {onboarding && step > 0 && (
-            <button className="outline" onClick={() => go(step - 1)}>
-              Back
-            </button>
-          )}
-          <button disabled={busy} onClick={() => save(onboarding)}>
-            {busy
-              ? "Saving…"
-              : onboarding
-                ? step === 12
-                  ? "Join discovery"
-                  : "Save & continue"
-                : "Save profile"}
-            <ArrowRight size={16} />
-          </button>
-          {onboarding && (
-            <button
-              className="text-button"
-              disabled={busy}
-              onClick={() => save(false)}
-            >
-              Save for later
-            </button>
-          )}
-        </div>
-      </div>
-    </>
-  );
-}
-function SettingsPage({ onLogout }: { onLogout: () => Promise<void> }) {
-  const { me, reload } = useApp();
-  const [error, setError] = useState("");
-  async function update(d: unknown) {
-    try {
-      await patch("/profile/me", d);
-      await reload();
-    } catch (e: any) {
-      setError(e.message);
-    }
-  }
-  return (
-    <>
-      <Heading title="Dating settings" sub="Who can see you, and what we tell you about." />
-      <div className="form-panel">
-        <h2>Privacy & discovery</h2>
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={me!.visible}
-            onChange={(e) => update({ visible: e.target.checked })}
-          />
-          Show me in discovery
-        </label>
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={me!.hide_distance}
-            onChange={(e) => update({ hide_distance: e.target.checked })}
-          />
-          Hide my distance
-        </label>
-        <MessageFirstSetting me={me!} update={update} />
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={me!.location_consent}
-            onChange={(e) => update({ location_consent: e.target.checked })}
-          />
-          Location consent
-        </label>
-        <Link to="/profile/edit">Update location and profile</Link>
-        <h2>Notifications</h2>
-        {["match", "message", "like", "account"].map((k) => (
-          <label className="check-row" key={k}>
-            <input
-              type="checkbox"
-              checked={me!.notification_preferences[k]}
-              onChange={(e) =>
-                update({
-                  notification_preferences: {
-                    ...me!.notification_preferences,
-                    [k]: e.target.checked,
-                  },
-                })
-              }
-            />
-            {{ match: "New matches", message: "New messages", like: "New likes", account: "Account updates" }[k]}
-          </label>
-        ))}
-        <div className="settings-links">
-          <Link to="/preferences">
-            Discovery preferences <ChevronRight size={18} />
-          </Link>
-          <Link to="/plans">
-            Membership & billing <ChevronRight size={18} />
-          </Link>
-          <Link to="/safety">
-            Safety & blocked people <ChevronRight size={18} />
-          </Link>
-          <Link to="/account">
-            Account management <ChevronRight size={18} />
-          </Link>
-        </div>
-        <ErrorNote error={error} />
-        <button
-          className="outline"
-          onClick={() => onLogout().catch((e) => setError(e.message))}
-        >
-          <LogOut size={17} />
-          Log out
-        </button>
-      </div>
-    </>
-  );
-}
-/** Where each kind of dating notification leads. */
-const NOTIFICATION_LINKS: Record<string, string> = {
-  match: "/matches",
-  message: "/messages",
-  like: "/likes",
-};
-function Notifications() {
-  const [offset, setOffset] = useState(0);
-  const { data, error, loading, reload } = useLoad(
-    "/notifications?offset=" + offset,
-  );
-  return (
-    <>
-      <Heading title="Dating notifications" sub="Likes, matches and messages." />
-      <LoadError error={error} onRetry={reload} />
-      {loading && !error ? (
-        <div className="notification-list">
-          <ListSkeleton rows={4} />
-        </div>
-      ) : error && !data ? null : data?.items.length ? (
-        <div className="notification-list">
-          {data.items.map((n: any) => (
-            <div
-              key={n.id}
-              className={"notification " + (!n.read_at ? "unread" : "")}
-            >
-              <Bell size={20} />
-              <div>
-                <strong>
-                  {NOTIFICATION_LINKS[n.kind] ? (
-                    <Link to={NOTIFICATION_LINKS[n.kind]}>{n.body}</Link>
-                  ) : (
-                    n.body
-                  )}
-                </strong>
-                <p>{new Date(n.created_at).toLocaleString("en-GB")}</p>
-              </div>
-              {!n.read_at && (
-                <button
-                  className="text-button"
-                  onClick={async () => {
-                    await patch("/notifications/" + n.id + "/read", {});
-                    await reload();
-                  }}
-                >
-                  Mark read
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <Empty
-          art="bell"
-          title="No dating updates yet"
-          text="New likes, matches and messages show up here."
-        />
-      )}
-      <Pager
-        offset={offset}
-        setOffset={setOffset}
-        more={data?.items.length === 20}
-      />
-    </>
-  );
-}
-function Plans() {
-  const { data, error, reload } = useLoad("/subscriptions");
-  return (
-    <>
-      <Heading
-        art="party"
-        title="Membership"
-        sub="Every paid plan is free while we launch. We'll tell you before any charge."
-      />
-      <LoadError error={error} onRetry={reload} />
-      <div className="plans">
-        {PLANS.map((plan, i) => (
-          <div
-            data-tone={i}
-            className={"plan " + (plan.recommended ? "featured" : "")}
-            key={plan.id}
-          >
-            <Star size={25} />
-            <h2>
-              {plan.name}
-              {plan.recommended && <span className="pill">Recommended</span>}
-            </h2>
-            <p>{plan.tagline}</p>
-            <div className="plan-price">
-              {plan.contactOnly
-                ? "Contact us"
-                : plan.monthlyCents === 0
-                  ? "Free"
-                  : "Included"}
-              <small>
-                {plan.contactOnly
-                  ? "Custom plan · Free during launch"
-                  : plan.monthlyCents === 0
-                    ? "Free forever"
-                    : "Free during launch"}
-              </small>
-            </div>
-            <ul>
-              {plan.highlights.map((f) => (
-                <li key={f}>
-                  <Check size={16} />
-                  {f}
-                </li>
-              ))}
-            </ul>
-            {data?.plan && getPlan(data.plan).id === plan.id ? (
-              <span className="plan-current">
-                <Check size={17} aria-hidden="true" /> Your current plan
-              </span>
-            ) : plan.contactOnly ? (
-              <a
-                className="button"
-                href={`mailto:${PRICING_CONTACT_EMAIL}?subject=${encodeURIComponent("Meet-Date-Party Business plan")}`}
-              >
-                Contact us <ArrowRight size={17} />
-              </a>
-            ) : (
-              <a className="button" href="/pricing">
-                Compare plans <ArrowRight size={17} />
-              </a>
-            )}
-          </div>
-        ))}
-      </div>
-      <p className="muted">
-        Paid plans are free while we launch. Nobody is charged.{" "}
-        <a href="/pricing">See full comparison and FAQ</a>.
-      </p>
-      <div className="form-panel">
-        <h2>Your membership history</h2>
-        {data?.history.length ? (
-          data.history.map((s: any) => (
-            <p key={s.id}>
-              {planReference(s.plan, s.catalogue_version).name} · {s.status} ·{" "}
-              {new Date(s.created_at).toLocaleDateString("en-GB", { timeZone: "UTC" })}
-            </p>
-          ))
-        ) : (
-          <p className="muted">No paid membership yet.</p>
-        )}
-      </div>
-    </>
-  );
-}
-function Checkout() {
-  const { data, error, loading, reload } = useLoad("/subscriptions");
-  return (
-    <>
-      <Heading title="Your membership" />
-      <LoadError error={error} onRetry={reload} />
-      {loading && !error && <ListSkeleton rows={2} />}
-      <div className="form-panel">
-        <h2>
-          {data?.plan && data.plan !== "free"
-            ? "Your membership is active"
-            : data
-              ? "You are on the Free plan"
-              : "Checking your plan"}
-        </h2>
-        <p>
-          Every paid plan is free while we launch, so there is nothing to pay.
-        </p>
-        <Link to="/plans">View membership status</Link>
-      </div>
-    </>
+    <p role="status" className="dt-muted">
+      Opening your notifications…
+    </p>
   );
 }
 function Safety() {
@@ -1220,11 +238,7 @@ function Safety() {
     [confirm, setConfirm] = useState(false);
   return (
     <>
-      <Heading
-        art="safety"
-        title="Safety center"
-        sub="Report or block someone, get verified and share your date plans."
-      />
+      <TitleBand title="Safety center" tone="lagoon" art="safety" sub="Report or block someone, get verified and share your date plans." />
       <ErrorNote error={error} />
       {message && <div className="success">{message}</div>}
       <div className="safety-grid">
@@ -1381,61 +395,6 @@ function Safety() {
     </>
   );
 }
-function Account() {
-  const { me } = useApp();
-  const accountRouter = useNextRouter();
-  const [error, setError] = useState(""),
-    [confirm, setConfirm] = useState(false),
-    [pw, setPw] = useState("");
-  return (
-    <>
-      <Heading title="Dating account" />
-      <div className="form-panel">
-        <p>{me!.email}</p>
-        <p>Email {me!.email_verified ? "verified" : "awaiting verification"}</p>
-        <h2>Delete dating profile</h2>
-        <p>
-          This hides your dating profile and ends your matches. Your
-          Meet-Date-Party account remains available. Some records are retained
-          for safety and billing obligations.
-        </p>
-        <label>
-          Type DELETE to confirm
-          <input
-            type="text"
-            autoComplete="off"
-            value={pw}
-            onChange={(e) => setPw(e.target.value)}
-          />
-        </label>
-        <ErrorNote error={error} />
-        <button
-          className="danger"
-          disabled={pw !== "DELETE"}
-          onClick={() => setConfirm(true)}
-        >
-          <Trash2 size={18} aria-hidden="true" /> Delete dating profile
-        </button>
-      </div>
-      {confirm && (
-        <Confirm
-          title="Delete your dating profile?"
-          text="Your dating profile is hidden right away and permanently deleted after 30 days (photos, matches, likes, date of birth; messages you sent show as 'Message deleted'). You can restore it from the dating page until then. Your Meet-Date-Party account remains available."
-          onCancel={() => setConfirm(false)}
-          onConfirm={async () => {
-            try {
-              await remove("/account", { confirmation: "DELETE" });
-              accountRouter.push("/settings");
-            } catch (e: any) {
-              setError(e.message);
-              setConfirm(false);
-            }
-          }}
-        />
-      )}
-    </>
-  );
-}
 function AccessibilitySupport() {
   const loc = useLocation();
   useEffect(() => {
@@ -1492,6 +451,14 @@ const BEFORE_PROFILE: Record<string, [string, string, string]> = {
 export function enrollmentNote(pathname: string | null) {
   const page = (pathname ?? "").split("/").filter(Boolean)[1] ?? "";
   return BEFORE_PROFILE[page] ?? null;
+}
+/**
+ * Where a member lands right after creating their dating profile: the set-up, whichever dating page they came in on
+ * ("Join free" brings new people to Discover, which cannot show anyone yet). A page they asked for by name (safety,
+ * plans) stays, since it now opens.
+ */
+export function afterEnrollment(pathname: string | null) {
+  return enrollmentNote(pathname) ? null : "/dating/onboarding";
 }
 function Enrollment({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState(""),
@@ -1638,7 +605,13 @@ export default function DatingApp({ socialUser }: { socialUser: SocialUser }) {
                 <p>{locked}</p>
               </div>
             ) : (
-              <Enrollment onDone={() => void bootstrap()} />
+              <Enrollment
+                onDone={() => {
+                  const to = afterEnrollment(window.location.pathname);
+                  if (to && window.location.pathname !== to) window.history.replaceState(null, "", to);
+                  void bootstrap();
+                }}
+              />
             )}
           </SocialShell>
         ) : (

@@ -33,6 +33,7 @@ const {
   unifiedUser,
   unifiedBootstrap,
   enrollUnified,
+  firstName,
   sharedIdentity,
   sharedEligibleIds,
   closeUnifiedPool,
@@ -142,7 +143,7 @@ test("adult enrollment persists an explicit identity mapping; birthday and concu
   assert.equal(
     (await query("SELECT name FROM profiles WHERE user_id=$1", [u.id])).rows[0]
       .name,
-    "Social person",
+    "Social",
   );
   assert.ok(u.email_verified);
   assert.equal(u.role, "user");
@@ -449,16 +450,18 @@ test("backfill copies existing blocks in both directions and never drops pre-mig
   assert.equal((await social.query('SELECT count(*)::int n FROM "UserBlock" WHERE "blockerId"=$1', [p.a.id])).rows[0].n, 1);
 });
 
-test("shared bell: anonymous likes, named matches, one grouped item per dating conversation", async () => {
+test("shared bell: anonymous likes, named matches, one grouped item per dating conversation, account updates with their link", async () => {
   const p = await matchedPair();
   await query("UPDATE profiles SET name='Alex' WHERE user_id=$1", [p.ub]);
   await mirrorToBell(p.ua, "like", { peer: p.ub });
   await mirrorToBell(p.ua, "match", { peer: p.ub });
   for (let i = 0; i < 3; i++) await mirrorToBell(p.ua, "message", { peer: p.ub, conversationId: p.cid });
-  await mirrorToBell(p.ua, "account");
+  await mirrorToBell(p.ua, "account"); // nothing to say: no item
+  await mirrorToBell(p.ua, "account", { text: "Your new photo is approved and shows on your profile.", href: "/dating/profile" });
   const rows = async () =>
     (await social.query('SELECT type,href,text FROM "Notification" WHERE "userId"=$1 ORDER BY type', [p.a.id])).rows;
   assert.deepEqual(await rows(), [
+    { type: "dating_account", href: "/dating/profile", text: "Dating: Your new photo is approved and shows on your profile." },
     { type: "dating_like", href: "/dating/likes", text: "Dating: Someone liked you" },
     { type: "dating_match", href: "/dating/matches", text: "Dating: You matched with Alex" },
     { type: "dating_message", href: "/dating/messages/" + p.cid, text: "Dating: 3 new messages from Alex" },
@@ -493,7 +496,7 @@ test("staff moderate dating from the console host without a dating profile, with
     await social.query(`UPDATE "Session" SET "staffVerifiedAt"=now() AT TIME ZONE 'UTC' WHERE "userId" = ANY($1)`, [[support.id, moderator.id]]);
     const seen = await call(support, "GET", "/admin/overview");
     assert.equal(seen.statusCode, 200, seen.body);
-    assert.equal(seen.json().reports.find((r: any) => r.id === report).target_name, "Social person");
+    assert.equal(seen.json().reports.find((r: any) => r.id === report).target_name, "Social");
     assert.equal((await call(member, "GET", "/admin/overview")).statusCode, 403);
     // Support may look but not decide.
     assert.equal((await call(support, "PATCH", "/admin/reports/" + report, { status: "reviewed" })).statusCode, 403);
@@ -513,3 +516,11 @@ test("staff moderate dating from the console host without a dating profile, with
     await app.close();
   }
 });
+test("the dating profile starts from the first name only, so the full account name is not shown to strangers", () => {
+  assert.equal(firstName("Robin Jones"), "Robin");
+  assert.equal(firstName("  Ana   María López "), "Ana");
+  assert.equal(firstName("Prince"), "Prince");
+  assert.equal(firstName(""), "");
+  assert.equal(firstName(null), "");
+});
+

@@ -53,7 +53,26 @@ function validateConfig(connectorId: string, config: Record<string, unknown>) {
   const c = getConnector(connectorId);
   if (!c) throw new HttpError(400, "Unknown connector.");
   const r = c.configSchema.safeParse({ ...c.defaultConfig, ...config });
-  if (!r.success) throw new HttpError(400, `Invalid config: ${r.error.issues.map((i) => `${i.path.join(".") || "config"} ${i.message}`).join("; ")}`);
+  if (!r.success) throw new HttpError(400, configProblem(r.error.issues));
+}
+
+/** What is wrong with a stored configuration, in words, or "" when a run can start with it. */
+export function configErrorOf(connectorId: string, config: unknown) {
+  const c = getConnector(connectorId);
+  if (!c) return "This connector is no longer available.";
+  const r = c.configSchema.safeParse({ ...c.defaultConfig, ...((config as Record<string, unknown>) ?? {}) });
+  return r.success ? "" : configProblem(r.error.issues);
+}
+
+/** Zod issues in words staff can act on: "Check the configuration: citySlug is empty." */
+export function configProblem(issues: { path: PropertyKey[]; code: string; message: string; minimum?: unknown }[]) {
+  const parts = issues.map((i) => {
+    const field = i.path.map(String).join(".") || "the configuration";
+    if (i.code === "too_small" && i.minimum === 1) return `${field} is empty`;
+    if (i.code === "invalid_type" && /received undefined/.test(i.message)) return `${field} is missing`;
+    return `${field}: ${i.message.charAt(0).toLowerCase()}${i.message.slice(1)}`;
+  });
+  return `Check the configuration: ${parts.join("; ")}.`;
 }
 
 async function findSource(id: string) {
@@ -126,7 +145,7 @@ export const sourcesHandler: Handler = async (ctx) => {
     ]);
     const counts = new Map(records.map((r) => [r.sourceId, r._count._all]));
     return ok({
-      sources: sources.map((s, i) => ({ ...present(s), records: counts.get(s.id) ?? 0, lastJob: lastJobs[i] })),
+      sources: sources.map((s, i) => ({ ...present(s), records: counts.get(s.id) ?? 0, lastJob: lastJobs[i], configError: configErrorOf(s.connector, s.config) })),
       connectors: Object.values(CONNECTORS).map(connectorInfo),
       canStoreKeys: canEncrypt(),
     });

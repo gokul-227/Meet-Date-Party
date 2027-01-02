@@ -21,7 +21,9 @@ const EXACT: Record<string, Look> = {
   dating_like: { area: "dating", action: "See who" },
   dating_match: { area: "dating", action: "Say hi" },
   dating_message: { area: "dating", action: "Reply" },
-  report: { area: "other", action: "" },
+  dating_account: { area: "dating", action: "Open" },
+  dating_photo: { area: "dating", action: "Open" },
+  report: { area: "other", action: "See decision" },
 };
 const FAMILY: Record<string, Look> = {
   event: { area: "events", action: "See event" },
@@ -40,12 +42,14 @@ export function noticeLook(type: string, text = ""): Look {
 }
 
 type Row = { id: string; type: string; text: string; href: string; readAt: string | null; createdAt: string };
+/** Decisions and account news: each says something different, so two of them never fold into "+1 more". */
+const OUTCOME = new Set(["payout", "age", "report", "dating_account", "dating_photo", "event.review", "venue.review", "venue.claim", "event.canceled", "event.changed"]);
 export type Merged<T extends Row> = T & { ids: string[]; more: number };
 /** News about the same thing becomes one row: the newest text, "+2 more", unread while any of them is. */
 export function mergeNotices<T extends Row>(rows: T[], dayOf: (iso: string) => string): Merged<T>[] {
   const out = new Map<string, Merged<T>>();
   for (const n of rows) {
-    const key = [dayOf(n.createdAt), n.type, n.href].join("|");
+    const key = [dayOf(n.createdAt), n.type, n.href, OUTCOME.has(n.type) ? n.id : ""].join("|");
     const seen = out.get(key);
     if (!seen) out.set(key, { ...n, ids: n.readAt ? [] : [n.id], more: 0 });
     else {

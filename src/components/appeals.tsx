@@ -27,6 +27,7 @@ export function Appeals({ review = false }: { review?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [tick, reload] = useState(0);
   const [saved, setSaved] = useState("");
+  const [all, setAll] = useState(false);
   useEffect(() => {
     let live = true;
     api<MemberRow[] | Review>(path)
@@ -56,10 +57,13 @@ export function Appeals({ review = false }: { review?: boolean }) {
   }
 
   const total = (rows?.length ?? 0) + suspensions.length;
-  return <details open={review && (total > 0 || !!saved) ? true : undefined}>
-    <summary>{review ? `Appeals to decide${total ? ` (${total})` : ""}` : "Appeal a report decision"}</summary>
+  // Staff see one appeal at a time so the queue below stays in reach; the rest are one tap away.
+  const shown = (i: number) => !review || all || i === 0;
+  const Box = review ? "section" : "details";
+  return <Box className={review ? "adm-appeals" : undefined} aria-labelledby={review ? "adm-appeals-title" : undefined}>
+    {review ? <h2 id="adm-appeals-title">Appeals to decide{total ? ` (${total})` : ""}</h2> : <summary>Appeal a report decision</summary>}
     {review && saved && <p role="status" className="adm-note">{saved}</p>}
-    {review && !error && suspensions.map(s => (
+    {review && !error && suspensions.filter((_, i) => shown(i)).map(s => (
       <article key={s.id} className="mdp-card">
         <h3>Suspended account · @{s.user.username}</h3>
         <p>Suspended on {day(s.createdAt)}{s.mine ? " by you" : ""}. Reason: {s.reason || "none recorded"}</p>
@@ -81,7 +85,7 @@ export function Appeals({ review = false }: { review?: boolean }) {
     {error ? <p role="alert">{error} <button type="button" onClick={() => reload(n => n + 1)}>Refresh</button></p>
       : !rows ? <p>Loading…</p>
       : !rows.length ? (total ? null : <p>{review ? "No appeals waiting." : "No closed reports yet."}</p>)
-      : rows.map(row => "reportId" in row ? (
+      : rows.filter((_, i) => shown(i + (suspensions.length ? 1 : 0))).map(row => "reportId" in row ? (
         <article key={row.reportId} className="mdp-card">
           <h3>{label(row.report.targetType)} report · {label(row.report.status)}</h3>
           <p>Report — {row.report.reason}</p>
@@ -112,5 +116,6 @@ export function Appeals({ review = false }: { review?: boolean }) {
             </form>}
         </article>
       ))}
-  </details>;
+    {review && !all && total > 1 && <Button onClick={() => setAll(true)}>Show the other {total - 1} {total - 1 === 1 ? "appeal" : "appeals"}</Button>}
+  </Box>;
 }

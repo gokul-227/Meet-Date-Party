@@ -77,8 +77,17 @@ Executed counts/results and production limitations are recorded in FINAL_VERIFIC
 
 - [x] Public date and outing ideas per city from real listings, with filters and a minimum-data rule for indexing.
 - [x] Personal invite links, list of people who joined, share buttons on events, communities and outings.
-- [x] Shared outings readable without an account, without member names.
+- [x] Shared outings readable without an account: title, time, place, free places and the host's first name only
+  (no members, surnames or usernames; invite-only outings never show). The guest signs up only when sending an
+  answer; the request is sent after one confirm tap once signed in.
+- [x] /go-together written for "going to a concert or event alone": open public outings (facts only), safety rules,
+  first step without an account.
+- [x] Public city calendars to subscribe to (/calendar/<city>.ics, per topic) and a "This week in <city>" widget
+  (/embed/<city>) with a copy-the-code box on city pages. Rules in docs/ops/SEO.md ("Public feeds outside our pages").
 - [x] Own share cards for events, communities, cities, outings, ideas and invites.
+- [x] "From around the web": public posts about going out from Mastodon hashtags and open feeds whose terms allow an
+  excerpt with a link, labelled "From <source>", never as member posts; Discuss, Share with a community, Plan an
+  outing, Report, Hide; staff feeds, posts and block list; kept 30 days; noindex. See docs/ops/WEB_POSTS.md.
 
 Details: [GROWTH.md](GROWTH.md).
 

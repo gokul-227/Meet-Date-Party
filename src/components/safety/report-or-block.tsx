@@ -8,7 +8,7 @@ import { Ban, Flag } from "lucide-react";
 import { api } from "@/lib/client";
 import { Button, FormCheckbox, Modal, Textarea, useToast } from "../ui";
 
-export type ReportTargetType = "USER" | "MESSAGE" | "OUTING" | "COMMUNITY" | "EVENT" | "VENUE" | "STORY" | "POST" | "COMMENT";
+export type ReportTargetType = "USER" | "MESSAGE" | "OUTING" | "COMMUNITY" | "EVENT" | "VENUE" | "STORY" | "POST" | "COMMENT" | "WEBPOST";
 
 const NOUN: Record<ReportTargetType, string> = {
   USER: "this person",
@@ -20,6 +20,7 @@ const NOUN: Record<ReportTargetType, string> = {
   STORY: "this story",
   POST: "this post",
   COMMENT: "this comment",
+  WEBPOST: "this post from the web",
 };
 
 type Person = { username: string; name: string };
@@ -60,7 +61,8 @@ export function ReportOrBlockDialog({
     try {
       if (wantsReport) await api("reports-v2", { targetType, targetId, reason: reason.trim() });
       if (block && person) await api("blocks", { username: person.username, action: "block" });
-      toast(block && person ? `Thanks. ${person.name} is blocked${wantsReport ? " and moderators will review your report" : ""}.` : "Thanks. Moderators will review your report.");
+      const follow = wantsReport ? " You'll see the decision in Settings, under Your reports." : "";
+      toast(block && person ? `Thanks. ${person.name} is blocked${wantsReport ? " and moderators will review your report" : ""}.${follow}` : `Thanks. Moderators will review your report.${follow}`);
       onClose();
       if (block && person) onBlocked?.();
     } catch (e) {

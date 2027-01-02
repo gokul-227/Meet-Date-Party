@@ -13,13 +13,29 @@ async function image(key: string) {
     await file.close();
   }
 }
-/** A profile can only be published with an approved photo, so the member hears when theirs is through. */
+/**
+ * A profile can only be published with an approved photo. If the member already asked to publish and everything
+ * else is there (the same rule as the dating service's readyToPublish), the profile goes live now; either way the
+ * member hears what the approval means for them.
+ */
 async function tellMember(client: pg.Client, datingUserId: string) {
-  const open = await client.query(
-    "SELECT i.fo_user_id FROM identity_links i JOIN profiles p ON p.user_id=i.dating_user_id WHERE i.dating_user_id=$1 AND NOT p.complete",
+  const live = await client.query(
+    `UPDATE profiles p SET complete=true,updated_at=now() FROM users u WHERE p.user_id=$1 AND u.id=p.user_id AND NOT p.complete
+     AND p.onboarding_step>=13 AND u.email_verified AND p.name<>'' AND p.bio<>'' AND p.location_consent
+     AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL AND cardinality(p.interests)>0
+     AND EXISTS(SELECT 1 FROM profile_photos WHERE user_id=$1 AND moderation_status='approved') RETURNING p.user_id`,
     [datingUserId],
   );
-  if (open.rows[0]) await notify([open.rows[0].fo_user_id], "dating_photo", "Dating: Your photo is live. Finish your dating profile.", "/dating/profile");
+  const open = await client.query(
+    "SELECT i.fo_user_id, p.complete FROM identity_links i JOIN profiles p ON p.user_id=i.dating_user_id WHERE i.dating_user_id=$1",
+    [datingUserId],
+  );
+  const who = open.rows[0]?.fo_user_id;
+  if (!who) return;
+  if (live.rowCount)
+    await notify([who], "dating_account", "Dating: Your dating profile is live. People can now find you in Discover.", "/dating/discover");
+  else if (!open.rows[0].complete)
+    await notify([who], "dating_account", "Dating: Your photo is approved. Finish your dating profile.", "/dating/onboarding");
 }
 export async function checkPhotos() {
   if (

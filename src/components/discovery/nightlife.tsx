@@ -1,6 +1,7 @@
 "use client";
 // /nightlife: dark city guide (RA-inspired layout, original design). /nightlife/clubs reuses the venue search,
 // /nightlife/clubs/:slug reuses the venue page with nightlife styling.
+import { WebPostsBlock } from "@/components/web-posts/web-posts";
 import "@/app/event-journey.css";
 import "@/app/go-journey.css";
 import "@/app/place-journey.css";
@@ -77,7 +78,7 @@ export function NightlifeModule(props: ModuleProps) {
         <VenueSearch
           {...props}
           presetCategories={[...NIGHTLIFE_VENUE_CATEGORIES]}
-          title="Clubs & bars"
+          title="Clubs and bars"
         />
       </div>
     );
@@ -335,6 +336,7 @@ function NightlifeGuide({ me }: ModuleProps) {
           )}
         </>
       ) : null}
+      <WebPostsBlock signedIn={!!me} topic="nightlife" limit={4} />
     </div>
   );
 }

@@ -25,6 +25,8 @@ export type QueueRow = {
   reporter: string | null;
   createdAt: string;
   actionHref: string; // console screen where the report is handled
+  /** Where the reported thing can be seen, when it still exists and has a page. */
+  targetHref?: string | null;
 };
 
 let pool: pg.Pool | undefined;
@@ -58,7 +60,7 @@ export async function datingReports(status: "OPEN" | "ALL", limit: number): Prom
       rows: r.rows.map((x) => ({
         key: `dating:${x.id}`, source: "dating" as const, id: String(x.id), status: DATING_STATUS[x.status] ?? "OPEN",
         targetType: "DATING_PROFILE", targetId: x.target_id ? String(x.target_id) : null, targetLabel: x.target ?? "Deleted profile", priority: false, reason: String(x.reason ?? "").slice(0, 500),
-        category: x.category ?? null, reporter: x.reporter ?? null, createdAt: new Date(x.created_at).toISOString(), actionHref: "/admin/dating",
+        category: x.category ?? null, reporter: x.reporter ?? null, createdAt: new Date(x.created_at).toISOString(), actionHref: "/admin/dating#dating-reports",
       })),
     };
   } catch {
@@ -93,7 +95,7 @@ export async function moderationQueue(f: { status?: string; source?: string; tak
     const legacy = !r.targetId && !!r.postId;
     return {
       key: `${legacy ? "legacy" : "social"}:${r.id}`, source: legacy ? "legacy" : "social", id: r.id, status: r.status,
-      targetType: r.targetType, targetId: r.targetId ?? r.postId, targetLabel: targets.get(`${r.targetType}:${r.targetId ?? r.postId}`)?.label ?? "No longer available", priority: r.status === "OPEN" && priority.has(`${r.targetType}:${r.targetId ?? r.postId}`), reason: r.reason.slice(0, 500), category: null,
+      targetType: r.targetType, targetId: r.targetId ?? r.postId, targetLabel: targets.get(`${r.targetType}:${r.targetId ?? r.postId}`)?.label ?? "No longer available", targetHref: targets.get(`${r.targetType}:${r.targetId ?? r.postId}`)?.href ?? null, priority: r.status === "OPEN" && priority.has(`${r.targetType}:${r.targetId ?? r.postId}`), reason: r.reason.slice(0, 500), category: null,
       reporter: r.reporter ? `@${r.reporter.username}` : null, createdAt: r.createdAt.toISOString(), actionHref: "/admin/moderation",
     };
   });

@@ -204,6 +204,10 @@ export const AGE_LOCK_MESSAGE =
 export async function ageLocked(foUserId: string) {
   return Boolean((await query("SELECT 1 FROM age_gate_locks WHERE fo_user_id=$1", [foUserId])).rowCount);
 }
+/** The first word of an account name, for the dating profile's first name. */
+export function firstName(name: string | null | undefined) {
+  return (name ?? "").trim().split(/\s+/)[0].slice(0, 60);
+}
 export async function enrollUnified(r: FastifyRequest, dob: string) {
   const identity = await sharedIdentity(r);
   if ((await query("SELECT 1 FROM identity_links WHERE fo_user_id=$1", [identity.id])).rowCount)
@@ -244,9 +248,11 @@ export async function enrollUnified(r: FastifyRequest, dob: string) {
         ],
       )
     ).rows[0];
+    // The dating profile asks for a first name and shows it to strangers: start from the first word of the account
+    // name, never the full name. The member can change it in the set-up.
     await q("INSERT INTO profiles(user_id,name) VALUES($1,$2)", [
       u.id,
-      identity.name,
+      firstName(identity.name),
     ]);
     await q("INSERT INTO discovery_preferences(user_id) VALUES($1)", [u.id]);
     await q(
@@ -385,7 +391,8 @@ export async function backfillSharedBlocks() {
 }
 
 // ---- Dating notifications in the main bell ---------------------------------------------------------------------
-export type BellContext = { peer?: string; conversationId?: string };
+/** `text` and `href`: an account update about the member themself (photo check, verification, membership). */
+export type BellContext = { peer?: string; conversationId?: string; text?: string; href?: string };
 const plural = (n: number) => (n === 1 ? "1 new message" : `${n} new messages`);
 /**
  * Copy a dating like, match or message into the main "Notification" table so it shows in the shared bell
@@ -395,7 +402,7 @@ const plural = (n: number) => (n === 1 ? "1 new message" : `${n} new messages`);
  * current tick so the dating transaction commits first.
  */
 export function mirrorToBell(datingUserId: string, kind: string, ctx: BellContext = {}) {
-  if (!unifiedEnabled() || !["like", "match", "message", "photo"].includes(kind)) return Promise.resolve();
+  if (!unifiedEnabled() || !["like", "match", "message", "account"].includes(kind)) return Promise.resolve();
   return new Promise<void>((resolve) =>
     setImmediate(async () => {
       try {
@@ -409,7 +416,9 @@ export function mirrorToBell(datingUserId: string, kind: string, ctx: BellContex
             ["dnot_" + randomUUID().replaceAll("-", ""), link.fo_user_id, type, text, href],
           );
         if (kind === "like") await insert("dating_like", "Dating: Someone liked you", "/dating/likes");
-        else if (kind === "photo") await insert("dating_photo", "Dating: Your photo is live. Finish your dating profile.", "/dating/profile");
+        else if (kind === "account") {
+          if (ctx.text) await insert("dating_account", "Dating: " + ctx.text, ctx.href || "/dating/profile");
+        }
         else if (kind === "match") await insert("dating_match", `Dating: You matched with ${name}`, "/dating/matches");
         else {
           const href = ctx.conversationId ? "/dating/messages/" + ctx.conversationId : "/dating/messages";

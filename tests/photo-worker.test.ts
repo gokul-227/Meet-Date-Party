@@ -80,7 +80,7 @@ it.runIf(process.env.DATING_DATABASE_URL)(
           )
         ).rows[0].moderation_status;
       expect(await status()).toBe("approved");
-      expect(notify).toHaveBeenCalledExactlyOnceWith([member], "dating_photo", expect.stringContaining("photo is live"), "/dating/profile");
+      expect(notify).toHaveBeenCalledExactlyOnceWith([member], "dating_account", expect.stringContaining("photo is approved"), "/dating/onboarding");
       await client.query(
         "UPDATE profile_photos SET moderation_status='rejected' WHERE id=$1",
         [id],
@@ -105,6 +105,24 @@ it.runIf(process.env.DATING_DATABASE_URL)(
           )
         ).rowCount,
       ).toBe(3);
+      // A member who already asked to publish goes live as soon as the photo passes, and is told so.
+      const ready = (
+        await client.query(
+          "INSERT INTO users(email,password_hash,dob,email_verified) VALUES('ready@example.invalid','unused','1990-01-01',true) RETURNING id",
+        )
+      ).rows[0].id;
+      const readyMember = randomUUID();
+      await client.query(
+        "INSERT INTO profiles(user_id,name,bio,location_consent,latitude,longitude,interests,onboarding_step) VALUES($1,'Ready','Hi there',true,52.5,13.4,ARRAY['Music'],13)",
+        [ready],
+      );
+      await client.query("INSERT INTO identity_links(dating_user_id,fo_user_id) VALUES($1,$2)", [ready, readyMember]);
+      await client.query("INSERT INTO profile_photos(user_id,storage_key,position,moderation_status) VALUES($1,$2,0,'pending')", [ready, file]);
+      vi.mocked(score).mockResolvedValueOnce([0, 0, 1, 0, 0]);
+      vi.mocked(notify).mockClear();
+      await checkPhotos();
+      expect((await client.query("SELECT complete FROM profiles WHERE user_id=$1", [ready])).rows[0].complete).toBe(true);
+      expect(notify).toHaveBeenCalledExactlyOnceWith([readyMember], "dating_account", expect.stringContaining("profile is live"), "/dating/discover");
     } finally {
       vi.unstubAllEnvs();
       await unlink(dir + file).catch(() => {});

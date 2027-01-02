@@ -8,3 +8,12 @@ it("explains a menu link to a dating page that needs a profile, with a public pa
   expect(enrollmentNote("/dating/discover")).toBeNull();
   expect(enrollmentNote(null)).toBeNull();
 });
+
+it("sends a member who just created a dating profile to the set-up, not to an empty Discover", async () => {
+  const { afterEnrollment } = await import("@/components/dating/dating-app");
+  expect(afterEnrollment("/dating/discover")).toBe("/dating/onboarding");
+  expect(afterEnrollment("/dating")).toBe("/dating/onboarding");
+  expect(afterEnrollment("/dating/likes")).toBe("/dating/onboarding");
+  // A page they asked for by name opens now that they have a profile.
+  expect(afterEnrollment("/dating/safety")).toBeNull();
+});

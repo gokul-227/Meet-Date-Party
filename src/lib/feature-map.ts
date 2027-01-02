@@ -11,6 +11,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     intro: "Browse without an account: events, places and guides for any city.",
     items: [
       { label: "What's on", href: "/discover", icon: "compass", what: "Events, places and nightlife near you, in one place." },
+      { label: "From around the web", href: "/discover/web", icon: "globe", what: "What other sites say about concerts, parties and food." },
       { label: "Events", href: "/events", icon: "calendar", what: "Concerts, parties, workshops and meetups. Filter by date, type and price." },
       { label: "Things to do by city", href: "/things-to-do", icon: "map", what: "City guides for tonight, this weekend and every topic." },
       { label: "Date and outing ideas", href: "/ideas", icon: "lightbulb", what: "Ideas that link to real events and places you can go to." },
@@ -68,7 +69,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       { label: "Create an event", href: "/events/new", icon: "calendar-plus", what: "One event with RSVPs and a QR ticket for each guest.", account: true },
       { label: "Add many events", href: "/events/import", icon: "file-up", what: "Connect a calendar, upload a file or paste a table.", account: true },
       { label: "Plan an outing", href: "/go-together/new", icon: "handshake", what: "A small plan with people you approve.", account: true },
-      { label: "Create a community", href: "/communities/new", icon: "users", what: "A group for people who share an interest.", account: true },
+      { label: "Create community", href: "/communities/new", icon: "users", what: "A group for people who share an interest.", account: true },
       { label: "Add a place", href: "/venues/new", icon: "pin-plus", what: "Add a venue you know, or claim your own.", account: true },
       { label: "Organiser pages", href: "/organizers", icon: "store", what: "Pages for clubs, promoters and hosts with all their events." },
       { label: "Write a post", href: "/creator/posts/new", icon: "pen", what: "Text, photos or a video for your followers.", account: true },

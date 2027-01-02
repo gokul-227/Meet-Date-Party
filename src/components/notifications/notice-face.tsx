@@ -1,6 +1,6 @@
 "use client";
 // The round or square picture at the start of a notification, with a coloured badge that says what kind it is.
-import { Bell, CalendarCheck, CalendarClock, CalendarHeart, CalendarX, Flag, Heart, HeartHandshake, MapPin, MessageCircle, Share2, Sparkles, Star, Ticket, UserPlus, UsersRound, Wallet } from "lucide-react";
+import { BadgeCheck, Bell, CalendarCheck, CalendarClock, CalendarHeart, CalendarX, Flag, Heart, HeartHandshake, MapPin, MessageCircle, Share2, Sparkles, Star, Ticket, UserPlus, UsersRound, Wallet } from "lucide-react";
 import { RemoteImg } from "@/components/remote-img";
 import "./notice-face.css";
 
@@ -33,6 +33,8 @@ const ICONS: Record<string, [Icon, string]> = {
   dating_like: [Heart, "pink"],
   dating_match: [HeartHandshake, "pink"],
   dating_message: [MessageCircle, "pink"],
+  dating_account: [BadgeCheck, "pink"],
+  dating_photo: [BadgeCheck, "pink"],
 };
 export const noticeIcon = (type: string): [Icon, string] => ICONS[type] ?? ICONS[type.split(".")[0]] ?? [Bell, "violet"];
 

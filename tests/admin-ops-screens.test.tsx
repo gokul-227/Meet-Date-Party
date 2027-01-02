@@ -15,19 +15,22 @@ vi.mock("@/components/ui/confirm-dialog", async (orig) => ({ ...(await orig<obje
 import { AdminIncidents, AdminJobs, AdminSupport } from "@/components/admin/ops";
 
 describe("operations screens", () => {
-  it("lists incidents with severity in words and a View button", () => {
+  it("lists incidents with severity in words, each opening its panel", () => {
     state.rows = [{ id: "i1", title: "Images load slowly", severity: "SEV3", status: "INVESTIGATING", summary: "", updates: [], createdAt: "2027-01-01T10:00:00Z", resolvedAt: null }];
     const html = renderToStaticMarkup(element(AdminIncidents));
     expect(html).toContain("Minor (SEV3)");
-    expect(html).toContain(">View<");
+    expect(html).toMatch(/<button type="button" class="adm-q-item"[^>]*>.*Images load slowly/);
+    expect(html).toContain("New incident");
     expect(html).not.toContain("#security");
   });
-  it("names the support screen like its tab and the row action View", () => {
+  it("names the support screen like its tab; counts sit on the filter chips", () => {
     state.rows = [{ id: "t1", subject: "Cannot sign in", name: "Sam", email: "s***@example.com", ip: "", status: "OPEN", notes: [], message: "Hi", createdAt: "2027-01-01T10:00:00Z" }];
     state.extra = { counts: { OPEN: 1 } };
     const html = renderToStaticMarkup(element(AdminSupport));
     expect(html).toContain(">Support tickets<");
-    expect(html).toContain(">View<");
+    expect(html).toContain(">New<b>1</b>");
+    expect(html).toMatch(/class="adm-q-item"[^>]*>.*Cannot sign in/);
+    expect(html).not.toContain("adm-kpi-grid");
     state.extra = {};
   });
   it("explains refresh job columns without internal trigger codes", () => {

@@ -12,6 +12,9 @@ import { INTENTION_LABELS, PROMPT_TEXT } from "@/components/dating/options";
 import { JoinBand, PublicFooter, nextQuery } from "@/components/public/kit";
 // Only the dating app uses these styles, so other pages do not wait for them before first paint (perf item 5).
 import "@/app/dating.css";
+import "@/app/dating-profile-setup.css";
+import "@/app/dating-discover-likes.css";
+import "@/app/dating-chat.css";
 /** The landing page at /dating is public; every other dating address is private or a copy of it. */
 export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const landing = !(await params).slug?.length && !(await viewer());

@@ -43,6 +43,7 @@ import {
 } from "@/components/auth-gate";
 import { VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
+import { useAction } from "./soc-ui";
 import { CityPrompt } from "./city-prompt";
 import { useCity, CitySelector } from "./shell-widgets";
 import { SlippyMap, type Bounds } from "./map";
@@ -63,6 +64,22 @@ import {
   type Person,
   type VenueItemT,
 } from "./ev-common";
+
+import { TitleBand } from "@/components/title-band/title-band";
+
+function PlanHere({ venue }: { venue: VenueItemT }) {
+  if (venue.adultOnly || venue.status !== "ACTIVE") return null;
+  const href = "/go-together/new?" + new URLSearchParams({
+    venue: venue.slug,
+    city: venue.city.slug,
+    title: venue.name.slice(0, 80),
+  });
+  return (
+    <AuthGate action="go-together" title="Sign up to plan an outing" payload={{ kind: "nav", href }}>
+      <Link href={href} className="mdp-btn">Plan an outing</Link>
+    </AuthGate>
+  );
+}
 
 export function VenuesModule(props: ModuleProps) {
   const [, a] = props.segments;
@@ -153,32 +170,22 @@ export function VenueSearch({
   const extra = Number(f.rating > 0) + f.price.length + Number(!!f.maxKm);
   return (
     <div className="vn-page plc">
-      <header className="evj-head">
-        <h1>
-          {title ?? "Places"}
-          {city ? ` in ${city.name}` : ""}
-        </h1>
-        <nav className="evj-make plc-make" aria-label="Place shortcuts">
+      <TitleBand
+        title={title ?? "Places map"}
+        tone="dusk"
+        sub={city?.name}
+        action={
           <AuthGate
             action="save"
             title="Sign up to save your favourite places"
             payload={{ kind: "nav", href: "/venues/favorites" }}
           >
             <Link className="mdp-btn" href="/venues/favorites">
-              <Heart size={18} aria-hidden /> Saved
+              <Heart size={18} aria-hidden /> Saved places
             </Link>
           </AuthGate>
-          <AuthGate
-            action="create"
-            title="Sign up to add a place"
-            payload={{ kind: "nav", href: "/venues/new" }}
-          >
-            <Link className="mdp-btn mdp-primary" href="/venues/new">
-              <Plus size={18} aria-hidden /> Add a place
-            </Link>
-          </AuthGate>
-        </nav>
-      </header>
+        }
+      />
       <form
         className="evj-find"
         role="search"
@@ -233,6 +240,23 @@ export function VenueSearch({
               {l}
             </button>
           ))}
+        </div>
+        <div className="plc-tools">
+          <CitySelector />
+          <button type="button" className="mdp-btn plc-view" onClick={() => setMap(!map)}>
+            {map ? <List size={18} aria-hidden /> : <MapIcon size={18} aria-hidden />}
+            {map ? "List" : "Map"}
+          </button>
+          {presetCategories && <Link className="mdp-btn" href="/venues">Places map</Link>}
+          <AuthGate
+            action="create"
+            title="Sign up to add a place"
+            payload={{ kind: "nav", href: "/venues/new" }}
+          >
+            <Link className="mdp-btn" href="/venues/new">
+              <Plus size={18} aria-hidden /> Add a place
+            </Link>
+          </AuthGate>
         </div>
         <details className="plc-more">
           <summary>
@@ -385,6 +409,7 @@ export function VenueSearch({
         </section>
         <div className="plc-map">
           <SlippyMap
+            key={city?.slug ?? "world"}
             center={center}
             zoom={city ? 13 : 4}
             label={`Map of places${city ? " in " + city.name : ""}`}
@@ -416,14 +441,6 @@ export function VenueSearch({
             onViewChange={(b) => b.maxLat - b.minLat > 1e-4 && setBbox(b)}
           />
         </div>
-        <button type="button" className="plc-flip" onClick={() => setMap(!map)}>
-          {map ? (
-            <List size={20} aria-hidden />
-          ) : (
-            <MapIcon size={20} aria-hidden />
-          )}{" "}
-          {map ? "List" : "Map"}
-        </button>
       </div>
     </div>
   );
@@ -561,8 +578,9 @@ export function VenueDetail({
         </div>
         <nav className="ev-crumbs evj-crumbs" aria-label="Breadcrumb">
           <Link href={night ? "/nightlife" : "/venues"}>
-            ‹ {night ? "Nightlife" : "Places"}
+            ‹ {night ? "Nightlife" : "Places map"}
           </Link>
+          {v.favorited && <Link href="/venues/favorites">Saved places ›</Link>}
         </nav>
         <div className="mdp-event-body">
           <div className="ev-head__title">
@@ -589,6 +607,7 @@ export function VenueDetail({
           </div>
           <div className="ev-head__bar">
             <div className="mdp-actions">
+              <PlanHere venue={v} />
               <a
                 className="mdp-btn mdp-primary"
                 href={v.directions.osm}
@@ -1029,14 +1048,32 @@ function VenueFavorites({ me }: ModuleProps) {
   const { data, error, loading, reload } = useApi<VenueItemT[]>(
     me ? "venues/favorites" : null,
   );
+  const action = useAction();
+  const [removed, setRemoved] = useState<VenueItemT | null>(null);
+  async function changeSave(venue: VenueItemT, saved: boolean) {
+    const result = await action.run("saved/toggle", {
+      targetType: "VENUE",
+      targetId: venue.id,
+      saved,
+    });
+    if (result) {
+      setRemoved(saved ? null : venue);
+      reload();
+    }
+  }
   if (!me) return <NeedSignIn what="see your saved places" />;
   return (
     <div className="vn-page plc">
-      <header className="evj-head">
-        <h1>Saved places</h1>
-      </header>
+      <TitleBand title="Saved places" tone="dusk" action={data?.length ? <Link href="/venues">Places map</Link> : undefined} />
+      {removed && (
+        <div className="mdp-actions" role="status">
+          Removed {removed.name}.
+          <button className="mdp-btn" disabled={action.busy} onClick={() => changeSave(removed, true)}>Undo</button>
+        </div>
+      )}
+      {action.error && <p role="alert">{action.error}</p>}
       {error && <ErrorBox error={error} retry={reload} />}
-      {loading ? (
+      {error ? null : loading ? (
         <Loading />
       ) : !data?.length ? (
         <section className="goj-first">
@@ -1051,6 +1088,12 @@ function VenueFavorites({ me }: ModuleProps) {
           {data.map((v) => (
             <li key={v.id}>
               <VenueCard v={v} />
+              <div className="mdp-actions">
+                <PlanHere venue={v} />
+                <button className="mdp-btn" disabled={action.busy} aria-label={`Remove ${v.name} from Saved places`} onClick={() => changeSave(v, false)}>
+                  Remove
+                </button>
+              </div>
             </li>
           ))}
         </ul>

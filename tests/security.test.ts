@@ -96,6 +96,25 @@ describe("request privacy and CSRF", () => {
       ),
     ).not.toThrow();
   });
+  it("accepts the staff console host with the app's scheme and port, and nothing else", () => {
+    const before = [process.env.APP_URL, process.env.ADMIN_HOST];
+    try {
+      process.env.APP_URL = "https://meet-date-party.com";
+      delete process.env.ADMIN_HOST;
+      const from = (origin: string) => () => checkOrigin(new Request("https://meet-date-party.com/api/x", { headers: { origin } }));
+      expect(from("https://admin.meet-date-party.com")).not.toThrow();
+      expect(from("http://admin.meet-date-party.com")).toThrow(HttpError);
+      process.env.APP_URL = "http://127.0.0.1:3130";
+      process.env.ADMIN_HOST = "localhost";
+      expect(from("http://localhost:3130")).not.toThrow();
+      expect(from("http://localhost:3131")).toThrow(HttpError);
+      expect(from("http://localhost")).toThrow(HttpError);
+    } finally {
+      for (const [k, v] of [["APP_URL", before[0]], ["ADMIN_HOST", before[1]]] as const)
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+    }
+  });
   it("serializes identity without password or account secrets", () => {
     const user = {
       id: "a",

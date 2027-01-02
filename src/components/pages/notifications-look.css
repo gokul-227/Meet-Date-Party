@@ -1,0 +1,27 @@
+/* /notifications look pass: one card per notice, unread in a soft pink card, picture first, larger type. */
+.ntf { max-width: 820px; }
+.ntf .tband { margin: 0; }
+.ntf-bar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ntf-bar .ui-tabs { flex: 1; min-width: 0; }
+.ntf-bar .ntf-top__settings { flex: none; margin-left: auto; }
+.ntf__group h2 { font-size: 15px; }
+.ntf__list { gap: 10px; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.ntf__list li + li { border-top: 0; }
+.ntf-row { gap: 14px; min-height: 80px; padding: 12px 16px; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow-card); }
+.ntf-row.is-unread { background: var(--cat-pink-soft); }
+.ntf-row.is-unread::before { display: none; }
+.ntf-row:hover { background: var(--surface-2); }
+.ntf-row.is-unread:hover { background: color-mix(in srgb, var(--cat-pink-soft) 80%, var(--brand) 8%); }
+.ntf-row:focus-visible { outline-offset: 2px; }
+.ntf-row .ntc, .ntf-row .ntc .ntc__img { border-radius: 50%; }
+.ntf-row__text { font-size: 17px; gap: 4px; }
+.ntf-row__text small { font-size: 15px; }
+.ntf-row__go { font-size: 15px; }
+@media (max-width: 680px) {
+  .ntf-bar { padding-inline: 4px; }
+  .ntf .ui-tabs { padding-inline: 0; }
+  .ntf__group { padding-inline: 0; }
+  .ntf-row { padding: 12px; gap: 12px; }
+  .ntf-row__text { font-size: 16px; }
+  .ntf-row__go { font-size: 15px; }
+}

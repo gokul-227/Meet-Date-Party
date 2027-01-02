@@ -73,12 +73,18 @@ describe("login code lifecycle (db)", () => {
     const { code } = await issueCode(mail("b"));
     expect(await status(consumeCode(mail("b"), code!))).toBe(200);
     expect(await status(consumeCode(mail("b"), code!))).toBe(400);
+    // Signed in with it: signing out and in again right away gets a fresh code, no wait.
+    const next = await issueCode(mail("b"));
+    expect(next.code).toMatch(/^\d{6}$/);
+    expect(await status(consumeCode(mail("b"), next.code!))).toBe(200);
   });
   it("locks the code after 5 wrong attempts, even if the right code follows", async () => {
     const { code } = await issueCode(mail("c"));
     const wrong = code === "000000" ? "111111" : "000000";
     for (let i = 0; i < CODE_MAX_ATTEMPTS; i++) expect(await status(consumeCode(mail("c"), wrong))).toBe(400);
     expect(await status(consumeCode(mail("c"), code!))).toBe(400);
+    // A code used up by wrong guesses still holds back the next one for the cooldown.
+    expect((await issueCode(mail("c"))).code).toBeNull();
   });
   it("rejects expired codes", async () => {
     const { code } = await issueCode(mail("d"));

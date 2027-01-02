@@ -19,19 +19,32 @@ const review = z.union([
   }).strict(),
 ]);
 
+/** What a reporter is told about their report: waiting, action taken, or no action needed. */
+export function reportOutcome(status: string, resolution: string | null): "WAITING" | "ACTION" | "NONE" {
+  if (status === "OPEN") return "WAITING";
+  if (status === "DISMISSED") return "NONE";
+  return /^(REMOVE_CONTENT|SUSPEND_USER)\b/.test(resolution ?? "") ? "ACTION" : "NONE";
+}
+
 export const appealsHandler: Handler = async (ctx) => {
   const me = signedIn(ctx);
   if (ctx.route === "appeals") {
     if (ctx.method === "GET") {
+      // Every report this member made, waiting ones too. The outcome is told in two words; the moderator's
+      // note and who decided stay with staff.
       const rows = await db.report.findMany({
-        where: { reporterId: me.id, OR: [{ status: { not: "OPEN" } }, { appeal: { isNot: null } }] },
+        where: { reporterId: me.id },
         select: {
-          id: true, targetType: true, createdAt: true, status: true, reviewerId: true,
+          id: true, targetType: true, createdAt: true, status: true, reviewerId: true, reason: true, resolution: true,
           appeal: { select: { decision: true } },
         },
         orderBy: { updatedAt: "desc" }, take: 50,
       });
-      return ok(rows.map(({ reviewerId, ...row }) => ({ ...row, eligible: !!reviewerId })));
+      return ok(rows.map(({ reviewerId, resolution, ...row }) => ({
+        ...row,
+        outcome: reportOutcome(row.status, resolution),
+        eligible: !!reviewerId && row.status !== "OPEN",
+      })));
     }
     const { reportId, reason } = await body(ctx.req, submission);
     await db.$transaction(async tx => {
@@ -112,6 +125,16 @@ export const appealsHandler: Handler = async (ctx) => {
       await tx.report.update({ where: { id: reportId }, data: { status: "OPEN" } });
     }
     await tx.auditLog.create({ data: { actorId: me.id, action: "appeal." + decision, targetId: reportId } });
+    const { reporterId } = await tx.report.findUniqueOrThrow({ where: { id: reportId }, select: { reporterId: true } });
+    if (reporterId)
+      await tx.notification.create({
+        data: {
+          userId: reporterId,
+          type: "report",
+          text: decision === "REOPENED" ? "Your appeal was accepted: your report is being looked at again." : "Your appeal was answered: the decision stands.",
+          href: "/settings#appeals",
+        },
+      });
   });
   return ok({ ok: true });
 };

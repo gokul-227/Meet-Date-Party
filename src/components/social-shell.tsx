@@ -39,6 +39,7 @@ import {
   type LucideIcon,
   UserPlus,
   LayoutGrid,
+  Globe2,
 } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal";
 import { api } from "@/lib/client";
@@ -133,6 +134,7 @@ const MORE: Dest[] = [
   { label: "Go together", href: "/go-together", icon: Handshake },
   { label: "Communities", href: "/communities", icon: UsersRound },
   { label: "What's on", href: "/discover", icon: Compass },
+  { label: "From around the web", href: "/discover/web", icon: Globe2 },
   { label: "Nightlife", href: "/nightlife", icon: Music2 },
   { label: "Places", href: "/venues", icon: MapPin },
   { label: "Saved", href: "/saved", icon: Bookmark },

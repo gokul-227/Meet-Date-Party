@@ -95,7 +95,7 @@ export async function userDetail(id: string) {
     },
   });
   if (!u) throw new HttpError(404, "User not found.");
-  const [lastSession, subscriptions, audience, purchases, tips, reportsAgainst, audits, slack, ageLock] = await Promise.all([
+  const [lastSession, subscriptions, audience, purchases, tips, reportsAgainst, audits, slack, ageLock, suspension] = await Promise.all([
     db.session.findFirst({ where: { userId: id }, orderBy: { createdAt: "desc" }, select: { createdAt: true, expiresAt: true } }),
     db.subscription.findMany({ where: { subscriberId: id }, take: 20, orderBy: { createdAt: "desc" }, select: { id: true, status: true, priceCents: true, currency: true, currentPeriodEnd: true, renew: true, creator: { select: { username: true } } } }),
     db.subscription.count({ where: { creatorId: id, status: "ACTIVE" } }),
@@ -105,11 +105,15 @@ export async function userDetail(id: string) {
     db.auditLog.findMany({ where: { targetId: id }, orderBy: { createdAt: "desc" }, take: 20, include: { actor: { select: { username: true } } } }),
     db.slackIdentity.count({ where: { userId: id } }),
     datingAgeLock(id).catch(() => null),
+    u.suspended ? db.suspension.findFirst({ where: { userId: id, liftedAt: null }, orderBy: { createdAt: "desc" }, select: { reason: true, createdAt: true, actorId: true, appeal: true, appealedAt: true, decision: true } }) : null,
   ]);
+  // Who suspended the account and why, so staff see it before lifting it. The appeal is the member's own words.
+  const by = suspension?.actorId ? await db.user.findUnique({ where: { id: suspension.actorId }, select: { username: true } }) : null;
   return {
     user: masked(u), lastSession, entitlements: { subscriptions, purchases, tips, activeSubscribers: audience }, reportsAgainst, audits, slackLinks: slack,
     // OD-1: set when the member gave an under-18 birth date in dating; MODERATOR+ can lift it after review.
     datingAgeLockedAt: ageLock || null,
+    suspension: suspension ? { reason: suspension.reason, since: suspension.createdAt, by: by?.username ?? null, appeal: suspension.appeal, appealedAt: suspension.appealedAt, decision: suspension.decision } : null,
   };
 }
 

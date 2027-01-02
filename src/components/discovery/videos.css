@@ -21,4 +21,4 @@
 .video-thread { position: sticky; top: 0; background: var(--surface); z-index: 1; }
 header.video-heading { justify-content: flex-start; max-width: 480px; width: 100%; margin: 0 auto; padding: 8px 16px; box-sizing: border-box; }
 header.video-heading h1 { font-size: 24px; }
-.video-empty { max-width: 480px; margin: 4px auto 12px; padding: 0 16px; box-sizing: border-box; width: 100%; }
+.video-none { max-width: 480px; width: 100%; margin: 4px auto 12px; }

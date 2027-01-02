@@ -56,10 +56,12 @@ function GateFunnel({ days }: { days: string }) {
   const { data, error, loading, reload } = useAdmin<GateStats>(`gate-events/stats?days=${days}`);
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "–");
   return (
-    <div className="mdp-card adm-report">
+    <div className="mdp-card adm-report" id="an-gate">
       <h2>Sign-up gate</h2>
       <p className="mdp-muted">Signed-out visitors who tried an action. Completed = signed in and the action was finished on return.</p>
-      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
+      {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && !data.totals.shown && !data.totals.promptShown && !data.cohorts.length ? (
+        <CompactEmpty>No signed-out visitor met the sign-up gate in this period. {data.configured ? cohortLabels.pending : cohortLabels.setup}</CompactEmpty>
+      ) : data && (
         <>
           <div className="adm-kpi-grid">
             {([["Gate shown", data.totals.shown, "blue"], ["Sign-up started", data.totals.started, "purple"], ["Completed", data.totals.completed, "green"], ["Conversion", pct(data.totals.completed, data.totals.shown), "teal"], ["Join prompts shown", data.totals.promptShown, "orange"], ["Join prompt clicks", data.totals.promptClicked, "pink"]] as const).map(([k, v, accent]) => (
@@ -75,10 +77,10 @@ function GateFunnel({ days }: { days: string }) {
               {row.partial && " · " + cohortLabels.partial}
             </p>
           ))}
-          {!data.cohorts.length && <Empty>{cohortLabels.empty}</Empty>}
+          {!data.cohorts.length && <CompactEmpty>{cohortLabels.empty}</CompactEmpty>}
           <p className="mdp-muted">{data.configured ? cohortLabels.pending : cohortLabels.setup}</p>
           {!data.byAction.length ? (
-            <Empty>No gate impressions in this period.</Empty>
+            <CompactEmpty>No gate impressions in this period.</CompactEmpty>
           ) : (
             <Table caption="Gate funnel by action" head={["Action", "Shown", "Started", "Completed", "Conversion"]}>
               {data.byAction.map((r) => (
@@ -108,7 +110,7 @@ const kept = (v: number | null, size: number) => (v === null ? "Not yet" : size 
 function GrowthCard() {
   const { data, error, loading, reload } = useAdmin<Growth>("analytics/growth");
   return (
-    <div className="mdp-card adm-report">
+    <div className="mdp-card adm-report" id="an-growth">
       <h2>Growth</h2>
       <p className="mdp-muted">Counted from this platform&apos;s own records; nothing is estimated. Staff accounts are left out. Days and weeks are UTC.</p>
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
@@ -138,7 +140,7 @@ function GrowthCard() {
                 <tr key={c.week}><td>{shortDay(c.week)}</td><td>{c.size}</td><td>{kept(c.d1, c.size)}</td><td>{kept(c.d7, c.size)}</td><td>{kept(c.d30, c.size)}</td></tr>
               ))}
             </Table>
-          ) : <Empty>No opted-in sign-ups in the last 12 weeks.</Empty>}
+          ) : <CompactEmpty>No opted-in sign-ups in the last 12 weeks.</CompactEmpty>}
           <div className="adm-two">
             <div><h3>Features used, 30 days</h3>{data.features.length ? <Bars label="Feature use (people)" rows={data.features.map((f) => ({ key: words(f.feature), value: f.people }))} /> : <CompactEmpty>No feature use recorded yet.</CompactEmpty>}</div>
             <div><h3>Sign-up sources, 90 days</h3>{data.sources.length ? <Bars label="Sign-ups by source" rows={data.sources.map((r) => ({ key: r.source, value: r.signups }))} /> : <CompactEmpty>No sign-ups recorded yet.</CompactEmpty>}</div>
@@ -162,8 +164,13 @@ export function AdminAnalytics() {
   const { data, error, loading, reload } = useAdmin<Analytics>(`admin-v2/analytics?days=${days}`);
   return (
     <section>
-      <Head title="Analytics" sub="Social platform figures from this site's own records. Dating figures are in Dating safety." />
-      <Filter label="Period" value={days} options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const} onChange={setDays} />
+      <Head banner title="Analytics" sub="Counted from this site's own records." />
+      <div className="adm-toolbar">
+        <Filter label="Period" value={days} options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const} onChange={setDays} />
+        <nav className="adm-jump" aria-label="Analytics sections">
+          <a href="#an-activity">Activity</a><a href="#an-growth">Growth</a><a href="#an-gate">Sign-up gate</a><a href="#an-dating">Dating</a>
+        </nav>
+      </div>
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
         <>
           <div className="adm-kpi-grid">
@@ -171,7 +178,7 @@ export function AdminAnalytics() {
               <Kpi key={k} accent={(["blue", "green", "purple", "orange", "teal", "pink"] as const)[i % 6]} label={k.charAt(0).toUpperCase() + k.slice(1)} value={v.toLocaleString("en-GB")} />
             ))}
           </div>
-          <div className="adm-two">
+          <div className="adm-two" id="an-activity">
             <div className="mdp-card adm-overview-card adm-accent-blue"><h2>New users per day</h2><Bars label="New users per day" rows={data.usersPerDay.map((r) => ({ key: shortDay(r.day), value: r.count }))} /></div>
             <div className="mdp-card adm-overview-card adm-accent-teal"><h2>Upcoming events by city</h2><Bars label="Upcoming events by city" rows={data.eventsByCity.map((r) => ({ key: r.name, value: r.count }))} /></div>
             <Donut accent="purple" title={`RSVPs (${data.days} days)`} items={Object.entries(data.rsvpsByStatus).map(([label, value]) => ({ label: words(label), value }))} />
@@ -179,7 +186,7 @@ export function AdminAnalytics() {
           </div>
           <GrowthCard />
           <GateFunnel days={days} />
-          <div className="mdp-card adm-overview-card adm-accent-pink"><h2>Dating matches</h2><p>Dating matches are counted in Dating safety. <Link className="adm-link" href={data.matches.href}>Open Dating safety</Link></p></div>
+          <div className="mdp-card adm-overview-card adm-accent-pink" id="an-dating"><h2>Dating matches</h2><p>Dating matches are counted in Dating safety. <Link className="adm-link" href={data.matches.href}>Open Dating safety</Link></p></div>
         </>
       )}
     </section>
@@ -261,7 +268,7 @@ export function AdminConfig() {
   const { data, error, loading, reload } = useAdmin<{ keys: Setting[] }>("admin-v2/config");
   return (
     <section>
-      <Head title="Platform configuration" sub="Rules that apply to the whole site. Each change is checked, saved at once and recorded in the audit log." />
+      <Head title="Platform configuration" sub="Rules for the whole site. Every change is in the audit log." />
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
         !data?.keys.length ? <Empty>No settings available. <button className="adm-link" onClick={reload}>Refresh</button></Empty> : (
           <>
@@ -319,20 +326,32 @@ const FIELDS: Record<string, Field> = {
   "slack.reportBacklog": { label: "Slack: open reports before an alert", input: "number", unit: "reports", fallback: "25" },
 };
 function SettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
+  if (s.key === "site.maintenanceBanner")
+    return (
+      <div className="mdp-card mdp-form adm-setting">
+        <strong>Site banner</strong>
+        <p className="mdp-muted adm-sub">{typeof s.value === "string" && s.value ? `Live now: “${s.value}”` : "No banner is live."}</p>
+        <Link className="mdp-btn adm-sm" href="/admin/announcements">Change it in Announcements</Link>
+      </div>
+    );
+  return <SettingForm s={s} onSaved={onSaved} />;
+}
+function SettingForm({ s, onSaved }: { s: Setting; onSaved: () => void }) {
   const f = FIELDS[s.key] ?? { label: s.key, input: "text" as const, fallback: "" };
   const show = (v: unknown) => (v == null ? "" : f.input === "lines" ? (v as string[]).join("\n") : f.input === "euros" ? String(Number(v) / 100) : String(v));
   const [text, setText] = useState(show(s.value));
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; undo?: unknown } | null>(null);
   const [busy, setBusy] = useState(false);
   const id = "cfg-" + s.key.replace(/\W/g, "-");
-  const confirm = useConfirm();
-  async function save(value: unknown) {
-    if (!(await confirm({ title: `Change “${f.label}”?`, confirmLabel: "Save" }))) return;
+  /** Saves at once (the server checks type and limits and writes the audit row); the line after offers Undo. */
+  async function save(value: unknown, undoing = false) {
+    const before = s.value;
     setBusy(true);
     setMsg(null);
     try {
-      await api("admin-v2/config", { key: s.key, value });
-      setMsg({ ok: true, text: "Saved." });
+      await api("admin-v2/config", undoing && value === null ? { key: s.key, reset: true } : { key: s.key, value });
+      if (undoing) setText(show(value));
+      setMsg(undoing ? { ok: true, text: value === null ? "Back to the default." : "Changed back." } : { ok: true, text: "Saved for the whole site.", undo: before ?? null });
       onSaved();
     } catch (err) {
       setMsg({ ok: false, text: (err as Error).message });
@@ -348,7 +367,12 @@ function SettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
   }
   const [short, list] = (s.help ?? "").split(/\s*Events:\s*/);
   const help = { short: list ? short.trim() : s.help, list: list ? list.replace(/\.$/, "") : "" };
-  const status = msg && <span role="status" className={msg.ok ? "adm-saved" : "mdp-error"}>{msg.text}</span>;
+  const status = msg && (
+    <span role="status" className={msg.ok ? "adm-saved" : "mdp-error"}>
+      {msg.text}
+      {msg.undo !== undefined && <> <button type="button" className="adm-link" onClick={() => save(msg.undo, true)}>Undo</button></>}
+    </span>
+  );
   const about = (
     <div className="mdp-muted adm-sub" id={id + "-help"}>
       {help.short} {s.updatedAt ? `Last changed ${when(s.updatedAt)}.` : "Not changed yet, so the default applies."}
