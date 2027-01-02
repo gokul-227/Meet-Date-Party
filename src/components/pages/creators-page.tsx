@@ -59,7 +59,7 @@ export function CreatorsPage({ creators, loading }: { creators: Creator[]; loadi
       </Card>
       {loading && !creators.length ? (
         <Card pad>
-          <ListSkeleton rows={4} />
+          <ListSkeleton rows={4} tone="violet" label="Loading creators" />
         </Card>
       ) : rows.length === 0 ? (
         <Card>

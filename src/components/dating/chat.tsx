@@ -26,7 +26,7 @@ function ChatList({ active }: { active?: string }) {
       <H className="dt-chatlist__title">Chats</H>
       {loading ? (
         <div className="dt-chatlist__pad">
-          <ListSkeleton rows={6} />
+          <ListSkeleton rows={6} tone="pink" label="Loading your chats" />
         </div>
       ) : error && !data ? (
         <LoadError error={error} onRetry={reload} />
@@ -297,7 +297,7 @@ function Conversation({ id }: { id: string }) {
         {match && <MatchStatus match={match} onChange={reloadMatch} />}
         <div className="dt-chat__history" ref={history} tabIndex={0} role="log" aria-label="Messages">
           {loading ? (
-            <ListSkeleton rows={4} />
+            <ListSkeleton rows={4} tone="pink" label="Loading messages" />
           ) : (
             <>
               {latest.length === PAGE && !atStart && (

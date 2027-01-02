@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { cx } from "./cx";
+import { LoadingState } from "./loading-state";
 
 /** Shimmering placeholder block. */
 export function Skeleton({
@@ -40,19 +41,7 @@ export function PostSkeleton({ count = 1 }: { count?: number }) {
   );
 }
 
-/** Placeholder list rows (avatar + two lines). */
-export function ListSkeleton({ rows = 3 }: { rows?: number }) {
-  return (
-    <div role="status" aria-busy="true" aria-label="Loading" style={{ display: "grid", gap: 12 }}>
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="ui-skel-row">
-          <Skeleton width={36} height={36} circle />
-          <div className="ui-skel-lines">
-            <Skeleton width="60%" height={11} />
-            <Skeleton width="35%" height={9} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+/** A list on its way: the shared loading card (rows shimmering on the place's gradient). */
+export function ListSkeleton({ rows = 3, label = "Loading", tone }: { rows?: number; label?: string; tone?: "pink" | "red" | "violet" | "gold" }) {
+  return <LoadingState rows={rows} label={label} tone={tone} />;
 }

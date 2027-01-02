@@ -683,9 +683,17 @@ export default function Experience({
             {error}
           </ErrorState>
         </Card>
+      ) : error && !actionFailed ? (
+        <ErrorState
+          title="We couldn't load this page"
+          onRetry={reload}
+          actions={!me ? <Link href="/login">Sign in</Link> : undefined}
+        >
+          {error}
+        </ErrorState>
       ) : error && (
         <div role="alert" className="error">
-          {error} {!actionFailed && <button onClick={reload}>Retry</button>}
+          {error}
           {!me && <Link href="/login"> Sign in</Link>}
         </div>
       )}

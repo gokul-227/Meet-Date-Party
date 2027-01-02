@@ -308,7 +308,7 @@ export function MessagesPage({
   });
 
   return (
-    <div className={"ui-card msg-inbox" + (id ? " has-thread" : "")}>
+    <div className={"ui-card msg-inbox" + (id ? " has-thread" : "") + (!id && !loading && rows.length === 0 ? " is-empty" : "")}>
       <aside className="msg-list" aria-labelledby="msg-list-title">
         <div className="msg-list__head">
           <div className="msg-list__title"><span className="msg-list__glyph" aria-hidden="true"><MessageCircle size={19} /></span><div><h1 id="msg-list-title">Messages</h1><small>{unreadTotal > 0 ? `${unreadTotal} unread` : "Your conversations"}</small></div></div>
@@ -336,7 +336,7 @@ export function MessagesPage({
         </label>
         {loading && !rows.length ? (
           <div className="msg-pad">
-            <ListSkeleton rows={5} />
+            <ListSkeleton rows={5} tone="pink" label="Loading your messages" />
           </div>
         ) : list.length === 0 && !q ? (
           <EmptyState art="chat" title={EMPTY[filter].title} action={{ label: EMPTY[filter].label, href: EMPTY[filter].href }}>
