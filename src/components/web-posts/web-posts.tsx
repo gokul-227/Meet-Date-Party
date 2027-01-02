@@ -6,8 +6,10 @@
 // browser only). Signed-out visitors can read everything; actions ask them to sign up first.
 import { Drama, Ellipsis, ExternalLink, EyeOff, Flag, Globe2, Heart, MessageSquare, Music, PartyPopper, Share2, TentTree, UsersRound, Utensils, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
+import { CitySelector } from "@/components/discovery/shell-widgets";
 import { AuthGate } from "@/components/auth-gate";
 import { ReportOrBlockDialog } from "@/components/safety/report-or-block";
 import { Button, Modal, Textarea, useToast } from "@/components/ui";
@@ -76,7 +78,14 @@ function useHidden() {
     } catch {}
     setHidden(next);
   }, []);
-  return { hidden, hide };
+  const unhide = useCallback((id: string) => {
+    const next = readHidden().filter((x) => x !== id);
+    try {
+      localStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
+    } catch {}
+    setHidden(next);
+  }, []);
+  return { hidden, hide, unhide };
 }
 
 export const webPostsPath = (o: { city?: string | null; topic?: string | null; before?: string | null; limit?: number }) => {
@@ -101,24 +110,35 @@ type Mode = null | "discuss" | "share" | "report";
 
 export function WebPostCard({ post, signedIn, city, onHide, headingLevel = 2 }: { post: WebPost; signedIn: boolean; city?: string | null; onHide: (id: string) => void; headingLevel?: 1 | 2 }) {
   const [mode, setMode] = useState<Mode>(null);
+  const more = useRef<HTMLDetailsElement>(null);
   const outing = `/go-together/new?${new URLSearchParams({ title: post.title.slice(0, 80), ...(city ? { city } : {}) })}`;
   const look = TOPIC_LOOK[post.topics.find((t) => t in TOPIC_LOOK) ?? ""] ?? TOPIC_LOOK.other;
   const Icon = look.icon;
   const text = moreText(post);
   const T = headingLevel === 1 ? "h2" : "h3";
   const external = { target: "_blank", rel: "noopener noreferrer nofollow" };
+  // A menu choice closes the menu, so the card is back to normal when the dialog closes.
+  const pick = (next: Mode) => {
+    if (more.current) more.current.open = false;
+    setMode(next);
+  };
   return (
-    <article className="wp-card" lang={post.language || undefined} aria-labelledby={`wp-${post.id}`}>
-      <div className="wp-top" data-tone={look.tone}>
-        <Icon size={64} strokeWidth={1.5} aria-hidden />
+    <article className="wp-card" lang={post.language || undefined} aria-labelledby={`wp-${post.id}`} data-tone={look.tone}>
+      <p className="wp-source">
+        <i aria-hidden><Icon size={20} /></i>
         <span>
-          <Globe2 size={16} aria-hidden /> From{" "}
-          {post.source.homepage ? <a href={post.source.homepage} {...external}>{post.source.name}</a> : post.source.name}
+          From {post.source.homepage ? <a href={post.source.homepage} {...external}>{post.source.name}</a> : post.source.name}
+          {" · "}
+          <time dateTime={post.publishedAt}>{ago(post.publishedAt)}</time>
         </span>
-      </div>
+      </p>
       <T id={`wp-${post.id}`} className="wp-title">
         <a href={post.url} {...external} rel="noopener noreferrer nofollow ugc">
-          {post.title} <ExternalLink size={16} aria-label="opens the original" />
+          {post.title}
+          <span className="wp-nowrap">
+            {"\u00a0"}
+            <ExternalLink size={16} aria-label="opens the original" />
+          </span>
         </a>
       </T>
       {text && <p className="wp-excerpt">{text}</p>}
@@ -129,8 +149,6 @@ export function WebPostCard({ post, signedIn, city, onHide, headingLevel = 2 }: 
             {" · "}
           </>
         )}
-        <time dateTime={post.publishedAt}>{ago(post.publishedAt)}</time>
-        {" · "}
         {post.source.licenseUrl ? <a href={post.source.licenseUrl} {...external}>{post.source.attribution}</a> : post.source.attribution}
       </p>
       <div className="wp-actions">
@@ -138,17 +156,17 @@ export function WebPostCard({ post, signedIn, city, onHide, headingLevel = 2 }: 
           <Link className="mdp-btn mdp-primary" href={outing} prefetch={false}><UsersRound size={18} aria-hidden /> Go with someone</Link>
         </AuthGate>
         <AuthGate action="comment" title="Sign up to discuss this" payload={{ kind: "none" }}>
-          <Button onClick={() => setMode("discuss")}><MessageSquare size={18} aria-hidden /> Discuss</Button>
+          <Button onClick={() => pick("discuss")}><MessageSquare size={18} aria-hidden /> Discuss</Button>
         </AuthGate>
-        <details className="wp-more" onKeyDown={(e) => { if (e.key === "Escape") { e.currentTarget.open = false; e.currentTarget.querySelector("summary")?.focus(); } }}>
+        <details ref={more} className="wp-more" onKeyDown={(e) => { if (e.key === "Escape") { e.currentTarget.open = false; e.currentTarget.querySelector("summary")?.focus(); } }}>
           <summary aria-label={`More for “${post.title.slice(0, 60)}”`}><Ellipsis size={20} aria-hidden /></summary>
           <div>
             <AuthGate action="share" title="Sign up to share this with a community" payload={{ kind: "none" }}>
-              <Button variant="ghost" onClick={() => setMode("share")}><Share2 size={18} aria-hidden /> Share with a community</Button>
+              <Button variant="ghost" onClick={() => pick("share")}><Share2 size={18} aria-hidden /> Share with a community</Button>
             </AuthGate>
             <Button variant="ghost" onClick={() => onHide(post.id)}><EyeOff size={18} aria-hidden /> Hide</Button>
             <AuthGate action="report" payload={{ kind: "none" }}>
-              <Button variant="ghost" onClick={() => setMode("report")}><Flag size={18} aria-hidden /> Report</Button>
+              <Button variant="ghost" onClick={() => pick("report")}><Flag size={18} aria-hidden /> Report</Button>
             </AuthGate>
           </div>
         </details>
@@ -157,6 +175,16 @@ export function WebPostCard({ post, signedIn, city, onHide, headingLevel = 2 }: 
       {signedIn && mode === "share" && <ShareDialog post={post} onClose={() => setMode(null)} />}
       {signedIn && mode === "report" && <ReportOrBlockDialog targetType="WEBPOST" targetId={post.id} onClose={() => setMode(null)} />}
     </article>
+  );
+}
+
+/** What is left of a hidden post: one line that brings it back. */
+function HiddenCard({ post, onUndo }: { post: WebPost; onUndo: () => void }) {
+  return (
+    <div className="wp-card wp-card--hidden" role="status">
+      <p>Hidden in this browser: “{post.title.slice(0, 80)}”</p>
+      <Button onClick={onUndo}>Undo</Button>
+    </div>
   );
 }
 
@@ -170,7 +198,7 @@ function DiscussDialog({ post, onClose }: { post: WebPost; onClose: () => void }
     setError("");
     try {
       await api(`web-posts/${post.id}/discuss`, { note });
-      toast("Posted to your feed with a link to the original.");
+      toast(<>Posted with a link to the original. <Link href="/feed">See it in the feed</Link></>, "success");
       onClose();
     } catch (e) {
       setError((e as Error).message || "Something went wrong. Please try again.");
@@ -214,8 +242,8 @@ function ShareDialog({ post, onClose }: { post: WebPost; onClose: () => void }) 
     setBusy(true);
     setError("");
     try {
-      const r = await api<{ community: { name: string } }>(`web-posts/${post.id}/share`, { community: pick, note });
-      toast(`Shared in ${r.community.name}.`);
+      const r = await api<{ community: { slug: string; name: string } }>(`web-posts/${post.id}/share`, { community: pick, note });
+      toast(<>Shared in <Link href={`/communities/${r.community.slug}`}>{r.community.name}</Link>.</>, "success");
       onClose();
     } catch (e) {
       setError((e as Error).message || "Something went wrong. Please try again.");
@@ -251,12 +279,14 @@ function ShareDialog({ post, onClose }: { post: WebPost; onClose: () => void }) 
 
 /**
  * A block of outside posts. Renders nothing while loading or when there are none (unless `full`), so pages without
- * posts look exactly as before. `full` adds topic chips and "Show more" (the /discover/web page).
+ * posts look exactly as before. `full` is the /discover/web page: city and topic filters kept in the address,
+ * "Show more", and empty states that say how to widen the search.
  */
 export function WebPostsBlock({
   signedIn,
-  city,
+  city: initialCity = null,
   cityName,
+  myCity = null,
   topic: initialTopic = null,
   limit = 4,
   full = false,
@@ -265,17 +295,35 @@ export function WebPostsBlock({
   signedIn: boolean;
   city?: string | null;
   cityName?: string;
+  /** On the full page: the visitor's chosen city, offered as a filter next to "Everywhere". */
+  myCity?: { slug: string; name: string } | null;
   topic?: string | null;
   limit?: number;
   full?: boolean;
   headingLevel?: 1 | 2;
 }) {
-  const [topic, setTopic] = useState<string | null>(initialTopic);
+  const router = useRouter();
+  const pathname = usePathname();
+  const [topic, setTopicState] = useState<string | null>(initialTopic);
+  const [city, setCityState] = useState<string | null>(initialCity);
   const [items, setItems] = useState<WebPost[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const { hidden, hide } = useHidden();
+  const [justHidden, setJustHidden] = useState<string[]>([]);
+  const { hidden, hide, unhide } = useHidden();
+  // Choosing a city here also narrows the list to it (the choice itself is kept for the whole app).
+  const picked = useRef(false);
+  // The full page keeps its filters in the address, so Back, reload and a shared link show the same list.
+  const go = (nextCity: string | null, nextTopic: string | null) => {
+    setCityState(nextCity);
+    setTopicState(nextTopic);
+    if (!full) return;
+    const q = new URLSearchParams();
+    if (nextCity) q.set("city", nextCity);
+    if (nextTopic) q.set("topic", nextTopic);
+    router.replace(`${pathname}${q.size ? `?${q}` : ""}`, { scroll: false });
+  };
   const load = useCallback(
     async (before: string | null) => {
       setBusy(true);
@@ -294,20 +342,33 @@ export function WebPostsBlock({
     [city, topic, limit],
   );
   useEffect(() => {
+    if (!picked.current || !myCity) return;
+    picked.current = false;
+    setCityState(myCity.slug);
+    const q = new URLSearchParams({ city: myCity.slug, ...(topic ? { topic } : {}) });
+    router.replace(`${pathname}?${q}`, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs only when the chosen city changes
+  }, [myCity?.slug]);
+  useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- starts the fetch for the current city and topic
     void load(null);
   }, [load]);
-  const shown = (items ?? []).filter(
-    (p, i, all) => !hidden.includes(p.id) && all.findIndex((x) => x.title === p.title && x.author === p.author) === i,
-  );
+  const unique = (items ?? []).filter((p, i, all) => all.findIndex((x) => x.title === p.title && x.author === p.author) === i);
+  const shown = unique.filter((p) => !hidden.includes(p.id) || justHidden.includes(p.id));
   if (!full && !shown.length) return null;
   const H = headingLevel === 1 ? "h1" : "h2";
   const more = `/discover/web${city ? `?city=${encodeURIComponent(city)}` : topic ? `?topic=${encodeURIComponent(topic)}` : ""}`;
+  const cityLabel = cityName ?? (city && myCity?.slug === city ? myCity.name : city ? "this city" : "");
+  const topicLabel = WEB_TOPIC_LABELS.find(([slug]) => slug === topic)?.[1];
+  const onHide = (id: string) => {
+    hide(id);
+    setJustHidden((l) => [...l, id]);
+  };
   return (
-    <section className="wp-block" aria-labelledby={`wp-h-${city ?? ""}-${topic ?? ""}`}>
+    <section className={`wp-block${full ? " wp-block--full" : ""}`} aria-labelledby={`wp-h-${city ?? ""}-${topic ?? ""}`}>
       <div className="wp-head">
         <H id={`wp-h-${city ?? ""}-${topic ?? ""}`}>
-          <Globe2 size={20} aria-hidden /> From around the web{cityName ? `: ${cityName}` : ""}
+          <Globe2 size={20} aria-hidden /> From around the web{!full && cityName ? `: ${cityName}` : ""}
         </H>
         {!full && <Link href={more} prefetch={false}>See more</Link>}
       </div>
@@ -315,18 +376,49 @@ export function WebPostsBlock({
         From other sites, not from our members. Each links to the original.
       </p>
       {full && (
-        <div className="mdp-chips wp-topics" role="group" aria-label="Topic">
-          <button type="button" className={"mdp-chip" + (!topic ? " mdp-on" : "")} aria-pressed={!topic} onClick={() => setTopic(null)}>All</button>
-          {WEB_TOPIC_LABELS.map(([slug, label]) => (
-            <button key={slug} type="button" className={"mdp-chip" + (topic === slug ? " mdp-on" : "")} aria-pressed={topic === slug} onClick={() => setTopic(slug)}>{label}</button>
-          ))}
+        <div className="wp-filters">
+          <div className="mdp-chips wp-topics" role="group" aria-label="Where">
+            <button type="button" className={"mdp-chip" + (!city ? " mdp-on" : "")} aria-pressed={!city} onClick={() => go(null, topic)}>Everywhere</button>
+            {(myCity ? [myCity] : []).concat(city && city !== myCity?.slug ? [{ slug: city, name: cityLabel }] : []).map((c) => (
+              <button key={c.slug} type="button" className={"mdp-chip" + (city === c.slug ? " mdp-on" : "")} aria-pressed={city === c.slug} onClick={() => go(c.slug, topic)}>{c.name}</button>
+            ))}
+            {!myCity && (
+              <span className="wp-city" onClickCapture={() => (picked.current = true)}>
+                <CitySelector />
+              </span>
+            )}
+          </div>
+          <div className="mdp-chips wp-topics" role="group" aria-label="Topic">
+            <button type="button" className={"mdp-chip" + (!topic ? " mdp-on" : "")} aria-pressed={!topic} onClick={() => go(city, null)}>All topics</button>
+            {WEB_TOPIC_LABELS.map(([slug, label]) => (
+              <button key={slug} type="button" className={"mdp-chip" + (topic === slug ? " mdp-on" : "")} aria-pressed={topic === slug} onClick={() => go(city, slug)}>{label}</button>
+            ))}
+          </div>
         </div>
       )}
       {error && <p role="alert" className="wp-error">{error} <Button size="sm" onClick={() => load(null)}>Try again</Button></p>}
       {items === null && full && <div className="mdp-skeleton-page" role="status" aria-busy="true" aria-label="Loading" />}
-      {items !== null && full && !shown.length && !error && <p className="mdp-muted">Nothing here right now. New posts come in every few hours.</p>}
+      {items !== null && full && !shown.length && !error && (
+        <div className="wp-empty" role="status">
+          <p>
+            {topicLabel ? `Nothing about ${topicLabel.toLowerCase()}` : "No posts"}
+            {city ? ` from ${cityLabel}` : ""} right now. New posts come in every few hours.
+          </p>
+          <div className="mdp-actions">
+            {topic && <Button onClick={() => go(city, null)}>All topics</Button>}
+            {city && <Button onClick={() => go(null, topic)}>Everywhere</Button>}
+            <Link className="mdp-btn mdp-primary" href={city ? `/events?city=${encodeURIComponent(city)}` : "/events"}>See events</Link>
+          </div>
+        </div>
+      )}
       <div className="wp-list">
-        {shown.map((p) => <WebPostCard key={p.id} post={p} signedIn={signedIn} city={city} onHide={hide} headingLevel={headingLevel} />)}
+        {shown.map((p) =>
+          hidden.includes(p.id) ? (
+            <HiddenCard key={p.id} post={p} onUndo={() => unhide(p.id)} />
+          ) : (
+            <WebPostCard key={p.id} post={p} signedIn={signedIn} city={city} onHide={onHide} headingLevel={headingLevel} />
+          ),
+        )}
       </div>
       {full && next && <Button onClick={() => load(next)} disabled={busy}>Show more</Button>}
     </section>
