@@ -14,6 +14,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
     await page.getByText("What does it cost?", { exact: true }).click();
     await expect(page.getByRole("link", { name: "Compare plans" })).toHaveAttribute("href", "/pricing");
+    // Measure the page as it rests: text that is still fading in has no fixed contrast yet.
+    await page.waitForFunction(() => document.getAnimations().every((a) =>
+      a.timeline !== document.timeline || a.playState !== "running" || a.effect?.getComputedTiming().endTime === Infinity));
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
       .analyze();
