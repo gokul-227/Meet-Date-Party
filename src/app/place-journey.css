@@ -117,6 +117,10 @@
 @media (max-width: 720px) { .evr > .evj-row { margin-inline: 0; } .ev-page.plc > .hm-row > .goj-plans { margin-inline: 0; } .ev-page .pro-mine.pro-mine { border-radius: 26px; } }
 .plc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .plc-tools .mdp-btn { min-height: 44px; padding-inline: 12px; }
-.plc .vn-results > li > .mdp-btn { margin-top: 8px; width: 100%; }
+.plc .vn-results > li > .mdp-actions { margin-top: 8px; }
 @media (min-width: 901px) { .plc-tools .plc-view { display: none; } }
-:root:root .vn-results > li:has(> .mdp-btn) > .vn-card { height: auto; }
+:root:root .vn-results > li:has(> .mdp-actions) > .vn-card { height: auto; }
+.plc-tools .mdp-city-trigger { min-height: 44px; }
+.plc-map .map-marker { width: 44px; height: 44px; left: -22px; top: -40px; }
+.plc-map .map-marker span { left: 11px; top: 10px; }
+.plc-map .map-marker-on span { left: 8px; top: 2px; }

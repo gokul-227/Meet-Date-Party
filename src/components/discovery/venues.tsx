@@ -43,6 +43,7 @@ import {
 } from "@/components/auth-gate";
 import { VENUE_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
+import { useAction } from "./soc-ui";
 import { CityPrompt } from "./city-prompt";
 import { useCity, CitySelector } from "./shell-widgets";
 import { SlippyMap, type Bounds } from "./map";
@@ -241,6 +242,7 @@ export function VenueSearch({
           ))}
         </div>
         <div className="plc-tools">
+          <CitySelector />
           <button type="button" className="mdp-btn plc-view" onClick={() => setMap(!map)}>
             {map ? <List size={18} aria-hidden /> : <MapIcon size={18} aria-hidden />}
             {map ? "List" : "Map"}
@@ -407,6 +409,7 @@ export function VenueSearch({
         </section>
         <div className="plc-map">
           <SlippyMap
+            key={city?.slug ?? "world"}
             center={center}
             zoom={city ? 13 : 4}
             label={`Map of places${city ? " in " + city.name : ""}`}
@@ -575,8 +578,9 @@ export function VenueDetail({
         </div>
         <nav className="ev-crumbs evj-crumbs" aria-label="Breadcrumb">
           <Link href={night ? "/nightlife" : "/venues"}>
-            ‹ {night ? "Nightlife" : "Places"}
+            ‹ {night ? "Nightlife" : "Places map"}
           </Link>
+          {v.favorited && <Link href="/venues/favorites">Saved places ›</Link>}
         </nav>
         <div className="mdp-event-body">
           <div className="ev-head__title">
@@ -1044,10 +1048,30 @@ function VenueFavorites({ me }: ModuleProps) {
   const { data, error, loading, reload } = useApi<VenueItemT[]>(
     me ? "venues/favorites" : null,
   );
+  const action = useAction();
+  const [removed, setRemoved] = useState<VenueItemT | null>(null);
+  async function changeSave(venue: VenueItemT, saved: boolean) {
+    const result = await action.run("saved/toggle", {
+      targetType: "VENUE",
+      targetId: venue.id,
+      saved,
+    });
+    if (result) {
+      setRemoved(saved ? null : venue);
+      reload();
+    }
+  }
   if (!me) return <NeedSignIn what="see your saved places" />;
   return (
     <div className="vn-page plc">
       <TitleBand title="Saved places" tone="dusk" action={data?.length ? <Link href="/venues">Places map</Link> : undefined} />
+      {removed && (
+        <div className="mdp-actions" role="status">
+          Removed {removed.name}.
+          <button className="mdp-btn" disabled={action.busy} onClick={() => changeSave(removed, true)}>Undo</button>
+        </div>
+      )}
+      {action.error && <p role="alert">{action.error}</p>}
       {error && <ErrorBox error={error} retry={reload} />}
       {error ? null : loading ? (
         <Loading />
@@ -1064,7 +1088,12 @@ function VenueFavorites({ me }: ModuleProps) {
           {data.map((v) => (
             <li key={v.id}>
               <VenueCard v={v} />
-              <PlanHere venue={v} />
+              <div className="mdp-actions">
+                <PlanHere venue={v} />
+                <button className="mdp-btn" disabled={action.busy} aria-label={`Remove ${v.name} from Saved places`} onClick={() => changeSave(v, false)}>
+                  Remove
+                </button>
+              </div>
             </li>
           ))}
         </ul>
