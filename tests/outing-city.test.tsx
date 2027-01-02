@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { OutingForm } from "@/components/discovery/outing/outing-form";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/components/discovery/shell-widgets", () => ({
   useCity: () => ({ name: "Paris", slug: "paris-fr" }),
   CitySelector: () => <span>Paris</span>,
