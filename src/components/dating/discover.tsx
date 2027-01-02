@@ -1,10 +1,13 @@
 "use client";
 // Discover: the card deck, the open profile beside it, quick filters, and the single profile page.
 import React, { useCallback, useState } from "react";
+import HostLink from "next/link";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
+  CalendarHeart,
   ChevronDown,
   Heart,
+  Sparkles,
   RotateCcw,
   SlidersHorizontal,
   Star,
@@ -27,6 +30,7 @@ import {
 } from "./parts";
 import { PreferencesForm } from "./preferences";
 import { PhotoCard, ProfileDetails } from "./profile-view";
+import { ideaWhen, inviteText, useDateIdea } from "./date-ideas";
 import { SwipeDeck, type SwipeKind } from "./swipe-deck";
 
 export function FiltersDialog({
@@ -84,29 +88,90 @@ export function MatchDialog({
   onClose: () => void;
 }) {
   const { me } = useApp();
+  const nav = useNavigate();
+  const { shared, idea } = useDateIdea(me, person);
+  const [busy, setBusy] = useState(false),
+    [err, setErr] = useState("");
+  const chat = "/messages/" + match.conversationId;
+  /** One tap: the event goes into the chat as a date idea, and the chat opens on it. */
+  async function invite() {
+    if (!idea) return;
+    setBusy(true);
+    setErr("");
+    try {
+      await post(`/conversations/${match.conversationId}/messages`, { body: inviteText(idea), clientId: crypto.randomUUID() });
+      nav(chat);
+    } catch (e: any) {
+      setErr(e.message || "The invitation did not go out. Try again.");
+      setBusy(false);
+    }
+  }
   return (
-    <Modal open onClose={onClose} title="It is a match">
-      <div className="dt-matched">
-        <div className="dt-matched__faces" aria-hidden="true">
-          <Face p={me} size={96} />
-          <Face p={person} size={96} />
+    <Modal open onClose={onClose} title="It's a match" className="dt-moment">
+      <div className="dt-moment__body">
+        <div className="dt-moment__faces" aria-hidden="true">
+          <span className="dt-moment__face is-me"><Face p={me} size={120} /></span>
+          <span className="dt-moment__heart"><Heart size={30} fill="currentColor" /></span>
+          <span className="dt-moment__face is-them"><Face p={person} size={120} /></span>
+          <span className="dt-moment__spark s1" /><span className="dt-moment__spark s2" /><span className="dt-moment__spark s3" /><span className="dt-moment__spark s4" />
         </div>
-        <p>
-          You and {person.name} like each other. Say hello within 72 hours to
-          keep the match.
+        <p className="dt-moment__lead">
+          You and {person.name} like each other{shared.length ? <>, and you both like {shared.join(" and ").toLowerCase()}</> : null}. Say hello within 72 hours to keep the match.
         </p>
-        <LinkButton
-          to={"/messages/" + match.conversationId}
-          variant="primary"
-          block
-        >
-          Say hello
-        </LinkButton>
-        <Button variant="secondary" block onClick={onClose}>
-          Keep looking
-        </Button>
+        {idea && (
+          <div className="dt-moment__idea">
+            <span className="dt-moment__idea-tag"><CalendarHeart size={16} aria-hidden="true" /> Go together</span>
+            <strong>{idea.title}</strong>
+            <span>{[ideaWhen(idea.startsAt), idea.venueName].filter(Boolean).join(" · ")}</span>
+          </div>
+        )}
+        <Note tone="error">{err}</Note>
+        <div className="dt-moment__actions">
+          {idea ? (
+            <>
+              <Button variant="primary" block loading={busy} onClick={() => void invite()} data-autofocus>
+                Invite {person.name} to this
+              </Button>
+              <LinkButton to={chat} block>
+                Just say hello
+              </LinkButton>
+            </>
+          ) : (
+            <LinkButton to={chat} variant="primary" block>
+              Say hello
+            </LinkButton>
+          )}
+          <button type="button" className="dt-moment__later" onClick={onClose}>
+            Keep looking
+          </button>
+        </div>
       </div>
     </Modal>
+  );
+}
+
+/** On the card, over the photo: two things you share and where you could go together. Real data only. */
+function CardHooks({ p }: { p: Profile }) {
+  const { me } = useApp();
+  const { shared, idea } = useDateIdea(me, p);
+  if (!shared.length && !idea) return null;
+  return (
+    <div className="dt-hooks">
+      {shared.length > 0 && (
+        <p className="dt-hooks__shared">
+          <Sparkles size={15} aria-hidden="true" />
+          <span className="dt-hooks__text">You both like {shared.join(" · ")}</span>
+        </p>
+      )}
+      {idea && (
+        <p className="dt-hooks__idea">
+          <CalendarHeart size={15} aria-hidden="true" />
+          <span className="dt-hooks__text">
+            Go together: <strong>{idea.title}</strong> · {ideaWhen(idea.startsAt)}
+          </span>
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -121,6 +186,7 @@ function DeckEmpty({
   busy: boolean;
 }) {
   const { me } = useApp();
+  const { idea } = useDateIdea(me, me);
   const todo = profileChecklist(me!).filter((x) => !x.done);
   if (!me!.complete)
     return (
@@ -160,28 +226,26 @@ function DeckEmpty({
   return (
     <Empty
       art="people"
-      title="You have seen everyone for now"
+      title="You've seen everyone nearby for now"
       text={
         <>
-          No one new fits your filters: {f.who.toLowerCase()}, aged {f.age},{" "}
-          {f.distance.toLowerCase()}
-          {f.goals && <>, looking for: {f.goals.toLowerCase()}</>}. Try wider filters or come back later.
+          Few people fit your filters yet ({f.who.toLowerCase()}, {f.age}, {f.distance.toLowerCase()}). New people join every
+          week{idea ? <>. Meanwhile, meet people in person: <strong>{idea.title}</strong>, {ideaWhen(idea.startsAt)}</> : null}.
         </>
       }
     >
-      <Button
-        variant="primary"
-        icon={<SlidersHorizontal size={16} />}
-        onClick={onFilters}
-      >
+      {idea ? (
+        <HostLink href={`/events/${idea.slug}`}>
+          <CalendarHeart size={18} aria-hidden="true" /> See the event
+        </HostLink>
+      ) : (
+        <HostLink href="/go-together">Go out with a group</HostLink>
+      )}
+      <Button icon={<SlidersHorizontal size={16} />} onClick={onFilters}>
         Change filters
       </Button>
       {onRewind && (
-        <Button
-          icon={<RotateCcw size={16} />}
-          onClick={onRewind}
-          disabled={busy}
-        >
+        <Button icon={<RotateCcw size={16} />} onClick={onRewind} disabled={busy}>
           Undo last pass
         </Button>
       )}
@@ -308,6 +372,7 @@ export function Discover() {
             onRewind={rewind}
             renderCard={(p) => (
               <PhotoCard p={p} fill>
+                <CardHooks p={p} />
                 <button
                   type="button"
                   className="dt-photo__more"

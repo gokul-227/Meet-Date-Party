@@ -11,6 +11,7 @@ export { CoverHeader } from "./cover-header";
 export { FormField, FormCheckbox } from "./form-field";
 export { Input, Textarea, Select, Switch } from "./inputs";
 export { ErrorState } from "./error-state";
+export { LoadingState } from "./loading-state";
 export { ConfirmDialog, ConfirmProvider, useConfirm, type ConfirmOptions } from "./confirm-dialog";
 export { ToastProvider, useToast, type ToastTone } from "./toast";
 export { PublicHeader } from "./public-header";

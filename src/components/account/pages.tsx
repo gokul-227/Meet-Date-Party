@@ -111,7 +111,7 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
       {!rows ? null : rows.length === 0 ? (
         <Card>
           <EmptyState
-            art="heart"
+            art="money"
             title="No subscriptions yet"
             action={{ label: "Find creators", href: "/explore" }}
           >

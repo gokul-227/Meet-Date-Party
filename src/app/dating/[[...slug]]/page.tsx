@@ -15,6 +15,7 @@ import "@/app/dating.css";
 import "@/app/dating-profile-setup.css";
 import "@/app/dating-discover-likes.css";
 import "@/app/dating-chat.css";
+import "@/app/dating-moment.css";
 /** The landing page at /dating is public; every other dating address is private or a copy of it. */
 export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const landing = !(await params).slug?.length && !(await viewer());

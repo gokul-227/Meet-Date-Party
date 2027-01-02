@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
-import { EmptyArt, type EmptyArtName } from "@/components/artwork/empty-art";
+import type { EmptyArtName } from "@/components/artwork/empty-art";
+import { SCENE_TONE, StateScene } from "@/components/artwork/state-scenes";
 import { Button } from "./button";
+import "./states-journey.css";
 
 /**
- * Centered icon + title + text + optional call to action, for empty lists and zero results.
- * `action` renders one primary button; `actions` takes any nodes (several buttons, links) and renders after it.
+ * An empty list or page. With `art` the card itself is the picture: the place's gradient, its own large scene, one
+ * sentence and one white button (states-journey.css). Without `art` it stays a small icon + title, for a quiet
+ * corner inside a panel. `action` renders the main button; `actions` takes any further nodes after it.
  */
 export function EmptyState({
   icon,
@@ -16,7 +19,7 @@ export function EmptyState({
   headingLevel = 2,
 }: {
   icon?: ReactNode;
-  /** A drawing instead of the small icon: for a page or card whose main content is empty. */
+  /** The place this list belongs to: picks its scene and colour. */
   art?: EmptyArtName;
   title: string;
   children?: ReactNode;
@@ -26,13 +29,17 @@ export function EmptyState({
 }) {
   const H = `h${headingLevel}` as "h1" | "h2" | "h3" | "h4";
   return (
-    <div className="ui-empty">
+    <div className={art ? "ui-empty ui-state" : "ui-empty"} data-tone={art ? SCENE_TONE[art] : undefined} data-art={art}>
       {art ? (
-        <EmptyArt name={art} />
-      ) : icon && (
-        <span className="ui-empty__icon" aria-hidden="true">
-          {icon}
+        <span className="ui-state__scene">
+          <StateScene name={art} />
         </span>
+      ) : (
+        icon && (
+          <span className="ui-empty__icon" aria-hidden="true">
+            {icon}
+          </span>
+        )
       )}
       <H className="ui-empty__title">{title}</H>
       {children && <div className="ui-empty__text">{children}</div>}

@@ -13,12 +13,15 @@ export function Modal({
   title,
   children,
   footer,
+  className,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** An extra class on the dialog, for a screen that needs its own look (the dating match moment). */
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -40,7 +43,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className="ui-modal"
+      className={className ? "ui-modal " + className : "ui-modal"}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();

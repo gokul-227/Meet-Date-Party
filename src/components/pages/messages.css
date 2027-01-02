@@ -553,3 +553,6 @@ a.msg-thread__who:hover {
 .msg-thread__report {
   margin-left: auto;
 }
+/* No chats at all yet: the one empty card takes the whole inbox instead of two chat pictures side by side. */
+.msg-inbox.is-empty { grid-template-columns: 1fr; }
+.msg-inbox.is-empty .msg-thread { display: none; }

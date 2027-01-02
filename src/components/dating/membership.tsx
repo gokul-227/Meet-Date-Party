@@ -47,7 +47,7 @@ export function Membership() {
       <TitleBand title="Membership" tone="sunset" art="dating" />
       {error && <LoadError error={error} onRetry={reload} />}
       {loading && !data ? (
-        <ListSkeleton rows={3} />
+        <ListSkeleton rows={3} tone="gold" label="Loading your membership" />
       ) : (
         data &&
         current && (

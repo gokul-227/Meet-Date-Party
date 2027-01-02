@@ -91,7 +91,7 @@ export function NotificationsPage({ rows, act }: { rows?: NotificationDTO[]; act
         </Link>
       </div>
       {!rows ? (
-        <ListSkeleton rows={6} />
+        <ListSkeleton rows={6} tone="gold" label="Loading your notifications" />
       ) : shown.length === 0 ? (
         <EmptyState
           art="bell"
