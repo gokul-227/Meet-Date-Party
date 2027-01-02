@@ -109,6 +109,7 @@ const ACT_NOTICES: Record<string, string> = {
   "subscriptions/cancel": "Renewal is off. You keep access until the period ends.",
   "subscriptions/renew": "Renewal is on again.",
   "subscriptions/refund": "Your refund was recorded.",
+  "creator/profile": "", // The creator setup shows its own result with the next steps.
 };
 
 export default function Experience({
@@ -782,7 +783,7 @@ export default function Experience({
         </Modal>
       )}
       {route === "/settings" && me && <SettingsPage me={me} act={act} setError={setError} />}
-      {route === "/creator/settings" && <StudioSettings dashboard={dashboard} act={act} />}
+      {route === "/creator/settings" && <StudioSettings me={me} dashboard={dashboard} act={act} />}
       {(route === "/creator" || route.startsWith("/creator/")) && dashboard && (
         <StudioDashboard route={route} dashboard={dashboard} />
       )}

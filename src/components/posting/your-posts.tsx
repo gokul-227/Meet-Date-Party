@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { BarChart3, FileText, Sparkles, UserRound } from "lucide-react";
 import type { Page, Post } from "@/lib/types";
 import { SuggestedCreators } from "../suggestions";
+import { ToolHead } from "../creator/tool-head";
 import "../pages/saved.css";
 import "./your-posts.css";
 
@@ -30,15 +31,7 @@ export function YourPosts({ page, creator, username, children }: { page?: Page<P
   return (
     <div className="saved-reading yp">
       <div className="saved-stream">
-        <header className="yp-head">
-          <span className="yp-head__icon" aria-hidden="true">
-            <FileText size={22} />
-          </span>
-          <div>
-            <h1>Your posts</h1>
-            <p aria-live="polite">{summary(page)}</p>
-          </div>
-        </header>
+        <ToolHead icon={<FileText size={22} />} title="Your posts" sub={summary(page)} />
         {children}
       </div>
       <aside className="saved-stream" aria-label="Next steps">

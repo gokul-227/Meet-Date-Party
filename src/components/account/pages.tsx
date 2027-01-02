@@ -5,7 +5,6 @@ import { HeadArt, type HeadArtName } from "@/components/artwork/head-art";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
-  BadgeCheck,
   BarChart3,
   Bookmark,
   DollarSign,
@@ -23,9 +22,11 @@ import {
 import { Avatar, Button, Card, CardTitle, EmptyState, Skeleton } from "@/components/ui";
 import { SuggestedCreators } from "@/components/suggestions";
 import { creatorCoverPath, wideCover } from "@/lib/media/covers";
-import { CreatorSettings } from "@/components/workspace-forms";
+import { CreatorSetup } from "@/components/creator/creator-setup";
+import { ToolHead } from "@/components/creator/tool-head";
+import "@/components/creator/studio.css";
 export { SettingsPage } from "./settings";
-import type { Act, DashboardDTO, SubscriptionDTO } from "@/lib/types";
+import type { Account, Act, DashboardDTO, SubscriptionDTO } from "@/lib/types";
 import "./account.css";
 
 const money = (cents: number) => "€" + (cents / 100).toFixed(2);
@@ -186,33 +187,31 @@ export function SubscriptionsPage({ rows, act }: { rows?: SubscriptionDTO[]; act
 
 /** Title of each studio page. The menu itself is the section menu of the app shell (shell-modules.tsx). */
 const STUDIO_PAGES: Record<string, [title: string, sub: string, icon: ReactNode]> = {
-  dashboard: ["Dashboard", "Your posts, subscribers and earnings at a glance.", <LayoutDashboard key="i" size={24} />],
-  posts: ["Your posts", "Everything you have published, newest first.", <FileText key="i" size={24} />],
-  "posts/new": ["New post", "Share something with everyone here.", <PenSquare key="i" size={24} />],
-  subscribers: ["Subscribers", "People who support you every month.", <Users key="i" size={24} />],
-  earnings: ["Earnings", "Payments from your subscribers.", <DollarSign key="i" size={24} />],
-  analytics: ["Analytics", "How people respond to your posts.", <BarChart3 key="i" size={24} />],
-  settings: ["Creator profile", "Your bio, category, price and cover image.", <Settings key="i" size={24} />],
+  dashboard: ["Dashboard", "Your posts, subscribers and earnings at a glance.", <LayoutDashboard key="i" size={22} />],
+  posts: ["Your posts", "Everything you have published, newest first.", <FileText key="i" size={22} />],
+  "posts/new": ["New post", "Share something with everyone here.", <PenSquare key="i" size={22} />],
+  subscribers: ["Subscribers", "People who support you every month.", <Users key="i" size={22} />],
+  earnings: ["Earnings", "Payments from your subscribers.", <DollarSign key="i" size={22} />],
+  analytics: ["Analytics", "How people respond to your posts.", <BarChart3 key="i" size={22} />],
+  settings: ["Creator profile", "Your bio, category, price and cover image.", <Settings key="i" size={22} />],
 };
 
 /** Header of every /creator/* page. Messages has its own title inside the inbox. */
 export function StudioHead({ route, creator = true }: { route: string; creator?: boolean }) {
   const current = route.replace(/^\/creator\/?/, "") || "dashboard";
-  if (["messages", "posts", "posts/new"].includes(current)) return null; // These pages carry their own title.
+  if (["messages", "posts", "posts/new", "settings"].includes(current)) return null; // These pages carry their own title.
   if (!creator && !current.startsWith("posts"))
-    return <PageHead icon={<Sparkles size={24} />} title="Become a creator" sub="Your own public page, with followers and subscribers. You do not need it to post." />;
+    return <ToolHead icon={<Sparkles size={22} />} title="Become a creator" sub="Your own public page with followers. You do not need it to post." />;
   const [title, sub, icon] = STUDIO_PAGES[current] ?? STUDIO_PAGES.dashboard;
   return (
-    <PageHead
+    <ToolHead
       icon={icon}
       title={title}
       sub={sub}
-      actions={
-        current !== "posts/new" && (
-          <Button variant="primary" href="/creator/posts/new" icon={<PenSquare size={18} />}>
-            Create post
-          </Button>
-        )
+      action={
+        <Button variant="primary" href="/creator/posts/new" icon={<PenSquare size={18} />}>
+          Write a post
+        </Button>
       }
     />
   );
@@ -256,7 +255,7 @@ export function StudioDashboard({ route, dashboard }: { route: string; dashboard
         <Card className="acc-card-pad">
           <CardTitle>{page === "analytics" ? "Posts by likes" : "Your most liked posts"}</CardTitle>
           {dashboard.topPosts.length === 0 ? (
-            <EmptyState art="post" title="No posts yet" action={{ label: "Create post", href: "/creator/posts/new" }}>
+            <EmptyState art="post" title="No posts yet" action={{ label: "Write a post", href: "/creator/posts/new" }}>
               Likes, comments and saves for each post show up here.
             </EmptyState>
           ) : (
@@ -278,12 +277,12 @@ export function StudioDashboard({ route, dashboard }: { route: string; dashboard
       )}
       <div className={showSubs && showPay ? "acc-split" : undefined}>
         {showSubs && (
-          <Card>
+          <Card className="st-panel">
             <div className="acc-card-pad" style={{ paddingBottom: 4 }}>
               <CardTitle>Subscribers</CardTitle>
             </div>
             {dashboard.subscriptions.length === 0 ? (
-              <EmptyState art="people" title="No subscribers yet">
+              <EmptyState icon={<Users size={24} />} title="No subscribers yet" headingLevel={3}>
                 Share your profile to grow your circle.
               </EmptyState>
             ) : (
@@ -303,12 +302,12 @@ export function StudioDashboard({ route, dashboard }: { route: string; dashboard
           </Card>
         )}
         {showPay && (
-          <Card>
+          <Card className="st-panel">
             <div className="acc-card-pad" style={{ paddingBottom: 4 }}>
               <CardTitle>Payments</CardTitle>
             </div>
             {dashboard.payments.length === 0 ? (
-              <EmptyState art="money" title="No payments yet">
+              <EmptyState icon={<DollarSign size={24} />} title="No payments yet" headingLevel={3}>
                 Payments from subscribers appear here. During launch they are test payments and no money moves.
               </EmptyState>
             ) : (
@@ -334,19 +333,6 @@ export function StudioDashboard({ route, dashboard }: { route: string; dashboard
   );
 }
 
-export function StudioSettings({ dashboard, act }: { dashboard?: DashboardDTO; act: Act }) {
-  return (
-    <Card className="acc-section" aria-labelledby="acc-creator">
-      <h2 id="acc-creator">Page details</h2>
-      <CreatorSettings profile={dashboard?.profile ?? {}} act={act} />
-      {/* Only while there is something to ask for: not before the page exists, nor once it is approved or waiting. */}
-      {dashboard?.profile && ["NOT_SUBMITTED", "REJECTED"].includes(dashboard.profile.verification) && (
-        <div className="acc-row" style={{ marginTop: 16 }}>
-          <Button variant="soft" icon={<BadgeCheck size={18} />} onClick={() => act("creator/verification", {})}>
-            Request verification
-          </Button>
-        </div>
-      )}
-    </Card>
-  );
+export function StudioSettings({ me, dashboard, act }: { me: Account | null; dashboard?: DashboardDTO; act: Act }) {
+  return <CreatorSetup me={me} profile={dashboard?.profile} act={act} />;
 }

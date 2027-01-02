@@ -1,0 +1,12 @@
+/* Signed-out start page: a short hero with one action (search), so this week's events show in the first screen. */
+.pub-home main > .pub-hero.sp-hero { min-height: 0; padding-top: 56px; padding-bottom: 32px; }
+.pub-hero.sp-hero .pub-hero__copy { gap: 16px; }
+.pub-hero.sp-hero h1 { max-width: none; font-size: clamp(40px, 5.2vw, 72px); }
+.pub-home main > .pub-hero.sp-hero + * { margin-top: -32px; } /* events sit close under the search */
+@media (max-width: 760px) {
+  .pub-home main > .pub-hero.sp-hero { padding: 28px 20px 24px; }
+  .pub-hero.sp-hero h1 { font-size: 38px; }
+  .pub-hero.sp-hero p { font-size: 17px; }
+  .pub-home main > .pub-hero.sp-hero + * { margin-top: -20px; }
+}
+.sp-join { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 0; padding: 18px 22px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-card); font-size: 17px; }

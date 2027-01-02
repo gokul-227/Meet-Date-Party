@@ -1,0 +1,4 @@
+/* Creator studio panels: an empty list is one quiet line with an icon, not a full photo card. */
+:root:root .st-panel .ui-empty:not(.ui-error) { min-height: 0; padding: 12px 20px 24px; border-radius: 0; background: none; color: var(--text-1); align-items: flex-start; text-align: left; }
+:root:root .st-panel .ui-empty:not(.ui-error) .ui-empty__title { font-size: 18px; color: var(--text-1); }
+:root:root .st-panel .ui-empty:not(.ui-error) .ui-empty__text { font-size: 15px; color: var(--text-2); }
