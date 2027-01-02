@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { DiscoverModule } from "@/components/discovery/discover";
 
 const city = vi.hoisted(() => vi.fn<() => { name: string; slug: string } | null>());
-vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/discover" }));
 vi.mock("@/components/discovery/shell-widgets", () => ({
   useCity: city,
   CitySelector: () => null,
