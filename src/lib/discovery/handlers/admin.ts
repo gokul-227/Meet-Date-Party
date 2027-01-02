@@ -50,8 +50,10 @@ async function events(ctx: Ctx, me: User, id?: string, action?: string) {
         orderBy: status === "PENDING_REVIEW" ? { createdAt: "asc" } : { startsAt: "desc" },
         take: take(ctx),
         select: {
-          id: true, slug: true, title: true, status: true, visibility: true, startsAt: true, category: true, tags: true, isAdult: true,
+          id: true, slug: true, title: true, status: true, visibility: true, startsAt: true, endsAt: true, category: true, tags: true, isAdult: true,
           sourceKey: true, city: { select: { name: true, slug: true } }, createdBy: userCard, _count: { select: { rsvps: true } },
+          // what staff need to decide on a submission without leaving the queue
+          description: true, imageUrl: true, createdAt: true, venue: { select: { name: true, address: true } },
         },
       }),
       db.event.groupBy({ by: ["status"], _count: true }),

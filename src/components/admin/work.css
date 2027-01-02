@@ -5,14 +5,10 @@
 .adm-head--compact .adm-title-icon { width: 40px; height: 40px; }
 .adm-head--compact .adm-head-tools { margin-left: auto; }
 
-/* Counts under a compact head: one row of small coloured tiles; on phones they scroll sideways. */
+/* Counts under a compact head: one band of small coloured tiles that wraps (no hidden sideways scroll). */
 :root:root .adm-shell .adm-head--compact ~ .adm-kpi-grid {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(150px, 1fr);
-  grid-template-columns: none;
-  overflow-x: auto;
-  scrollbar-width: none;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 10px;
 }
 :root:root .adm-shell .adm-head--compact ~ .adm-kpi-grid .adm-kpi2 { min-height: 0; padding: 12px 16px; border-radius: 20px; gap: 4px; }
@@ -28,7 +24,7 @@
 @media (max-width: 959px) { .adm-q-hint--soft { display: none; } }
 
 /* Chips that carry counts and filter the list (they replace a separate row of count tiles). */
-.adm-count-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.adm-count-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .adm-count-chips .mdp-chip { flex: none; min-height: 40px; }
 .adm-count-chips .mdp-chip b { margin-left: 6px; font-variant-numeric: tabular-nums; }
 
@@ -42,3 +38,7 @@
 
 /* Sections reached from jump links stop below the sticky top bar. */
 [id^="an-"], [id^="cfg-group-"] { scroll-margin-top: 88px; }
+
+/* Listing decided in the panel: its own picture and the start of its description. */
+.adm-listing-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-card); background: var(--surface-2); }
+.adm-listing-desc { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
