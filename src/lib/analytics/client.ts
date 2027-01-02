@@ -27,6 +27,15 @@ export function track(name: ClientEvent, props: Record<string, unknown> = {}, si
   } catch { /* analytics never breaks the page */ }
 }
 
+/** Whether trackOnce already sent this key in this tab session (true when storage is blocked, so nothing is sent). */
+export function tracked(key: string): boolean {
+  try {
+    return !!sessionStorage.getItem(`mdp.tracked.${key}`);
+  } catch {
+    return true;
+  }
+}
+
 /** Once per tab session for a key (a screen, a step): keeps volume small and inside the free tier. */
 export function trackOnce(key: string, name: ClientEvent, props: Record<string, unknown> = {}, signedIn = false): void {
   try {
@@ -35,6 +44,19 @@ export function trackOnce(key: string, name: ClientEvent, props: Record<string, 
     sessionStorage.setItem(flag, "1");
   } catch { return; }
   track(name, props, signedIn);
+}
+
+/** What VisitBeacon sends for a page view. The member-only feature_used goes out only once /api/me names a member. */
+export async function trackVisit(pathname: string, referrer: string, host: string): Promise<void> {
+  if (pathname.startsWith("/admin")) return;
+  captureAttribution();
+  trackOnce("landing", "landing_viewed", { page: pageCategory(pathname), referrer: referrerType(referrer, host) });
+  const feature = featureFor(pathname);
+  if (!feature || tracked(`feature.${feature}`) || optedOut()) return;
+  try {
+    const r = await fetch("/api/me");
+    if (r.ok && (await r.json())) trackOnce(`feature.${feature}`, "feature_used", { feature }, true);
+  } catch { /* analytics never breaks the page */ }
 }
 
 export function captureAttribution(search: string = typeof location === "undefined" ? "" : location.search): void {
