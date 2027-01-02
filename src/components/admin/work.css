@@ -39,3 +39,6 @@
 
 .adm-msg { margin: 0; padding: 12px 14px; border-left: 3px solid var(--brand); border-radius: var(--radius-sm); background: var(--surface-2); white-space: pre-wrap; font-size: 16px; }
 .adm-w-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Sections reached from jump links stop below the sticky top bar. */
+[id^="an-"], [id^="cfg-group-"] { scroll-margin-top: 88px; }

@@ -3,7 +3,7 @@ import Link from "next/link";
 // Billing: plans and prices, subscriptions, purchases, refunds (Stripe test mode, confirmed), revenue.
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
-import { ConfirmDialog, Donut, Empty, Failure, Head, Kpi, ListBody, Loading, Monogram, Search, Select, Status, Table, Toolbar, money, useAdmin, useList, when, UserIdentity, type UserCard } from "./kit";
+import { ConfirmDialog, CountChips, Donut, Empty, Failure, Head, Kpi, ListBody, Loading, Monogram, Search, Status, Table, Toolbar, money, useAdmin, useList, when, UserIdentity, type UserCard } from "./kit";
 import { EURO_PATTERN, euroToCents } from "@/lib/euro-input";
 import { PLAN_LIMIT_KEYS, PLAN_LIMIT_LABELS, PLANS, formatLimit, isPlanLimitsEnforced } from "@/lib/plans";
 
@@ -14,28 +14,11 @@ export function AdminPlans() {
   const enforced = isPlanLimitsEnforced();
   return (
     <section>
-      <Head title="Plans & prices" sub="Review launch plans, test prices and creator membership tiers." accent="purple" />
-      <div className="adm-plan-grid">
-        {PLANS.map((plan) => (
-          <div className="adm-plan-card" key={plan.id}>
-            <h2>
-              {plan.name}
-              {plan.recommended && <Status value="FEATURED" />}
-            </h2>
-            <div className="adm-plan-card__price">
-              {plan.contactOnly ? "Contact us" : "Free during launch"}
-            </div>
-            <p className="adm-plan-card__sub">
-              {plan.launchFree ? "Free during launch" : "Free forever"}
-            </p>
-          </div>
-        ))}
-      </div>
-      <h2>Launch plan catalogue (read-only)</h2>
-      <p className="mdp-muted">
-        All paid plans are free during launch. Limit enforcement (<code>PLAN_LIMITS_ENFORCED</code>):{" "}
-        <strong>{enforced ? "on" : "off (everyone has full access)"}</strong>.
+      <Head title="Plans & prices" sub="Member plans and creator membership tiers." accent="purple" />
+      <p className="adm-note" role="note">
+        Billing is off: every plan is free during launch{enforced ? ", and plan limits apply." : ", and plan limits are off, so everyone has full access."}
       </p>
+      <h2 className="adm-h2">Launch plans</h2>
       <Table caption="Launch plan catalogue" head={["Plan", "Monthly (EUR)", "Yearly (EUR)", "Launch status", ...PLAN_LIMIT_KEYS.map((k) => PLAN_LIMIT_LABELS[k])]}>
         {PLANS.map((plan) => (
           <tr key={plan.id}>
@@ -52,17 +35,17 @@ export function AdminPlans() {
           </tr>
         ))}
       </Table>
-      <h2>Test prices</h2>
-      {data.stripeError ? <p className="adm-note">Test prices are unavailable. Launch plans and membership tiers are still shown.</p> : (
+      <h2 className="adm-h2">Test prices</h2>
+      {data.stripeError ? <p className="mdp-muted">No test prices while billing is off.</p> : (
         <Table caption="Test prices" filterBy="Interval" head={["Price", "Name", "Amount", "Interval", "Product"]}>
           {data.prices.length ? data.prices.map((p) => <tr key={p.id}><td><code>{p.id}</code></td><td>{p.nickname ?? "—"}</td><td>{p.unitAmount == null ? "—" : money(p.unitAmount, p.currency.toUpperCase())}</td><td>{p.interval}</td><td><code>{p.product}</code></td></tr>)
             : <tr><td colSpan={5} className="mdp-muted">No active prices.</td></tr>}
         </Table>
       )}
-      <h2>Creator membership tiers</h2>
+      <h2 className="adm-h2">Creator membership tiers</h2>
       <Table caption="Tiers" filterBy="State" head={["Tier", "Creator", "Price", "Posts", "State"]}>
         {data.tiers.length ? data.tiers.map((t) => <tr key={t.id}><td>{t.name}</td><td><UserIdentity user={t.creator} /></td><td>{money(t.priceCents, t.currency)}</td><td>{t._count.posts}</td><td><Status value={t.active ? "ACTIVE" : "INACTIVE"} /></td></tr>)
-          : <tr><td colSpan={5} className="mdp-muted">No tiers yet.</td></tr>}
+          : <tr><td colSpan={5} className="mdp-muted">No creator has made a membership tier yet.</td></tr>}
       </Table>
     </section>
   );
@@ -75,17 +58,12 @@ export function AdminSubscriptionsV3() {
   return (
     <section>
       <Head title="Subscriptions" sub="Creator subscriptions held by members." />
-      <div className="adm-kpi-grid">
-        <Kpi accent="green" label="Active" value={counts.ACTIVE ?? 0} tone={counts.ACTIVE ? "ok" : undefined} />
-        <Kpi accent="orange" label="Pending" value={counts.PENDING ?? 0} tone={counts.PENDING ? "warn" : undefined} />
-        <Kpi accent="red" label="Canceled" value={counts.CANCELED ?? 0} tone={counts.CANCELED ? "bad" : undefined} />
-        <Kpi accent="purple" label="Expired" value={counts.EXPIRED ?? 0} />
-      </div>
       <Toolbar>
+        <CountChips label="Show subscriptions" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)}
+          options={[["", "All"], ["ACTIVE", "Active", counts.ACTIVE ?? 0], ["PENDING", "Pending", counts.PENDING ?? 0], ["CANCELED", "Canceled", counts.CANCELED ?? 0], ["EXPIRED", "Expired", counts.EXPIRED ?? 0]]} />
         <Search label="Search by username" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
-        <Select label="Status" value={list.params.status ?? ""} onChange={(v) => list.set("status", v)} options={[["", "All"], ["ACTIVE", "Active"], ["PENDING", "Pending"], ["CANCELED", "Canceled"], ["EXPIRED", "Expired"]]} />
       </Toolbar>
-      <ListBody state={list} caption="Subscriptions" cols={["Subscriber", "Creator", "Price", "Status", "Renews", "Since"]} empty="No subscriptions."
+      <ListBody state={list} caption="Subscriptions" cols={["Subscriber", "Creator", "Price", "Status", "Renews", "Since"]} empty="No subscriptions yet. They appear when members subscribe to a creator."
         row={(s) => <tr key={s.id}><td><UserIdentity user={s.subscriber} /></td><td><UserIdentity user={s.creator} /></td><td>{money(s.priceCents, s.currency)}</td><td><Status value={s.status} />{!s.renew && s.status === "ACTIVE" && <span className="mdp-muted"> (ends)</span>}</td><td data-sort={s.currentPeriodEnd ?? ""}>{when(s.currentPeriodEnd)}</td><td data-sort={s.createdAt ?? ""}>{when(s.createdAt)}</td></tr>} />
     </section>
   );
@@ -96,12 +74,12 @@ export function AdminPurchases() {
   const list = useList<Purchase>("console/billing/purchases", { kind: "subscription" });
   return (
     <section>
-      <Head title="Purchases" sub="Payments recorded by MDP: subscription charges, pay-per-view and tips." />
+      <Head title="Purchases" sub="Payments recorded on this site." />
       <Toolbar>
-        <Select label="Kind" value={list.params.kind ?? "subscription"} onChange={(v) => list.set("kind", v)} options={[["subscription", "Subscription payments"], ["ppv", "Pay-per-view"], ["tip", "Tips"]]} />
+        <CountChips label="Kind of payment" value={list.params.kind ?? "subscription"} onChange={(v) => list.set("kind", v)} options={[["subscription", "Subscriptions"], ["ppv", "Pay-per-view"], ["tip", "Tips"]]} />
         <Search label="Search by username" value={list.params.q ?? ""} onChange={(v) => list.set("q", v)} />
       </Toolbar>
-      <ListBody state={list} caption="Purchases" cols={["When", "Member", "Amount", "Status", "Provider", "Reference"]} empty="No payments."
+      <ListBody state={list} caption="Purchases" cols={["When", "Member", "Amount", "Status", "Provider", "Reference"]} empty="No payments of this kind yet."
         row={(p) => <tr key={p.id}><td data-sort={p.createdAt ?? ""}>{when(p.createdAt)}</td><td><UserIdentity user={p.user} /></td><td>{money(p.amountCents, p.currency)}</td><td><Status value={p.status} /></td><td>{p.provider}</td><td><code>{p.providerEventId ?? p.id}</code></td></tr>} />
     </section>
   );
@@ -120,7 +98,7 @@ export function AdminRefunds() {
   if (error || !data) return <section><Head title="Refunds"/>{error ? <Failure error={error} retry={reload} /> : <Loading />}</section>;
   return (
     <section>
-      <Head title="Refunds" sub="Test refunds require a reason and confirmation." />
+      <Head title="Refunds" sub="Refund a test charge, with a reason." />
       {data.error && (
         <Empty title="Test charges are unavailable" about="refunds">
           Billing is switched off, so there are no charges to refund here. Past purchases are listed in{" "}
@@ -168,9 +146,19 @@ export function AdminRevenue() {
   const subTotal = data.months.reduce((s, m) => s + m.subscription, 0);
   const ppvTotal = data.months.reduce((s, m) => s + m.ppv, 0);
   const tipTotal = data.months.reduce((s, m) => s + m.tip, 0);
+  if (!total)
+    return (
+      <section>
+        <Head title="Revenue" sub="Payments over the last 6 months." accent="purple" />
+        <Empty title="No payments recorded yet" about="revenue">
+          Billing is off during launch. Subscription, pay-per-view and tip payments show here by month once they start.{" "}
+          <Link className="adm-link" href="/admin/purchases">Purchases</Link> lists every payment.
+        </Empty>
+      </section>
+    );
   return (
     <section>
-      <Head title="Revenue" sub="Successful payments recorded on this site over the last 6 months." accent="purple" />
+      <Head banner title="Revenue" sub="Successful payments recorded on this site over the last 6 months." accent="purple" />
       <div className="adm-kpi-grid">
         <Kpi accent="purple" label="6-month total" value={money(total, data.currency)} />
         <Kpi accent="blue" label="Payments" value={data.months.reduce((s, m) => s + m.count, 0)} />
