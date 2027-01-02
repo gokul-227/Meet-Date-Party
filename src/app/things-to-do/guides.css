@@ -62,3 +62,12 @@
   .ttd-hero { min-height: 170px; }
   .ttd-cities .ttd-topiclinks a { min-height: 44px; }
 }
+
+.ttd-dates { display: flex; flex-wrap: wrap; gap: 8px; }
+.ttd-head .ttd-dates a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+  background: #5b21d9; color: white; border-radius: 14px; font-size: 16px; font-weight: 600;
+}
+.ttd-dates a:hover { text-decoration: underline; }
+.ttd-summary summary { cursor: pointer; padding-block: 8px; font-size: 16px; }
+.ttd-section h2[id] { scroll-margin-top: 96px; }
