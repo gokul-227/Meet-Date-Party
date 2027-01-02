@@ -1,6 +1,6 @@
 "use client";
 import { CalendarDays, MapPin, UsersRound } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { ModuleProps } from "../router";
@@ -49,6 +49,7 @@ export function OutingForm({
   title?: string;
 }) {
   const selected = useCity();
+  const router = useRouter();
   const [changeCity, setChangeCity] = useState(false);
   const preset = !changeCity && destination;
   const city = preset || selected;
@@ -79,7 +80,7 @@ export function OutingForm({
       eventId,
       ...(venue ? { venueId: venue.id } : {}),
     });
-    if (r) window.location.href = `/outings/${r.id}`;
+    if (r) router.push(`/outings/${r.id}`);
   }
   // A group for an event is ready to go: everything is filled in, so the rest sits behind one line.
   const more = useRef<HTMLDetailsElement>(null);
@@ -172,8 +173,9 @@ export function OutingForm({
   );
   return (
     <CreatePage
+      compact
       title={event ? "Start a group" : "Plan an outing"}
-      intro="You approve everyone. Only your city is shown, never your address."
+      intro={venue ? "Your group will see the venue. You approve requests." : "Choose who can find your outing and approve requests."}
       art="people"
       preview={{
         cover: "outings",
