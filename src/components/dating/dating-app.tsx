@@ -452,6 +452,14 @@ export function enrollmentNote(pathname: string | null) {
   const page = (pathname ?? "").split("/").filter(Boolean)[1] ?? "";
   return BEFORE_PROFILE[page] ?? null;
 }
+/**
+ * Where a member lands right after creating their dating profile: the set-up, whichever dating page they came in on
+ * ("Join free" brings new people to Discover, which cannot show anyone yet). A page they asked for by name (safety,
+ * plans) stays, since it now opens.
+ */
+export function afterEnrollment(pathname: string | null) {
+  return enrollmentNote(pathname) ? null : "/dating/onboarding";
+}
 function Enrollment({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -597,7 +605,13 @@ export default function DatingApp({ socialUser }: { socialUser: SocialUser }) {
                 <p>{locked}</p>
               </div>
             ) : (
-              <Enrollment onDone={() => void bootstrap()} />
+              <Enrollment
+                onDone={() => {
+                  const to = afterEnrollment(window.location.pathname);
+                  if (to && window.location.pathname !== to) window.history.replaceState(null, "", to);
+                  void bootstrap();
+                }}
+              />
             )}
           </SocialShell>
         ) : (
