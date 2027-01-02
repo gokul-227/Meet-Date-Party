@@ -1,0 +1,41 @@
+/* Staff console work screens (journeys 11-16): compact head, compact count strip, list beside a work panel. */
+:root:root .adm-shell .adm-head.adm-head--compact { min-height: 0; padding: 14px 20px; border-radius: var(--radius-lg); align-items: center; }
+:root:root .adm-shell .adm-head.adm-head--compact h1 { font-size: clamp(24px, 2.4vw, 30px); }
+:root:root .adm-shell .adm-head.adm-head--compact p { font-size: 15px; }
+.adm-head--compact .adm-title-icon { width: 40px; height: 40px; }
+.adm-head--compact .adm-head-tools { margin-left: auto; }
+
+/* Counts under a compact head: one row of small coloured tiles; on phones they scroll sideways. */
+:root:root .adm-shell .adm-head--compact ~ .adm-kpi-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(150px, 1fr);
+  grid-template-columns: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 10px;
+}
+:root:root .adm-shell .adm-head--compact ~ .adm-kpi-grid .adm-kpi2 { min-height: 0; padding: 12px 16px; border-radius: 20px; gap: 4px; }
+:root:root .adm-shell .adm-head--compact ~ .adm-kpi-grid .adm-kpi2-value { font-size: 28px; }
+:root:root .adm-shell .adm-head--compact ~ .adm-kpi-grid .adm-kpi2-hint { display: none; }
+
+/* A status as a path of steps (ticket: New > Taken > Closed; incident: Investigating > ... > Resolved). */
+.adm-path { display: flex; margin: 0; padding: 0; list-style: none; border-radius: 999px; overflow: hidden; background: var(--surface-2); }
+.adm-path li { flex: 1 1 0; min-width: 0; padding: 6px 10px; text-align: center; font-size: 14px; font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-path li + li { border-left: 2px solid var(--surface); }
+.adm-path li[data-state="done"] { color: var(--text-1); background: color-mix(in srgb, var(--brand) 18%, var(--surface-2)); }
+.adm-path li[data-state="now"] { color: var(--on-brand); background: var(--brand); }
+@media (max-width: 959px) { .adm-q-hint--soft { display: none; } }
+
+/* Chips that carry counts and filter the list (they replace a separate row of count tiles). */
+.adm-count-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.adm-count-chips .mdp-chip { flex: none; min-height: 40px; }
+.adm-count-chips .mdp-chip b { margin-left: 6px; font-variant-numeric: tabular-nums; }
+
+/* Create form opened from the head's button. */
+.adm-new { display: grid; gap: 12px; padding: 18px; border-radius: var(--radius-card); background: var(--surface); border: 1px solid var(--border); }
+.adm-new h2 { margin: 0; font-size: 18px; }
+.adm-new .adm-actions { justify-content: flex-start; }
+
+.adm-msg { margin: 0; padding: 12px 14px; border-left: 3px solid var(--brand); border-radius: var(--radius-sm); background: var(--surface-2); white-space: pre-wrap; font-size: 16px; }
+.adm-w-actions { display: flex; flex-wrap: wrap; gap: 8px; }

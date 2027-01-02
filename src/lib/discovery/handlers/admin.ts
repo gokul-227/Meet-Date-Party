@@ -320,7 +320,10 @@ async function payouts(ctx: Ctx, me: User, id?: string, action?: string) {
   // Sandbox: approval records the decision only; no money moves (ADR-009).
   await db.payout.update({ where: { id }, data: { status: action === "approve" ? "APPROVED" : "REJECTED" } });
   await audit(me.id, `admin.payout.${action}`, id, note);
-  await notify(p.userId, "payout", `Your payout request was ${action === "approve" ? "approved (sandbox, no funds move)" : "rejected"}.`, "/creator/earnings");
+  const amount = `€${(p.amountCents / 100).toFixed(2)}`;
+  await notify(p.userId, "payout", action === "approve"
+    ? `Your payout request of ${amount} was approved. While billing is off, no money is sent.`
+    : `Your payout request of ${amount} was not approved${note.trim() ? `: ${note.trim().slice(0, 300)}` : "."}`, "/creator/earnings");
   return ok({ ok: true });
 }
 
@@ -437,7 +440,15 @@ async function config(ctx: Ctx, me: User) {
     const rows = await db.platformSetting.findMany({ where: { key: { in: SETTING_KEYS } } });
     return ok({ keys: SETTING_KEYS.map((key) => ({ key, help: SETTING_HELP[key], value: rows.find((r) => r.key === key)?.value ?? null, updatedAt: rows.find((r) => r.key === key)?.updatedAt ?? null })) });
   }
-  const { key, value } = await body(ctx.req, z.object({ key: z.string().max(80), value: z.unknown() }));
+  const { key, value, reset } = await body(ctx.req, z.object({ key: z.string().max(80), value: z.unknown().optional(), reset: z.boolean().optional() }));
+  if (reset) {
+    // Back to the built-in default (used by Undo after a first change): the stored row goes, the audit row stays.
+    assert((SETTING_KEYS as string[]).includes(key), 400, "Unknown setting.");
+    await db.platformSetting.deleteMany({ where: { key } });
+    await audit(me.id, "admin.config.reset", key, "default");
+    if (key.startsWith("slack.")) invalidatePolicies();
+    return ok({ ok: true });
+  }
   const v = validateSetting(key, value);
   assert(v.ok, 400, v.ok ? "" : v.error);
   const json = v.value as Prisma.InputJsonValue;

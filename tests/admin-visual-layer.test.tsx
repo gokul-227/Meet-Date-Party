@@ -4,11 +4,15 @@ import { readFileSync } from "node:fs";
 import { actionWords, Empty, emptyArtFor, Head, Kpi } from "@/components/admin/kit";
 
 describe("staff console colour layer", () => {
-  it("gives each module head its own colour, a filled icon and a decorative mark", () => {
+  it("gives each module head its own colour and icon; only overviews carry the large band with art", () => {
     const html = renderToStaticMarkup(<Head title="People" />);
     expect(html).toContain("adm-head");
     expect(html).toContain("adm-accent-green");
-    expect(html).toMatch(/adm-head__art" aria-hidden="true"/);
+    expect(html).toContain("adm-head--compact");
+    expect(html).not.toContain("adm-head__art");
+    const band = renderToStaticMarkup(<Head banner title="Overview" />);
+    expect(band).toMatch(/adm-head__art" aria-hidden="true"/);
+    expect(band).not.toContain("adm-head--compact");
     expect(renderToStaticMarkup(<Head title="Blocks" />)).toContain("adm-accent-purple");
   });
   it("colours KPI tiles by what they count unless told otherwise", () => {

@@ -1,8 +1,4 @@
 /* Moderation queue (journey 10): compact head, appeals in view, list beside a decision panel. */
-:root:root .adm-shell .adm-head.adm-head--compact { min-height: 0; padding: 14px 20px; border-radius: var(--radius-lg); }
-:root:root .adm-shell .adm-head.adm-head--compact h1 { font-size: clamp(22px, 2.2vw, 28px); }
-:root:root .adm-shell .adm-head.adm-head--compact p { font-size: 14px; }
-.adm-head--compact .adm-title-icon { width: 36px; height: 36px; }
 
 .adm-appeals {
   padding: 14px 16px;
@@ -106,3 +102,9 @@
 .adm-q-choice:has(input:checked) { border-color: var(--brand); background: var(--surface-2); }
 .adm-q-choice--danger:has(input:checked) { border-color: var(--danger); }
 .adm-q-submit .ui-btn { width: 100%; }
+
+/* Phones: the reports and the decision come first, the appeals block follows them. */
+@media (max-width: 959px) {
+  .adm-q { display: flex; flex-direction: column; }
+  .adm-q > .adm-q-appeals { order: 10; margin-top: 24px; }
+}

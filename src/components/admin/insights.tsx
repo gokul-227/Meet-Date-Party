@@ -162,7 +162,7 @@ export function AdminAnalytics() {
   const { data, error, loading, reload } = useAdmin<Analytics>(`admin-v2/analytics?days=${days}`);
   return (
     <section>
-      <Head title="Analytics" sub="Social platform figures from this site's own records. Dating figures are in Dating safety." />
+      <Head banner title="Analytics" sub="Social platform figures from this site's own records. Dating figures are in Dating safety." />
       <Filter label="Period" value={days} options={[["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const} onChange={setDays} />
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : data && (
         <>
@@ -261,7 +261,7 @@ export function AdminConfig() {
   const { data, error, loading, reload } = useAdmin<{ keys: Setting[] }>("admin-v2/config");
   return (
     <section>
-      <Head title="Platform configuration" sub="Rules that apply to the whole site. Each change is checked, saved at once and recorded in the audit log." />
+      <Head title="Platform configuration" sub="Rules for the whole site. Every change is in the audit log." />
       {loading && !data ? <Loading /> : error ? <Failure error={error} retry={reload} /> : (
         !data?.keys.length ? <Empty>No settings available. <button className="adm-link" onClick={reload}>Refresh</button></Empty> : (
           <>
@@ -319,20 +319,32 @@ const FIELDS: Record<string, Field> = {
   "slack.reportBacklog": { label: "Slack: open reports before an alert", input: "number", unit: "reports", fallback: "25" },
 };
 function SettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
+  if (s.key === "site.maintenanceBanner")
+    return (
+      <div className="mdp-card mdp-form adm-setting">
+        <strong>Site banner</strong>
+        <p className="mdp-muted adm-sub">{typeof s.value === "string" && s.value ? `Live now: “${s.value}”` : "No banner is live."}</p>
+        <Link className="mdp-btn adm-sm" href="/admin/announcements">Change it in Announcements</Link>
+      </div>
+    );
+  return <SettingForm s={s} onSaved={onSaved} />;
+}
+function SettingForm({ s, onSaved }: { s: Setting; onSaved: () => void }) {
   const f = FIELDS[s.key] ?? { label: s.key, input: "text" as const, fallback: "" };
   const show = (v: unknown) => (v == null ? "" : f.input === "lines" ? (v as string[]).join("\n") : f.input === "euros" ? String(Number(v) / 100) : String(v));
   const [text, setText] = useState(show(s.value));
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; undo?: unknown } | null>(null);
   const [busy, setBusy] = useState(false);
   const id = "cfg-" + s.key.replace(/\W/g, "-");
-  const confirm = useConfirm();
-  async function save(value: unknown) {
-    if (!(await confirm({ title: `Change “${f.label}”?`, confirmLabel: "Save" }))) return;
+  /** Saves at once (the server checks type and limits and writes the audit row); the line after offers Undo. */
+  async function save(value: unknown, undoing = false) {
+    const before = s.value;
     setBusy(true);
     setMsg(null);
     try {
-      await api("admin-v2/config", { key: s.key, value });
-      setMsg({ ok: true, text: "Saved." });
+      await api("admin-v2/config", undoing && value === null ? { key: s.key, reset: true } : { key: s.key, value });
+      if (undoing) setText(show(value));
+      setMsg(undoing ? { ok: true, text: value === null ? "Back to the default." : "Changed back." } : { ok: true, text: "Saved for the whole site.", undo: before ?? null });
       onSaved();
     } catch (err) {
       setMsg({ ok: false, text: (err as Error).message });
@@ -348,7 +360,12 @@ function SettingEditor({ s, onSaved }: { s: Setting; onSaved: () => void }) {
   }
   const [short, list] = (s.help ?? "").split(/\s*Events:\s*/);
   const help = { short: list ? short.trim() : s.help, list: list ? list.replace(/\.$/, "") : "" };
-  const status = msg && <span role="status" className={msg.ok ? "adm-saved" : "mdp-error"}>{msg.text}</span>;
+  const status = msg && (
+    <span role="status" className={msg.ok ? "adm-saved" : "mdp-error"}>
+      {msg.text}
+      {msg.undo !== undefined && <> <button type="button" className="adm-link" onClick={() => save(msg.undo, true)}>Undo</button></>}
+    </span>
+  );
   const about = (
     <div className="mdp-muted adm-sub" id={id + "-help"}>
       {help.short} {s.updatedAt ? `Last changed ${when(s.updatedAt)}.` : "Not changed yet, so the default applies."}
