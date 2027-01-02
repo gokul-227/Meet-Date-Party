@@ -1,11 +1,12 @@
 "use client";
 // Organizer tools: /events/:slug/manage, /events/:slug/check-in, /organizers/:slug/dashboard.
-import { HeadArt } from "@/components/artwork/head-art";
+import { ToolHead } from "@/components/creator/tool-head";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Clock3, Gauge, ScanLine, Star, UserCheck, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, Clock3, Gauge, ScanLine, Star, UserCheck, Users, X, type LucideIcon } from "lucide-react";
+import "./ev-checkin.css";
 import { RemoteImg } from "@/components/remote-img";
-import { coverAlt, eventCover, wideCover } from "@/lib/media/covers";
+import { coverAlt, eventCover } from "@/lib/media/covers";
 import { ShareButton } from "@/components/share/share-button";
 import "@/app/detail-pages.css";
 import "@/app/event-journey.css";
@@ -80,32 +81,28 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
       await api(`events/${e.id}/rsvps/${id}/decline`, {});
       return "Declined.";
     });
+  // Until someone answers there is nothing to count: the tiles wait for the first guest.
+  const noGuests = !data.rsvps.length && !data.stats.checkedIn;
   const share = e.visibility === "PUBLIC" && !canceled && (
     <ShareButton className="mdp-btn mdp-primary" path={`/events/${e.slug}`} title={e.title} text={`${e.title}, ${fmtDate(e.startsAt, e.timezone)}. Are you coming?`} label="Invite friends" />
   );
   return (
     <div className="ev-page mdp-detail evj goj">
-      <header className="mdp-head ev-head evj-hero">
-        <div className="mdp-cover">
-          <RemoteImg src={wideCover(cover.src)} alt={coverAlt(cover, e.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
-        </div>
-        <nav className="evj-crumbs" aria-label="Breadcrumb">
+      <header className="mng-head mng-head">
+        <nav className="mng-head__crumbs" aria-label="Breadcrumb">
           <Link href="/events/tickets">‹ Your events</Link>
           <Link href={`/events/${e.slug}`}>View page</Link>
         </nav>
-        <div className="mdp-event-body">
-          <div className="ev-head__title">
-            <div>
-              <p className="ev-head__when">
-                <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone)}</time>
-              </p>
-              <h1>{e.title}</h1>
-              <p className="ev-badges">
-                <span className="mdp-badge">{canceled ? "Canceled" : e.status === "PENDING_REVIEW" ? "Being checked" : "Live"}</span>
-                <span className="mdp-badge">{e.visibility === "PUBLIC" ? "Everyone" : e.visibility === "UNLISTED" ? "People with the link" : "Only your guests"}</span>
-              </p>
-            </div>
-          </div>
+        <RemoteImg src={cover.src} alt={coverAlt(cover, e.title)} width={176} height={112} sizes="176px" className="mng-head__img" preload />
+        <div className="mng-head__text">
+          <p className="ev-head__when">
+            <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone)}</time>
+          </p>
+          <h1>{e.title}</h1>
+          <p className="ev-badges">
+            <span className="mdp-badge">{canceled ? "Canceled" : e.status === "PENDING_REVIEW" ? "Being checked" : "Live"}</span>
+            <span className="mdp-badge">{e.visibility === "PUBLIC" ? "Everyone" : e.visibility === "UNLISTED" ? "People with the link" : "Only your guests"}</span>
+          </p>
         </div>
       </header>
 
@@ -158,7 +155,7 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
       )}
       <Status msg={msg} />
 
-      <DashStats
+      {!noGuests && <DashStats
         items={[
           ["Going", data.stats.capacity ? `${c.GOING ?? 0} of ${data.stats.capacity}` : (c.GOING ?? 0), Users],
           ["Interested", c.INTERESTED ?? 0, Star],
@@ -166,7 +163,7 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
           ...(c.WAITLIST ? ([["Waitlist", c.WAITLIST, Clock3]] as [string, number, LucideIcon][]) : []),
           ...(data.stats.fillRate != null ? ([["Places taken", `${data.stats.fillRate}%`, Gauge]] as [string, string, LucideIcon][]) : []),
         ]}
-      />
+      />}
       <div className="evj-row" role="tablist" aria-label="Event tools">
         {TABS.map(([t, l]) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
@@ -177,11 +174,9 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
 
       {tab === "guests" &&
         (others.length === 0 ? (
-          <section className="mdp-card">
-            <Empty art="people" title="No guests yet">
-              {waiting.length ? <p>Approve the first one above.</p> : <p>Share your event to get the first ones.</p>}
-            </Empty>
-          </section>
+          <div className="mng-none">
+            <p>{waiting.length ? "No guests yet. Approve the first one above." : "No guests yet. Share the link to get the first ones."}</p>
+          </div>
         ) : (
           <section className="mdp-card" aria-label="Guests">
             <ul className="mng-guests">
@@ -334,7 +329,8 @@ type BarcodeDetectorT = { detect: (src: CanvasImageSource) => Promise<{ rawValue
 export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
   const { data, error, loading } = useApi<ManageData>(me ? `events/${encodeURIComponent(slug)}/manage` : null);
   const [code, setCode] = useState(""),
-    [arrived, setArrived] = useState(0), // checked in since this page loaded
+    [arrivedAt, setArrivedAt] = useState<Record<string, string>>({}), // rsvp id -> time, checked in since this page loaded
+    [find, setFind] = useState(""),
     [log, setLog] = useState<{ ok: boolean; text: string; at: Date }[]>([]),
     [scanning, setScanning] = useState(false),
     [canScan, setCanScan] = useState(false);
@@ -346,18 +342,21 @@ export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
   if (loading) return <Loading label="Loading" />;
   if (error || !data) return <ErrorBox error={error || "Not available."} />;
   const e = data.event;
-  const going = data.stats.counts.GOING ?? 0;
-  const checkedIn = data.stats.checkedIn + arrived;
-  const submit = async (raw: string) => {
-    if (!raw.trim()) return;
+  const guests = data.rsvps.filter((r) => r.status === "GOING");
+  const inAt = (r: (typeof guests)[number]) => arrivedAt[r.id] ?? r.checkedInAt;
+  const going = data.stats.counts.GOING ?? guests.length;
+  const checkedIn = guests.filter(inAt).length;
+  const shown = guests.filter((r) => r.user.name.toLowerCase().includes(find.trim().toLowerCase()));
+  const submit = async (entry: { code: string } | { rsvpId: string }) => {
+    if ("code" in entry && !entry.code.trim()) return;
     try {
-      const r = await api<{ attendee: Person; ticketCode: string }>(`events/${e.id}/check-in`, { code: raw });
-      setArrived((n) => n + 1);
-      setLog((l) => [{ ok: true, text: `✓ ${r.attendee.name} (${r.ticketCode})`, at: new Date() }, ...l].slice(0, 30));
+      const r = await api<{ attendee: Person; ticketCode: string; rsvpId: string; checkedInAt: string }>(`events/${e.id}/check-in`, entry);
+      setArrivedAt((m) => ({ ...m, [r.rsvpId]: r.checkedInAt }));
+      setLog((l) => [{ ok: true, text: `${r.attendee.name} is in`, at: new Date() }, ...l].slice(0, 30));
     } catch (x) {
-      setLog((l) => [{ ok: false, text: `✗ ${(x as Error).message}`, at: new Date() }, ...l].slice(0, 30));
+      setLog((l) => [{ ok: false, text: (x as Error).message, at: new Date() }, ...l].slice(0, 30));
     }
-    setCode("");
+    if ("code" in entry) setCode("");
   };
   const startScan = async () => {
     try {
@@ -377,7 +376,7 @@ export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
           const val = found[0]?.rawValue;
           if (val && val !== last) {
             last = val;
-            await submit(val);
+            await submit({ code: val });
           }
         } catch {}
         setTimeout(loop, 400);
@@ -410,7 +409,7 @@ export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
         className="ev-checkin__form"
         onSubmit={(x) => {
           x.preventDefault();
-          submit(code);
+          submit({ code });
         }}
       >
         <input name="code" autoFocus aria-label="Ticket code" placeholder="MDP-XXXX-XXXX-XXXX" value={code} onChange={(x) => setCode(x.target.value)} autoCapitalize="characters" />
@@ -434,18 +433,62 @@ export function EventCheckIn({ slug, me }: ModuleProps & { slug: string }) {
         )}
       </div>
       <video ref={video} className="ev-video" hidden={!scanning} muted playsInline aria-label="Camera preview" />
-      <ul className="ev-log" aria-live="polite">
-        {log.map((l, i) => (
-          <li key={i} className={l.ok ? "ev-ok" : "mdp-error"}>
-            {l.text} <small>{l.at.toLocaleTimeString("en-GB", { hourCycle: "h23" })}</small>
-          </li>
-        ))}
-      </ul>
+      <div aria-live="polite">
+        {log[0] && (
+          <p className={"ci-last " + (log[0].ok ? "is-ok" : "is-bad")}>
+            {log[0].ok ? <UserCheck size={28} aria-hidden="true" /> : <X size={28} aria-hidden="true" />}
+            <span>{log[0].text}</span>
+            <small>{log[0].at.toLocaleTimeString("en-GB", { hourCycle: "h23" })}</small>
+          </p>
+        )}
+      </div>
+      {log.length > 1 && (
+        <ul className="ev-log">
+          {log.slice(1).map((l, i) => (
+            <li key={i} className={l.ok ? "ev-ok" : "mdp-error"}>
+              {l.text} <small>{l.at.toLocaleTimeString("en-GB", { hourCycle: "h23" })}</small>
+            </li>
+          ))}
+        </ul>
+      )}
       {!log.length && (
         <p className="ev-checkin__hint">
           <ScanLine size={18} aria-hidden="true" /> Guests show the QR code from <b>Your events</b>. Scan it, or type the code printed under it. Each code works once.
         </p>
       )}
+      <section className="ci-guests" aria-labelledby="ci-guests-h">
+        <div className="ci-guests__head">
+          <h2 id="ci-guests-h">Guest list</h2>
+          {guests.length > 6 && (
+            <input type="search" aria-label="Find a guest by name" placeholder="Find a guest" value={find} onChange={(x) => setFind(x.target.value)} />
+          )}
+        </div>
+        {!guests.length ? (
+          <p className="mdp-muted">Nobody has said they are going yet.</p>
+        ) : (
+          <ul>
+            {shown.map((r) => {
+              const at = inAt(r);
+              return (
+                <li key={r.id} className={at ? "is-in" : undefined}>
+                  <Avatar p={r.user} size={40} />
+                  <b>{r.user.name}</b>
+                  {at ? (
+                    <small>
+                      <UserCheck size={16} aria-hidden="true" /> In at{" "}
+                      {new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
+                    </small>
+                  ) : (
+                    <button type="button" className="mdp-btn" onClick={() => submit({ rsvpId: r.id })} aria-label={`Check in ${r.user.name}`}>
+                      Check in
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
       <p>
         <Link href={`/events/${e.slug}/manage`}>Back to the manage page</Link>
       </p>
@@ -467,27 +510,31 @@ export function OrganizerDashboard({ slug, me }: ModuleProps & { slug: string })
   if (error || !data) return <ErrorBox error={error || "Not available."} retry={reload} />;
   return (
     <div className="ev-page">
-      <header className="mdp-page-head">
-        <div>
-          <p className="mdp-kicker">Organizer dashboard</p>
-          <h1>{data.organizer.name}</h1>
-        </div>
-        <nav className="ev-actions">
-          <Link className="mdp-btn" href={`/organizers/${data.organizer.slug}`}>
-            Public page
-          </Link>
-          <button className="mdp-btn" onClick={() => setEdit(edit ? null : { name: data.organizer.name, bio: data.organizer.bio, website: data.organizer.website })}>
-            Edit profile
-          </button>
-          <Link className="mdp-btn" href="/events/import">
-            Add many events
-          </Link>
+      <ToolHead
+        icon={<Gauge size={24} />}
+        title={data.organizer.name}
+        sub={`Organizer dashboard · ${data.totals.upcoming} upcoming · ${data.totals.going} going${data.totals.pending ? ` · ${data.totals.pending} to approve` : ""}`}
+        action={
           <Link className="mdp-btn mdp-primary" href="/events/new">
             New event
           </Link>
-        </nav>
-        <HeadArt name="events" priority />
-      </header>
+        }
+      />
+      <nav className="ev-actions od-actions" aria-label="Organizer">
+        <Link className="mdp-btn" href={`/organizers/${data.organizer.slug}`}>
+          Public page
+        </Link>
+        <button
+          className="mdp-btn"
+          aria-expanded={!!edit}
+          onClick={() => setEdit(edit ? null : { name: data.organizer.name, bio: data.organizer.bio, website: data.organizer.website })}
+        >
+          Edit profile
+        </button>
+        <Link className="mdp-btn" href="/events/import">
+          Add many events
+        </Link>
+      </nav>
       {edit && (
         <form
           className="mdp-card mdp-form"
@@ -519,16 +566,6 @@ export function OrganizerDashboard({ slug, me }: ModuleProps & { slug: string })
         </form>
       )}
       <Status msg={msg} />
-      <DashStats
-        items={[
-          ["Upcoming events", data.totals.upcoming, CalendarDays],
-          ["Going", data.totals.going, Users],
-          ["Interested", data.totals.interested, Star],
-          ["Waitlist", data.totals.waitlist, Clock3],
-          ["Waiting for your approval", data.totals.pending, UserCheck],
-          ["Checked in", data.totals.checkedIn, ScanLine],
-        ]}
-      />
       <section className="mdp-card">
         <h2>Events</h2>
         {data.events.length === 0 ? (
@@ -576,6 +613,17 @@ export function OrganizerDashboard({ slug, me }: ModuleProps & { slug: string })
           </ul>
         )}
       </section>
+      <h2 className="od-totals">Totals across your events</h2>
+      <DashStats
+        items={[
+          ["Upcoming events", data.totals.upcoming, CalendarDays],
+          ["Going", data.totals.going, Users],
+          ["Interested", data.totals.interested, Star],
+          ["Waitlist", data.totals.waitlist, Clock3],
+          ["Waiting for your approval", data.totals.pending, UserCheck],
+          ["Checked in", data.totals.checkedIn, ScanLine],
+        ]}
+      />
     </div>
   );
 }

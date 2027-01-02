@@ -162,6 +162,12 @@ describe("events API (database)", () => {
     const first = await ev(owner, "POST", `events/${slug}/check-in`, { code: bobRsvp!.ticketCode.toLowerCase() });
     expect(first.status).toBe(200);
     expect((await ev(owner, "POST", `events/${slug}/check-in`, { code: bobRsvp!.ticketCode })).status).toBe(409);
+    // By name from the guest list: the same rules (managers only, once, this event's guests only).
+    expect((await ev(alice, "POST", `events/${slug}/check-in`, { rsvpId: bobRsvp!.id })).status).toBe(403);
+    expect((await ev(owner, "POST", `events/${slug}/check-in`, { rsvpId: bobRsvp!.id })).status).toBe(409);
+    expect((await ev(owner, "POST", `events/${slug}/check-in`, { rsvpId: "not-a-guest" })).status).toBe(404);
+    await db.eventRsvp.update({ where: { id: bobRsvp!.id }, data: { checkedInAt: null } });
+    expect(await ev(owner, "POST", `events/${slug}/check-in`, { rsvpId: bobRsvp!.id })).toMatchObject({ status: 200, data: { rsvpId: bobRsvp!.id } });
 
     // Tickets, ics, manage view, organizer dashboard.
     const tickets = await ev(bob, "GET", "tickets");

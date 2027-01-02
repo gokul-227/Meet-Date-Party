@@ -1,10 +1,12 @@
-.saved-head { display:flex; flex-wrap:wrap; align-items:center; gap:12px; color:var(--text-2); font-size:14px }
-.saved-head h1 { margin:0 auto 0 0; font-size:34px; letter-spacing:-.04em; color:var(--text-1) }
-.saved-head nav { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(102px,1fr)); gap:6px }
-.saved-head a { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:4px; background:var(--surface); color:var(--text-1); border-radius:16px; padding:8px 0; font-weight:650 }
-.saved-head svg { color:var(--brand-text) }
-.saved-head a[aria-current] { background:linear-gradient(115deg,#5b21d9,#b60046); color:white }
-.saved-head a[aria-current] svg { color:#ffd23f }
+/* Saved: TitleBand head, one row of collection tabs (scrolls sideways on phones), cards; on phones each saved thing is one compact row. */
+.saved-tabs { display: flex; gap: 8px; margin: 0 0 16px; padding: 2px; overflow-x: auto; scrollbar-width: none; }
+.saved-tabs a { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 999px; background: var(--surface); color: var(--text-1); font-size: 16px; font-weight: 700; white-space: nowrap; }
+.saved-tabs svg { color: var(--brand-text); }
+.saved-tabs b { min-width: 24px; padding: 1px 8px; border-radius: 999px; background: var(--surface-3); font-size: 14px; text-align: center; }
+.saved-tabs a[aria-current] { background: linear-gradient(115deg, #5b21d9, #b60046); color: #fff; }
+.saved-tabs a[aria-current] svg { color: #ffd23f; }
+.saved-tabs a[aria-current] b { background: rgb(255 255 255 / .22); }
+.saved-tabs a:focus-visible { outline: 3px solid var(--brand-text); outline-offset: 2px; }
 .saved-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr)); gap:16px; padding:0; margin:0; list-style:none }
 .saved-grid li { background:var(--surface); border-radius:24px; overflow:hidden; display:flex; flex-direction:column }
 .saved-grid a { flex:1; display:grid; align-content:start; gap:8px; overflow-wrap:anywhere; color:var(--text-2) }
@@ -20,3 +22,15 @@
 .saved-stream { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; flex:2 1 540px; max-width:680px; min-width:0 }
 aside.saved-stream { flex:1 1 320px }
 .saved-more { padding:24px; background:#5b21d9; color:white; border-radius:22px; font-size:20px; font-weight:700 }
+@media (max-width: 600px) {
+  .saved-tabs { margin-inline: -4px; }
+  .saved-tabs a { flex: none; min-height: 44px; padding: 0 14px; font-size: 15px; }
+  .saved-grid { gap: 10px; }
+  .saved-grid li { border-radius: 18px; }
+  .saved-grid a { grid-template-columns: 96px 1fr; grid-template-rows: auto 1fr; column-gap: 12px; row-gap: 4px; padding: 10px 10px 0; }
+  .saved-grid a img { grid-row: 1 / span 2; width: 96px; aspect-ratio: 1; border-radius: 14px; }
+  .saved-grid strong { margin: 2px 0 0; font-size: 18px; }
+  .saved-grid a span { margin: 0; font-size: 15px; }
+  .saved-grid footer { padding: 8px 10px 10px 118px; }
+}
+.saved-tabs { position: relative; }

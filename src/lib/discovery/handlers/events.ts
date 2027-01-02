@@ -704,13 +704,20 @@ async function inviteUsers(ctx: Ctx, e: FullEvent) {
 async function checkIn(ctx: Ctx, e: FullEvent) {
   requireManager(ctx, e);
   assert(e.status === "PUBLISHED", 409, "Check-in is closed for this event.");
-  const { code } = await body(ctx.req, z.object({ code: z.string().min(1).max(200) }));
-  // Accept a bare code or a scanned payload that contains one.
-  const match = /MDP-?[A-Z2-9]{4}-?[A-Z2-9]{4}-?[A-Z2-9]{4}/i.exec(code);
-  const normalized = normalizeTicketCode(match ? match[0] : code);
-  assert(normalized, 400, "That is not a valid ticket code.");
-  const r = await db.eventRsvp.findFirst({ where: { eventId: e.id, ticketCode: normalized }, include: { user: { select: personSelect } } });
-  assert(r, 404, "No ticket with this code for this event.");
+  // A ticket code (typed or scanned), or a guest picked from the list by someone at the door who knows them.
+  const input = await body(ctx.req, z.union([z.object({ code: z.string().min(1).max(200) }), z.object({ rsvpId: z.string().min(1).max(64) })]));
+  let r;
+  if ("rsvpId" in input) {
+    r = await db.eventRsvp.findFirst({ where: { eventId: e.id, id: input.rsvpId }, include: { user: { select: personSelect } } });
+    assert(r, 404, "This guest is not on the list for this event.");
+  } else {
+    // Accept a bare code or a scanned payload that contains one.
+    const match = /MDP-?[A-Z2-9]{4}-?[A-Z2-9]{4}-?[A-Z2-9]{4}/i.exec(input.code);
+    const normalized = normalizeTicketCode(match ? match[0] : input.code);
+    assert(normalized, 400, "That is not a valid ticket code.");
+    r = await db.eventRsvp.findFirst({ where: { eventId: e.id, ticketCode: normalized }, include: { user: { select: personSelect } } });
+    assert(r, 404, "No ticket with this code for this event.");
+  }
   assert(r.status === "GOING", 409, `This ticket is not valid for entry (status: ${r.status.toLowerCase().replace("_", " ")}).`);
   const res = await db.eventRsvp.updateMany({ where: { id: r.id, checkedInAt: null, status: "GOING", event: { status: "PUBLISHED" } }, data: { checkedInAt: new Date() } });
   if (res.count === 0) {
@@ -718,7 +725,7 @@ async function checkIn(ctx: Ctx, e: FullEvent) {
     const at = again?.checkedInAt?.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: safeTimezone(e.timezone) });
     throw new HttpError(409, at ? `Already checked in: ${at}.` : "This ticket is no longer valid for entry.");
   }
-  return ok({ ok: true, attendee: r.user, ticketCode: normalized, checkedInAt: new Date() });
+  return ok({ ok: true, attendee: r.user, ticketCode: r.ticketCode, rsvpId: r.id, checkedInAt: new Date() });
 }
 
 async function manageView(ctx: Ctx, e: FullEvent) {

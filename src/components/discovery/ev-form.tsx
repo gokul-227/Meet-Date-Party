@@ -1,6 +1,7 @@
 "use client";
 // Event create/edit form (/events/new and the Edit tab on /events/:slug/manage).
 import { celebrate } from "@/lib/celebrate";
+import "./ev-new.css";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -590,6 +591,12 @@ export function EventCreate({ me }: ModuleProps) {
     );
   return (
     <CreatePage
+      compact
+      action={
+        <Link href="/events/import">
+          <CalendarPlus size={18} aria-hidden="true" /> Add many at once
+        </Link>
+      }
       title="Create an event"
       intro="Free to publish. Guests can save it, RSVP and get a QR ticket."
       art="calendar"
@@ -608,10 +615,6 @@ export function EventCreate({ me }: ModuleProps) {
           </span>
         </p>
       )}
-      <p className="ui-card ev-import-hint">
-        <CalendarPlus size={20} aria-hidden="true" />
-        <span>Many events, or your own calendar? <Link href="/events/import">Add them all at once</Link></span>
-      </p>
       {finding ? (
         <Loading label="Loading the place" />
       ) : (
