@@ -38,3 +38,7 @@
 
 /* Sections reached from jump links stop below the sticky top bar. */
 [id^="an-"], [id^="cfg-group-"] { scroll-margin-top: 88px; }
+
+/* Listing decided in the panel: its own picture and the start of its description. */
+.adm-listing-img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-card); background: var(--surface-2); }
+.adm-listing-desc { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }

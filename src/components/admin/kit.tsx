@@ -257,7 +257,8 @@ export function Search({ value, onChange, label = "Search" }: { value: string; o
   );
 }
 
-export type Action = { consequence?: string; key: string; label: string; tone?: "primary" | "danger"; extra?: Record<string, unknown>; confirm?: boolean };
+/** `quick`: an easy-to-reverse approval that acts on the click, without the reason dialog. */
+export type Action = { consequence?: string; key: string; label: string; tone?: "primary" | "danger"; extra?: Record<string, unknown>; confirm?: boolean; quick?: boolean };
 
 // Row actions: each opens a confirmation with an audit note, then POSTs to `${base}/${action}`.
 export function RowActions({ base, need, actions, onDone }: { base: string; need: Permission; actions: Action[]; onDone: () => void }) {
@@ -311,14 +312,17 @@ export function RowActions({ base, need, actions, onDone }: { base: string; need
           )}
         </Modal>
       )}
+      {!open && err && <p className="mdp-error" role="alert">{err}</p>}
       {actions.map((a) => (
         <button
           key={a.label}
           className={`mdp-btn adm-sm ${a.tone === "danger" ? "adm-danger" : a.tone === "primary" ? "mdp-primary" : ""}`}
+          disabled={busy}
           onClick={() => {
             setErr("");
             setNote("");
-            setOpen(a);
+            if (a.quick) void run(a);
+            else setOpen(a);
           }}
         >
           {a.label}
