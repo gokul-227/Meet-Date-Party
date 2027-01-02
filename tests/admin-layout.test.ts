@@ -7,7 +7,7 @@ import AdminConsole, { Directory, SECTIONS, sectionsFor } from "@/components/adm
 import { Table } from "@/components/admin/kit";
 import { StaffLogin } from "@/components/admin/staff-login";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({}) }));
 
 describe("Staff console layout", () => {
   const routes = SECTIONS.flatMap((section) => section.items.map(([slug]) => slug));
