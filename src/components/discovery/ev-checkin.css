@@ -1,0 +1,18 @@
+/* Check-in at the door: the last result large, then the guest list to check people in by name. */
+.ci-last { display: flex; align-items: center; gap: 12px; margin: 4px 0 0; padding: 16px 18px; border-radius: 16px; font-size: 20px; font-weight: 700; color: #fff; }
+.ci-last.is-ok { background: var(--success-solid, #15803d); }
+.ci-last.is-bad { background: #b91c1c; }
+:root .ci-last small { color: inherit; margin-left: auto; font-size: 14px; font-weight: 600; }
+.ci-guests { display: grid; gap: 10px; margin-top: 8px; }
+.ci-guests__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ci-guests__head h2 { margin: 0; font-size: 20px; }
+.ci-guests__head input { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-1); font: inherit; }
+.ci-guests ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ci-guests li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 10px; border-radius: 14px; background: var(--surface-3); }
+.ci-guests li b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ci-guests li small { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--success); }
+.ci-guests li.is-in { background: color-mix(in srgb, var(--success) 12%, var(--surface)); }
+/* Organizer dashboard: actions under the compact head, events first, totals after. */
+.od-actions { margin: -4px 0 16px; }
+.od-totals { margin: 24px 0 8px; font-size: 20px; }
+.ci-guests + p { margin-top: 16px; }
