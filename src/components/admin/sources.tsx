@@ -1,7 +1,9 @@
 "use client";
 // Admin data-aggregation panels (PART 6.5): /admin/sources, /admin/imports, /admin/duplicates, /admin/geo.
 // Rendered by ./console.tsx. All data comes from the admin-sources API; nothing here is invented.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+
+const noSubscribe = () => () => {};
 import { Can, Donut, Drawer, Empty, Failure, Head, Kpi, Loading, Monogram, Table, usePerms, when, words } from "./kit";
 import { api } from "@/lib/client";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -14,7 +16,7 @@ type Job = {
 type Source = {
   id: string; key: string; name: string; connector: string; entity: string; enabled: boolean; config: Record<string, unknown>;
   license: string; licenseUrl: string; attribution: string; commercialUse: string; syncIntervalMinutes: number;
-  lastSyncAt: string | null; lastStatus: string; nextSyncAt: string | null; hasApiKey: boolean; needsApiKey: boolean; records: number; lastJob: Job | null;
+  lastSyncAt: string | null; lastStatus: string; nextSyncAt: string | null; hasApiKey: boolean; needsApiKey: boolean; records: number; lastJob: Job | null; configError?: string;
 };
 type ConnectorInfo = { id: string; name: string; entity: string; description: string; defaultConfig: Record<string, unknown>; license: string; attribution: string; commercialUse: string; needsApiKey: boolean };
 type Paged<T> = { items: T[]; total: number; page: number; pages: number };
@@ -88,7 +90,6 @@ function Stats({ j }: { j: Job }) {
 
 // ───────────────────────── Sources ─────────────────────────
 function SourceEditor({ source, onSaved, canStoreKeys }: { source: Source; onSaved: () => void; canStoreKeys: boolean }) {
-  const confirm = useConfirm();
   const [config, setConfig] = useState(JSON.stringify(source.config, null, 2));
   const [license, setLicense] = useState(source.license);
   const [licenseUrl, setLicenseUrl] = useState(source.licenseUrl);
@@ -99,7 +100,6 @@ function SourceEditor({ source, onSaved, canStoreKeys }: { source: Source; onSav
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const act = async (fn: () => Promise<unknown>, done: string) => {
-    if (!(await confirm({title:`Save changes to ${source.name}?`, confirmLabel:"Save"}))) return;
     setBusy(true);
     setErr("");
     setMsg("");
@@ -121,7 +121,9 @@ function SourceEditor({ source, onSaved, canStoreKeys }: { source: Source; onSav
       setErr("Config must be valid JSON.");
       return;
     }
-    void act(() => api(`admin-sources/${source.id}/update`, { config: parsed, license, licenseUrl, attribution, commercialUse }), "Saved.");
+    // Only a changed configuration is sent (and checked), so a licence can be recorded even if the stored settings need work.
+    const changed = JSON.stringify(parsed) !== JSON.stringify(source.config);
+    void act(() => api(`admin-sources/${source.id}/update`, { ...(changed ? { config: parsed } : {}), license, licenseUrl, attribution, commercialUse }), "Settings saved.");
   };
   return (
     <div className="mdp-data-editor">
@@ -263,13 +265,18 @@ function SourcesPanel() {
     return () => clearInterval(t);
   }, [anyActive, reload]);
 
+  const [said, setSaid] = useState("");
+  /** Run, switch and interval act at once (each is easy to change back) and say what happened. */
   const mutate = async (s: Source, path: string, payload: unknown) => {
-    const action = path==="run" ? "Run import" : typeof payload==="object" && payload && "enabled" in payload ? payload.enabled ? "Enable imports" : "Disable imports" : "Change the sync interval";
-    if (!(await confirm({ title: `${action} for ${s.name}?`, confirmLabel:action }))) return;
     setBusy(s.id);
+    setSaid("");
     setRowErr((r) => ({ ...r, [s.id]: "" }));
     try {
       await api(`admin-sources/${s.id}/${path}`, payload);
+      const p = payload as { enabled?: boolean; syncIntervalMinutes?: number };
+      setSaid(path === "run" ? `Import started for ${s.name}. Its result shows in Last sync; See the run has the details.`
+        : p.enabled !== undefined ? `${s.name} is ${p.enabled ? "on: it imports on its schedule" : "off: no more scheduled imports"}.`
+        : `${s.name} now syncs ${everyWords(p.syncIntervalMinutes ?? s.syncIntervalMinutes).toLowerCase()}.`);
       await reload();
     } catch (e) {
       setRowErr((r) => ({ ...r, [s.id]: (e as Error).message }));
@@ -300,6 +307,7 @@ function SourcesPanel() {
           <Kpi accent="purple" label="Running imports" value={runningCount} tone={runningCount ? "ok" : undefined} />
         </div>
       )}
+      {said && <p className="adm-note adm-q-done" role="status">{said}</p>}
       {recordSlices.length > 0 && (
         <Donut accent="pink" title="Imported records by source" items={recordSlices} />
       )}
@@ -319,6 +327,8 @@ function SourcesPanel() {
                   const running = !!j && ACTIVE.has(j.status);
                   const iv = intervals[s.id] ?? s.syncIntervalMinutes;
                   const keyMissing = s.needsApiKey && !s.hasApiKey;
+                  // What stands between this source and a run, in the order staff fix it in Settings.
+                  const blocked = keyMissing ? "Store an API key in Settings first." : !s.license ? "Record the licence in Settings first." : s.configError ? `${s.configError} Fix it in Settings.` : "";
                   return (
                     <tr key={s.id} className={open?.id === s.id ? "mdp-data-open" : undefined}>
                       <td>
@@ -358,15 +368,13 @@ function SourcesPanel() {
                       <td>{s.records.toLocaleString("en-GB")}</td>
                       <td>
                         <div className="mdp-data-actions">
-                          {edit && <button className="mdp-btn mdp-primary" disabled={running || busy === s.id || keyMissing || !s.license} aria-describedby={keyMissing || !s.license ? `why-${s.id}` : undefined} onClick={() => void mutate(s, "run", { params: {} })}>
+                          {edit && <button className="mdp-btn mdp-primary" disabled={running || busy === s.id || !!blocked} aria-describedby={blocked ? `why-${s.id}` : undefined} onClick={() => void mutate(s, "run", { params: {} })}>
                             {running ? "Running…" : "Run now"}
                           </button>}
-                          {edit && !running && (keyMissing || !s.license) && (
-                            <small id={`why-${s.id}`} className="mdp-muted">{keyMissing ? "Store an API key in Settings first." : "Record the licence in Settings first."}</small>
-                          )}
+                          {edit && !running && blocked && <small id={`why-${s.id}`} className="mdp-muted">{blocked}</small>}
                           {edit && <button className="mdp-btn" aria-expanded={open?.id === s.id && open.tab === "settings"} onClick={() => setOpen(open?.id === s.id && open.tab === "settings" ? null : { id: s.id, tab: "settings" })}>Settings</button>}
                           <button className="mdp-btn" aria-expanded={open?.id === s.id && open.tab === "records"} onClick={() => setOpen(open?.id === s.id && open.tab === "records" ? null : { id: s.id, tab: "records" })}>Records</button>
-                          {j && <a className="mdp-btn" href={`/admin/imports?job=${j.id}`}>Last job</a>}
+                          {j && <a className="mdp-btn" href={`/admin/imports?job=${j.id}`}>See the run</a>}
                         </div>
                       </td>
                     </tr>
@@ -379,7 +387,7 @@ function SourcesPanel() {
             if (!s) return null;
             return (
               <Drawer title={`${s.name} · ${open.tab === "settings" ? "Settings" : "Imported records"}`} onClose={()=>setOpen(null)}>
-                {open.tab === "settings" ? <SourceEditor key={s.id + s.license + s.hasApiKey} source={s} canStoreKeys={data.canStoreKeys} onSaved={() => void reload()} /> : <RecordBrowser source={s} />}
+                {open.tab === "settings" ? <SourceEditor key={s.id + s.license + s.hasApiKey} source={s} canStoreKeys={data.canStoreKeys} onSaved={() => { setRowErr((r) => ({ ...r, [s.id]: "" })); void reload(); }} /> : <RecordBrowser source={s} />}
               </Drawer>
             );
           })()}
@@ -407,7 +415,7 @@ function JobDetail({ id, onClose }: { id: string; onClose: () => void }) {
         <>
           <p><span className={statusClass(data.status)}>{data.status}</span> {data.source?.name} · started {fmt(data.startedAt)} · finished {fmt(data.finishedAt)} {data.triggeredBy ? `· by @${data.triggeredBy.username}` : "· scheduled run"}</p>
           {data.params && Object.keys(data.params).length > 0 && <p className="mdp-muted">Parameters: <code>{JSON.stringify(data.params)}</code></p>}
-          <Stats j={data} />
+          {data.fetched > 0 || !data.error ? <Stats j={data} /> : <p className="mdp-muted">Nothing was fetched.</p>}
           {data.error && <p className="mdp-error" role="alert">{data.error}</p>}
           <h3>Failures ({data.failed.toLocaleString("en-GB")})</h3>
           {data.errors.length === 0 ? (
@@ -423,8 +431,12 @@ function JobDetail({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 function ImportsPanel() {
-  const initialJob = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("job") : null;
-  const [jobId, setJobId] = useState<string | null>(initialJob);
+  // ?job=<id> (from "See the run") opens that run. Read after mount, so the server and first client render match.
+  const linkedJob = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get("job"), () => null);
+  const [closedJob, setClosedJob] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const jobId = picked ?? (linkedJob !== closedJob ? linkedJob : null);
+  const setJobId = (id: string | null) => { if (!id) setClosedJob(linkedJob); setPicked(id); };
   const [status, setStatus] = useState("");
   const [sourceId, setSourceId] = useState("");
   const [page, setPage] = useState(1);
@@ -486,6 +498,13 @@ const SIDE_FIELDS: Record<string, [string, string][]> = {
   EVENT: [["name", "Title"], ["category", "Category"], ["city", "City"], ["startsAt", "Starts"], ["venueName", "Venue"], ["address", "Address"], ["ticketUrl", "Tickets"], ["sourceKey", "Source"], ["status", "Status"]],
 };
 
+/** {"saves":2,"rsvps":0} -> "2 saves"; nothing linked -> "Nothing linked". */
+function linked(side: Side | null) {
+  if (!side) return "—";
+  const parts = Object.entries(side._count ?? {}).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${words(k).toLowerCase()}`);
+  return parts.length ? parts.join(", ") : "Nothing linked";
+}
+
 function DuplicatesPanel() {
   const edit = usePerms().can("data.manage");
   const askConfirm = useConfirm();
@@ -495,14 +514,15 @@ function DuplicatesPanel() {
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
+  const [done, setDone] = useState("");
   const { data, error, loading, reload } = useLoad<Paged<Candidate>>(`admin-sources/duplicates?status=${status}&page=${page}${entityType ? `&entityType=${entityType}` : ""}`);
   const resolve = async (c: Candidate, action: "merge" | "dismiss") => {
     if (action === "merge" && !(await askConfirm({ title: "Merge these records?", message: "The left record stays. Saves, outings, RSVPs, invitations, posts and reviews move to it, and the right record is hidden.", confirmLabel: "Merge" }))) return;
-    if (action==="dismiss" && !(await askConfirm({title:"Mark these as separate records?",confirmLabel:"Not a duplicate"}))) return;
     setBusy(c.id);
     setErr("");
     try {
       await api(`admin-sources/duplicates/${c.id}/${action}`, {});
+      setDone(action === "merge" ? `Merged: “${c.duplicate?.name}” is hidden and what was linked to it moved to “${c.primary?.name}”.` : `Kept apart: “${c.primary?.name}” and “${c.duplicate?.name}” will not be suggested again.`);
       setCandidate(null);
       await reload();
     } catch (e) {
@@ -527,6 +547,7 @@ function DuplicatesPanel() {
           {[["", "All"], ["VENUE", "Venues"], ["EVENT", "Events"]].map(([k, l]) => <button key={k} className={`mdp-chip${entityType === k ? " mdp-on" : ""}`} aria-pressed={entityType === k} onClick={() => { setEntityType(k); setPage(1); }}>{l}</button>)}
         </div>
       </div>
+      {done && <p className="adm-note adm-q-done" role="status">{done}</p>}
       <Table caption="Possible duplicates" serverPage search details={false} head={["Type","Keep","Duplicate","Score","Reason","Found", "Actions"]}>
         {loading || error || !data?.items.length ? <tr><td colSpan={7} className="adm-empty-cell">
           {loading ? <Loading /> : error ? <Failure error={error} retry={reload}/> : (
@@ -554,14 +575,14 @@ function DuplicatesPanel() {
                   return <tr key={k} className={a !== b ? "mdp-data-diff" : undefined}><th scope="row">{label}</th><td>{a}</td><td>{b}</td></tr>;
                 })}
                 <tr><th scope="row">Links</th><td>{c.primary ? <a href={c.primary.href}>Open</a> : "deleted"}</td><td>{c.duplicate ? <a href={c.duplicate.href}>Open</a> : "deleted"}</td></tr>
-                <tr><th scope="row">References</th><td>{c.primary ? JSON.stringify(c.primary._count) : "—"}</td><td>{c.duplicate ? JSON.stringify(c.duplicate._count) : "—"}</td></tr>
+                <tr><th scope="row">Linked to it</th><td>{linked(c.primary)}</td><td>{linked(c.duplicate)}</td></tr>
               </tbody>
             </table>
           </div>
           {c.status === "OPEN" && edit && (
             <div className="mdp-data-actions">
               <button className="mdp-btn mdp-primary" disabled={busy === c.id || !c.primary || !c.duplicate} onClick={() => void resolve(c, "merge")}>Merge into primary</button>
-              <button className="mdp-btn" disabled={busy === c.id} onClick={() => void resolve(c, "dismiss")}>Not a duplicate</button>
+              <button className="mdp-btn" disabled={busy === c.id} onClick={() => void resolve(c, "dismiss")}>Not a duplicate, keep both</button>
             </div>
           )}
         </Drawer>}
@@ -639,10 +660,10 @@ function GeoPanel() {
 export function AdminSources({ route }: { route: string }) {
   const section = route.includes("imports") ? "imports" : route.includes("duplicates") ? "duplicates" : route.includes("geo") ? "geo" : "sources";
   const titles: Record<string, [string, string]> = {
-    sources: ["Data sources", "Connectors, licences, API keys, schedules and manual imports."],
-    imports: ["Import runs", "What each import fetched, added and updated, and which records failed. Choose Details to see the errors."],
-    duplicates: ["Possible duplicates", "Venues or events that look like the same place or event from two sources. Nothing is merged until you choose Merge."],
-    geo: ["Countries and cities", "Countries, regions and cities, and how much imported data each city has."],
+    sources: ["Data sources", "Where imported events and places come from."],
+    imports: ["Import runs and failures", "What each import brought in, and what failed."],
+    duplicates: ["Possible duplicates", "Places or events that may be the same. Nothing merges until you choose."],
+    geo: ["Countries and cities", "Places on file and imported data per city."],
   };
   return (
     <section className="mdp-data" aria-label={titles[section][0]}>
