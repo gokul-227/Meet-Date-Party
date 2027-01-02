@@ -11,8 +11,8 @@ const TAG = "ogtest" + Math.random().toString(36).slice(2, 8);
 const soon = new Date(Date.now() + 2 * 86_400_000);
 let host = "", city = "", outing = "", hiddenOuting = "";
 beforeAll(async () => {
-  await db.country.upsert({ where: { code: "XO" }, create: { code: "XO", name: "Ogland" }, update: {} });
-  city = (await db.city.create({ data: { slug: `${TAG}-city`, name: "Ogtown", asciiName: "Ogtown", countryCode: "XO", lat: 0, lng: 0, timezone: "Europe/Berlin" } })).id;
+  await db.country.upsert({ where: { code: "XG" }, create: { code: "XG", name: "Ogland" }, update: {} });
+  city = (await db.city.create({ data: { slug: `${TAG}-city`, name: "Ogtown", asciiName: "Ogtown", countryCode: "XG", lat: 0, lng: 0, timezone: "Europe/Berlin" } })).id;
   host = (await db.user.create({ data: { email: `${TAG}@example.test`, username: TAG, name: "Hostname Secret", ageConfirmedAt: new Date() } })).id;
   const ev = (slug: string, o = {}) => db.event.create({ data: { slug: `${TAG}-${slug}`, title: `Title ${slug}`, category: "concert", startsAt: soon, timezone: "Europe/Berlin", cityId: city, ...o } });
   await ev("open");
@@ -33,7 +33,7 @@ afterAll(async () => {
   await db.event.deleteMany({ where: { cityId: city } });
   await db.user.deleteMany({ where: { id: host } });
   await db.city.deleteMany({ where: { id: city } });
-  await db.country.deleteMany({ where: { code: "XO" } });
+  await db.country.deleteMany({ where: { code: "XG" } });
 });
 
 describe("share card contents", () => {

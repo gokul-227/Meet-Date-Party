@@ -1,0 +1,15 @@
+/* Add your events: a three-step path, then a result that lists and links every new event. */
+.ev-import { display: grid; gap: 16px; }
+.imp-path { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; scroll-margin-top: calc(var(--topbar-h, 64px) + 12px); }
+.imp-path li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--surface); color: var(--text-2); font-weight: 600; box-shadow: var(--shadow-card); }
+.imp-path li span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-3); color: var(--text-1); font-size: 14px; }
+.imp-path li.is-now { color: var(--text-1); }
+.imp-path li.is-now span { background: linear-gradient(135deg, #bc0043, #7a1fa2); color: #fff; }
+.imp-path li.is-done span { background: #047857; color: #fff; }
+.imp-done h2 { display: flex; align-items: center; gap: 10px; color: var(--success); }
+.imp-list { display: grid; gap: 8px; margin: 12px 0 16px; padding: 0; list-style: none; }
+.imp-list li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--surface-3); }
+.imp-list a { font-weight: 700; font-size: 17px; }
+.imp-list span { color: var(--text-1); font-size: 14px; }
+.imp-wait { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+@media (max-width: 760px) { .ev-import > .imp-path { padding-inline: 12px; } }

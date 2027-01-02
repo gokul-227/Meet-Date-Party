@@ -82,17 +82,15 @@ for (const width of [1440, 390]) {
 
     test("creates a feature flag, turns it on and deletes it", async () => {
       await page.goto(`${admin}/admin/flags`);
-      // The form opens from "New flag"; a click before the page is interactive does nothing, so retry until it shows.
+      // A press before the page is interactive does nothing, so press until the form opens.
       await expect(async () => {
         await content.getByRole("button", { name: "New flag" }).first().click();
-        await expect(content.getByRole("form", { name: "New flag" })).toBeVisible({ timeout: 2_000 });
+        await expect(content.getByLabel(/^Key/)).toBeVisible({ timeout: 2_000 });
       }).toPass({ timeout: 30_000 });
-      const form = content.getByRole("form", { name: "New flag" });
-      await form.getByLabel(/^Key/).fill(`${P}-flag`);
-      await form.getByLabel(/^Description/).fill("Made up for a test");
-      // A new flag starts off, so adding it needs no confirmation.
-      await form.getByRole("button", { name: "Add flag" }).click();
-      await expect(content.getByText(`Flag ${P}-flag added.`)).toBeVisible();
+      await content.getByLabel(/^Key/).fill(`${P}-flag`);
+      await content.getByLabel(/^Description/).fill("Made up for a test");
+      await content.getByRole("button", { name: "Add flag" }).click();
+      await expect(content.getByRole("status").filter({ hasText: `${P}-flag added` })).toBeVisible();
       const row = content.getByRole("row").filter({ hasText: `${P}-flag` });
       await row.getByRole("button", { name: "Turn on" }).click();
       await dialog().getByRole("button", { name: "Turn on" }).click();

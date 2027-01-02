@@ -4,6 +4,7 @@
 // element; a 401 from any POST (lib/client.ts) opens the same modal as a safety net. The pending action is kept
 // in sessionStorage and repeated once the visitor is back on the same page signed in (lib/auth-gate/intent.ts).
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { trackMemberScreen } from "@/lib/analytics/client";
 import { usePathname, useRouter } from "next/navigation";
 import { AUTH_REQUIRED_EVENT, api, type AuthRequiredDetail } from "@/lib/client";
 import {
@@ -73,6 +74,9 @@ export function AuthGateProvider({ signedIn: known, pending = false, children }:
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [toast, setToast] = useState("");
   const pathname = usePathname();
+  useEffect(() => {
+    if (ready && pathname) trackMemberScreen(pathname, signedIn);
+  }, [ready, signedIn, pathname]);
   const router = useRouter();
 
   const open = useCallback((r: GateRequest) => {

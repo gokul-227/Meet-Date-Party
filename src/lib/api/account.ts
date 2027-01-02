@@ -177,7 +177,7 @@ export async function accountRoutes({ req, route }: ApiCall, user: Awaited<Retur
     const file = form.get("file");
     assert(file instanceof File, 400, "Choose a file.");
     const purpose = String(form.get("purpose") ?? "post");
-    if (purpose === "cover") await requireCreator();
+    // A cover may be uploaded while a member sets up their creator page; it stays private to them until the page uses it.
     await rateLimit("upload:" + user.id, 100, 3600, "You have uploaded a lot of files. Try again in an hour.");
     const media = await storeMedia(user, file, purpose);
     return NextResponse.json(

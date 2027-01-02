@@ -1,5 +1,6 @@
 // /things-to-do: hub listing every city with an indexable "things to do" page and its top topics.
 import { HeadArt } from "@/components/artwork/head-art";
+import "@/app/guides-index.css";
 import Link from "./guide-link";
 import type { Metadata } from "next";
 import { CalendarDays, MapPin } from "lucide-react";
@@ -64,7 +65,7 @@ export default async function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(ld) }}
       />
-      <header className="ttd-head ttd-banner">
+      <header className="ttd-head ttd-banner gi-head">
         <div className="ttd-banner__copy">
         <h1>Things to do this week</h1>
         <p className="ttd-intro">
@@ -73,23 +74,9 @@ export default async function Page() {
             ? ` Each guide has at least ${MIN_ITEMS} events in the next 7 days.`
             : null}
         </p>
-        <Link className="ttd-primary" href="/cities">
-          Find a city
-        </Link>
         </div>
         <HeadArt name="city" priority />
       </header>
-      <nav className="ttd-moods" aria-label="Browse events by type">
-        {MOODS.map(([href, topic, label]) => (
-          <Link key={href} href={href}>
-            <span className="ttd-moods__bg">
-              <TopicArt topic={topic} />
-            </span>
-            <strong>{label}</strong>
-          </Link>
-        ))}
-      </nav>
-      <JoinCard />
       {!counts || !archives ? (
         <Card pad role="alert">
           Some city guides could not load.{" "}
@@ -138,6 +125,18 @@ export default async function Page() {
           </li>
         ))}
       </ul>
+      <p className="gi-more"><Link href="/cities">All cities</Link></p>
+      <nav className="ttd-moods" aria-label="Browse events by type">
+        {MOODS.map(([href, topic, label]) => (
+          <Link key={href} href={href}>
+            <span className="ttd-moods__bg">
+              <TopicArt topic={topic} />
+            </span>
+            <strong>{label}</strong>
+          </Link>
+        ))}
+      </nav>
+      <JoinCard />
       {archives?.length ? (
         <section className="ttd-directory" aria-labelledby="ttd-all-h">
           <h2 id="ttd-all-h">All events, city by city</h2>

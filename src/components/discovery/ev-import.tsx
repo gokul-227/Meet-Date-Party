@@ -1,10 +1,11 @@
 "use client";
 // /events/import: an organiser lists many events without staff. Connect a calendar link (stays up to date) or bring a
 // file or a copied table, check every event, publish.
-import { HeadArt } from "@/components/artwork/head-art";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarPlus, FileUp, RefreshCw, Trash2 } from "lucide-react";
+import { CalendarPlus, CheckCircle2, Clock, FileUp, RefreshCw, Trash2 } from "lucide-react";
+import { ToolHead } from "@/components/creator/tool-head";
+import "./ev-import.css";
 import { api } from "@/lib/client";
 import { EVENT_CATEGORIES } from "@/lib/discovery/taxonomy";
 import type { ModuleProps } from "./router";
@@ -16,6 +17,7 @@ type Row = { title: string; startsAt: string; endsAt: string | null; venueName: 
 type Preview = { kind: "calendar" | "table"; total: number; left: number; timezone: string; rows: Row[] };
 type Feed = { id: string; name: string; url: string; enabled: boolean; pausedByOwner: boolean; lastSyncAt: string | null; lastStatus: string; events: number; city: { slug: string; name: string } | null; job: { status: string; error: string; failed: number } | null };
 type Msg = { ok?: string; err?: string };
+type Added = { created: number; skipped: number; pending: number; events: { slug: string; title: string; startsAt: string; venueName: string; live: boolean }[] };
 
 const EXAMPLE = "title,start,end,place,address,category,price,ticket link,description\nSalsa night,2027-02-12 21:00,2027-02-13 02:00,Club Example,Main Street 1,party,10,https://example.com/tickets,Beginners welcome";
 
@@ -48,7 +50,13 @@ export function EventImport({ me }: ModuleProps) {
     [rights, setRights] = useState(false);
   const [found, setFound] = useState<Preview | null>(null),
     [busy, setBusy] = useState(false),
-    [msg, setMsg] = useState<Msg>({});
+    [msg, setMsg] = useState<Msg>({}),
+    [added, setAdded] = useState<Added | null>(null);
+  const top = useRef<HTMLOListElement>(null);
+  const step = added ? 3 : found ? 2 : 1;
+  useEffect(() => {
+    if (step > 1) top.current?.scrollIntoView({ block: "start", behavior: "smooth" }); // each step starts at its top
+  }, [step]);
   const reading = feeds.data?.items.some((f) => ["QUEUED", "RUNNING"].includes(f.job?.status ?? ""));
   const { reload } = feeds;
   useEffect(() => {
@@ -83,13 +91,18 @@ export function EventImport({ me }: ModuleProps) {
 
   return (
     <div className="ev-page ev-import">
-      <header className="mdp-page-head">
-        <div>
-          <h1>Add your events</h1>
-          <p>Free for clubs, organisers, venues and city guides. You check everything before it goes live.</p>
-        </div>
-        <HeadArt name="events" priority />
-      </header>
+      <ToolHead
+        icon={<CalendarPlus size={22} />}
+        title="Add your events"
+        sub="Free for clubs, organisers, venues and city guides. You check everything before it goes live."
+      />
+      <ol className="imp-path" ref={top} aria-label="Steps">
+        {["Bring your events", "Check them", "Live"].map((label, i) => (
+          <li key={label} className={i + 1 < step ? "is-done" : i + 1 === step ? "is-now" : undefined} aria-current={i + 1 === step ? "step" : undefined}>
+            <span aria-hidden="true">{i + 1 < step ? "✓" : i + 1}</span> {label}
+          </li>
+        ))}
+      </ol>
 
       {!!feeds.data?.items.length && (
         <section className="mdp-card" aria-labelledby="feeds-h">
@@ -102,7 +115,31 @@ export function EventImport({ me }: ModuleProps) {
         </section>
       )}
 
-      {!found ? (
+      {added ? (
+        <section className="mdp-card imp-done" aria-labelledby="done-h">
+          <h2 id="done-h">
+            <CheckCircle2 size={24} aria-hidden="true" />
+            {added.created === 1 ? "1 event added" : `${added.created} events added`}
+          </h2>
+          <p className="mdp-muted">
+            {added.pending ? `${added.pending} wait for a check by our team; the others are live now.` : "They are live now."}
+            {added.skipped ? ` ${added.skipped} were already listed.` : ""}
+          </p>
+          <ul className="imp-list">
+            {added.events.map((e) => (
+              <li key={e.slug}>
+                <Link href={`/events/${e.slug}`}>{e.title}</Link>
+                <span>{whenText(e.startsAt)}{e.venueName && ` · ${e.venueName}`}</span>
+                {!e.live && <small className="imp-wait"><Clock size={14} aria-hidden="true" /> Waiting for a check</small>}
+              </li>
+            ))}
+          </ul>
+          <div className="ev-actions">
+            <button type="button" className="mdp-btn mdp-primary" onClick={() => { setAdded(null); setMsg({}); }}>Add more events</button>
+            <Link className="mdp-btn" href="/events/tickets">Your events</Link>
+          </div>
+        </section>
+      ) : !found ? (
         <section className="mdp-card mdp-form" aria-labelledby="add-h">
           <h2 id="add-h">Where are your events now?</h2>
           <div className="ev-ways">
@@ -129,7 +166,7 @@ export function EventImport({ me }: ModuleProps) {
             </label>
           </div>
           {way === "link" ? (
-            <form onSubmit={(e) => { e.preventDefault(); void check({ url }); }}>
+            <form key="link" onSubmit={(e) => { e.preventDefault(); void check({ url }); }}>
               <label>
                 Calendar link
                 <input name="url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/calendar.ics" inputMode="url" autoComplete="off" />
@@ -138,7 +175,7 @@ export function EventImport({ me }: ModuleProps) {
               <button className="mdp-btn mdp-primary" disabled={busy || !city}>{busy ? "Reading your calendar…" : "Show my events"}</button>
             </form>
           ) : (
-            <form onSubmit={(e) => { e.preventDefault(); void check({ text }); }}>
+            <form key="file" onSubmit={(e) => { e.preventDefault(); void check({ text }); }}>
               <label>
                 Choose a file (.csv or .ics)
                 <input
@@ -217,18 +254,22 @@ export function EventImport({ me }: ModuleProps) {
             ) : (
               <button className="mdp-btn mdp-primary" disabled={busy || !rights || !good.length} onClick={() => run(async () => {
                 const rows = good.map(({ problem: _, ...r }) => r);
-                const r = await api<{ created: number; skipped: number; pending: number }>("event-import/events", { city: city!.slug, isAdult, rights: true, rows, ...owner });
+                const r = await api<Added>("event-import/events", { city: city!.slug, isAdult, rights: true, rows, ...owner });
                 const left = found.rows.filter((x) => x.problem);
-                if (left.length) setFound({ ...found, total: left.length, rows: left });
-                else reset();
-                setMsg({ ok: `${r.created} ${r.created === 1 ? "event" : "events"} added${r.skipped ? `, ${r.skipped} were already listed` : ""}.${r.pending ? ` ${r.pending} wait for a check by our team.` : " They are live now."}${left.length ? " Fix the rows below to add them too." : ""}` });
+                if (left.length) {
+                  setFound({ ...found, total: left.length, rows: left });
+                  setMsg({ ok: `${r.created} ${r.created === 1 ? "event" : "events"} added. Fix the rows below to add them too.` });
+                } else {
+                  reset();
+                  setAdded(r);
+                }
               })}>{busy ? "Publishing…" : `Publish ${good.length} ${good.length === 1 ? "event" : "events"}`}</button>
             )}
             <button type="button" className="mdp-btn" onClick={() => { setFound(null); setMsg({}); }}>Back</button>
           </div>
         </section>
       )}
-      {!found && msg.ok && <p><Link href="/organizers">See your organiser pages</Link></p>}
+      {!found && !added && msg.ok && <p><Link href="/organizers">See your organiser pages</Link></p>}
     </div>
   );
 }

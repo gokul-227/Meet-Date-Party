@@ -64,7 +64,7 @@ describe("RSS and Atom", () => {
     expect(posts.length).toBe(3);
     expect(posts[0]).toMatchObject({
       title: expect.stringContaining("Detroit said goodbye to 3 electronic music pioneers"),
-      author: "Example Author",
+      author: expect.stringMatching(/^Example Author, .+/),
       language: "en",
     });
     expect(posts[0]!.url).toMatch(/^https:\/\/theconversation\.com\/detroit-said-goodbye/);
@@ -186,15 +186,18 @@ describe("helpers", () => {
   });
 });
 
-describe("switched-off seeds and the block list", () => {
-  it("starts Mastodon and Global Voices on, Lemmy and The Conversation off with a note for staff", async () => {
-    const on = (k: string) => WEB_FEED_SEEDS.find((s) => s.key.startsWith(k))!.enabled ?? true;
-    expect(on("mastodon:")).toBe(true);
-    expect(on("rss:globalvoices")).toBe(true);
-    for (const s of WEB_FEED_SEEDS.filter((s) => s.kind === "LEMMY" || s.key.includes("theconversation"))) {
-      expect(s.enabled).toBe(false);
-      expect(s.offNote).toMatch(/owner decides/);
-    }
+describe("seeds and the block list", () => {
+  it("starts every checked feed switched on", () => {
+    expect(WEB_FEED_SEEDS.filter((s) => s.enabled === false)).toEqual([]);
+  });
+  it("credits every author of The Conversation with their institution, other feeds by name only", async () => {
+    const { parseFeed } = await import("@/lib/web-posts/parse");
+    const entry = (host: string) => `<feed><entry><id>1</id><published>2027-01-01T10:00:00Z</published>
+      <link rel="alternate" type="text/html" href="https://${host}/a-1"/><title>T</title><summary>S</summary>
+      <author><name>Ana One, Lecturer in Music, University of X</name></author>
+      <author><name>Ben Two, Professor, Y College</name></author></entry></feed>`;
+    expect(parseFeed(entry("theconversation.com"))[0]!.author).toBe("Ana One, Lecturer in Music, University of X; Ben Two, Professor, Y College");
+    expect(parseFeed(entry("example.org"))[0]!.author).toBe("Ana One");
   });
   it("stores blocks in one form", async () => {
     const { normaliseBlock } = await import("@/lib/admin/web-posts");

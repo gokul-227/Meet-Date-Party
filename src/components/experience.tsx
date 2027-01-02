@@ -15,6 +15,7 @@ import { MediaAttachment } from "./media-attachment";
 import { api as request } from "@/lib/client";
 import { oauthErrorMessage } from "@/lib/auth-messages";
 import { PostComposer } from "./posting/post-composer";
+import { YourPosts } from "./posting/your-posts";
 import { useRouter } from "next/navigation";
 import { CreatorsPage } from "./pages/creators-page";
 import { NotificationsPage } from "./pages/notifications-page";
@@ -74,6 +75,12 @@ import type {
   Conversation,
   ActResult,
 } from "@/lib/types";
+/** The quick starters under "What's on your mind", the same on Home, Feed and Your posts. */
+const POST_STARTERS = [
+  { label: "Photo/video", icon: <ImageIcon size={24} />, color: "var(--success)", href: "/creator/posts/new" },
+  { label: "Event", icon: <CalendarDays size={24} />, color: "var(--warning)", href: "/events/new" },
+  { label: "Go together", icon: <Handshake size={24} />, color: "var(--brand-text)", href: "/go-together/new" },
+];
 export type ProfileData = { creator: Creator; posts: Page<Post> };
 type RouteData = {
   feed?: Page<Post>;
@@ -102,6 +109,7 @@ const ACT_NOTICES: Record<string, string> = {
   "subscriptions/cancel": "Renewal is off. You keep access until the period ends.",
   "subscriptions/renew": "Renewal is on again.",
   "subscriptions/refund": "Your refund was recorded.",
+  "creator/profile": "", // The creator setup shows its own result with the next steps.
 };
 
 export default function Experience({
@@ -341,10 +349,10 @@ export default function Experience({
     <Card>
       <EmptyState
         art={route === "/bookmarks" ? "saved" : "post"}
-        title={route === "/creator/posts" ? "No posts yet" : route === "/bookmarks" ? "No saved posts yet" : "No posts in your feed yet"}
-        action={route === "/creator/posts" ? { label: "Create post", href: "/creator/posts/new" } : route === "/bookmarks" ? { label: "Browse feed", href: "/feed" } : { label: "Join a community", href: "/communities" }}
+        title={route === "/bookmarks" ? "No saved posts yet" : "No posts in your feed yet"}
+        action={route === "/bookmarks" ? { label: "Browse feed", href: "/feed" } : { label: "Join a community", href: "/communities" }}
       >
-        {route === "/creator/posts" ? "Your posts will appear here." : route === "/bookmarks"
+        {route === "/bookmarks"
           ? "Tap the bookmark beside a post to save it here."
           : "Join a community in your city to see posts here. Meanwhile, check what's happening near you above."}
       </EmptyState>
@@ -701,24 +709,7 @@ export default function Experience({
         <>
           <h1 className="sr-only">{route === "/home" ? "Home" : "Feed"}</h1>
           {route === "/home" && <HomeHero onPick={setLead} />}
-          <PostPrompt
-            id="composer"
-            user={me}
-            prompt={
-              `What's on your mind, ${me.name.split(" ")[0]}?`
-            }
-            href="/creator/posts/new"
-            actions={[
-              {
-                label: "Photo/video",
-                icon: <ImageIcon size={24} />,
-                color: "var(--success)",
-                href: "/creator/posts/new",
-              },
-              { label: "Event", icon: <CalendarDays size={24} />, color: "var(--warning)", href: "/events/new" },
-              { label: "Go together", icon: <Handshake size={24} />, color: "var(--brand-text)", href: "/go-together/new" },
-            ]}
-          />
+          <PostPrompt id="composer" user={me} prompt={`What's on your mind, ${me.name.split(" ")[0]}?`} href="/creator/posts/new" actions={POST_STARTERS} />
           {/* Home order as agreed: what matters now, composer, first steps, the stories row, then what is on. */}
           {route === "/home" && <FirstSteps />}
           {route === "/home" && <HomeStories />}
@@ -736,8 +727,8 @@ export default function Experience({
           )}
         </>
       )}
-      {["/home", "/feed", "/creator/posts"].includes(route) && busy && !postsPage && <PostSkeleton count={2} />}
-      {["/home", "/feed", "/creator/posts"].includes(route) && !busy && postsPage && postsPage.items.length === 0 && emptyFeed}
+      {["/home", "/feed"].includes(route) && busy && !postsPage && <PostSkeleton count={2} />}
+      {["/home", "/feed"].includes(route) && !busy && postsPage && postsPage.items.length === 0 && emptyFeed}
       {route === "/creator/posts/new" && me && <PostComposer me={me} creator={isCreator} />}
       {creator ? (
         <ProfilePage creator={creator} me={me} route={route} busy={busy} act={act}>
@@ -750,6 +741,14 @@ export default function Experience({
           )}
           {feed}
         </ProfilePage>
+      ) : route === "/creator/posts" ? (
+        me && (
+          <YourPosts page={postsPage} creator={isCreator} username={me.role === "CREATOR" ? me.username : undefined}>
+            <PostPrompt id="composer" user={me} prompt={`What's on your mind, ${me.name.split(" ")[0]}?`} href="/creator/posts/new" actions={POST_STARTERS} />
+            {busy && !postsPage && <PostSkeleton count={2} />}
+            {feed}
+          </YourPosts>
+        )
       ) : route === "/bookmarks" ? (
         <div className="mdp-fill">
           <SavedHeader active="posts" counts={{ posts: postsPage?.items.length ?? 0 }} />
@@ -784,7 +783,7 @@ export default function Experience({
         </Modal>
       )}
       {route === "/settings" && me && <SettingsPage me={me} act={act} setError={setError} />}
-      {route === "/creator/settings" && <StudioSettings dashboard={dashboard} act={act} />}
+      {route === "/creator/settings" && <StudioSettings me={me} dashboard={dashboard} act={act} />}
       {(route === "/creator" || route.startsWith("/creator/")) && dashboard && (
         <StudioDashboard route={route} dashboard={dashboard} />
       )}

@@ -322,7 +322,17 @@ export async function LandingPage({ params }: { params: LandingParams }) {
             {city.name}, {city.country.name} · {r.dates}
           </p>
           <h1>{r.heading}</h1>
-          <p className="ttd-intro">{intro(r, secs, counts?.topics)}</p>
+          {secs.length > 1 && (
+            <nav aria-label="Jump to dates" className="ttd-dates">
+              {secs.map(({ id, title, events }) => (
+                <a key={id} href={`#ttd-${id}`}>{title} · {events.length}</a>
+              ))}
+            </nav>
+          )}
+          <details className="ttd-summary">
+            <summary>Local highlights</summary>
+            <p className="ttd-intro">{intro(r, secs, counts?.topics)}</p>
+          </details>
           {local && !when ? <p><Link href={localHref(local, city.slug, topic)} hrefLang={local} lang={local}>{TEXT[local].language}</Link></p> : null}
           <Link className="ttd-primary" href={archiveHref(city.slug, t?.slug)}>All upcoming {t?.noun ?? "events"}</Link>
         </header>
@@ -352,7 +362,6 @@ export async function LandingPage({ params }: { params: LandingParams }) {
           </Link>
         ))}
       </nav>
-      <JoinCard />
 
       {secs.length === 0 ? (
         <Card pad className="ttd-empty">
@@ -395,6 +404,7 @@ export async function LandingPage({ params }: { params: LandingParams }) {
         ))
       )}
 
+      <JoinCard />
       <div className="ttd-links">
         <Card pad>
           <CardTitle action={{ label: `All of ${city.name}`, href: `/cities/${city.slug}` }}>More in {city.name}</CardTitle>

@@ -62,13 +62,18 @@ describe("many events at once", () => {
   });
   it("publishes the rows once, under a new organiser page", async () => {
     const body = { city, rights: true, newOrganizer: { name: `${P} Guide` }, rows: [row("one"), row("two", { price: "free" })] };
-    expect(await call(users.bulk, "POST", "events", body)).toMatchObject({ status: 201, data: { created: 2, skipped: 0, pending: 0 } });
-    expect(await call(users.bulk, "POST", "events", { ...body, newOrganizer: null })).toMatchObject({ status: 201, data: { created: 0, skipped: 2 } });
+    const first = await call(users.bulk, "POST", "events", body);
+    expect(first).toMatchObject({ status: 201, data: { created: 2, skipped: 0, pending: 0 } });
+    expect(await call(users.bulk, "POST", "events", { ...body, newOrganizer: null })).toMatchObject({ status: 201, data: { created: 0, skipped: 2, events: [] } });
     const made = await db.event.findMany({ where: { createdById: users.bulk.id }, include: { organizer: true }, orderBy: { title: "asc" } });
+    // The answer names the new events, so the organiser can open each one.
+    const answered = (first.data as { events: { slug: string; live: boolean }[] }).events;
+    expect(answered.map((e) => e.live)).toEqual([true, true]);
+    expect(answered.map((e) => e.slug).sort()).toEqual(made.map((e) => e.slug).sort());
     expect(made.map((e) => [e.priceMinCents, e.isFree, e.organizer?.name, e.timezone])).toEqual([[1000, false, `${P} Guide`, "Europe/Athens"], [null, true, `${P} Guide`, "Europe/Athens"]]);
   });
   it("holds adult events for review and refuses someone else's organiser page", async () => {
-    expect(await call(users.bulk, "POST", "events", { city, rights: true, isAdult: true, rows: [row("late")] })).toMatchObject({ data: { created: 1, pending: 1 } });
+    expect(await call(users.bulk, "POST", "events", { city, rights: true, isAdult: true, rows: [row("late")] })).toMatchObject({ data: { created: 1, pending: 1, events: [{ live: false }] } });
     const org = await db.organizer.findFirstOrThrow({ where: { ownerId: users.bulk.id } });
     expect((await call(users.other, "POST", "events", { city, rights: true, organizerId: org.id, rows: [row("fake")] })).status).toBe(403);
   });
