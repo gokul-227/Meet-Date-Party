@@ -125,9 +125,9 @@ export function CitySelector() {
           <div className="mdp-city-pop">
             <input data-autofocus aria-label="Search cities" placeholder="Search any city worldwide" value={query} onChange={(e) => setQuery(e.target.value)} />
             {error && <p role="alert">{error}</p>}
-            <ul role="listbox" aria-label="Cities">
+            <ul role={results.length ? "listbox" : undefined} aria-label="Cities">
               {results.map((c) => (
-                <li key={c.slug}>
+                <li key={c.slug} role="presentation">
                   <button
                     role="option"
                     aria-selected={city?.slug === c.slug}

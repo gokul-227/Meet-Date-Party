@@ -90,6 +90,7 @@ export function MatchDialog({
   const { me } = useApp();
   const nav = useNavigate();
   const { shared, idea } = useDateIdea(me, person);
+  const [sendId] = useState(() => crypto.randomUUID()); // one id per match: a second try never sends twice
   const [busy, setBusy] = useState(false),
     [err, setErr] = useState("");
   const chat = "/messages/" + match.conversationId;
@@ -99,7 +100,7 @@ export function MatchDialog({
     setBusy(true);
     setErr("");
     try {
-      await post(`/conversations/${match.conversationId}/messages`, { body: inviteText(idea), clientId: crypto.randomUUID() });
+      await post(`/conversations/${match.conversationId}/messages`, { body: inviteText(idea), clientId: sendId });
       nav(chat);
     } catch (e: any) {
       setErr(e.message || "The invitation did not go out. Try again.");
@@ -229,8 +230,7 @@ function DeckEmpty({
       title="You've seen everyone nearby for now"
       text={
         <>
-          Few people fit your filters yet ({f.who.toLowerCase()}, {f.age}, {f.distance.toLowerCase()}). New people join every
-          week{idea ? <>. Meanwhile, meet people in person: <strong>{idea.title}</strong>, {ideaWhen(idea.startsAt)}</> : null}.
+          Few people fit your filters yet ({f.who.toLowerCase()}, {f.age}, {f.distance.toLowerCase()}){idea ? <>. Meanwhile, meet people in person: <strong>{idea.title}</strong>, {ideaWhen(idea.startsAt)}</> : null}.
         </>
       }
     >

@@ -1,5 +1,5 @@
 /* Empty, loading and error states, one look in the whole app. The card itself is the picture: a strong gradient in
-   the place's party colour (dark pink, red, violet, gold), the place's own large scene whose parts float gently, two
+   the place's party colour (dark pink, red, violet, orange into pink), the place's own large scene whose parts float gently, two
    soft ghost cards of what will be here, one sentence and one white 52 px button. Every gradient stop keeps white
    text at 4.5:1 or more (tests/states-contrast.test.ts). Selectors are strong on purpose: they replace the older
    per-screen empty looks (one night photo everywhere) without editing those files. */
@@ -17,9 +17,9 @@
   box-shadow: 0 24px 60px -34px var(--st-g2);
   animation: st-in .4s cubic-bezier(.2, .8, .2, 1) both;
 }
-:root:root:root:root :is(.ui-state, .ui-state-loading)[data-tone="pink"] { --st-g1: #5c0a33; --st-g2: #9b0f4e; --st-g3: #b3125c; --st-ink: #9b0f4e; }
+:root:root:root:root :is(.ui-state, .ui-state-loading)[data-tone="pink"] { --st-g1: #8a0f46; --st-g2: #c4124f; --st-g3: #d3156a; --st-ink: #b3125c; }
 :root:root:root:root :is(.ui-state, .ui-state-loading)[data-tone="red"] { --st-g1: #5f0b12; --st-g2: #a3121f; --st-g3: #c0262d; --st-ink: #a3121f; }
-:root:root:root:root :is(.ui-state, .ui-state-loading)[data-tone="gold"] { --st-g1: #5a2a06; --st-g2: #8a4b08; --st-g3: #a15c07; --st-ink: #8a4b08; }
+:root:root:root:root :is(.ui-state, .ui-state-loading)[data-tone="gold"] { --st-g1: #b4400a; --st-g2: #c93a12; --st-g3: #c2185b; --st-ink: #b4320c; }
 :root:root:root .ui-empty.ui-state-error { --st-g1: #5f0b12; --st-g2: #a3121f; --st-g3: #9a3412; --st-ink: #a3121f; }
 :root[data-scheme="dark"]:root:root :is(.ui-empty.ui-state, .ui-state-loading, .ui-empty.ui-state-error) {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12), 0 24px 60px -34px #000;

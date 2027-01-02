@@ -182,6 +182,11 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
     return { onPointerEnter: go, onTouchStart: go, onFocus: go };
   };
   const pathname = usePathname();
+  // Signing in or up from any page brings the visitor back to it.
+  const safeReturn =
+    pathname && pathname.startsWith("/") && !pathname.startsWith("//") && !/^\/(login|register|complete-profile|verify-email)(\/|$)/.test(pathname) && pathname !== "/"
+      ? `?next=${encodeURIComponent(pathname)}`
+      : "";
   const route = activeRoute || pathname || "/";
   const [drawer, setDrawer] = useState(false),
     [account, setAccount] = useState(false),
@@ -432,20 +437,14 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
                 </div>
               )}
             </div>
-          ) : authPending ? null : (() => {
-            const safeReturn =
-              pathname && pathname.startsWith("/") && !pathname.startsWith("//") && !/^\/(login|register|complete-profile|verify-email)(\/|$)/.test(pathname) && pathname !== "/"
-                ? `?next=${encodeURIComponent(pathname)}`
-                : "";
-            return (
+          ) : authPending ? null : (
               <>
                 <Link href={`/login${safeReturn}`}>Log in</Link>
                 <Link className="ui-btn ui-btn--primary mdp-signin" rel="nofollow" href={`/register${safeReturn}`}>
                   Join free
                 </Link>
               </>
-            );
-          })()}
+          )}
         </div>
       </header>
       {drawer && <div className="mdp-scrim" onClick={() => setDrawer(false)} aria-hidden="true" />}
@@ -457,7 +456,7 @@ export function SocialShell({ user, activeRoute, children, rightRail, layout, on
               <span className="mdp-shortcut__label">{user.name}</span>
             </Link>
           ) : authPending ? null : (
-            <Link className="mdp-shortcut" rel="nofollow" href="/register">
+            <Link className="mdp-shortcut" rel="nofollow" href={`/register${safeReturn}`}>
               <span className="mdp-ico" aria-hidden="true">
                 <Users size={20} />
               </span>

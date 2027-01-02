@@ -71,10 +71,16 @@
 /* Narrow phones: the plan button keeps its name for screen readers and shows only the icon. */
 @media (max-width: 420px) {
   .dt-chat__plan.ui-btn {
-    width: 40px;
-    min-width: 40px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
     padding: 0;
     justify-content: center;
     font-size: 0;
+  }
+  .dt-chat__plan.ui-btn svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
   }
 }
