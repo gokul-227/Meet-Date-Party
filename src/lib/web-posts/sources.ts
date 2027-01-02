@@ -19,7 +19,7 @@ export type WebFeedSeed = {
   requireTopic?: boolean;
   intervalMinutes?: number;
   maxItems?: number;
-  /** false: added switched off, with `offNote` shown to staff, until the owner decides (OWNER-DECISIONS). */
+  /** false: added switched off, with `offNote` shown to staff, until the owner decides. */
   enabled?: boolean;
   offNote?: string;
 };
@@ -45,6 +45,13 @@ const MASTODON_TAGS: [tag: string, topics: string[]][] = [
   ["salsa", ["theatre"]],
   ["streetfood", ["food-drink"]],
   ["foodie", ["food-drink"]],
+  ["party", ["nightlife"]],
+  ["rave", ["nightlife"]],
+  ["housemusic", ["nightlife"]],
+  ["karaoke", ["nightlife"]],
+  ["liveband", ["concerts"]],
+  ["openmic", ["theatre"]],
+  ["standupcomedy", ["theatre"]],
 ];
 
 const mastodon = (tag: string, topics: string[]): WebFeedSeed => ({
@@ -65,8 +72,8 @@ const mastodon = (tag: string, topics: string[]): WebFeedSeed => ({
 
 // lemmy.world: the public post list needs no account. Its terms (https://legal.lemmy.world/tos/, read 2027-01-01)
 // allow "any provided method to interact with Lemmy.World, as long as it is in good faith"; the bot rules are about
-// accounts that post, which we never do. They state no licence for members' posts, so these feeds start switched
-// off until the owner decides.
+// accounts that post, which we never do. They state no licence for members' posts; the owner decided on 2027-01-02 to
+// show title, short excerpt and link. Removed, NSFW and bot posts are dropped (parse.ts).
 const LEMMY: [community: string, name: string, topics: string[]][] = [
   ["concertsph", "Lemmy · Concerts Philippines", ["concerts"]],
   ["rennes_concerts", "Lemmy · Concerts à Rennes", ["concerts"]],
@@ -89,15 +96,14 @@ const lemmy = ([community, name, topics]: (typeof LEMMY)[number]): WebFeedSeed =
   requireTopic: topics.length === 0,
   intervalMinutes: 360,
   maxItems: 30,
-  enabled: false,
-  offNote: "Off until the owner decides: Lemmy's terms state no licence for members' posts.",
 });
 
 // The Conversation: articles under CC BY-ND 4.0; "it's OK to put our articles on pages with ads"; extracts ("the
 // first few lines ... then 'Read the full article on The Conversation'") are allowed with a link. But authors must be
-// credited with their institutions, "you can't systematically republish all of our articles" and republishers use
-// their page view counter (https://theconversation.com/republishing-guidelines, read 2027-01-01). Images are not
-// covered. Added switched off until the owner decides; only articles that name one of our topics would be kept.
+// credited with their institutions (parse.ts keeps them), "you can't systematically republish all of our articles" and
+// republishers use their page view counter (https://theconversation.com/republishing-guidelines, read 2027-01-01). We
+// never republish: title, extract and link only, and only for articles that name one of our topics. Images are not
+// covered. Switched on by the owner's decision of 2027-01-02.
 const CONVERSATION: [edition: string, label: string][] = [
   ["africa", "Africa"],
   ["au", "Australia"],
@@ -119,8 +125,6 @@ const conversation = ([edition, label]: (typeof CONVERSATION)[number]): WebFeedS
   requireTopic: true,
   intervalMinutes: 360,
   maxItems: 25,
-  enabled: false,
-  offNote: "Off until the owner decides: the guidelines ask for the author's institution and their page counter.",
 });
 
 export const WEB_FEED_SEEDS: WebFeedSeed[] = [

@@ -192,6 +192,14 @@ export function authorName(raw: string): string {
   return inBrackets ? plain(inBrackets, AUTHOR_MAX) : "";
 }
 
+/** Sites whose rules ask for every author with their institution, e.g. "Name, Lecturer in History, University of X". */
+const FULL_CREDIT = /^https:\/\/theconversation\.com\//;
+const CREDIT_MAX = 300;
+function fullCredit(block: string): string {
+  const names = [...block.matchAll(/<author>[\s\S]*?<name>([\s\S]*?)<\/name>/gi)].map((m) => plain(unCdata(m[1]!), CREDIT_MAX));
+  return plain(names.filter((n) => n && !n.includes("@")).join("; "), CREDIT_MAX);
+}
+
 function tag(block: string, names: string[]): string {
   for (const n of names) {
     const esc = n.replace(":", "\\:");
@@ -222,7 +230,7 @@ export function parseFeed(xml: string): ParsedPost[] {
       url,
       title: plain(tag(b, ["title"]), TITLE_MAX),
       excerpt: plain(tag(b, ["description", "summary"]) || tag(b, ["content:encoded", "content"]), EXCERPT_MAX),
-      author: authorName(/<name>([\s\S]*?)<\/name>/i.exec(author)?.[1] ?? author),
+      author: FULL_CREDIT.test(url) ? fullCredit(b) : authorName(/<name>([\s\S]*?)<\/name>/i.exec(author)?.[1] ?? author),
       authorUrl: "",
       language: lang.toLowerCase(),
       publishedAt,
