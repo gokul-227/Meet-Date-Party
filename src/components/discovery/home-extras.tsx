@@ -7,6 +7,7 @@ import { communityCover } from "@/lib/media/covers";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { PersonLink } from "@/components/people/person-link";
 import { api } from "@/lib/client";
 import { memberText } from "@/lib/official";
 import { useCity } from "./shell-widgets";
@@ -59,10 +60,21 @@ export function HomeExtras({ stories = true, communities = true }: { stories?: b
               <ul className="hm-people" aria-label="People looking for company">
                 {gt.data!.people.slice(0, 10).map((p) => (
                   <li key={p.user.id}>
-                    <Link href={`/${p.user.username}`} title={p.reasons.join(", ") || undefined}>
+                    <PersonLink
+                      user={p.user}
+                      title={p.reasons.join(", ") || undefined}
+                      onBlocked={gt.reload}
+                      details={
+                        <>
+                          {p.headline && <p>{p.headline}</p>}
+                          {p.reasons.length > 0 && <p className="mdp-muted">{p.reasons.join(" · ")}</p>}
+                          {p.outingId && <Link href={`/outings/${p.outingId}`}>See their plan</Link>}
+                        </>
+                      }
+                    >
                       <Avatar user={p.user} large />
                       {p.user.name.split(" ")[0]}
-                    </Link>
+                    </PersonLink>
                   </li>
                 ))}
               </ul>

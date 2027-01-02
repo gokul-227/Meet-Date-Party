@@ -41,3 +41,9 @@
   .ppl > section > .goj-plans { padding-inline: 12px; }
   .ppl-start { grid-template-columns: 1fr; margin-inline: 12px; }
 }
+.ppl-person { display: inherit; flex-direction: inherit; align-items: inherit; gap: inherit; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.ppl-person:is(:hover, :focus-visible) strong { text-decoration: underline; }
+.ppl-card { display: grid; justify-items: start; gap: 8px; }
+.ppl-card p { margin: 0; }
+.ppl-card__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ppl-card__actions .mdp-btn { min-height: 48px; }
