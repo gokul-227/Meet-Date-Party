@@ -82,14 +82,15 @@ for (const width of [1440, 390]) {
 
     test("creates a feature flag, turns it on and deletes it", async () => {
       await page.goto(`${admin}/admin/flags`);
-      // Text typed before the page is interactive is reset, so fill and press until the dialog opens.
+      // A press before the page is interactive does nothing, so press until the form opens.
       await expect(async () => {
-        await content.getByLabel(/^Key/).fill(`${P}-flag`);
-        await content.getByLabel(/^Description/).fill("Made up for a test");
-        await content.getByRole("button", { name: "Add flag" }).click();
-        await expect(dialog()).toBeVisible({ timeout: 2_000 });
+        await content.getByRole("button", { name: "New flag" }).first().click();
+        await expect(content.getByLabel(/^Key/)).toBeVisible({ timeout: 2_000 });
       }).toPass({ timeout: 30_000 });
-      await dialog().getByRole("button", { name: "Create" }).click();
+      await content.getByLabel(/^Key/).fill(`${P}-flag`);
+      await content.getByLabel(/^Description/).fill("Made up for a test");
+      await content.getByRole("button", { name: "Add flag" }).click();
+      await expect(content.getByRole("status").filter({ hasText: `${P}-flag added` })).toBeVisible();
       const row = content.getByRole("row").filter({ hasText: `${P}-flag` });
       await row.getByRole("button", { name: "Turn on" }).click();
       await dialog().getByRole("button", { name: "Turn on" }).click();
