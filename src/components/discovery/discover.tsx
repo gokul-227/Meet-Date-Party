@@ -575,9 +575,10 @@ function WebView({ me }: { me: ModuleProps["me"] }) {
   const params = useSearchParams();
   const city = params.get("city");
   const topic = params.get("topic");
+  const selected = useCity();
   return (
     <div className="dsc">
-      <WebPostsBlock full headingLevel={1} signedIn={!!me} city={city} topic={topic} limit={20} />
+      <WebPostsBlock full headingLevel={1} signedIn={!!me} city={city} topic={topic} limit={20} myCity={selected ? { slug: selected.slug, name: selected.name } : null} />
     </div>
   );
 }
