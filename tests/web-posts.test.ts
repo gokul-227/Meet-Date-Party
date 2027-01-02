@@ -171,6 +171,17 @@ describe("seed feeds", () => {
     }
     expect(new Set(WEB_FEED_SEEDS.map((s) => s.key)).size).toBe(WEB_FEED_SEEDS.length);
   });
+  it("reads mastodon.online hashtags with its own terms page, credit and topics", () => {
+    const online = WEB_FEED_SEEDS.filter((s) => s.key.startsWith("mastodon:mastodon.online:"));
+    expect(online.length).toBeGreaterThan(0);
+    for (const s of online) {
+      expect(s.url).toMatch(/^https:\/\/mastodon\.online\/api\/v1\/timelines\/tag\//);
+      expect(s.termsUrl).toBe("https://mastodon.online/terms");
+      expect(s.name).toContain("mastodon.online");
+      expect(s.topics?.length).toBeGreaterThan(0);
+      expect(s.requireTopic).toBe(true);
+    }
+  });
 });
 
 describe("helpers", () => {
