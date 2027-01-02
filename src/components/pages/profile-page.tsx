@@ -252,7 +252,7 @@ export function ProfilePage({
                 Edit profile
               </Button>
               <Button variant="primary" href="/creator/posts/new">
-                Create post
+                Write a post
               </Button>
             </div>
           )}
