@@ -38,6 +38,9 @@
 .goj-next .mdp-actions { margin: 0; gap: 10px; }
 .mdp-detail .goj-next .mdp-btn { min-height: 52px; padding-inline: 22px; border-radius: 17px; font-size: 16px; color: #fff; background: rgb(20 2 12 / .36); }
 .mdp-detail .goj-next .mdp-btn.mdp-primary { color: #a30044; background: #fff; }
+/* Hover keeps the card's own colours (the generic event-page hover is a light grey that white text fails on). */
+.mdp-detail .goj-next .mdp-btn:hover:not(:disabled) { color: #fff; background: rgb(20 2 12 / .5); }
+.mdp-detail .goj-next .mdp-btn.mdp-primary:hover:not(:disabled) { color: #a30044; background: #ffe6f0; }
 .goj-ask { display: flex; gap: 10px; }
 .goj-ask input { flex: 1; min-width: 0; min-height: 54px; padding: 0 18px; border: 0; border-radius: 17px; font: inherit; font-size: 16px; color: var(--text-1); background: var(--surface-2); }
 .goj-next .goj-ask { margin-bottom: 12px; }
