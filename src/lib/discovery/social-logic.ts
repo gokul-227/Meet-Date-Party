@@ -68,6 +68,10 @@ export type OutingStatus = "OPEN" | "FULL" | "CLOSED" | "CANCELED";
 export type MemberStatus = "REQUESTED" | "INVITED" | "ACCEPTED" | "DECLINED" | "LEFT" | "REMOVED";
 export type MemberAction = "request" | "invite" | "accept" | "decline" | "leave" | "remove";
 
+/** An outing counts as over six hours after it starts (a night out runs on). */
+export const OUTING_OVER_AFTER_MS = 6 * 60 * 60 * 1000;
+export const outingOver = (startsAt: Date | string, now = Date.now()) => new Date(startsAt).getTime() + OUTING_OVER_AFTER_MS < now;
+
 /** Group size counts the host plus ACCEPTED members. */
 export function outingStatusFor(current: OutingStatus, acceptedIncludingHost: number, maxSize: number): OutingStatus {
   if (current === "CANCELED" || current === "CLOSED") return current;
@@ -78,10 +82,11 @@ export function outingStatusFor(current: OutingStatus, acceptedIncludingHost: nu
 export function memberTransition(
   from: MemberStatus | null,
   action: MemberAction,
-  ctx: { outingStatus: OutingStatus; actorIsHost: boolean; actorIsMember: boolean },
+  ctx: { outingStatus: OutingStatus; actorIsHost: boolean; actorIsMember: boolean; over?: boolean },
 ): MemberStatus {
   const live = ctx.outingStatus === "OPEN" || ctx.outingStatus === "FULL";
   if (!live) throw new Error("This outing is no longer active.");
+  if (ctx.over && action !== "leave" && action !== "remove") throw new Error("This outing has already happened.");
   switch (action) {
     case "request":
       if (!ctx.actorIsMember) throw new Error("Not allowed.");

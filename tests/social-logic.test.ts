@@ -4,6 +4,7 @@ import {
   rankByCompatibility,
   filterPeople,
   memberTransition,
+  outingOver,
   outingStatusFor,
   storyActive,
   storyExpiry,
@@ -69,6 +70,16 @@ describe("outing state machine", () => {
     expect(memberTransition("DECLINED", "invite", host)).toBe("INVITED"); // the host may change their mind
     expect(memberTransition("INVITED", "decline", open)).toBe("LEFT");
     expect(memberTransition("LEFT", "request", open)).toBe("REQUESTED");
+  });
+  it("after an outing has happened nobody new can join, but people can still leave", () => {
+    const over = { ...open, over: true };
+    expect(() => memberTransition(null, "request", over)).toThrow(/already happened/);
+    expect(() => memberTransition(null, "invite", { ...host, over: true })).toThrow(/already happened/);
+    expect(() => memberTransition("INVITED", "accept", over)).toThrow(/already happened/);
+    expect(memberTransition("ACCEPTED", "leave", over)).toBe("LEFT");
+    const start = new Date("2027-01-02T20:00:00Z");
+    expect(outingOver(start, start.getTime() + 5 * 3600_000)).toBe(false);
+    expect(outingOver(start, start.getTime() + 7 * 3600_000)).toBe(true);
   });
   it("rejects illegal transitions", () => {
     expect(() => memberTransition("REQUESTED", "accept", open)).toThrow(); // a requester cannot accept themselves

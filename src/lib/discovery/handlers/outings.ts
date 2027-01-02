@@ -14,6 +14,7 @@ import {
   compatibility,
   filterPeople,
   memberTransition,
+  outingOver,
   outingStatusFor,
   type MemberAction,
   type MemberStatus,
@@ -164,6 +165,7 @@ async function act(initial: OutingFull, actor: User, subjectId: string, action: 
         outingStatus: o.status as OutingStatus,
         actorIsHost: isHost,
         actorIsMember: actor.id === subjectId,
+        over: outingOver(o.startsAt),
       });
     } catch (e) {
       throw new HttpError(409, (e as Error).message);

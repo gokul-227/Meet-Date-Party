@@ -210,3 +210,10 @@
 .goj:has(> .evj-head) > section { display: grid; gap: 14px; min-width: 0; }
 .goj:has(> .evj-head) > section > :is(h2, .soc-between) { margin-block: 12px 0; }
 :root:root .goj .grp.grp, :root:root .goj .pro.pro { border-radius: 28px; }
+.outing-steps { display: flex; padding: 4px; gap: 4px; list-style: none; background: var(--surface-2); border-radius: 18px; margin: 0; }
+.outing-steps li { flex: 1; text-align: center; padding: 12px 0; font-size: 14px; font-weight: 700; border-radius: 14px; }
+.outing-steps [aria-current] { background: #5b21d9; color: white; }
+.goj-next .mdp-actions + .goj-ask, .goj-next .goj-asks + .goj-ask { margin-top: 16px; }
+.outing-steps [data-done] { color: var(--brand-text); }
+.outing-steps .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) { .outing-steps [aria-current] { transition: background-color .2s ease; } }
