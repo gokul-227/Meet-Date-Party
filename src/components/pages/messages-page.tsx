@@ -118,8 +118,8 @@ const FILTERS: { id: "all" | InboxKind; label: string }[] = [
   { id: "dating", label: "Dating" },
 ];
 const EMPTY: Record<"all" | InboxKind, { title: string; text: string; href: string; label: string }> = {
-  all: { title: "No conversations yet", text: "Message someone from their page, join a community or match in dating, and your chats show up here.", href: "/people", label: "Meet people" },
-  direct: { title: "No direct messages yet", text: "Message a creator or a friend from their page.", href: "/explore", label: "Find creators" },
+  all: { title: "No conversations yet", text: "Message someone from Networking, join a community or an outing, or match in dating, and your chats show up here.", href: "/people", label: "Meet people" },
+  direct: { title: "No direct messages yet", text: "Tap Message on someone in Networking, in your groups or on a creator's page.", href: "/networking", label: "Find people" },
   group: { title: "No group chats yet", text: "Join a community or an outing, or say you're going to an event, and its chat shows up here.", href: "/communities", label: "Find a community" },
   dating: { title: "No dating chats yet", text: "When you and someone like each other in dating, your chat shows up here.", href: "/dating/discover", label: "Open dating" },
 };
@@ -404,7 +404,7 @@ export function MessagesPage({
       <section className="msg-thread" aria-label={active ? "Conversation with " + active.other.name : "Conversation"}>
         {!id ? (
           <EmptyState art="chat" title="Your messages">
-            Pick a chat to read it, or message someone from their profile.
+            Pick a chat to read it, or tap Message on someone in Networking or your groups.
           </EmptyState>
         ) : (
           <>
