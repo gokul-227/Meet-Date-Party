@@ -60,6 +60,7 @@ export function permissionsOf(u: Parameters<typeof staffTier>[0]): Permission[] 
 const CONSOLE_GET: Record<string, Permission> = {
   dashboard: "dashboard.read", users: "users.read", staff: "users.read", queue: "reports.read", me: "dashboard.read",
   creators: "content.read", blocks: "content.read", posts: "content.read", comments: "content.read", outings: "content.read", events: "content.read", communities: "content.read",
+  "web-feeds": "content.read", "web-posts": "content.read", "web-blocks": "content.read",
   support: "support.manage", jobs: "data.manage", serpapi: "data.manage", billing: "billing.read",
   flags: "platform.read", announcements: "platform.read", incidents: "platform.read", integrations: "platform.read", usage: "platform.read", seo: "platform.read",
   audit: "audit.read", security: "audit.read",
@@ -72,6 +73,8 @@ const CONSOLE_POST: Record<string, Permission> = {
   "posts:remove": "content.moderate", "posts:restore": "content.moderate", "comments:delete": "content.moderate", "outings:cancel": "content.moderate",
   "events:delete": "listings.manage", "communities:feature": "listings.manage", "communities:unfeature": "listings.manage",
   "communities:official": "listings.manage", "communities:hide": "content.moderate", "communities:unhide": "content.moderate",
+  "web-feeds:enable": "data.manage", "web-feeds:disable": "data.manage", "web-feeds:refresh": "data.manage",
+  "web-posts:hide": "content.moderate", "web-posts:show": "content.moderate", "web-blocks:add": "content.moderate", "web-blocks:remove": "content.moderate",
   "jobs:run": "data.manage", "billing:refund": "billing.manage", "support:update": "support.manage", "support:reveal": "users.pii",
   "flags:set": "platform.manage", "flags:delete": "platform.manage", "announcements:create": "platform.manage", "announcements:end": "platform.manage",
   "incidents:open": "platform.manage", "incidents:update": "platform.manage",

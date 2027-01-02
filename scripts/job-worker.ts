@@ -1,7 +1,7 @@
 // mdp-worker (VM deploy): pops refresh run ids from Redis (queued by POST /api/jobs/run) and runs them here, so
 // the web container only serves requests. executeRun covers cleanup, imports, IndexNow and the scheduled digests.
 // It also ticks maybeSendDigest hourly, fills the AI cover library once a day (AI_COVERS_DAILY_BUDGET, default 80,
-// inside the Workers AI free allowance) and backfills Commons images for venues/cities in small throttled batches. SIGTERM stops after the current run. JSON logs.
+// inside the Workers AI free allowance) and backfills Commons images for venues/cities in small throttled batches, and reads "From around the web" feeds. SIGTERM stops after the current run. JSON logs.
 import { checkPhotos } from "./photo/worker";
 import { db } from "@/lib/db";
 import { executeRun } from "@/lib/jobs/refresh";
@@ -11,6 +11,7 @@ import { maybeSendDigest } from "@/lib/slack-digest";
 import { fillAiCovers } from "@/lib/media/ai-cover-gen";
 import { backfillCommons } from "@/lib/media/commons";
 import { purgeDueAccounts } from "@/lib/account/deletion";
+import { runWebPosts } from "@/lib/web-posts/import";
 import { captureJobFailure, flushSentry, initWorkerSentry, runMonitored } from "@/lib/sentry-node";
 
 initWorkerSentry("job-worker");
@@ -31,6 +32,7 @@ async function main() {
   let lastCovers = 0;
   let lastCommons = 0;
   let lastPurge = 0;
+  let lastWebPosts = 0;
   while (!stopping) {
     try {
       await checkPhotos().catch(() => jsonLog("error", "Photo checks paused", {}));
@@ -79,6 +81,15 @@ async function main() {
         await backfillCommons({ limit: 400, log: (m) => jsonLog("info", m, {}) }).catch((e) => {
           jsonLog("error", "commons backfill failed", { error: (e as Error).message });
           captureJobFailure("commons-backfill", e);
+        });
+      }
+      // "From around the web" (docs/ops/WEB_POSTS.md): every 15 minutes, at most FEEDS_PER_RUN due feeds, one at a
+      // time under a lock, only while no refresh is queued. WEB_POSTS=off stops it.
+      if (!runId && Date.now() - lastWebPosts > 15 * 60_000) {
+        lastWebPosts = Date.now();
+        await runWebPosts({ log: (m, data) => jsonLog("info", m, data ?? {}) }).catch((e) => {
+          jsonLog("error", "web posts failed", { error: (e as Error).message });
+          captureJobFailure("web-posts", e);
         });
       }
     } catch (e) {

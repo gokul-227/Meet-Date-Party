@@ -19,6 +19,7 @@ import { eventTime } from "./ev-common";
 import { ErrorBox, label, useApi } from "./soc-ui";
 import { RemoteImg } from "@/components/remote-img";
 import { CityPrompt } from "./city-prompt";
+import { WebPostsBlock } from "@/components/web-posts/web-posts";
 import { cityCoverPath, coverAlt, eventCover, wideCover, type ImageCredit } from "@/lib/media/covers";
 import { CoverCredit } from "@/components/cover-credit";
 import type { EmptyArtName } from "@/components/artwork/empty-art";
@@ -274,6 +275,8 @@ function HubView({ me, city, embedded = false }: { me: ModuleProps["me"]; city: 
           )}
           <ErrorBox error={recs.error} onRetry={recs.reload} />
           {me && !!recs.data?.items.length && <Rail id="dsc-recs" title="Picked for you" items={recs.data.items} />}
+          {/* Outside posts: on a city page those that name the city, on the main hub the newest of all. */}
+          <WebPostsBlock signedIn={!!me} city={embedded ? city?.slug : null} cityName={embedded ? city?.name : undefined} limit={4} />
           <section className="hm-row" aria-labelledby="dsc-places">
             <div className="hm-row__head">
               <h2 id="dsc-places">Places</h2>
@@ -567,6 +570,18 @@ function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
   );
 }
 
+/** /discover/web: every outside post, with topic chips. Not indexed (lib/seo.ts). */
+function WebView({ me }: { me: ModuleProps["me"] }) {
+  const params = useSearchParams();
+  const city = params.get("city");
+  const topic = params.get("topic");
+  return (
+    <div className="dsc">
+      <WebPostsBlock full headingLevel={1} signedIn={!!me} city={city} topic={topic} limit={20} />
+    </div>
+  );
+}
+
 function CitiesIndex() {
   const list = useApi<CityChoice[]>("cities?limit=48");
   return (
@@ -601,5 +616,6 @@ export function DiscoverModule({ segments, me }: ModuleProps) {
   const [head, a] = segments;
   if (head === "cities") return a ? <CityView key={a} me={me} slug={a} /> : <CitiesIndex />;
   if (head === "discover" && a === "search") return <SearchView me={me} />;
+  if (head === "discover" && a === "web") return <WebView me={me} />;
   return <HubView me={me} city={selected ? { slug: selected.slug, name: selected.name } : null} />;
 }

@@ -66,6 +66,9 @@ const loadSource = cache(async (key: string | null) =>
           license: true,
           licenseUrl: true,
           attribution: true,
+          // Whether the listing may be copied into search results (lib/reuse.ts).
+          commercialUse: true,
+          ownerId: true,
         },
       })
     : null,
@@ -637,6 +640,12 @@ export async function discoveryMetadata(
   if (path === "/discover/search")
     return {
       ...pageMeta("Search events, places and people", "Search public events, venues, communities, organizers, artists and cities on Meet-Date-Party.", path, undefined, "website", "/og/page/discover"),
+      ...NOINDEX_FOLLOW,
+    };
+  // Posts from other sites ("From around the web"): never indexed here, the originals are the pages to find.
+  if (path === "/discover/web")
+    return {
+      ...pageMeta("From around the web", "Public posts about concerts, parties, festivals, food and going out from other sites, each with its source and a link to the original.", path, undefined, "website", "/og/page/discover"),
       ...NOINDEX_FOLLOW,
     };
   // Videos play for members only, so there is nothing here for a search engine to show.

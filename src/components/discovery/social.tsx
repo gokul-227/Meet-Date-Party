@@ -1,19 +1,22 @@
 "use client";
 // Videos (vertical snap feed), saved items, and group chats.
 import { HeadArt } from "@/components/artwork/head-art";
+import "./videos.css";
+import { useSearchParams } from "next/navigation";
+import { SavedHeader, collections } from "../pages/bookmarks-page";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { api } from "@/lib/client";
 import type { ModuleProps } from "./router";
 import { ChatPanel } from "./soc-chat";
-import { Bookmark, CalendarDays, Check, Clapperboard, FileText, Handshake, Heart, MessageCircle, MessagesSquare, Share2, Store, Ticket, UsersRound, Volume2, VolumeX } from "lucide-react";
+import { Check, Clapperboard, Handshake, Heart, MessageCircle, MessagesSquare, Share2, Ticket, UsersRound, Volume2, VolumeX } from "lucide-react";
 import { Button, Card, Chip, EmptyState, ErrorState, ListSkeleton, PillRow, useToast } from "@/components/ui";
 import { GateButton } from "@/components/auth-gate";
 import { EmptyArt } from "@/components/artwork/empty-art";
 import { RemoteImg } from "@/components/remote-img";
 import { SuggestedCommunities, SuggestedCreators, SuggestedEvents } from "@/components/suggestions";
-import { communityCover, eventCover, outingCover, venueCover } from "@/lib/media/covers";
+import { coverAlt, communityCover, eventCover, outingCover, venueCover } from "@/lib/media/covers";
 import { memberText } from "@/lib/official";
 import "@/components/pages/pages.css";
 import { ErrorBox, SignInPrompt, Skeleton, type UserCard, ago, label, useAction, useApi, when } from "./soc-ui";
@@ -64,6 +67,7 @@ function Videos() {
     [error, setError] = useState(""),
     [done, setDone] = useState(false);
   async function load(c: string | null) {
+    setError("");
     setLoading(true);
     try {
       const r = await api<{ items: FeedItem[]; nextCursor: string | null }>(`social/videos${c ? `?cursor=${c}` : ""}`);
@@ -92,18 +96,11 @@ function Videos() {
     };
   }, []);
   const head = (
-    <Card pad className="pg-head">
-      <div className="pg-head__row">
-        <span className="pg-head__icon" aria-hidden="true">
-          <Clapperboard size={22} />
-        </span>
-        <div>
-          <h1>Videos</h1>
-          <p>Short videos from creators you follow or subscribe to.</p>
-        </div>
-      </div>
-      <HeadArt name="party" priority />
-    </Card>
+    <header className="video-heading">
+      <Clapperboard aria-hidden />
+      <h1>Videos</h1>
+      <Link href="/explore">Discover creators</Link>
+    </header>
   );
   if (!items.length)
     return (
@@ -115,17 +112,21 @@ function Videos() {
           </Card>
         ) : error ? (
           <Card className="mdp-grow">
-            <ErrorState title="We couldn't load videos" onRetry={() => { setError(""); void load(null); }}>
+            <ErrorState title="We couldn't load videos" onRetry={() => { setError(""); void load(cursor); }}>
               {error}
             </ErrorState>
           </Card>
         ) : (
           <>
-            <Card>
-              <EmptyState art="video" title="No videos yet" action={{ label: "Find creators", href: "/explore" }}>
-                Videos show up here when creators you follow or subscribe to post one.
-              </EmptyState>
-            </Card>
+            {cursor ? (
+              <Button onClick={() => load(cursor)}>Check older posts for videos</Button>
+            ) : (
+              <Card className="video-none">
+                <EmptyState art="video" title="No videos yet" action={{ label: "Find creators", href: "/explore" }}>
+                  Follow creators to see their videos here.
+                </EmptyState>
+              </Card>
+            )}
             <SuggestedCreators />
           </>
         )}
@@ -133,17 +134,17 @@ function Videos() {
     );
   return (
     <>
-    <h1 className="sr-only">Videos</h1>
-    <div className="soc-videos" aria-label="Videos">
+    {head}
+    <div className="soc-videos video-stream" aria-label="Videos">
       {items.map((it) => (
         <VideoCard key={it.id} item={it} />
       ))}
       <div className="soc-video-end">
         {done ? (
-          <p className="mdp-muted">You’re all caught up.</p>
+          <Link href="/explore">All caught up · Discover creators</Link>
         ) : (
           <button className="mdp-btn" disabled={loading} onClick={() => load(cursor)}>
-            {loading ? "Loading…" : "Load more videos"}
+            {loading ? "Loading…" : error ? "Try loading more videos again" : "Load more videos"}
           </button>
         )}
       </div>
@@ -154,6 +155,8 @@ function Videos() {
 
 function VideoCard({ item }: { item: FeedItem }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const [draft, setDraft] = useState("");
+  const toggle = useRef<HTMLButtonElement>(null);
   const [liked, setLiked] = useState(item.liked),
     [likes, setLikes] = useState(item.likeCount),
     [showComments, setShowComments] = useState(false),
@@ -186,7 +189,7 @@ function VideoCard({ item }: { item: FeedItem }) {
   }
   return (
     <article className="soc-video" aria-label={`Video by ${item.author.name}`}>
-      <video ref={ref} src={`/api/media/${video.id}`} muted={muted} loop playsInline preload="metadata" onClick={(e) => (e.currentTarget.paused ? e.currentTarget.play() : e.currentTarget.pause())} />
+      <video ref={ref} src={`/api/media/${video.id}`} muted={muted} loop controls onVolumeChange={e => setMuted(e.currentTarget.muted)} playsInline preload="metadata" />
       <div className="soc-video-info">
         <div className="soc-row">
           <Avatar user={item.author} />
@@ -204,7 +207,7 @@ function VideoCard({ item }: { item: FeedItem }) {
           <Heart size={22} fill={liked ? "currentColor" : "none"} aria-hidden />
           <small>{likes}</small>
         </button>
-        <button type="button" onClick={() => setShowComments((s) => !s)} aria-expanded={showComments} aria-label={`Comments, ${item.commentCount}`}>
+        <button type="button" ref={toggle} onClick={() => { ref.current?.pause(); setShowComments(s => !s); }} aria-expanded={showComments} aria-label={`Comments, ${item.commentCount}`}>
           <MessageCircle size={22} aria-hidden />
           <small>{item.commentCount}</small>
         </button>
@@ -214,17 +217,20 @@ function VideoCard({ item }: { item: FeedItem }) {
         </button>
       </div>
       {act.error && <div className="mdp-error soc-video-err">{act.error}</div>}
-      {showComments && <Comments postId={item.id} />}
+      {showComments && <Comments postId={item.id} text={draft} setText={setDraft} close={() => {
+        setShowComments(false);
+        toggle.current?.focus();
+      }} />}
     </article>
   );
 }
 
-function Comments({ postId }: { postId: string }) {
+function Comments({ postId, text, setText, close }: { postId: string; text: string; setText: (value: string) => void; close: () => void }) {
   const { data, error, loading, reload } = useApi<{ id: string; body: string; author: UserCard; createdAt: string }[]>(`comments/${postId}`);
   const act = useAction();
-  const [text, setText] = useState("");
   return (
-    <div className="soc-comments">
+    <div className="soc-comments" onKeyDown={e => { if (e.key === "Escape") close(); }}>
+      <div className="video-thread"><strong>Comments</strong><button type="button" className="mdp-btn" onClick={close}>Close comments</button></div>
       {loading ? <Skeleton rows={1} /> : error ? <ErrorBox error={error} /> : !data?.length ? <p className="mdp-muted">No comments yet.</p> : null}
       {data?.map((c) => (
         <div key={c.id} className="soc-row soc-line">
@@ -266,19 +272,13 @@ type SavedData = {
   outings: { id: string; title: string; startsAt: string; status: string; kind: string; city: { name: string; timezone: string } }[];
   bookmarks: number;
 };
-const SAVED_TABS = [
-  ["all", "All", Bookmark],
-  ["EVENT", "Events", CalendarDays],
-  ["VENUE", "Places", Store],
-  ["COMMUNITY", "Communities", UsersRound],
-  ["OUTING", "Outings", Handshake],
-] as const;
 const SAVED_KIND: Record<string, string> = { EVENT: "Event", VENUE: "Place", COMMUNITY: "Community", OUTING: "Outing" };
 function Saved() {
   const { data, error, loading, reload } = useApi<SavedData>("saved");
   const act = useAction();
   const toast = useToast();
-  const [tab, setTab] = useState<(typeof SAVED_TABS)[number][0]>("all");
+  const requested = useSearchParams().get("tab");
+  const [tab, name, , href, action] = collections.find(([key]) => key === requested) ?? collections[0];
   const [removed, setRemoved] = useState<string[]>([]);
   async function unsave(targetType: string, targetId: string, title: string) {
     if (await act.run("saved/toggle", { targetType, targetId })) {
@@ -286,46 +286,20 @@ function Saved() {
       toast(`Removed “${title}” from saved.`, "success");
     } else toast("Could not remove it. Please try again.", "error");
   }
-  const all: { type: string; id: string; href: string; title: string; sub: string; cover: string }[] = !data
+  const all: { type: string; id: string; href: string; title: string; sub: string; cover: ReturnType<typeof eventCover> }[] = !data
     ? []
     : [
-        ...data.events.map((e) => ({ type: "EVENT", id: e.id, href: `/events/${e.slug}`, title: e.title, sub: `${when(e.startsAt, e.timezone)} · ${[e.venueName, e.city?.name].filter(Boolean).join(", ")}`, cover: eventCover(e).src })),
-        ...data.venues.map((v) => ({ type: "VENUE", id: v.id, href: `/venues/${v.slug}`, title: v.name, sub: [label(v.category), v.city?.name].filter(Boolean).join(" · "), cover: venueCover(v).src })),
-        ...data.communities.map((c) => ({ type: "COMMUNITY", id: c.id, href: `/communities/${c.slug}`, title: c.name, sub: `${label(c.category)} · ${memberText(c.memberCount)}`, cover: communityCover(c).src })),
-        ...data.outings.map((o) => ({ type: "OUTING", id: o.id, href: `/outings/${o.id}`, title: o.title, sub: `${when(o.startsAt, o.city.timezone)} · ${o.city.name} · ${o.status.toLowerCase()}`, cover: outingCover(o).src })),
+        ...data.events.map((e) => ({ type: "EVENT", id: e.id, href: `/events/${e.slug}`, title: e.title, sub: `${when(e.startsAt, e.timezone)} · ${[e.venueName, e.city?.name].filter(Boolean).join(", ")}`, cover: eventCover(e) })),
+        ...data.venues.map((v) => ({ type: "VENUE", id: v.id, href: `/venues/${v.slug}`, title: v.name, sub: [label(v.category), v.city?.name].filter(Boolean).join(" · "), cover: venueCover(v) })),
+        ...data.communities.map((c) => ({ type: "COMMUNITY", id: c.id, href: `/communities/${c.slug}`, title: c.name, sub: `${label(c.category)} · ${memberText(c.memberCount)}`, cover: communityCover(c) })),
+        ...data.outings.map((o) => ({ type: "OUTING", id: o.id, href: `/outings/${o.id}`, title: o.title, sub: `${when(o.startsAt, o.city.timezone)} · ${o.city.name} · ${o.status.toLowerCase()}`, cover: outingCover(o) })),
       ].filter((r) => !removed.includes(r.type + r.id));
   const rows = all.filter((r) => tab === "all" || r.type === tab);
   return (
     <div className="mdp-fill">
-      <Card pad className="pg-head">
-        <div className="pg-head__row">
-          <span className="pg-head__icon" aria-hidden="true">
-            <Bookmark size={22} />
-          </span>
-          <div>
-            <h1>Saved</h1>
-            <p>{data ? `${all.length} saved item${all.length === 1 ? "" : "s"}. Only you can see these.` : "Events, places, communities and outings you saved."}</p>
-          </div>
-          {data && (
-            <Button className="pg-head__end" href="/bookmarks" icon={<FileText size={18} />}>
-              Saved posts ({data.bookmarks})
-            </Button>
-          )}
-        </div>
-        {data && (
-          <PillRow label="Filter saved items">
-            {SAVED_TABS.map(([t, name]) => {
-              const n = t === "all" ? all.length : all.filter((r) => r.type === t).length;
-              return (
-                <Chip key={t} active={tab === t} onClick={() => setTab(t)}>
-                  {name} {n ? `· ${n}` : ""}
-                </Chip>
-              );
-            })}
-          </PillRow>
-        )}
-        <HeadArt name="plans" priority />
-      </Card>
+      <SavedHeader active={tab} counts={data ? Object.fromEntries(collections.map(([key]) => [
+        key, key === "posts" ? data.bookmarks : key === "all" ? all.length : all.filter((row) => row.type === key).length,
+      ])) : undefined} />
       {loading && !data ? (
         <Card pad className="mdp-grow" aria-busy="true">
           <ListSkeleton rows={6} />
@@ -338,32 +312,30 @@ function Saved() {
         </Card>
       ) : rows.length === 0 ? (
         <Card>
-          <EmptyState art="saved" title={tab === "all" ? "Nothing saved yet" : "Nothing saved here yet"} action={{ label: "Browse events", href: "/events" }}>
-            Tap Save on events, places, communities and outings to collect them here.
+          <EmptyState art="saved" title={`No saved ${name.toLowerCase()} yet`} action={{ label: action, href }}>
+            Choose Save to keep a favourite here.
           </EmptyState>
         </Card>
       ) : (
-        <Card className={rows.length > 5 ? "mdp-grow" : ""}>
-          <ul className="pg-saved__list">
-            {rows.map((r) => (
-              <li key={r.type + r.id}>
-                <Link href={r.href} tabIndex={-1} aria-hidden="true" className="pg-saved__img">
-                  <RemoteImg src={r.cover} width={240} height={160} sizes="120px" />
-                </Link>
-                <div className="pg-saved__text">
-                  <Link href={r.href}>{r.title}</Link>
-                  <small>{r.sub}</small>
-                  <span className="pg-saved__kind">{SAVED_KIND[r.type]}</span>
-                </div>
+        <ul className="saved-grid">
+          {rows.map((r) => (
+            <li key={r.type + r.id}>
+              <Link href={r.href}>
+                <RemoteImg src={r.cover.src} alt={coverAlt(r.cover, r.title)} width={640} height={360} sizes="(max-width: 600px) 95vw, 360px" />
+                <strong>{r.title}</strong>
+                <span>{r.sub}</span>
+              </Link>
+              <footer>
+                {SAVED_KIND[r.type]}{r.cover.ai && " · Symbol picture"}
                 <Button size="sm" disabled={act.busy} onClick={() => unsave(r.type, r.id, r.title)} aria-label={`Remove ${r.title} from saved`}>
                   Remove
                 </Button>
-              </li>
-            ))}
-          </ul>
-        </Card>
+              </footer>
+            </li>
+          ))}
+        </ul>
       )}
-      {data && rows.length <= 5 && <SuggestedEvents className="mdp-grow" limit={rows.length > 2 ? 3 : 6} />}
+      {data && rows.length <= 5 && <SuggestedEvents limit={rows.length > 2 ? 3 : 6} />}
     </div>
   );
 }

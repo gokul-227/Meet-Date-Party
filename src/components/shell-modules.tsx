@@ -73,6 +73,7 @@ const EVENTS: ShellModule = {
   items: [
     { href: "/events", label: "All events", icon: CalendarDays },
     { href: "/discover", label: "What's on", icon: Compass },
+    { href: "/discover/web", label: "From around the web", icon: Globe2 },
     { href: "/events/tickets", label: "Your events", icon: Ticket, group: "Your plans" },
     { href: "/events/calendar", label: "Calendar", icon: CalendarRange },
     { href: "/saved", label: "Saved", icon: Bookmark },

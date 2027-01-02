@@ -250,7 +250,7 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
     expect((await post(fan, `posts/${locked.id}/bookmark`, {})).active).toBe(
       true,
     );
-    await post(
+    const comment = await post(
       fan,
       `posts/${locked.id}/comments`,
       { body: "Thank you for the detailed tutorial." },
@@ -263,6 +263,10 @@ test("real database creator/subscriber lifecycle and authorization boundaries", 
           x.body === "Thank you for the detailed tutorial.",
       ),
     ).toBe(true);
+    const remove = `posts/${locked.id}/comments/${comment.id}/delete`;
+    expect(await post(creator, remove, {})).toEqual({ removed: false });
+    expect(await post(fan, remove, {})).toEqual({ removed: true });
+    expect(await post(fan, remove, {})).toEqual({ removed: false });
     const bookmarks = await checked(await fan.get("/api/feed?bookmarks=true"));
     expect(
       bookmarks.items.some((p: { id: string }) => p.id === locked.id),

@@ -13,7 +13,10 @@ export async function readBoundedBody(req: Request, maxBytes: number) {
   let total = 0;
   try {
     while (true) {
-      const next = await reader.read();
+      // Reading fails only when the sender goes away (a closed tab): their request, not a fault of the app.
+      const next = await reader.read().catch(() => {
+        throw new HttpError(400, "The request was cut off. Please try again.");
+      });
       if (next.done) break;
       total += next.value.byteLength;
       if (total > maxBytes) {

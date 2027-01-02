@@ -178,7 +178,7 @@ async function routeMetadata({ params }: { params: Promise<{ slug?: string[] }> 
   if (route === "/creators")
     return pageMeta("Creators to follow", "Artists, photographers, musicians and other creators on Meet-Date-Party. See their public posts and events, follow them for free, or start your own page.", route, undefined, "website", "/og/site");
   if (route === "/go-together")
-    return pageMeta("Find people to go out with", "Nobody free for the event you want to see? Pick an event, start an outing or ask to join one, and go together. Free, for adults 18 and over.", route, undefined, "website", "/og/go-together");
+    return pageMeta("Going to a concert alone? Find people to go with", "Going to a concert or event alone? Join an open outing or start one, meet the group at the event, and follow simple safety rules. Free, for adults 18 and over.", route, undefined, "website", "/og/go-together");
   if (route === "/login" || route === "/register")
     return {
       ...(route === "/login"
@@ -232,7 +232,11 @@ export default async function Page({
   params: Promise<{ slug?: string[] }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const segments = (await params).slug ?? [];
+  const segments = [...((await params).slug ?? [])];
+  if (segments.length === 1 && segments[0] === "bookmarks") redirect("/saved?tab=posts");
+  if (segments.length === 1 && segments[0] === "saved" && (await searchParams).tab === "posts") {
+    segments[0] = "bookmarks";
+  }
   const route = "/" + segments.join("/");
   if (segments[0] === "admin" && segments.length <= 2 && (!segments[1] || CONSOLE_SCREENS.has(segments[1]) || adminModules.has(segments[1]))) {
     const user = await viewer();

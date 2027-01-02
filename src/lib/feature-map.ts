@@ -11,6 +11,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     intro: "Browse without an account: events, places and guides for any city.",
     items: [
       { label: "What's on", href: "/discover", icon: "compass", what: "Events, places and nightlife near you, in one place." },
+      { label: "From around the web", href: "/discover/web", icon: "globe", what: "What other sites say about concerts, parties and food." },
       { label: "Events", href: "/events", icon: "calendar", what: "Concerts, parties, workshops and meetups. Filter by date, type and price." },
       { label: "Things to do by city", href: "/things-to-do", icon: "map", what: "City guides for tonight, this weekend and every topic." },
       { label: "Date and outing ideas", href: "/ideas", icon: "lightbulb", what: "Ideas that link to real events and places you can go to." },

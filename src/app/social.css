@@ -1037,7 +1037,7 @@ body.mdp-noscroll {
   /* Every tab shows its name under the icon, so a first-time visitor can tell them apart
      (the link's aria-label still carries the name and the unread count for screen readers). */
   .mdp-bottom-nav a > span:not(.mdp-unread-badge):not(.mdp-badge-host),
-  .mdp-bottom-nav button > span:not(.ui-avatar) {
+  .mdp-bottom-nav button > span:not([aria-hidden]) {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1885,6 +1885,16 @@ body.mdp-noscroll {
   }
 }
 
+/* City page: calendar subscription and widget code (components/city-feeds). */
+.city-feeds { display: grid; gap: 12px; margin-top: 8px; padding: 16px; border-radius: var(--radius-card); background: var(--surface); color: var(--text-1); }
+.city-feeds h2 { margin: 0; font-size: 18px; }
+.city-feeds p { margin: 4px 0 8px; color: var(--text-2); }
+.city-feeds__row nav { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 6px; }
+.city-feeds__row nav span { color: var(--text-2); }
+.city-feeds summary { cursor: pointer; font-weight: 700; }
+.city-feeds__code { display: grid; gap: 6px; max-width: 640px; }
+.city-feeds__code textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: var(--surface); color: var(--text-1); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+.city-feeds__code button { justify-self: start; }
 /* Menu popover: the way into "Explore everything" (/everything). */
 .mdp-pop__everything {
   display: flex;

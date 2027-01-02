@@ -20,7 +20,8 @@ import { CreatorsPage } from "./pages/creators-page";
 import { NotificationsPage } from "./pages/notifications-page";
 import { MessagesPage } from "./pages/messages-page";
 import { ProfilePage } from "./pages/profile-page";
-import { BookmarksPage } from "./pages/bookmarks-page";
+import { SuggestedCreators } from "./suggestions";
+import { SavedHeader } from "./pages/bookmarks-page";
 import { ReportPostDialog } from "./pages/report-post-dialog";
 import { timeAgo } from "./pages/time";
 import { AuthPanel, AUTH_ROUTES } from "./account/auth";
@@ -33,6 +34,7 @@ import {
   SubscriptionsPage,
 } from "./account/pages";
 import { HomeExtras, HomeStories } from "./discovery/home-extras";
+import { WebPostsBlock } from "./web-posts/web-posts";
 import {
   Avatar as UIAvatar,
   Badge,
@@ -50,7 +52,6 @@ import {
   type MenuItem,
 } from "./ui";
 import {
-  Bookmark,
   Lock,
   Flag,
   Pencil,
@@ -340,11 +341,11 @@ export default function Experience({
     <Card>
       <EmptyState
         art={route === "/bookmarks" ? "saved" : "post"}
-        title={route === "/creator/posts" ? "No posts yet" : route === "/bookmarks" ? "Nothing saved yet" : "No posts in your feed yet"}
-        action={route === "/creator/posts" ? { label: "Create post", href: "/creator/posts/new" } : route === "/bookmarks" ? { label: "Browse events", href: "/events" } : { label: "Join a community", href: "/communities" }}
+        title={route === "/creator/posts" ? "No posts yet" : route === "/bookmarks" ? "No saved posts yet" : "No posts in your feed yet"}
+        action={route === "/creator/posts" ? { label: "Create post", href: "/creator/posts/new" } : route === "/bookmarks" ? { label: "Browse feed", href: "/feed" } : { label: "Join a community", href: "/communities" }}
       >
         {route === "/creator/posts" ? "Your posts will appear here." : route === "/bookmarks"
-          ? "Save posts to find them here later, or browse what's on this week."
+          ? "Tap the bookmark beside a post to save it here."
           : "Join a community in your city to see posts here. Meanwhile, check what's happening near you above."}
       </EmptyState>
     </Card>
@@ -363,11 +364,6 @@ export default function Experience({
           }
         };
         const menu: MenuItem[] = [
-          {
-            label: p.bookmarked ? "Remove from saved" : "Save post",
-            icon: <Bookmark size={18} />,
-            onSelect: () => toggleSave(p),
-          },
           {
             label: "Report post",
             icon: <Flag size={18} />,
@@ -406,6 +402,9 @@ export default function Experience({
         return (
           <FeedPost
             key={p.id}
+            postId={p.id}
+            saved={p.bookmarked}
+            onSave={me ? () => toggleSave(p) : undefined}
             author={p.author}
             authorHref={p.author.hasPage ? "/" + p.author.username : undefined}
             meta={
@@ -463,28 +462,13 @@ export default function Experience({
             onComment={loadComments}
             // Only creators have a public page to link to.
             onShare={p.author.hasPage ? async () => {
-              const r = await shareLink("/" + p.author.username + "/posts", p.author.name);
+              const r = await shareLink("/" + p.author.username + "/posts#post-" + p.id, p.author.name);
               if (r === "copied") toast("Link copied to clipboard.", "success");
             } : undefined}
             menu={me ? menu : undefined}
           >
             {comments[p.id] && (
               <section aria-label="Comments">
-                {comments[p.id].length === 0 && <small>No comments yet. Be the first.</small>}
-                {comments[p.id].map((c) => (
-                  <div className="post-comment" key={c.id}>
-                    <UIAvatar user={c.author} size={32} />
-                    <div>
-                      <div className="post-comment__bubble">
-                        {c.author.hasPage ? <Link href={"/" + c.author.username}>{c.author.name}</Link> : <b>{c.author.name}</b>}
-                        {c.body}
-                      </div>
-                      <time className="post-comment__time" dateTime={String(c.createdAt)}>
-                        {timeAgo(c.createdAt)}
-                      </time>
-                    </div>
-                  </div>
-                ))}
                 {me && (
                   <form
                     className="post-comment-form"
@@ -511,6 +495,52 @@ export default function Experience({
                     <Button type="submit" variant="ghost" size="sm" aria-label="Post comment" loading={commentBusy === p.id} icon={<SendHorizontal size={18} />} />
                   </form>
                 )}
+                {comments[p.id].length === 0 && <small>No comments yet. Be the first.</small>}
+                {comments[p.id].map((c) => (
+                  <div className="post-comment" key={c.id}>
+                    <UIAvatar user={c.author} size={32} />
+                    <div>
+                      <div className="post-comment__bubble">
+                        {c.author.hasPage ? <Link href={"/" + c.author.username}>{c.author.name}</Link> : <b>{c.author.name}</b>}
+                        {c.body}
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>
+                      <time className="post-comment__time" dateTime={String(c.createdAt)}>
+                        {timeAgo(c.createdAt)}
+                      </time>
+                      {me && me.id !== c.author.id && (
+                        <Button variant="ghost" size="sm" onClick={(event) => {
+                          const input = event.currentTarget.closest("section")?.querySelector<HTMLInputElement>("input[name=comment]");
+                          if (!input) return;
+                          const prefix = "@" + c.author.username + " ";
+                          if (!input.value.startsWith(prefix) && prefix.length + input.value.length <= input.maxLength)
+                            input.value = prefix + input.value;
+                          input.focus();
+                          input.scrollIntoView({ block: "center" });
+                        }}>Reply</Button>
+                      )}
+                      {me?.id === c.author.id && (
+                        <Button variant="ghost" size="sm" onClick={async () => {
+                          if (!(await confirm({
+                            title: "Delete your comment?",
+                            message: "This removes it for everyone and cannot be undone.",
+                            confirmLabel: "Delete comment",
+                            danger: true,
+                          }))) return;
+                          try {
+                            const result = await api<{ removed: boolean }>(withAdult("posts/" + p.id + "/comments/" + c.id + "/delete"), {});
+                            patchPost(p.id, (x) => ({ ...x, commentCount: Math.max(0, x.commentCount - 1) }));
+                            await loadComments();
+                            toast(result.removed ? "Comment deleted." : "Comment already removed.", "success");
+                          } catch (error) {
+                            toast((error as Error).message, "error");
+                          }
+                        }}>Delete</Button>
+                      )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </section>
             )}
           </FeedPost>
@@ -694,6 +724,13 @@ export default function Experience({
           {route === "/home" && <HomeStories />}
           {route === "/home" && <HomeForYou skip={lead} />}
           {route === "/home" && <HomeExtras stories={false} communities={false} />}
+          {route === "/home" && <WebPostsBlock signedIn limit={4} />}
+          {route === "/feed" && (
+            <nav className="mdp-chips feed-sources" aria-label="Feed">
+              <Link className="mdp-chip mdp-on" href="/feed" aria-current="page">Members</Link>
+              <Link className="mdp-chip" href="/discover/web" prefetch={false}>From around the web</Link>
+            </nav>
+          )}
           {route === "/home" && postsPage && postsPage.items.length > 0 && (
             <h2 className="feed-heading">Latest posts</h2>
           )}
@@ -714,11 +751,20 @@ export default function Experience({
           {feed}
         </ProfilePage>
       ) : route === "/bookmarks" ? (
-        <BookmarksPage count={postsPage?.items.length}>
+        <div className="mdp-fill">
+          <SavedHeader active="posts" counts={{ posts: postsPage?.items.length ?? 0 }} />
           {busy && !postsPage && <PostSkeleton count={2} />}
           {!busy && postsPage?.items.length === 0 && emptyFeed}
-          {feed}
-        </BookmarksPage>
+          <div className="saved-reading">
+            {!!postsPage?.items.length && <div className="saved-stream">{feed}</div>}
+            {postsPage && postsPage.items.length < 2 && (
+              <aside className="saved-stream">
+                {!!postsPage.items.length && <Link className="saved-more" href="/feed">Find more posts to save →</Link>}
+                <SuggestedCreators />
+              </aside>
+            )}
+          </div>
+        </div>
       ) : (
         feed
       )}

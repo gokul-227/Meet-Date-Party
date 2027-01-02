@@ -53,7 +53,11 @@ describe("titles and index rules", () => {
     expect(m.description).toMatch(/^1 upcoming event and 0 venues in Smallville/);
   });
   it("opens only the two landing pages of Dating and Go Together to crawlers", () => {
-    const rules = robots().rules as { allow: string[]; disallow: string[] };
+    const [rules, bulk] = robots().rules as { userAgent: string | string[]; allow: string[]; disallow: string[] }[];
+    expect(rules.userAgent).toBe("*");
+    expect(rules.disallow).not.toContain("/events/");
+    expect(bulk.disallow).toEqual([...rules.disallow, "/events/"]);
+    for (const name of ["Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User"]) expect(bulk.userAgent).not.toContain(name);
     expect(rules.allow).toEqual(expect.arrayContaining(["/dating$", "/go-together$"]));
     expect(rules.disallow).toEqual(expect.arrayContaining(["/dating", "/go-together", "/outings"]));
   });

@@ -1,32 +1,30 @@
 "use client";
-import { HeadArt } from "@/components/artwork/head-art";
-import type { ReactNode } from "react";
-import { Bookmark, CalendarDays } from "lucide-react";
-import { SuggestedCreators } from "../suggestions";
-import { Button, Card } from "../ui";
-import "./pages.css";
+import Link from "next/link";
+import { Bookmark, CalendarDays, FileText, Handshake, Store, UsersRound } from "lucide-react";
+import "./saved.css";
 
-/** /bookmarks: a "Saved" header card above the saved posts (rendered by the shared feed as children). */
-export function BookmarksPage({ count, children }: { count?: number; children: ReactNode }) {
+export const collections = [
+  ["all", "Plans", Bookmark, "/events", "Browse events"],
+  ["posts", "Posts", FileText, "/feed", "Browse feed"],
+  ["EVENT", "Events", CalendarDays, "/events", "Browse events"],
+  ["VENUE", "Places", Store, "/venues", "Find places"],
+  ["COMMUNITY", "Communities", UsersRound, "/communities", "Find communities"],
+  ["OUTING", "Outings", Handshake, "/go-together", "Find outings"],
+] as const;
+
+export function SavedHeader({ active, counts }: { active: string; counts?: Record<string, number> }) {
   return (
-    <div className="mdp-fill">
-      <Card pad className="pg-head">
-        <div className="pg-head__row">
-          <span className="pg-head__icon" aria-hidden="true">
-            <Bookmark size={22} />
-          </span>
-          <div>
-            <h1>Saved posts</h1>
-            <p>{count ? `${count} saved post${count === 1 ? "" : "s"}. Only you can see these.` : "Only you can see what you save."}</p>
-          </div>
-          <Button className="pg-head__end" href="/saved" icon={<CalendarDays size={18} />}>
-            Saved events and places
-          </Button>
-        </div>
-        <HeadArt name="plans" priority />
-      </Card>
-      {children}
-      {count !== undefined && count < 2 && <SuggestedCreators />}
-    </div>
+    <header className="saved-head">
+      <h1>Saved</h1>
+      <span>Only you can see these</span>
+      <nav aria-label="Saved collections">
+        {collections.map(([key, title, Icon]) => (
+          <Link key={key} href={key === "all" ? "/saved" : "/saved?tab=" + key}
+            aria-current={active === key ? "page" : undefined}>
+            <Icon size={18} aria-hidden /><span>{title}{counts?.[key] ? " · " + counts[key] : ""}</span>
+          </Link>
+        ))}
+      </nav>
+    </header>
   );
 }
