@@ -54,21 +54,29 @@ const MASTODON_TAGS: [tag: string, topics: string[]][] = [
   ["standupcomedy", ["theatre"]],
 ];
 
-const mastodon = (tag: string, topics: string[]): WebFeedSeed => ({
-  key: `mastodon:mastodon.social:${tag}`,
+const mastodon = (tag: string, topics: string[], host = "mastodon.social", intervalMinutes = 120): WebFeedSeed => ({
+  key: `mastodon:${host}:${tag}`,
   kind: "MASTODON_TAG",
-  name: `Mastodon #${tag}`,
-  url: `https://mastodon.social/api/v1/timelines/tag/${encodeURIComponent(tag)}?limit=40`,
-  homepage: `https://mastodon.social/tags/${encodeURIComponent(tag)}`,
+  name: host === "mastodon.social" ? `Mastodon #${tag}` : `Mastodon (${host}) #${tag}`,
+  url: `https://${host}/api/v1/timelines/tag/${encodeURIComponent(tag)}?limit=40`,
+  homepage: `https://${host}/tags/${encodeURIComponent(tag)}`,
   license: "Author's own public post",
-  licenseUrl: "https://mastodon.social/terms",
+  licenseUrl: `https://${host}/terms`,
   attribution: "Public post on Mastodon",
-  termsUrl: "https://mastodon.social/terms",
+  termsUrl: `https://${host}/terms`,
   topics,
   requireTopic: true,
-  intervalMinutes: 120,
+  intervalMinutes,
   maxItems: 40,
 });
+
+// mastodon.online: run by the same operator (Mastodon GmbH). Hashtag timelines are public (timelines_access.hashtag_feeds
+// = public, checked 2027-01-02). Its terms (effective 2026-08-31, read 2027-01-02 via /api/v1/instance/terms_of_service)
+// carry the same sentence: "Anyone, or any computer, might access your Content via RSS aggregators and readers, embed
+// your Content in web pages and other media, or index and store your Content in search engines and databases". A new
+// version is announced for 2027-01-22: read it again then. Fewer tags and a slower refresh, since many of its posts
+// also reach mastodon.social (the same original is stored once).
+const MASTODON_ONLINE_TAGS = ["livemusic", "concert", "festival", "nightlife", "techno", "streetfood", "karaoke", "openmic"];
 
 // lemmy.world: the public post list needs no account. Its terms (https://legal.lemmy.world/tos/, read 2027-01-01)
 // allow "any provided method to interact with Lemmy.World, as long as it is in good faith"; the bot rules are about
@@ -129,6 +137,7 @@ const conversation = ([edition, label]: (typeof CONVERSATION)[number]): WebFeedS
 
 export const WEB_FEED_SEEDS: WebFeedSeed[] = [
   ...MASTODON_TAGS.map(([tag, topics]) => mastodon(tag, topics)),
+  ...MASTODON_ONLINE_TAGS.map((tag) => mastodon(tag, MASTODON_TAGS.find(([t]) => t === tag)![1], "mastodon.online", 240)),
   ...LEMMY.map(lemmy),
   ...CONVERSATION.map(conversation),
   {

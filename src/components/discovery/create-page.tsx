@@ -12,8 +12,10 @@ import { CitySelector } from "./shell-widgets";
 
 export type PreviewLine = { icon: LucideIcon; text: string };
 
-export function CreatePage({ compact, title, intro, art, preview, steps, children }: {
+export function CreatePage({ compact, action, title, intro, art, preview, steps, children }: {
   compact?: boolean;
+  /** One action in the compact band (a white pill). */
+  action?: ReactNode;
   title: string;
   intro: string;
   art: EmptyArtName;
@@ -27,7 +29,7 @@ export function CreatePage({ compact, title, intro, art, preview, steps, childre
     : photoCoverPath(preview.cover, preview.kicker) ?? (preview.art ? eventArtPath : aiCoverPath)(preview.cover, preview.kicker);
   return (
     <div className="mk-page">
-      {compact ? <TitleBand title={title} tone="dusk" sub={intro} /> : <header className="mk-head">
+      {compact ? <TitleBand title={title} tone="dusk" sub={intro} action={action} /> : <header className="mk-head">
         <HeadArt name="events" priority />
         <div>
           <h1>{title}</h1>

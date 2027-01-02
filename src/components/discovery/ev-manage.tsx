@@ -6,7 +6,7 @@ import Link from "next/link";
 import { CalendarDays, Clock3, Gauge, ScanLine, Star, UserCheck, Users, X, type LucideIcon } from "lucide-react";
 import "./ev-checkin.css";
 import { RemoteImg } from "@/components/remote-img";
-import { coverAlt, eventCover, wideCover } from "@/lib/media/covers";
+import { coverAlt, eventCover } from "@/lib/media/covers";
 import { ShareButton } from "@/components/share/share-button";
 import "@/app/detail-pages.css";
 import "@/app/event-journey.css";
@@ -81,32 +81,28 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
       await api(`events/${e.id}/rsvps/${id}/decline`, {});
       return "Declined.";
     });
+  // Until someone answers there is nothing to count: the tiles wait for the first guest.
+  const noGuests = !data.rsvps.length && !data.stats.checkedIn;
   const share = e.visibility === "PUBLIC" && !canceled && (
     <ShareButton className="mdp-btn mdp-primary" path={`/events/${e.slug}`} title={e.title} text={`${e.title}, ${fmtDate(e.startsAt, e.timezone)}. Are you coming?`} label="Invite friends" />
   );
   return (
     <div className="ev-page mdp-detail evj goj">
-      <header className="mdp-head ev-head evj-hero">
-        <div className="mdp-cover">
-          <RemoteImg src={wideCover(cover.src)} alt={coverAlt(cover, e.title)} fill sizes="(max-width: 1180px) 100vw, 1180px" preload />
-        </div>
-        <nav className="evj-crumbs" aria-label="Breadcrumb">
+      <header className="mng-head mng-head">
+        <nav className="mng-head__crumbs" aria-label="Breadcrumb">
           <Link href="/events/tickets">‹ Your events</Link>
           <Link href={`/events/${e.slug}`}>View page</Link>
         </nav>
-        <div className="mdp-event-body">
-          <div className="ev-head__title">
-            <div>
-              <p className="ev-head__when">
-                <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone)}</time>
-              </p>
-              <h1>{e.title}</h1>
-              <p className="ev-badges">
-                <span className="mdp-badge">{canceled ? "Canceled" : e.status === "PENDING_REVIEW" ? "Being checked" : "Live"}</span>
-                <span className="mdp-badge">{e.visibility === "PUBLIC" ? "Everyone" : e.visibility === "UNLISTED" ? "People with the link" : "Only your guests"}</span>
-              </p>
-            </div>
-          </div>
+        <RemoteImg src={cover.src} alt={coverAlt(cover, e.title)} width={176} height={112} sizes="176px" className="mng-head__img" preload />
+        <div className="mng-head__text">
+          <p className="ev-head__when">
+            <time dateTime={e.startsAt}>{fmtDate(e.startsAt, e.timezone)}</time>
+          </p>
+          <h1>{e.title}</h1>
+          <p className="ev-badges">
+            <span className="mdp-badge">{canceled ? "Canceled" : e.status === "PENDING_REVIEW" ? "Being checked" : "Live"}</span>
+            <span className="mdp-badge">{e.visibility === "PUBLIC" ? "Everyone" : e.visibility === "UNLISTED" ? "People with the link" : "Only your guests"}</span>
+          </p>
         </div>
       </header>
 
@@ -159,7 +155,7 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
       )}
       <Status msg={msg} />
 
-      <DashStats
+      {!noGuests && <DashStats
         items={[
           ["Going", data.stats.capacity ? `${c.GOING ?? 0} of ${data.stats.capacity}` : (c.GOING ?? 0), Users],
           ["Interested", c.INTERESTED ?? 0, Star],
@@ -167,7 +163,7 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
           ...(c.WAITLIST ? ([["Waitlist", c.WAITLIST, Clock3]] as [string, number, LucideIcon][]) : []),
           ...(data.stats.fillRate != null ? ([["Places taken", `${data.stats.fillRate}%`, Gauge]] as [string, string, LucideIcon][]) : []),
         ]}
-      />
+      />}
       <div className="evj-row" role="tablist" aria-label="Event tools">
         {TABS.map(([t, l]) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
@@ -178,11 +174,9 @@ export function EventManage({ slug, me }: ModuleProps & { slug: string }) {
 
       {tab === "guests" &&
         (others.length === 0 ? (
-          <section className="mdp-card">
-            <Empty art="people" title="No guests yet">
-              {waiting.length ? <p>Approve the first one above.</p> : <p>Share your event to get the first ones.</p>}
-            </Empty>
-          </section>
+          <div className="mng-none">
+            <p>{waiting.length ? "No guests yet. Approve the first one above." : "No guests yet. Share the link to get the first ones."}</p>
+          </div>
         ) : (
           <section className="mdp-card" aria-label="Guests">
             <ul className="mng-guests">

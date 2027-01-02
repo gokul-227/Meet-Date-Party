@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { PersonLink } from "@/components/people/person-link";
 import { RemoteImg } from "@/components/remote-img";
 import {
   PROFESSIONAL_CATEGORIES,
@@ -314,10 +315,20 @@ export function Networking({ me }: { me: ModuleProps["me"] }) {
               <ul className="pro-list">
                 {found.map((x) => (
                   <li key={x.user.id} className="mdp-card pro">
-                    <Link href={`/${x.user.username}`}>
+                    <PersonLink
+                      user={x.user}
+                      onBlocked={people.reload}
+                      details={
+                        <>
+                          {(x.headline || x.profession) && <p>{x.headline || x.profession}</p>}
+                          {x.company && <p className="mdp-muted">{x.company}</p>}
+                          {x.city && <p className="mdp-muted">{x.city.name}</p>}
+                        </>
+                      }
+                    >
                       <Avatar user={x.user} large />
                       <strong>{x.user.name}</strong>
-                    </Link>
+                    </PersonLink>
                     {(x.headline || x.profession) && (
                       <p>{x.headline || x.profession}</p>
                     )}

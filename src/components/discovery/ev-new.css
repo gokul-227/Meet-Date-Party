@@ -1,0 +1,12 @@
+/* Create an event: the compact TitleBand sits in the form panel on computers, so the event's name is in the first screen. */
+.mk-page > .tband.tband { margin: 0; }
+.mk-page > .tband.tband h1 { font-size: 40px; }
+.mk-page > .tband .tband__text { max-width: none; }
+@media (min-width: 1100px) {
+  .mdp-layout--full .mk-page > .tband.tband { grid-column: 1; grid-row: 1; flex-wrap: wrap; gap: 12px; min-height: 0; margin: 12px 12px 0; padding: 20px 22px; border-radius: 24px; }
+  .mdp-layout--full .mk-page > .tband.tband h1 { font-size: 34px; }
+  .mdp-layout--full .mk-page > .tband.tband p { font-size: 16px; }
+}
+@media (max-width: 600px) {
+  .mk-page > .tband.tband h1 { font-size: 30px; }
+}
