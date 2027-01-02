@@ -35,6 +35,24 @@ describe("intent storage and replay", () => {
     expect(s.m.has(INTENT_KEY)).toBe(false); // replayed once
     expect(takeIntent("/events/knock2", s, 4000)).toBeNull();
   });
+  it("offers a venue save once on return, so reloading after undo cannot restore it", () => {
+    const storage = store();
+    const page = "/venues/example-hall";
+    const payload = {
+      kind: "api" as const,
+      path: "saved/toggle",
+      body: { targetType: "VENUE", targetId: "v1", saved: true },
+    };
+    saveIntent({ action: "save", target: "Example Hall", payload }, page, storage);
+    expect(takeIntent("/venues/another-place", storage)).toBeNull();
+    const pending = takeIntent(page, storage);
+    expect(pending?.payload).toEqual(payload);
+    expect(confirmCopyFor(pending!)).toMatchObject({
+      prompt: expect.stringContaining("Example Hall"),
+      confirmLabel: "Save",
+    });
+    expect(takeIntent(page, storage)).toBeNull();
+  });
   it("expires after the TTL", () => {
     const s = store();
     saveIntent(rsvp, "/events/knock2", s, 0);

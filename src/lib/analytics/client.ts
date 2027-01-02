@@ -94,3 +94,9 @@ export function featureFor(path: string): string | null {
   };
   return map[first] ?? null;
 }
+
+export function trackMemberScreen(path: string, signedIn: boolean): void {
+  if (!signedIn) return;
+  const feature = featureFor(path);
+  if (feature) trackOnce(`feature.${feature}`, "feature_used", { feature }, true);
+}

@@ -9,7 +9,6 @@
 .plc .vn-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 14px; }
 .plc-map { position: sticky; top: calc(var(--topbar-h) + 16px); height: calc(100dvh - var(--topbar-h) - 32px); overflow: hidden; border-radius: 30px; }
 .plc-map .map-box { height: 100%; border-radius: 0; }
-.plc-flip { display: none; }
 :root:root .goj-plan.vn-card { display: flex; height: 100%; min-height: 250px; padding: 18px; border-radius: 26px; box-shadow: none; background: #2a0618; }
 :root:root .goj-plan.vn-card.vn-selected { background: #2a0618; box-shadow: 0 0 0 4px var(--brand); }
 .vn-card em.vn-is-open { color: #fff; background: #0a6b3f; }
@@ -57,7 +56,6 @@
   .plc-split--map .vn-results:has(.vn-selected) { display: block; }
   .plc-split--map .vn-results > li:not(:has(.vn-selected)) { display: none; }
   .plc-split--map .plc-list { order: 2; }
-  .plc-flip { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20; display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 24px; border: 0; border-radius: 99px; font: inherit; font-weight: 750; color: #2a0618; background: #fff; box-shadow: 0 8px 28px rgb(20 2 12 / .4); transform: translateX(-50%); cursor: pointer; }
 }
 @media (max-width: 720px) {
   .plc-list, .plc .vn-results ~ *, .plc-more { padding-inline: 12px; }
@@ -67,7 +65,6 @@
   .plc-one > .hm-row { margin-block: 6px; }
 }
 
-.plc-flip:hover, .plc-flip:focus-visible, .plc-flip:active { color: #2a0618 !important; background: #fff !important; }
 :root:root .evj .evj-hero .mdp-badge.vn-open { color: #fff; background: #0a6b3f; }
 :root:root .evj .evj-hero .mdp-badge.vn-closed { color: #fff; background: #8a1c1c; }
 .plc-add { padding-top: 20px; }
@@ -118,3 +115,8 @@
 .pro-names .pro-letter svg { color: #fff; }
 @media (max-width: 720px) { .ev-page .pro-mine, .ev-page.plc > :is(.evj-search, .mdp-attribution) { margin-inline: 12px; } .ev-page.plc .goj-plans { padding-inline: 12px; } }
 @media (max-width: 720px) { .evr > .evj-row { margin-inline: 0; } .ev-page.plc > .hm-row > .goj-plans { margin-inline: 0; } .ev-page .pro-mine.pro-mine { border-radius: 26px; } }
+.plc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.plc-tools .mdp-btn { min-height: 44px; padding-inline: 12px; }
+.plc .vn-results > li > .mdp-btn { margin-top: 8px; width: 100%; }
+@media (min-width: 901px) { .plc-tools .plc-view { display: none; } }
+:root:root .vn-results > li:has(> .mdp-btn) > .vn-card { height: auto; }

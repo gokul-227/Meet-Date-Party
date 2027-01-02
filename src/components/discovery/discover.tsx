@@ -564,8 +564,8 @@ function CityView({ me, slug }: { me: ModuleProps["me"]; slug: string }) {
           )}
         </div>
       </header>
-      {!me && <JoinCard signedIn={false} />}
       <HubView embedded me={me} city={{ slug: city.slug, name: city.name }} />
+      {!me && <JoinCard signedIn={false} />}
     </div>
   );
 }
