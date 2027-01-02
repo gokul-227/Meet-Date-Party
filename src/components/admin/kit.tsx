@@ -5,6 +5,7 @@ import { api } from "@/lib/client";
 import type { Permission } from "@/lib/admin/permissions";
 import { Button, EmptyState, ErrorState, Modal, Skeleton } from "@/components/ui";
 import type { EmptyArtName } from "@/components/artwork/empty-art";
+import "./work.css";
 import { Activity, BarChart3, Inbox, CalendarDays, CircleDollarSign, Database, LayoutDashboard, Newspaper, Settings, Shield, ShieldAlert, TrendingDown, TrendingUp, Users } from "lucide-react";
 
 export type Accent = "blue" | "green" | "purple" | "orange" | "red" | "teal" | "pink" | "amber";
@@ -103,7 +104,7 @@ const ACTION_VERB: Record<string, string> = {
   create: "created", end: "ended", refund: "refunded", request: "requested", remove: "removed", seed: "added defaults",
   update: "updated", delete: "deleted", feature: "featured", unfeature: "unfeatured", official: "marked official",
   restore: "restored", set: "changed", approve: "approved", reject: "rejected", revoke: "revoked", open: "opened",
-  resolve: "resolved", run: "started", cancel: "cancelled", reveal: "revealed", dismiss: "dismissed", export: "exported",
+  resolve: "resolved", reset: "set back to default", run: "started", cancel: "cancelled", reveal: "revealed", dismiss: "dismissed", export: "exported",
   approved: "approved", rejected: "rejected", verified: "approved",
   role: "role changed", signout: "signed out everywhere", suspend: "suspended", unsuspend: "unsuspended",
 };
@@ -171,14 +172,17 @@ function moduleMeta(title: string): { Icon: typeof Activity; accent: Accent } {
   return { Icon: Activity, accent: "blue" };
 }
 
-/** Page head; `compact` drops the banner art for work screens where the list must start near the top. */
-export function Head({ title, children, sub, accent, compact = false }: { title: string; sub?: React.ReactNode; accent?: Accent; children?: React.ReactNode; compact?: boolean }) {
+/**
+ * Page head. Work screens get a compact head so the list or form starts near the top; only overviews
+ * (Overview, Analytics, Revenue) pass `banner` for the large coloured band with art.
+ */
+export function Head({ title, children, sub, accent, banner = false }: { title: string; sub?: React.ReactNode; accent?: Accent; children?: React.ReactNode; banner?: boolean; compact?: boolean }) {
   const meta = moduleMeta(title);
   const Icon = meta.Icon;
   const tone = accent ?? meta.accent;
   return (
-    <header className={`mdp-page-head adm-head adm-accent-${tone}${compact ? " adm-head--compact" : ""}`}>
-      {!compact && <span className="adm-head__art" aria-hidden="true"><Icon size={128} strokeWidth={1.4} /></span>}
+    <header className={`mdp-page-head adm-head adm-accent-${tone}${banner ? "" : " adm-head--compact"}`}>
+      {banner && <span className="adm-head__art" aria-hidden="true"><Icon size={128} strokeWidth={1.4} /></span>}
       <div className="adm-title-group">
         <span className="adm-title-icon" aria-hidden="true"><Icon size={22} /></span>
         <div>
@@ -188,6 +192,19 @@ export function Head({ title, children, sub, accent, compact = false }: { title:
       </div>
       {children && <div className="adm-head-tools">{children}</div>}
     </header>
+  );
+}
+
+/** Filter chips that carry their counts, so no separate row of count tiles is needed. */
+export function CountChips({ label, value, options, onChange }: { label: string; value: string; options: readonly (readonly [string, string, number?])[]; onChange: (v: string) => void }) {
+  return (
+    <div className="mdp-chips adm-count-chips" role="group" aria-label={label}>
+      {options.map(([v, l, n]) => (
+        <button key={v || "all"} type="button" className="mdp-chip" aria-pressed={value === v} onClick={() => onChange(v)}>
+          {l}{n != null && <b>{n}</b>}
+        </button>
+      ))}
+    </div>
   );
 }
 

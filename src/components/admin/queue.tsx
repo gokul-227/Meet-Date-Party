@@ -51,7 +51,7 @@ export function AdminQueue() {
 
   return (
     <section className={`adm-q${current ? " adm-q--picked" : ""}`}>
-      <Head compact title="Moderation queue" sub={counts ?? "Open reports from every source. Pick one to decide it here."} accent="red" />
+      <Head title="Moderation queue" sub={counts ?? "Open reports from every source. Pick one to decide it here."} accent="red" />
       <Can p="reports.manage"><div className="adm-q-appeals"><Appeals review /></div></Can>
       <Toolbar>
         <Select label="Status" value={status} onChange={(v) => { setStatus(v); setPicked(null); }} options={[["OPEN", "Open"], ["ALL", "All statuses"]]} />

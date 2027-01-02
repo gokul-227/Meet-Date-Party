@@ -13,7 +13,8 @@ export function ContactForm() {
     try {
       const r = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) });
       const v = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(v.error || "Could not send your message.");
+      if (r.status === 429) throw new Error("You have sent several messages in the last hour. Your text is kept here: try again later, or email contact@meet-date-party.com.");
+      if (!r.ok) throw new Error(v.error || "Could not send your message. Your text is kept here: try again, or email contact@meet-date-party.com.");
       setState("sent");
     } catch (x) {
       setErr((x as Error).message);

@@ -45,12 +45,31 @@ export const ticketFilter = z.object({ q: z.string().max(100).optional(), status
 export async function listTickets(f: z.infer<typeof ticketFilter>) {
   const p = paging(f);
   const where: Prisma.SupportTicketWhereInput = { status: f.status, OR: f.q ? [{ email: ci(f.q) }, { subject: ci(f.q) }, { message: ci(f.q) }] : undefined };
-  const [rows, total, counts] = await Promise.all([
-    db.supportTicket.findMany({ where, orderBy: { createdAt: "desc" }, take: p.take, skip: p.skip }).then((rows) => rows.map((r) => ({ ...r, email: maskEmail(r.email), ip: maskIp(r.ip) }))),
+  const [found, total, counts] = await Promise.all([
+    db.supportTicket.findMany({ where, orderBy: { createdAt: "desc" }, take: p.take, skip: p.skip }),
     db.supportTicket.count({ where }),
     db.supportTicket.groupBy({ by: ["status"], _count: true }),
   ]);
+  const rows = await withPeople(found);
   return { ...paged(rows, total, p), counts: Object.fromEntries(counts.map((c) => [c.status, c._count])) };
+}
+
+type TicketRow = Awaited<ReturnType<typeof db.supportTicket.findMany>>[number];
+/**
+ * Masks contact details and names the people behind a ticket: the member account that wrote it (when they were
+ * signed in) and the staff member who took it, so staff can open the person without searching by e-mail.
+ */
+export async function withPeople(rows: TicketRow[]) {
+  const ids = [...new Set(rows.flatMap((r) => [r.userId, r.assigneeId]).filter((x): x is string => !!x))];
+  const people = ids.length ? await db.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, username: true } }) : [];
+  const byId = new Map(people.map((u) => [u.id, u]));
+  return rows.map((r) => ({
+    ...r,
+    email: maskEmail(r.email),
+    ip: maskIp(r.ip),
+    member: r.userId ? byId.get(r.userId) ?? null : null,
+    assignee: r.assigneeId ? byId.get(r.assigneeId)?.username ?? null : null,
+  }));
 }
 
 export const ticketAction = z.object({ status: z.enum(["OPEN", "PENDING", "CLOSED"]).optional(), note: z.string().trim().max(2000).default(""), assignToMe: z.boolean().optional() });
@@ -65,5 +84,5 @@ export async function updateTicket(actor: Actor, id: string, input: z.infer<type
     where: { id },
     data: { status, notes: notes as Prisma.InputJsonValue, ...(input.assignToMe ? { assigneeId: actor.id } : {}) },
   }), `${t.status} → ${status}${input.note ? ": " + input.note.slice(0, 200) : ""}`);
-  return row;
+  return (await withPeople([row]))[0];
 }
