@@ -1,0 +1,33 @@
+/* Your posts: compact heading, the same post starter as Home, then the posts. */
+.yp-head { display: flex; align-items: center; gap: 12px; }
+.yp-head__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(135deg, #bc0043, #7a1fa2);
+}
+.yp-head h1 { margin: 0; font-size: 24px; line-height: 1.15; }
+.yp-head p { margin: 2px 0 0; color: var(--text-2); font-size: 14px; }
+.yp-next {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  color: #fff;
+  text-decoration: none;
+  background: linear-gradient(135deg, #5b21d9, #bc0043);
+}
+.yp-next > span:first-child { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: rgb(255 255 255 / .18); }
+.yp-next b { display: block; font-size: 17px; }
+.yp-next small { display: block; margin-top: 2px; font-size: 14px; opacity: .92; }
+.yp-next:hover b { text-decoration: underline; }
+@media (max-width: 760px) {
+  .yp-head { padding: 12px 16px 0; }
+  .yp .yp-next { margin-inline: 12px; }
+}
+.saved-reading.yp .yp-next :is(b, small) { color: #fff; }
