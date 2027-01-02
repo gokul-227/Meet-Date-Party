@@ -78,7 +78,7 @@ export function NightlifeModule(props: ModuleProps) {
         <VenueSearch
           {...props}
           presetCategories={[...NIGHTLIFE_VENUE_CATEGORIES]}
-          title="Clubs & bars"
+          title="Clubs and bars"
         />
       </div>
     );
