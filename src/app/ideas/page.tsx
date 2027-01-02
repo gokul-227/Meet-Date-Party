@@ -1,5 +1,6 @@
 // /ideas: hub of the free "date and outing ideas" tool. Lists the cities with enough real listings and the evergreen
 // catalogue. Thresholds and matching: src/lib/ideas.ts.
+import "@/app/guides-index.css";
 import { HeadArt } from "@/components/artwork/head-art";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -48,17 +49,10 @@ export default async function IdeasHub() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
-      <section className="pk-hero ideas-hero" aria-labelledby="ideas-h">
+      <section className="pk-hero ideas-hero gi-head" aria-labelledby="ideas-h">
         <div className="pk-hero__copy">
           <h1 id="ideas-h">Date and outing ideas in your city</h1>
           <p className="pk-hero__lede">Not sure what to do together? Pick a city and get ideas that match real events and places. Free, and no account needed.</p>
-          {cities?.length ? (
-            <div className="pk-actions">
-              <a className="pk-btn pk-btn--white" href="#cities">
-                Choose a city
-              </a>
-            </div>
-          ) : null}
         </div>
         <HeadArt name="ideas" priority />
       </section>
@@ -106,22 +100,6 @@ export default async function IdeasHub() {
         ) : null}
       </section>
 
-      <section className="pk-section" aria-labelledby="ideas-how">
-        <div className="pk-section__head">
-          <h2 id="ideas-how">How it works</h2>
-        </div>
-        <ol className="pk-cols pk-cols--4">
-          {STEPS.map(([Icon, cls, h, p]) => (
-            <li key={h} className="pk-card">
-              <span className={cls} aria-hidden="true">
-                <Icon size={24} />
-              </span>
-              <h3>{h}</h3>
-              <p>{p}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
 
       <section className="pk-section" aria-labelledby="ideas-all">
         <div className="pk-section__head">
@@ -147,6 +125,23 @@ export default async function IdeasHub() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="pk-section" aria-labelledby="ideas-how">
+        <div className="pk-section__head">
+          <h2 id="ideas-how">How it works</h2>
+        </div>
+        <ol className="pk-cols pk-cols--4">
+          {STEPS.map(([Icon, cls, h, p]) => (
+            <li key={h} className="pk-card">
+              <span className={cls} aria-hidden="true">
+                <Icon size={24} />
+              </span>
+              <h3>{h}</h3>
+              <p>{p}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <JoinBand title="Found something? Bring people." next="/go-together">

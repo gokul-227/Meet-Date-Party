@@ -136,7 +136,9 @@ async function publish(ctx: Ctx) {
   const pending = data.filter((d) => d.status === "PENDING_REVIEW").length;
   if (pending) await notifyAdmins("event.review", `${pending} imported events await review`, "/admin/moderation");
   await audit(u.id, "event.import", city.id, JSON.stringify({ created: data.length, pending }));
-  return ok({ created: data.length, skipped: parsed.length - data.length, pending }, 201);
+  // The new events themselves, so the organiser can open each one right away.
+  const events = data.map((d) => ({ slug: d.slug, title: d.title, startsAt: d.startsAt, venueName: d.venueName, live: d.status === "PUBLISHED" }));
+  return ok({ created: data.length, skipped: parsed.length - data.length, pending, events }, 201);
 }
 
 const feedSelect = { id: true, name: true, enabled: true, pausedByOwner: true, lastSyncAt: true, lastStatus: true, nextSyncAt: true, config: true, organizer: { select: { slug: true, name: true } } } as const;
