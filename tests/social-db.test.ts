@@ -39,15 +39,13 @@ const mkUser = (n: string, extra = {}) =>
   db.user.create({ data: { email: `${TAG}_${n}@example.test`, username: `${TAG}_${n}`, name: `${TAG} ${n}`, ageConfirmedAt: new Date(), emailVerifiedAt: new Date(), ...extra } });
 
 beforeAll(async () => {
-  let city = await db.city.findFirst({ select: { id: true, slug: true } });
-  if (!city) {
-    if (!(await db.country.findUnique({ where: { code: "XT" } }))) {
-      await db.country.create({ data: { code: "XT", name: `${TAG} land` } });
-      createdCountry = true;
-    }
-    city = await db.city.create({ data: { slug: `${TAG}-city`, name: "Test", asciiName: "Test", countryCode: "XT", lat: 0, lng: 0, timezone: "UTC" }, select: { id: true, slug: true } });
-    createdCity = true;
+  // Always a city of its own: one borrowed from another test file can be deleted while this one runs.
+  if (!(await db.country.findUnique({ where: { code: "XT" } }))) {
+    await db.country.create({ data: { code: "XT", name: `${TAG} land` } });
+    createdCountry = true;
   }
+  const city = await db.city.create({ data: { slug: `${TAG}-city`, name: "Test", asciiName: "Test", countryCode: "XT", lat: 0, lng: 0, timezone: "UTC" }, select: { id: true, slug: true } });
+  createdCity = true;
   cityId = city.id;
   citySlug = city.slug;
   [A, B, C, D, E] = await Promise.all([mkUser("a"), mkUser("b"), mkUser("c"), mkUser("d"), mkUser("e", { suspended: true })]);
