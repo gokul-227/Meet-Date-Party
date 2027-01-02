@@ -22,7 +22,10 @@ describe("crawl pace", () => {
     expect(group({ "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1)", "accept-language": "en" })).toBe("search");
     expect(group({ "user-agent": PERPLEXITY })).toBe("ai-search");
     expect(group({ "user-agent": CHROME, "cf-connecting-ip": "203.0.113.7" })).toBe("other");
-    expect(group({ "user-agent": CHROME })).toBeNull(); // no edge in front: local work
+    expect(group({ "user-agent": "", "cf-connecting-ip": "203.0.113.7" })).toBe("other");
+    // No edge in front: tests and local work are never slowed.
+    expect(group({ "user-agent": CHROME })).toBeNull();
+    expect(group({ "user-agent": CHROME.replace("Chrome/", "HeadlessChrome/"), "accept-language": "en" })).toBeNull();
   });
   it("lets a burst through, then asks to wait, then lets the pace through again", () => {
     const { burst, perSecond } = CRAWL_PACE["ai-search"];

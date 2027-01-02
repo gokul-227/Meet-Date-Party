@@ -26,9 +26,11 @@ export function crawlGroup(headers: { get(name: string): string | null }): Crawl
   if (FOR_A_PERSON.test(ua)) return null;
   if (SEARCH.test(ua)) return "search";
   if (AI_SEARCH.test(ua)) return "ai-search";
-  if (!ua || ANY_BOT.test(ua)) return headers.get("cf-connecting-ip") || ua ? "other" : null;
-  // Posing as a browser. Without the edge in front (local work, health checks) nobody is slowed.
-  if (headers.get("cf-connecting-ip") && /mozilla/i.test(ua) && !BROWSER_HEADERS.some((h) => headers.get(h))) return "other";
+  // Without the edge in front (tests, local work, health checks) nothing else is slowed.
+  if (!headers.get("cf-connecting-ip")) return null;
+  if (!ua || ANY_BOT.test(ua)) return "other";
+  // Posing as a browser.
+  if (/mozilla/i.test(ua) && !BROWSER_HEADERS.some((h) => headers.get(h))) return "other";
   return null;
 }
 
