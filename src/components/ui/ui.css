@@ -283,6 +283,9 @@ a.ui-card-header__name:hover {
 .ui-avatar[data-tone="blue"] { background: linear-gradient(var(--cat-blue-soft), var(--cat-blue-soft)), var(--surface); color: var(--cat-blue-fg); }
 .ui-avatar[data-tone="green"] { background: linear-gradient(var(--cat-green-soft), var(--cat-green-soft)), var(--surface); color: var(--cat-green-fg); }
 .ui-avatar[data-tone="amber"] { background: linear-gradient(var(--cat-amber-soft), var(--cat-amber-soft)), var(--surface); color: var(--cat-amber-fg); }
+.ui-avatar[data-initials]::before {
+  content: attr(data-initials);
+}
 .ui-avatar img {
   width: 100%;
   height: 100%;

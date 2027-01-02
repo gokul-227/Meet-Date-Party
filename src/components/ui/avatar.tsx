@@ -47,8 +47,10 @@ export function Avatar({
       role={labelled ? "img" : undefined}
       aria-label={labelled ? name + (online ? " (online)" : "") : undefined}
       aria-hidden={labelled ? undefined : true}
+      // Decorative initials are drawn by CSS, so a button's spoken name ("Account menu") is its whole text content.
+      data-initials={!src && !labelled ? initials || "?" : undefined}
     >
-      {src ? <img alt="" src={src} /> : initials || "?"}
+      {src ? <img alt="" src={src} /> : labelled ? initials || "?" : null}
       {online && <span className="ui-avatar__dot" />}
     </span>
   );
