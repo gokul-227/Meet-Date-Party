@@ -69,7 +69,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       { label: "Create an event", href: "/events/new", icon: "calendar-plus", what: "One event with RSVPs and a QR ticket for each guest.", account: true },
       { label: "Add many events", href: "/events/import", icon: "file-up", what: "Connect a calendar, upload a file or paste a table.", account: true },
       { label: "Plan an outing", href: "/go-together/new", icon: "handshake", what: "A small plan with people you approve.", account: true },
-      { label: "Create a community", href: "/communities/new", icon: "users", what: "A group for people who share an interest.", account: true },
+      { label: "Create community", href: "/communities/new", icon: "users", what: "A group for people who share an interest.", account: true },
       { label: "Add a place", href: "/venues/new", icon: "pin-plus", what: "Add a venue you know, or claim your own.", account: true },
       { label: "Organiser pages", href: "/organizers", icon: "store", what: "Pages for clubs, promoters and hosts with all their events." },
       { label: "Write a post", href: "/creator/posts/new", icon: "pen", what: "Text, photos or a video for your followers.", account: true },

@@ -2,6 +2,7 @@
 // Shared frame for the "create" pages (event, outing, community): the form on the left, and on the right a live
 // preview of the card other people will see plus what happens after publishing.
 import "@/app/go-journey.css";
+import { TitleBand } from "@/components/title-band/title-band";
 import { HeadArt } from "@/components/artwork/head-art";
 import { MapPin, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -11,7 +12,8 @@ import { CitySelector } from "./shell-widgets";
 
 export type PreviewLine = { icon: LucideIcon; text: string };
 
-export function CreatePage({ title, intro, art, preview, steps, children }: {
+export function CreatePage({ compact, title, intro, art, preview, steps, children }: {
+  compact?: boolean;
   title: string;
   intro: string;
   art: EmptyArtName;
@@ -25,14 +27,14 @@ export function CreatePage({ title, intro, art, preview, steps, children }: {
     : photoCoverPath(preview.cover, preview.kicker) ?? (preview.art ? eventArtPath : aiCoverPath)(preview.cover, preview.kicker);
   return (
     <div className="mk-page">
-      <header className="mk-head">
+      {compact ? <TitleBand title={title} tone="dusk" sub={intro} /> : <header className="mk-head">
         <HeadArt name="events" priority />
         <div>
           <h1>{title}</h1>
           <p>{intro}</p>
         </div>
         <EmptyArt name={art} />
-      </header>
+      </header>}
       <div className="mk-cols">
         <div className="mk-form">{children}</div>
         <aside className="mk-side" aria-label="Preview and tips">

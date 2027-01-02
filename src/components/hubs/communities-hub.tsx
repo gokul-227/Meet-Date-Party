@@ -1,4 +1,5 @@
 "use client";
+import { TitleBand } from "@/components/title-band/title-band";
 import "./hubs.css";
 import "@/app/event-journey.css";
 import "@/app/go-journey.css";
@@ -182,6 +183,7 @@ export function CommunitiesHub({
           cache: "no-store",
         });
         const data = (await res.json()) as HubCommunitiesPage & { error?: string };
+        if (ctrl.signal.aborted) return;
         if (!res.ok) throw new Error(data.error || "Could not load communities.");
         setPage((prev) =>
           append
@@ -223,9 +225,11 @@ export function CommunitiesHub({
     window.addEventListener("mdp:city", onCity);
     return () => {
       window.removeEventListener("mdp:city", onCity);
-      abortRef.current?.abort();
     };
   }, [category, kind, q, fetchCommunities]);
+
+  // Changing a filter replaces the city listener while its new request is in flight.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const applyFilters = (patch: Partial<QueryState>) => {
     setShowAll(false);
@@ -243,28 +247,22 @@ export function CommunitiesHub({
   const remaining = Math.max(page.total - page.items.length, 0);
   // Communities with members or upcoming events lead; quiet ones wait behind "Show all" (all shown when none is active).
   const active = page.items.filter((c) => isActiveCommunity(c) || c.ownerOnly || c.myStatus);
-  const collapsed = !showAll && active.length > 0 && active.length < page.items.length;
+  const collapsed = !hasFilters && !showAll && active.length > 0 && active.length < page.items.length;
   const shown = collapsed ? active : page.items;
 
   return (
     <SocialShell user={user} activeRoute="/communities">
       <div className="hub-page hub-page--with-rail">
         <div className="hub-main-col">
-          <header className="evj-head">
-            <h1>{scopedToCity && city ? `Communities in ${city.name}` : "Find your people"}</h1>
-            <nav className="evj-make" aria-label="Community shortcuts">
-              <Link className="mdp-btn mdp-primary" href="/communities/new">
-                <Plus size={18} aria-hidden="true" /> Create community
-              </Link>
-              {user && (
-                <Link className="mdp-btn" href="/groups">
-                  My groups
-                </Link>
-              )}
-            </nav>
-          </header>
+          <TitleBand
+            title="Communities"
+            tone="dusk"
+            sub={scopedToCity ? city?.name : undefined}
+            action={<Link href="/communities/new"><Plus size={18} aria-hidden="true" /> Create community</Link>}
+          />
 
           <div className="evj-find">
+            {user && <Link className="mdp-btn" href="/groups">Your groups</Link>}
             <form
               className="evj-search"
               role="search"

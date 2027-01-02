@@ -6,8 +6,8 @@ import { routeHeading } from "@/lib/route-heading";
 it("gives every signed-in screen a page heading while it loads", () => {
   const routes: Record<string, string> = {
     "/home": "Home", "/events/new": "Create an event", "/go-together": "Go together", "/go-together/new": "Plan an outing",
-    "/go-together/event/e1": "Go together", "/groups": "My groups", "/networking": "Networking", "/venues/new": "Add a venue",
-    "/communities/new": "Create a community", "/chats": "Group chats", "/saved": "Saved", "/settings": "Settings",
+    "/go-together/event/e1": "Go together", "/groups": "Your groups", "/networking": "Networking", "/venues/new": "Add a venue",
+    "/communities/new": "Create community", "/chats": "Group chats", "/saved": "Saved", "/settings": "Settings",
     "/subscriptions": "Subscriptions", "/invite": "Invite friends", "/dating": "Dating", "/dating/matches": "Dating",
   };
   for (const [route, heading] of Object.entries(routes)) expect(routeHeading(route), route).toBe(heading);
