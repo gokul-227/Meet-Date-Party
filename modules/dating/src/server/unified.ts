@@ -204,6 +204,10 @@ export const AGE_LOCK_MESSAGE =
 export async function ageLocked(foUserId: string) {
   return Boolean((await query("SELECT 1 FROM age_gate_locks WHERE fo_user_id=$1", [foUserId])).rowCount);
 }
+/** The first word of an account name, for the dating profile's first name. */
+export function firstName(name: string | null | undefined) {
+  return (name ?? "").trim().split(/\s+/)[0].slice(0, 60);
+}
 export async function enrollUnified(r: FastifyRequest, dob: string) {
   const identity = await sharedIdentity(r);
   if ((await query("SELECT 1 FROM identity_links WHERE fo_user_id=$1", [identity.id])).rowCount)
@@ -244,9 +248,11 @@ export async function enrollUnified(r: FastifyRequest, dob: string) {
         ],
       )
     ).rows[0];
+    // The dating profile asks for a first name and shows it to strangers: start from the first word of the account
+    // name, never the full name. The member can change it in the set-up.
     await q("INSERT INTO profiles(user_id,name) VALUES($1,$2)", [
       u.id,
-      identity.name,
+      firstName(identity.name),
     ]);
     await q("INSERT INTO discovery_preferences(user_id) VALUES($1)", [u.id]);
     await q(
