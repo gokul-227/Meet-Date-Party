@@ -4,7 +4,10 @@
 //   /og/ideas[/<city>]  /og/page/<listing>  /og/join  anything else: the site card
 // next/og ships one font weight; a text stroke makes the headline bold.
 // Own design and own drawings: no photo, no name of a member, no outside asset.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { FriendsOutArt, SkylineArt, TOPIC_COLORS, TopicArt } from "@/components/artwork/scenes";
@@ -39,6 +42,26 @@ function logo(): string | null {
   return logoUri;
 }
 
+// Drawn cards are kept on disk under a hash of everything they show, so a card is drawn once until its words change.
+// The folder lives inside the container: every release starts empty and can never serve an older design.
+const STORE = join(tmpdir(), "mdp-share-cards");
+const STORE_MAX = 3000;
+let writes = 0;
+async function keep(file: string, png: Buffer) {
+  try {
+    await mkdir(STORE, { recursive: true });
+    const part = `${file}.${process.pid}.${writes++}.part`;
+    await writeFile(part, png);
+    await rename(part, file);
+    if (writes % 200 === 0) {
+      const names = await readdir(STORE);
+      await Promise.all(names.slice(0, Math.max(0, names.length - STORE_MAX)).map((n) => unlink(join(STORE, n)).catch(() => {})));
+    }
+  } catch {
+    // No disk: the card is drawn again next time.
+  }
+}
+
 export async function GET(_req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   let path: string[] = [];
   try {
@@ -47,9 +70,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
     // Malformed escape in the URL: the site card.
   }
   const c = await ogCard(path).catch(() => GENERIC);
+  const headers = { "content-type": "image/png", "cache-control": `public, max-age=${Math.min(c.ttl, 3600)}, s-maxage=${c.ttl}, stale-while-revalidate=${c.ttl}` };
+  const file = join(STORE, createHash("sha256").update(JSON.stringify(c)).digest("hex") + ".png");
+  const kept = await readFile(file).catch(() => null);
+  if (kept) return new Response(new Uint8Array(kept), { headers });
   const { src, width, height } = look(c.art);
   const title = clipped(c.title, 84);
-  return new ImageResponse(
+  const image = new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: BRAND, color: "#fff", fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 1200 - PANEL, height: 630, padding: "52px 28px 52px 60px" }}>
@@ -87,7 +114,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
     {
       width: 1200,
       height: 630,
-      headers: { "cache-control": `public, max-age=${Math.min(c.ttl, 3600)}, s-maxage=${c.ttl}, stale-while-revalidate=${c.ttl}` },
     },
   );
+  const png = Buffer.from(await image.arrayBuffer());
+  void keep(file, png);
+  return new Response(new Uint8Array(png), { headers });
 }

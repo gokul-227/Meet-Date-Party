@@ -6,12 +6,31 @@ import { NextResponse, type NextRequest } from "next/server";
 import { adminHostDecision, hostOnly, statusPageRoute, DEFAULT_ADMIN_HOST } from "@/lib/discovery/admin-host";
 import { createHash } from "node:crypto";
 import { edgeCacheControl, isPublicCacheablePath, PUBLIC_HTML_CACHE, SESSION_COOKIES } from "@/lib/edge-cache";
+import { crawlGroup, crawlWait, PICTURE_COST } from "@/lib/crawlers";
 import { newNonce, noncePagePolicy } from "@/lib/csp";
 import { THEME_SCRIPT } from "@/components/ui/theme-script";
 
 const publicLanding = new Set(["/pricing", "/creators", "/dating", "/go-together", "/safety", "/robots.txt", "/sitemap.xml"]);
 
+/** Pages and share pictures only: robots.txt, sitemaps, files and the API are cheap or have their own limits. */
+function crawlLimited(request: NextRequest): NextResponse | null {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const path = request.nextUrl.pathname;
+  const picture = path.startsWith("/og/");
+  if (!picture && (/^\/(api|covers|indexnow-key|sitemaps|embed)(\/|$)/.test(path) || /\.[a-z0-9]+$/i.test(path))) return null;
+  if (request.cookies.has("sid") || request.cookies.has("fo_session")) return null;
+  const group = crawlGroup(request.headers);
+  const wait = group ? crawlWait(group, picture ? PICTURE_COST : 1) : 0;
+  if (!wait) return null;
+  return new NextResponse("Too many pages at once. Please come back later.\n", {
+    status: 429,
+    headers: { "retry-after": String(wait), "cache-control": "no-store", "content-type": "text/plain; charset=utf-8" },
+  });
+}
+
 export function proxy(request: NextRequest) {
+  const limited = crawlLimited(request);
+  if (limited) return limited;
   const response = route(request);
   const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
   const path = request.nextUrl.pathname;
