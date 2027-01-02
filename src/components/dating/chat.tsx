@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { NavLink, useNavigate, useParams, Link } from "react-router-dom";
 import HostLink from "next/link";
+import { MessageText } from "./date-ideas";
 import { ArrowLeft, CalendarHeart, Clock, Copy, Flag, Send, ShieldCheck, UserRound, UserX } from "lucide-react";
 import { Button, Dropdown, Input, ListSkeleton, Modal, useConfirm, useToast } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
@@ -332,7 +333,7 @@ function Conversation({ id }: { id: string }) {
                   <React.Fragment key={m.id}>
                     {newDay && <div className="dt-chat__day">{dayLabel(m.created_at)}</div>}
                     <div className={cx("dt-msg", mine && "is-mine", last && "is-last")}>
-                      <p>{m.deleted_at ? <em>Message deleted</em> : m.body}</p>
+                      <p>{m.deleted_at ? <em>Message deleted</em> : <MessageText body={m.body} />}</p>
                       {last && (
                         <small>
                           {time(m.created_at)}
