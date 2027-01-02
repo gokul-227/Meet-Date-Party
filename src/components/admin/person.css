@@ -1,0 +1,25 @@
+/* Staff console: one member's page (People → Open). The decision comes first (suspension, actions), the facts after,
+   and role changes and deletion at the end because they are rare. */
+.adm-person { display: grid; gap: 16px; align-content: start; }
+.adm-person > .adm-q-back { justify-self: start; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.adm-person-head { display: flex; gap: 14px; align-items: center; min-width: 0; }
+.adm-person-head > div { min-width: 0; }
+.adm-person-head h1 { margin: 0; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
+.adm-person-head h1:focus { outline: none; }
+.adm-person-head h1:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.adm-person-head p { margin: 2px 0 6px; overflow-wrap: anywhere; }
+.adm-person-alert {
+  margin: 0; padding: 10px 14px; display: grid; gap: 6px;
+  border-left: 3px solid var(--danger); border-radius: var(--radius-sm); background: var(--surface-2);
+}
+.adm-person-alert p { margin: 0; overflow-wrap: anywhere; }
+.adm-person-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-person-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; }
+.adm-person-card { min-width: 0; padding: 14px 16px; border: 1px solid var(--divider-soft); border-radius: var(--radius-card); background: var(--surface); }
+.adm-person-card h2 { margin: 0 0 10px; font-size: 15px; }
+.adm-person-card p { margin: 0 0 8px; }
+.adm-person-rare h2 { color: var(--text-2); }
+@media (max-width: 599px) {
+  .adm-person .adm-dl { grid-template-columns: 1fr; gap: 2px; }
+  .adm-person .adm-dl dd { margin-bottom: 8px; }
+}
